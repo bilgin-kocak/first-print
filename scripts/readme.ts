@@ -1,12 +1,14 @@
 /**
  * pnpm readme [--check] — regenerate the tables in README.md from
- * deployments/*.json, fixtures/bea/index.json and docs/costs.json.
- * --check changes nothing and exits 1 if README.md is out of date (CI).
+ * deployments/*.json, fixtures/bea/index.json and docs/costs.json, and
+ * docs/LIVE_CAPTURE.md from the live deployment and ops/live/logs/.
+ * --check changes nothing and exits 1 if either file is out of date (CI).
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Deployment } from "@first-print/chain";
+import { type LogFile, renderLiveCapture } from "./live-capture";
 import { DEMO_PATH, type Inputs, LIVE_PATH, costsBlock, renderBlocks, splice } from "./readme-blocks";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,21 +24,34 @@ const inputs: Inputs = {
   costs: read<NonNullable<Inputs["costs"]>>("docs/costs.json"),
 };
 
-const path = resolve(root, "README.md");
-const before = readFileSync(path, "utf8");
-const after = splice(before, renderBlocks(inputs));
+const logDir = resolve(root, "ops/live/logs");
+const logs: LogFile[] = existsSync(logDir)
+  ? readdirSync(logDir)
+      .filter((n) => n.endsWith(".log"))
+      .map((name) => ({ name, text: readFileSync(resolve(logDir, name), "utf8") }))
+  : [];
+
+const outputs: Array<{ path: string; render: (before: string) => string }> = [
+  { path: "README.md", render: (before) => splice(before, renderBlocks(inputs)) },
+  { path: "docs/LIVE_CAPTURE.md", render: () => renderLiveCapture(inputs.live, logs) },
+];
 
 if (costsBlock(inputs).stale) console.warn("⚠️  docs/costs.json is from an earlier demo run: run `pnpm cost-report`.");
 
-if (process.argv.includes("--check")) {
-  if (after !== before) {
-    console.error("❌ README.md is out of date: run `pnpm readme` and commit the result.");
-    process.exit(1);
+const check = process.argv.includes("--check");
+let stale = 0;
+for (const o of outputs) {
+  const path = resolve(root, o.path);
+  const before = existsSync(path) ? readFileSync(path, "utf8") : "";
+  const after = o.render(before);
+  if (after === before) {
+    console.log(`✅ ${o.path} is up to date.`);
+  } else if (check) {
+    console.error(`❌ ${o.path} is out of date: run \`pnpm readme\` and commit the result.`);
+    stale++;
+  } else {
+    writeFileSync(path, after);
+    console.log(`${o.path} regenerated.`);
   }
-  console.log("✅ README.md tables match the deployment files.");
-} else if (after !== before) {
-  writeFileSync(path, after);
-  console.log("README.md tables updated.");
-} else {
-  console.log("README.md tables already up to date.");
 }
+if (stale) process.exit(1);

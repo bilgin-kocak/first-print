@@ -51,7 +51,7 @@ jobs:
           git config user.name "first-print-live[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           pnpm -s readme || echo "README tables not regenerated"
-          git add ops/live README.md
+          git add ops/live README.md docs/LIVE_CAPTURE.md
           if [ -d deployments ]; then git add deployments; fi
           git commit -m "chore(live): watch run ${{ github.run_id }} shift ${{ inputs.shift }} (${{ steps.watch.outcome }})" || exit 0
           for i in 1 2 3 4; do
