@@ -86,3 +86,16 @@ export function monthPeriod(year: number, month: number): number {
 export function formatQuarterPeriod(period: number): string {
   return `Q${period % 10} ${Math.floor(period / 10)}`;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A period of either encoding: YYYYQ (five digits) → "Q3 2026", YYYYMM (six digits) → "Jun 2025". */
+export function formatPeriod(period: number): string {
+  if (period >= 100_000 && period <= 999_999) {
+    const month = MONTHS[(period % 100) - 1];
+    if (!month) throw new Error(`bad monthly period ${period}`);
+    return `${month} ${Math.floor(period / 100)}`;
+  }
+  if (period >= 10_000 && period <= 99_999 && period % 10 >= 1 && period % 10 <= 4) return formatQuarterPeriod(period);
+  throw new Error(`bad period ${period}`);
+}

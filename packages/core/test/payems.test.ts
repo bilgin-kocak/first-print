@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { alfredPayemsUrl, blsReleaseTime, checkPayemsLabel, extractPayemsChange } from "../src";
+import { alfredPayemsUrl, blsReleaseTime, checkPayemsLabel, extractPayemsChange, formatPeriod } from "../src";
 
 const dir = join(__dirname, "../../../fixtures/labor");
 const csv = (vintage: string) => readFileSync(join(dir, `payems-${vintage}.csv`), "utf8");
@@ -62,5 +62,17 @@ describe("blsReleaseTime", () => {
   it("builds the ALFRED URL the fixtures came from", () => {
     const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) as { entries: Array<{ url: string; vintage: string }> };
     for (const e of index.entries) expect(e.url).toBe(alfredPayemsUrl(e.vintage, "2025-05-01"));
+  });
+});
+
+describe("formatPeriod", () => {
+  it("names monthly and quarterly periods", () => {
+    expect(formatPeriod(202506)).toBe("Jun 2025");
+    expect(formatPeriod(202612)).toBe("Dec 2026");
+    expect(formatPeriod(20263)).toBe("Q3 2026");
+  });
+
+  it("refuses a period that is neither encoding", () => {
+    for (const p of [202500, 202513, 20265, 20260, 2026, 2026030]) expect(() => formatPeriod(p)).toThrow();
   });
 });
