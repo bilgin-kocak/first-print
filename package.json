@@ -22,7 +22,9 @@
     "gen:bindings": "tsx scripts/gen-bindings.ts",
     "live": "tsx scripts/live.ts",
     "fetch:archive-fixtures": "tsx scripts/archive-fixtures.ts",
-    "fp": "tsx apps/cli/src/cli.ts"
+    "fp": "tsx apps/cli/src/cli.ts",
+    "demo": "pnpm build:contracts && tsx scripts/demo.ts",
+    "demo:local": "WRITE_NETWORK=local pnpm build:contracts && WRITE_NETWORK=local tsx scripts/demo.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

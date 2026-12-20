@@ -1,0 +1,273 @@
+/**
+ * pnpm demo: the SPEC §2 story in one command on a fresh deployment.
+ * WRITE_NETWORK=testnet (default) or local (`pnpm demo:local`). Keys are
+ * random testnet keys in FP_KEYS_DIR (default .keys/); the live
+ * FP_MASTER_SEED is never used here. Writes deployments/<network>.json.
+ */
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { COMMERCE_ACCOUNT, DEFAULT_HORIZON, SERIES, bytesToHex, networkId, sha256, sha256Hex, utf8 } from "@first-print/core";
+import {
+  ACCOUNT_ROLES,
+  ContractCallError,
+  DEMO_PARAMS,
+  DeploymentFile,
+  Keys,
+  deployStack,
+  fundAccounts,
+  nativeSac,
+  openMarket,
+  oracleClient,
+  read,
+  send,
+  writeNetwork,
+  type DemoStep,
+  type MarketSpec,
+  type TxRecord,
+} from "@first-print/chain";
+import {
+  attest,
+  fetchJson,
+  gdpVintage,
+  prepareGdp,
+  proposeDocument,
+  repoRoot,
+  settleAndClaim,
+  toContractInput,
+  type OpsContext,
+} from "@first-print/watcher";
+import { renderResult, verifyPosting, type OracleRecordView } from "@first-print/cli";
+
+const root = repoRoot();
+const horizon = process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet;
+const net = writeNetwork();
+const keys = Keys.fromEnv({ root }, { ...process.env, FP_MASTER_SEED: "" });
+const path = resolve(root, process.env.FP_DEPLOYMENT ?? `deployments/${net.name}.json`);
+const XLM = 10_000_000n;
+const GDP = SERIES.US_REAL_GDP_SAAR.id;
+
+const t = () => new Date().toISOString().slice(11, 19);
+const log = (msg: string) => console.log(`  ${t()} ${msg}`);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+const now = () => Math.floor(Date.now() / 1000);
+const pct = (v: bigint) => `${v < 0n ? "-" : ""}${(v < 0n ? -v : v) / 10n}.${(v < 0n ? -v : v) % 10n}%`;
+const pdf = (name: string) => new Uint8Array(readFileSync(join(root, "fixtures/bea", name)));
+
+const steps: DemoStep[] = [];
+let file: DeploymentFile;
+
+function section(n: string, title: string) {
+  console.log(`\n${n}. ${title}`);
+}
+
+function step(n: string, what: string, outcome: string, tx?: TxRecord | string) {
+  const hash = typeof tx === "string" ? tx : tx?.hash;
+  const explorer = typeof tx === "string" ? net.explorerTx(tx) : tx?.explorer;
+  steps.push({ step: n, what, outcome, ...(hash ? { tx: hash } : {}), ...(explorer ? { explorer } : {}) });
+  file.data.demo_steps = steps;
+  file.save();
+  log(`${what}: ${outcome}${explorer ? `  ${explorer}` : hash ? `  ${hash}` : ""}`);
+}
+
+async function waitUntil(unix: number, why: string) {
+  const ms = unix * 1000 - Date.now();
+  if (ms <= 0) return;
+  log(`waiting ${Math.ceil(ms / 1000)} s ${why}`);
+  await sleep(ms + 1500);
+}
+
+/** Expects a contract call to be rejected in simulation and returns the error's name. */
+async function rejected(what: string, call: Promise<unknown>): Promise<string> {
+  try {
+    await read(what, call as never);
+  } catch (e) {
+    if (e instanceof ContractCallError) return e.contractError;
+    throw e;
+  }
+  throw new Error(`${what} was accepted; the demo expected the contract to reject it`);
+}
+
+async function main() {
+  console.log(`First Print demo on ${net.name} (${net.rpcUrl})`);
+  file = DeploymentFile.create(path, {
+    kind: "demo",
+    network: net.name,
+    network_passphrase: net.passphrase,
+    rpc_url: net.rpcUrl,
+    key_source: keys.source,
+    accounts: Object.fromEntries(ACCOUNT_ROLES.map((r) => [r, keys.publicKey(r)])),
+    native_sac: nativeSac(net),
+  });
+  const ctx: OpsContext = { file, net, keys, horizon, root, log };
+
+  section("1", "The Commerce Department's account on Stellar mainnet");
+  const page = await fetchJson<{ _embedded: { records: Array<{ source_account: string; memo_type: string }> } }>(
+    `${horizon}/accounts/${COMMERCE_ACCOUNT}/transactions?order=desc&limit=200`,
+  );
+  const recs = page._embedded.records;
+  const own = recs.filter((r) => r.source_account === COMMERCE_ACCOUNT && r.memo_type === "hash").length;
+  step("1", `Latest ${recs.length} transactions on ${COMMERCE_ACCOUNT}`, `${own} sent by Commerce with a hash memo, ${recs.length - own} from other accounts (spam)`);
+  const postings = JSON.parse(readFileSync(join(root, "fixtures/commerce/postings.json"), "utf8")) as { postings: unknown[] };
+  log(`official postings in fixtures/commerce/postings.json: ${postings.postings.length} (rescan with \`pnpm fp scan\`)`);
+
+  section("2", "A fresh demo deployment (30 s challenge window)");
+  await fundAccounts(net, keys, ACCOUNT_ROLES, log);
+  const wasm = {
+    oracle: new Uint8Array(readFileSync(join(root, "target/wasm/fp_oracle.wasm"))),
+    market: new Uint8Array(readFileSync(join(root, "target/wasm/fp_market.wasm"))),
+  };
+  const { oracle: oracleId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, log });
+  const c = file.require("contracts");
+  step("2", "Oracle deployed", oracleId, c.oracle!.deploy_tx);
+  step("2", "Market contract deployed", c.market!.id, c.market!.deploy_tx);
+
+  section("3", "Two identical questions, two settlement policies; bets placed before any value is on chain");
+  const t0 = now();
+  const closes = BigInt(t0 + 120);
+  const q = "Was Q3 2026 real GDP growth above 4.0%?";
+  const bets = (yes: bigint, no: bigint): MarketSpec["bets"] => [
+    { role: "bettor-yes", side: "Yes", amount: yes * XLM },
+    { role: "bettor-no", side: "No", amount: no * XLM },
+  ];
+  const base = { series: GDP, scale: 1, bettingClosesAt: closes, resolveBy: BigInt(t0 + 3600) };
+  const specs: MarketSpec[] = [
+    { ...base, name: "A-first-print", question: `${q} (first print)`, period: 20263, policy: { tag: "FirstPrint", values: undefined }, cmp: "Gt", threshold: 40n, bets: bets(50n, 50n) },
+    { ...base, name: "B-second-estimate", question: `${q} (second estimate)`, period: 20263, policy: { tag: "Label", values: ["SECOND"] }, cmp: "Gt", threshold: 40n, bets: bets(50n, 50n) },
+    {
+      ...base,
+      name: "C-challenged",
+      question: "Was Q2 2026 real GDP growth at least 1.0% in the advance estimate?",
+      period: 20262,
+      policy: { tag: "Label", values: ["ADV"] },
+      cmp: "Gte",
+      threshold: 10n,
+      resolveBy: closes + 120n,
+      bets: bets(30n, 20n),
+    },
+  ];
+  for (const s of specs) {
+    const m = await openMarket({ net, keys, file, spec: s, log });
+    step("3", `Market #${m.id} "${s.question}" [${s.name}]`, `opened; YES ${s.bets[0]!.amount / XLM} XLM, NO ${s.bets[1]!.amount / XLM} XLM`, m.create_tx);
+  }
+
+  section("4a", "Tamper: an edited PDF");
+  const second = pdf("gdp3q26-2nd.pdf");
+  const edited = second.slice();
+  edited[edited.length - 1] = edited.at(-1)! ^ 0x01;
+  try {
+    await prepareGdp(edited, { horizon, root });
+    throw new Error("the edited PDF was accepted");
+  } catch (e) {
+    const msg = (e as Error).message;
+    if (!msg.startsWith("refused")) throw e;
+    step("4a", "Edited copy of gdp3q26-2nd.pdf (one byte)", `refused: sha256 ${sha256Hex(edited).slice(0, 16)}… matches no Commerce memo (the Nov 25 memo is ${sha256Hex(second).slice(0, 16)}…)`);
+  }
+
+  await waitUntil(Number(closes), "for betting to close before any value is proposed");
+
+  section("5", "Government-anchored values, proposed through the full pipeline");
+  const q2adv = await proposeDocument(ctx, pdf("gdp2q26-adv.pdf"), { name: "gdp2q26-adv.pdf" });
+  if (q2adv.outcome.status !== "proposed") throw new Error("Q2 2026 ADV was already proposed");
+  step("5", `Q2 2026 ADV = ${q2adv.extraction.valueText}%`, "proposed", q2adv.outcome.record);
+
+  section("4d", "Tamper: challenge a value inside its window");
+  const challenger = keys.keypair("challenger");
+  const { record: chTx } = await send(
+    net,
+    "challenge Q2 2026 ADV",
+    oracleClient(net, oracleId, challenger).challenge({
+      challenger: challenger.publicKey(),
+      series: GDP,
+      period: 20262,
+      label: "ADV",
+      reason: sha256(utf8("demo: the challenger disputes the extraction")),
+    }),
+  );
+  file.record(chTx);
+  step("4d", "Q2 2026 ADV challenged with a 10 XLM bond", "Disputed: Market C cannot settle on it", chTx);
+
+  for (const name of ["gdp3q26-adv.pdf", "gdp3q26-2nd.pdf", "gdp1q26-adv.pdf", "gdp1q26-2nd.pdf", "gdp1q26-3rd.pdf"]) {
+    const r = await proposeDocument(ctx, pdf(name), { name });
+    if (r.outcome.status === "proposed") {
+      step("5", `${r.extraction.year}Q${r.extraction.quarter} ${r.extraction.label} = ${r.extraction.valueText}% (Commerce tx ${r.posting.tx_hash.slice(0, 10)}…)`, "proposed", r.outcome.record);
+    }
+  }
+
+  section("4b", "Tamper: overwrite the advance estimate");
+  const adv = await prepareGdp(pdf("gdp3q26-adv.pdf"), { horizon, root });
+  const forged = { ...gdpVintage(adv.extraction, adv.docSha256, adv.posting), value: 41n };
+  const ctxFor = (attempt: number, period: number) => ({ networkId: networkId(net.passphrase), oracle: oracleId, series: GDP, period, attempt });
+  const sigsFor = (v: typeof forged, period: number, n: number) =>
+    attest(keys.attestorSeeds().slice(0, n), ctxFor(0, period), v).sigs.map((s) => ({ index: s.index, sig: Buffer.from(s.sig) }));
+  const oracle = oracleClient(net, oracleId, keys.keypair("admin"));
+  const e1 = await rejected("propose forged ADV", oracle.propose({ series: GDP, period: 20263, v: toContractInput(forged), sigs: sigsFor(forged, 20263, 3) }));
+  step("4b", "Re-propose Q3 ADV as 4.1%, signed by all three attestors", `rejected by the contract: ${e1}`);
+
+  section("4c", "Tamper: too few attestor signatures");
+  const q2second = await prepareGdp(pdf("gdp2q26-2nd.pdf"), { horizon, root });
+  const v2 = gdpVintage(q2second.extraction, q2second.docSha256, q2second.posting);
+  const e2 = await rejected("propose with one signature", oracle.propose({ series: GDP, period: 20262, v: toContractInput(v2), sigs: sigsFor(v2, 20262, 1) }));
+  step("4c", "Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2)", `rejected by the contract: ${e2}`);
+
+  section("6", "Settlement after the challenge window");
+  const last = file.data.vintages.at(-1)!;
+  await waitUntil(now() + Number(DEMO_PARAMS.challengeWindow) + 2, `for the ${DEMO_PARAMS.challengeWindow} s challenge window (last proposal ${last.label} ${last.period})`);
+  for (const m of file.data.markets.filter((x) => x.name !== "C-challenged")) {
+    await settleAndClaim(ctx, m, { waitUntil: Date.now() + 120_000 });
+    const answer = JSON.parse(m.settle!.answer) as { values?: [{ values?: [string, string] }] };
+    const v = answer.values?.[0]?.values;
+    step("6", `Market #${m.id} [${m.name}]`, `${m.settle!.state.includes("Yes") ? "YES" : m.settle!.state.includes("No") ? "NO" : m.settle!.state} on ${v ? `${v[1]} ${pct(BigInt(v[0]))}` : "?"}`, m.settle!.tx);
+    for (const cl of m.claims) step("6", `  ${cl.role} claims market #${m.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
+  }
+
+  section("7", "Bonus: one question, three government-anchored versions");
+  for (const label of ["ADV", "SECOND", "THIRD"]) {
+    const r = await read("resolve", oracle.resolve({ series: GDP, period: 20261, policy: { tag: "Label", values: [label] } }));
+    const out = r.tag === "Ready" ? `${pct(r.values[0])} → ${r.values[0] >= 20n ? "YES" : "NO"}` : r.tag;
+    step("7", `"Q1 2026 growth ≥ 2.0%?" on ${label}`, out);
+  }
+
+  section("4d", "The challenged market refunds everyone");
+  const cm = file.data.markets.find((x) => x.name === "C-challenged")!;
+  await waitUntil(cm.resolve_by, "for Market C's resolve_by while its value stays disputed");
+  await settleAndClaim(ctx, cm, { waitUntil: Date.now() + 120_000 });
+  step("4d", `Market #${cm.id} [C-challenged]`, `${cm.settle!.state.includes("Void") ? "VOID" : cm.settle!.state}: nobody is paid on a disputed value`, cm.settle!.tx);
+  for (const cl of cm.claims) step("4d", `  ${cl.role} refunded from market #${cm.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
+  const { record: rd } = await send(net, "resolve dispute", oracle.resolve_dispute({ series: GDP, period: 20262, label: "ADV", keep: false }));
+  file.record(rd);
+  step("4d", "Admin resolves the dispute (keep = false)", "record voided, challenger's bond refunded", rd);
+
+  section("8", "fp verify against this demo oracle");
+  const readPeriod = async (series: string, period: number): Promise<OracleRecordView[]> => {
+    const s = await read("period", oracleClient(net, oracleId).period({ series, period }));
+    return s.vintages.map((x) => ({
+      label: x.input.label,
+      attempt: x.attempt,
+      value: x.input.value,
+      releasedAt: x.input.released_at,
+      docSha256: bytesToHex(x.input.doc_sha256),
+      tier: x.input.anchor.tier.tag,
+      anchorTx: bytesToHex(x.input.anchor.tx_hash),
+      anchorLedger: x.input.anchor.ledger,
+      anchorPostedAt: x.input.anchor.posted_at,
+      status: x.status.tag,
+      finalizesAt: x.finalizes_at,
+    }));
+  };
+  for (const v of file.data.vintages.filter((x) => x.period === 20263)) {
+    const r = await verifyPosting(v.commerce_tx!, { root, horizon, readPeriod, oracleName: `${net.name} demo oracle` });
+    console.log(renderResult(r).replace(/^/gm, "    "));
+    step("8", `fp verify ${v.commerce_tx!.slice(0, 10)}… (${v.label})`, r.ok ? "verified" : "NOT verified");
+    if (!r.ok) process.exitCode = 1;
+  }
+
+  section("9", "Summary");
+  const w = Math.max(...steps.map((s) => s.what.length));
+  for (const s of steps) console.log(`  ${s.step.padEnd(3)} ${s.what.padEnd(w)}  ${s.outcome}${s.explorer ? `  ${s.explorer}` : s.tx ? `  ${s.tx}` : ""}`);
+  console.log(`\n  Every transaction is in ${path.replace(root + "/", "")}. Oracle: ${net.explorerContract(oracleId) ?? oracleId}`);
+}
+
+main().catch((e: unknown) => {
+  console.error(e instanceof Error ? (e.stack ?? e.message) : e);
+  process.exit(1);
+});

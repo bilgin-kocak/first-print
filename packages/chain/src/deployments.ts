@@ -59,6 +59,16 @@ export interface Deployment {
   vintages: VintageRecord[];
   markets: MarketRecord[];
   txs: TxRecord[];
+  /** `pnpm demo`: one line per step of the SPEC §2 story. */
+  demo_steps?: DemoStep[];
+}
+
+export interface DemoStep {
+  step: string;
+  what: string;
+  outcome: string;
+  tx?: string;
+  explorer?: string;
 }
 
 export class DeploymentFile {
