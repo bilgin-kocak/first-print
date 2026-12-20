@@ -1,0 +1,101 @@
+# Trust model
+
+What First Print guarantees, who has to be trusted for what, and what this version simplifies. The contract behaviour described here is in `contracts/oracle/src/lib.rs`, `contracts/market/src/lib.rs` and `crates/fp-types`. The C-numbers refer to the decisions in [PLAN.md §3](PLAN.md).
+
+## The chain of evidence
+
+For a government-anchored GDP version, each link can be checked without trusting First Print:
+
+1. **BEA publishes a PDF.** It is a US government work at a bea.gov URL. `fixtures/bea/index.json` records the URL, retrieval time and HTTP headers of every copy committed here.
+2. **Commerce posts its hash on Stellar mainnet.** Account `GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2` pays itself with `MEMO_HASH` = SHA-256 of the PDF. Only such self-payments count. Everything else on the account is spam from other accounts and is ignored (`packages/core/src/commerce.ts`).
+3. **The headline is extracted deterministically.**
+   - The extractor (`bea-gdp-headline/1`, `packages/core/src/extract.ts`, pinned `pdfjs-dist` 6.5.438) reads the title, the embargo line and the headline sentence.
+   - It refuses on an unknown title, a title quarter that differs from the headline's, or zero or several headline matches (C14).
+4. **Attestors sign a canonical claim** (SPEC §5.3, C13). The claim covers:
+   - the network ID and the oracle's address, so a signature can't be replayed on another network or oracle;
+   - the series, period, label and the attempt number (C2), so a signature over a voided record can't be reused;
+   - the value, release time and document hash;
+   - the tier, the Commerce transaction, its ledger and time;
+   - the extractor ID.
+5. **The oracle checks what it can and stores the version append-only.**
+6. **Anyone can recheck links 1–4** with `pnpm fp verify <commerce-tx>`. It refetches the posting from Horizon or the history archive and the PDF from bea.gov, then compares every stored field.
+
+The contract cannot read mainnet, so it cannot check link 2 itself. It relies on the attestors for the anchor. What it does guarantee is that the anchor is signed, stored next to the value, and public, so a false anchor is detectable by anyone and is a reason to challenge.
+
+## What the oracle enforces
+
+`propose` is open to anyone. It checks, in this order:
+
+| # | Check | Error |
+|---|---|---|
+| 1 | The series is registered and the label is one of its labels | `SeriesUnknown`, `LabelNotAllowed` |
+| 2 | The label isn't skipped and has no non-voided record. At most 3 re-proposals after voids. Every earlier label has a non-voided record or was skipped (C1, C2, C6). | `LabelSkipped`, `LabelExists`, `TooManyAttempts`, `LabelOutOfOrder` |
+| 3 | `released_at` ≤ now, and strictly between the release times of the non-voided earlier and later labels | `ReleaseInFuture`, `ReleaseNotMonotonic` |
+| 4 | Government anchor: non-zero transaction hash, ledger > 0, `released_at` ≤ `posted_at` ≤ now. Attested-only: an all-zero anchor (C10). | `InvalidAnchor`, `AnchorBeforeRelease` |
+| 5 | The document hash isn't used by another non-voided record of the same quarter | `DuplicateDocHash` |
+| 6 | At least `threshold` signatures, strictly increasing attestor indices, known keys, each valid over the canonical claim. An invalid signature makes `ed25519_verify` trap, so the call fails. | `ThresholdNotMet`, `DuplicateSigner`, `UnknownAttestor` |
+
+There is **no update and no delete**. A stored record only changes status:
+- **Proposed → Final** when the challenge window ends. This is computed on read, not stored.
+- **Proposed → Disputed** on a challenge.
+- **Disputed → Final or Voided** on the admin's ruling.
+
+The model-based property test (`contracts/oracle/src/invariants.rs`) and the fuzz target (`contracts/oracle/fuzz`) check these rules over random sequences of operations:
+- records are append-only;
+- final and voided records never change;
+- there is at most one live record per label;
+- the escrowed bonds equal the disputed count × bond;
+- every policy answer matches its definition.
+
+## Settlement policies
+
+`resolve(series, period, policy)` returns `Ready(value, label, released_at)`, `Pending` or `Unavailable`. "Live" means non-voided.
+
+| Policy | Ready | Pending | Unavailable |
+|---|---|---|---|
+| `FirstPrint` | The live record of the first label that wasn't skipped is `Final` | Otherwise. A voided first print stays `Pending` and never falls through to the next label (C3). | Every label was skipped |
+| `Label(l)` | The live record of `l` is `Final` | Otherwise | `l` was skipped |
+| `AsOf(t)` | `now` ≥ `t` + `as_of_grace`, and every live record released at or before `t` is `Final`. The answer is the latest of them. | Otherwise, including when no record exists yet and before the grace period has passed, because Commerce posts after BEA releases (C8) | Every label was skipped |
+
+The market contract has **no admin**:
+- `create` fixes the oracle (bound at construction, C12), series, period, policy, comparison, threshold, betting close and `resolve_by`.
+- `settle` is open to anyone after betting closes:
+  - `Ready` resolves YES or NO, or void if the winning pool is empty;
+  - `Unavailable` voids the market;
+  - `Pending` returns `NotReady` until `resolve_by`, then voids.
+- `claim` pays `stake × total / winning pool` (rounded down) or refunds a void market, once per user.
+
+Property tests check that payouts never exceed the pool, that refunds are exact and that claims are idempotent.
+
+## Who must be trusted, for what
+
+| Actor | Can | Cannot |
+|---|---|---|
+| **BEA and Commerce** | Publish and hash the official document. The source of truth. | — |
+| **Attestors** (threshold of N keys) | Sign claims. A threshold of them could sign a wrong value or a false anchor. | Change or delete a stored record; skip the challenge window; get a claim accepted for another network, oracle or attempt |
+| **Submitter** (anyone) | Pay the fee to put a signed claim on chain | Alter a signed claim |
+| **Challenger** (anyone, with the bond) | Freeze a `Proposed` record inside its window. Markets on it then wait, and void at `resolve_by` if it is not ruled on. | Challenge a `Final` record or after the window |
+| **Admin** | <ul><li>Register series (immutable once registered, C9)</li><li>Skip a label (a cancelled release)</li><li>Replace the attestor set</li><li>Rule on disputes: keep, and the bond goes to the admin; or void, and the challenger is refunded</li></ul> | Edit or delete a record; move bettors' funds; touch the market contract |
+| **Market settler** (anyone) | Trigger settlement once the answer is known | Choose the answer |
+
+The admin is the main centralization point. A malicious admin could:
+- skip a label, so markets on it void;
+- install attestor keys it controls;
+- rule wrongly on a dispute.
+
+Each of these is a public, evented transaction, but none can be undone.
+
+## This version, stated plainly
+
+- **One operator runs everything.** In the live deployment the admin and all three attestor keys are derived from one secret: `HMAC-SHA256(FP_MASTER_SEED, "first-print/v1/key/" + role)`. That secret is held as a GitHub Actions secret. In `pnpm demo` they are random keys in `.keys/`. "2 of 3 signatures" exercises the mechanism; it is not independence.
+- **Testnet only.** Stakes are testnet XLM through the native asset contract. Commerce postings are read from mainnet and never written.
+- **Challenge windows are short.** The demo uses 30 s and the live oracle 1 h (C17). The production default would be 24 h.
+- **Labor data would be attested-only.** `US_PAYEMS_CHG` is registered as a series, but no government hash exists for it. Any version of it can only be `AttestedOnly` and must be labelled that way.
+- **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week.
+
+## Roadmap
+
+- **Independent attestors**, staked, each running the open extractor; the threshold then means something.
+- **A dispute council** (a multisig or a vote) instead of one admin, with the ruling recorded on chain.
+- **zkTLS proofs** for agencies that don't post hashes: prove that a document came from bls.gov over TLS, which would upgrade attested-only data.
+- **More series** as agencies post hashes, and a production challenge window of 24 h.

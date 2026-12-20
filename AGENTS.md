@@ -1,0 +1,196 @@
+# AGENTS.md
+
+How to build, run and check First Print, for people and for coding agents. The design is in [docs/SPEC.md](docs/SPEC.md), the decisions that refine it are in [docs/PLAN.md](docs/PLAN.md) §3, and the trust assumptions are in [docs/TRUST_MODEL.md](docs/TRUST_MODEL.md).
+
+## Prerequisites
+
+| Tool | Version | Needed for |
+|---|---|---|
+| Node.js | ≥ 22.13 (`.nvmrc`: 22) | everything in TypeScript |
+| pnpm | 10.28.0 (`packageManager` in package.json) | installing and running scripts |
+| Rust (rustup) | 1.97.0 with the `wasm32v1-none` target, from `rust-toolchain.toml` | contracts and their tests |
+| Stellar CLI | 30.0.1 | `stellar contract build`, so `pnpm demo` and `pnpm check:wasm` |
+| Docker | any recent | `pnpm demo:local` only |
+
+Install lines (Linux x86_64; on macOS use `brew install rustup` and `cargo install` for the CLI):
+
+```bash
+corepack enable
+```
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+```
+
+```bash
+rustup toolchain install
+```
+
+Run `rustup toolchain install` inside the repo: it installs what `rust-toolchain.toml` names.
+
+```bash
+curl -sSfL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | sudo tar xz -C /usr/local/bin stellar
+```
+
+CI checks that tarball's SHA-256: `48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f`. Building from source works too, but takes several minutes:
+
+```bash
+cargo install --locked stellar-cli@30.0.1
+```
+
+## Commands and what they print
+
+Every command runs from the repo root.
+
+### `pnpm i`
+
+Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnpm install --frozen-lockfile` is what CI runs.
+
+### `pnpm test`
+
+Vitest, offline, a few seconds. It covers the extractor on every committed PDF, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator and the web app (jsdom).
+
+```
+ Test Files  12 passed (12)
+      Tests  541 passed (541)
+```
+
+### `pnpm test:rust`
+
+`cargo test --workspace`: the oracle (63 tests) and the market (19). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market. Expect `test result: ok.` three times; `fp-types` has no tests of its own.
+
+### `pnpm verify:fixtures`
+
+Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: BEA replaced that file after Commerce posted its hash. Last line, exit code 0:
+
+```
+16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 0 unexpected result(s). pdfjs-dist 6.5.438.
+```
+
+### `pnpm demo` (testnet)
+
+Needs Rust, the Stellar CLI and network access to Soroban testnet, Horizon mainnet and bea.gov. It takes about six minutes and needs no keys or accounts.
+
+What it does:
+1. Builds both contracts and refuses to continue if their wasm hashes differ from the ones `packages/bindings` was generated from.
+2. Creates random testnet keys in `.keys/` (gitignored, reused on the next run) and funds them through friendbot.
+3. Deploys a fresh oracle and market and runs the story in SPEC §2:
+   - scans the Commerce account and separates official postings from spam;
+   - opens three markets;
+   - rejects an edited PDF;
+   - proposes Q2 2026 ADV, Q3 2026 ADV and SECOND, and Q1 2026 ADV, SECOND and THIRD, each hash-checked against Commerce's memo on mainnet;
+   - is rejected with `LabelExists` when it re-proposes ADV;
+   - is rejected with `ThresholdNotMet` when it proposes with one signature;
+   - challenges a value, so its market voids and refunds;
+   - settles market A as NO and market B as YES, and pays out;
+   - runs `fp verify` twice.
+
+It ends with a `9. Summary` table, one line per step with an explorer link, and writes every contract ID and transaction hash to `deployments/testnet.json`. Then:
+- `pnpm cost-report` reads each transaction's resources and fees back from RPC into `docs/COSTS.md`.
+- `pnpm readme` regenerates the README tables.
+
+Testnet is reset from time to time; the demo always deploys from scratch, so just run it again.
+
+### `pnpm demo:local`
+
+The same story on a local network, with no testnet dependency for writes. Horizon mainnet is still read for the Commerce memos.
+
+```bash
+stellar container start local
+```
+
+Wait until the RPC answers `getHealth`; CI polls `http://localhost:8000/rpc`. Then:
+
+```bash
+pnpm demo:local
+```
+
+It writes `deployments/local.json`, which is gitignored. Local runs have no explorer links.
+
+### `pnpm fp verify <commerce-tx | YYYY-MM-DD>`
+
+The independent check. It needs no keys.
+
+1. Reads the posting from Horizon mainnet, or from Stellar's history archive when Horizon no longer has it.
+2. Downloads the PDF from bea.gov. If bea.gov is unreachable or now serves different bytes, it uses the committed copy and says so.
+3. Hashes and extracts the PDF.
+4. Compares every field with the oracle's stored version.
+
+The oracle comes from `deployments/testnet-live.json` if that exists, else `deployments/testnet.json`. Choose another with `--deployment`, skip the oracle with `--no-oracle`, or use only committed files with `--offline`.
+
+```bash
+pnpm fp verify 2026-11-25
+```
+
+```
+fp verify 1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3
+  ✅ Commerce posting  official self-payment with MEMO_HASH, Horizon mainnet, ledger 65667926, 2026-11-25T16:54:50Z
+  ✅ Document hash     sha256(https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf) = memo b7531a27…
+  ✅ Extraction        SECOND 2026Q3 = 4.3% (value 43), released 2026-11-25T13:30:00Z, bea-gdp-headline/1
+  ✅ Oracle record     US_REAL_GDP_SAAR 20263 SECOND attempt 0, GovAnchored, status Final, testnet oracle C…
+  ✅ Oracle value      stored SECOND 4.3% released 2026-11-25T13:30:00.000Z; extracted SECOND 4.3%
+  ✅ Oracle anchor     stored tx 1380dc13…, ledger 65667926, posted 2026-11-25T16:54:50.000Z
+  result: verified
+```
+
+The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-10-29` checks the advance estimate (3.4%).
+
+### Other commands
+
+| Command | What it does |
+|---|---|
+| `pnpm fp markets` | Lists the deployment's markets with their state read from chain |
+| `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim. They sign with the deployment's keys, so they work on your own `pnpm demo` run. |
+| `pnpm web` | The read-only explorer at http://localhost:5173. `pnpm build:web` writes a static site to `apps/web/dist`. |
+| `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
+| `pnpm check:wasm` | Prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
+| `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
+| `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
+| `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |
+| `pnpm readme [--check]` | Regenerate (or check) the README tables from `deployments/*.json`, fixtures and `docs/costs.json` |
+| `pnpm lint` | ESLint plus `tsc --noEmit` for the Node and web projects |
+
+## Environment variables
+
+None are required, and none hold secrets. Each one and its default is in [.env.example](.env.example). Nothing reads a `.env` file, so export a variable in your shell to change it. The most useful ones:
+- `WRITE_NETWORK=local` points every write at a local network.
+- `FP_KEYS_DIR` moves the generated keys.
+- `FP_DEPLOYMENT` picks a deployment file.
+
+The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as a GitHub Actions secret (`.github/workflows/live.yml`).
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `target/wasm/fp_oracle.wasm is …, the bindings were generated from …` | A different Rust or Stellar CLI version built the contracts. Use the pinned versions (`rustup toolchain install`, `stellar --version` = 30.0.1). Run `pnpm gen:bindings` only if you changed a contract on purpose. |
+| friendbot errors or `account not found` on testnet | Testnet was reset or friendbot is rate-limiting. Wait a minute and rerun `pnpm demo`; it starts from scratch. |
+| `stellar container start local` can't pull the image | Docker Hub rate limit. Retry later or `docker login`. |
+| `fp verify` shows `bea.gov unreachable` | It used the committed PDF instead and says so; the check is still the memo comparison. |
+| Horizon 404 for a 2025 posting | SDF's Horizon doesn't keep that history. `fp verify` reads the posting from the history archive instead. |
+| `pnpm cost-report` fails with `NOT_FOUND` | RPC keeps transactions for about 7 days. Run it soon after `pnpm demo`. |
+| CI fails on `pnpm readme --check` | A deployment file changed without regenerating the README. Run `pnpm readme` and commit. |
+
+## Repo conventions for coding agents
+
+- **Layout:**
+  - `contracts/oracle` and `contracts/market` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder.
+  - `packages/core` is the TypeScript mirror: constants, claim encoding, policy, extractor and the Commerce filter.
+  - `packages/chain` handles network, keys, transactions and deployment files; `packages/bindings` holds the generated clients.
+  - `apps/watcher`, `apps/cli` (`fp`) and `apps/web` are the applications; `scripts/` holds the entry points behind `pnpm …`.
+- **Never fabricate** data, transaction hashes, contract IDs or results.
+  - `deployments/*.json` are written only by scripts from submitted transactions.
+  - README tables are generated by `pnpm readme`.
+  - Fixtures record their source URL and retrieval time.
+- **Fail closed.** If a hash doesn't match, a title is unknown or a headline is ambiguous, refuse. Never guess a value.
+- **No secrets in the repo.** Keys go in the gitignored `.keys/` or come from the `FP_MASTER_SEED` Actions secret. Only `.env.example` is committed.
+- **Tests first for error paths.** Every contract error has a test. A change to the claim bytes must keep Rust and TypeScript in step through `fixtures/vectors/claims.json`.
+- **After a contract change:**
+  1. `pnpm build:contracts`
+  2. `pnpm gen:bindings`
+  3. `pnpm check:wasm`
+  4. `pnpm test:rust`
+  5. `pnpm test`
+- **Before pushing:** `pnpm lint`, `pnpm test`, `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings`.
+- **Commits** are small and conventional (`feat(oracle): …`, `fix(cli): …`, `docs: …`).
+- **Scope** stays tight: no token, DAO, AMM, bridge or chat UI.

@@ -1,0 +1,36 @@
+# The 90-second demo
+
+A script for a short screen recording, following SPEC §12. Everything shown comes from a real run. Prepare it beforehand, because `pnpm demo` takes about six minutes:
+
+1. `pnpm demo` writes `deployments/testnet.json`.
+2. `pnpm readme` refreshes the README tables.
+3. `pnpm web` serves the explorer at http://localhost:5173.
+
+Then open three tabs:
+- the Commerce account on StellarExpert (mainnet): https://stellar.expert/explorer/public/account/GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2;
+- the explorer;
+- a terminal at the repo root.
+
+| Time | On screen | Say or do |
+|---|---|---|
+| 0:00–0:10 | The Commerce account on StellarExpert. Scroll past the spam payments to a hash-memo self-payment. | *"The US government published two different GDP figures for the same quarter. Both are authentic. Both are recorded on Stellar. One pays YES. The other pays NO. First Print lets a smart contract decide in advance which one counts."* |
+| 0:10–0:25 | Terminal: `pnpm fp verify 2026-10-29`, then `pnpm fp verify 2026-11-25` | The Commerce memo, the BEA PDF's SHA-256 and the extraction give two ✅ matches: **3.4%** (advance) and **4.3%** (second). The oracle rows show the same values stored on testnet. Anyone can run this. |
+| 0:25–0:40 | Explorer, **Series timeline**, Q3 2026: click "Verify in your browser" on both cards | The browser hashes the PDF with `crypto.subtle` and fetches the memo from Horizon mainnet: same match, no First Print server involved. |
+| 0:40–0:55 | Explorer, **Markets**: Market A (`FirstPrint`) and Market B (`Label(SECOND)`) | Same question, *"Was Q3 2026 real GDP growth above 4.0%?"*. Settled on testnet: A is **NO** on ADV 3.4%, B is **YES** on SECOND 4.3%. Click a settle transaction to open StellarExpert. |
+| 0:55–1:10 | Explorer, **Tamper panel**: "Try it with one byte changed". Then the README's demo table, rows 4a–4c. | One changed byte matches no Commerce memo. Re-proposing ADV as 4.1% fails with `LabelExists`; one signature of three fails with `ThresholdNotMet`. Both are rejected by the contract, with the run's output in the table. |
+| 1:10–1:20 | Explorer, **Markets**: Market C, and the README's rows 4d | Q2 2026 ADV was challenged with a bond, so it froze. Market C went **void** and refunded both sides instead of paying on a disputed value. The admin then voided the record and the challenger got the bond back. |
+| 1:20–1:25 | [LIVE_CAPTURE.md](LIVE_CAPTURE.md) or the README's live section | **Only if it happened:** the Dec 23 third estimate, captured by the watcher with UTC timestamps, and the live THIRD market settling. If Commerce hadn't posted yet, say so; the page shows the state honestly. |
+| 1:25–1:30 | The README's first table | *"Every official number gets revised. Now Stellar contracts can choose which version they believe, before the money moves."* |
+
+## Without the web app
+
+Every step also works in the terminal:
+- `pnpm fp markets` shows the three markets and their on-chain state;
+- the `9. Summary` table at the end of `pnpm demo` lists every step with its explorer link;
+- `pnpm verify:fixtures` shows all 16 documents and their hash matches offline.
+
+## Checks before recording
+
+- `pnpm fp verify 2026-11-25` exits 0. A testnet reset deletes the demo oracle; rerun `pnpm demo` if the oracle rows fail.
+- `pnpm readme --check` prints ✅.
+- The explorer's deployment picker shows the run you just made.

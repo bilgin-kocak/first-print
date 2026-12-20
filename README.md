@@ -182,7 +182,7 @@ Every transaction the run submitted (30) is listed in `deployments/testnet.json`
 
 ### Live deployment (testnet)
 
-The live deployment has its own oracle with a 1 h challenge window. Q3 2026's ADV and SECOND go to it through the real pipeline. Its market asks *"Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?"* (`Label(THIRD)`), and betting closes before BEA's release on Dec 23, 2026 at 13:30 UTC. The watcher then waits for Commerce to post the third estimate's hash, proposes it and settles the market. Everything below comes from `deployments/testnet-live.json`.
+The live deployment has its own oracle with a 1 h challenge window. Q3 2026's ADV and SECOND go to it through the real pipeline. Its market asks *"Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?"* (`Label(THIRD)`), and betting closes before BEA's release on Dec 23, 2026 at 13:30 UTC. The watcher then waits for Commerce to post the third estimate's hash, proposes it and settles the market. Everything below comes from `deployments/testnet-live.json`; the watcher's timestamped log is in [docs/LIVE_CAPTURE.md](docs/LIVE_CAPTURE.md).
 
 <!-- BEGIN generated:live -->
 
