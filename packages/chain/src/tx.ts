@@ -44,7 +44,7 @@ export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Pr
   const attempts = o.attempts ?? 6;
   for (let i = 1; ; i++) {
     let status = 0;
-    let body = "";
+    let body: string;
     try {
       const res = await get(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`);
       if (res.ok) return "funded";
