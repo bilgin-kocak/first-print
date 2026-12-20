@@ -48,7 +48,8 @@ jobs:
         with:
           path: apps/web/dist
       - if: steps.pages.outcome != 'success'
-        run: echo "::notice::GitHub Pages is not enabled for this repository (Settings → Pages → Source: GitHub Actions); built but not deployed."
+        run: |
+          echo "::notice::GitHub Pages is not enabled for this repository (Settings → Pages → Source: GitHub Actions); built but not deployed."
 
   deploy:
     needs: build
