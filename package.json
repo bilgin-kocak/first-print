@@ -18,13 +18,18 @@
     "watcher": "tsx apps/watcher/src/cli.ts",
     "build:contracts": "stellar contract build --out-dir target/wasm",
     "test:rust": "cargo test --workspace",
-    "vectors": "FP_WRITE_VECTORS=1 cargo test -p fp-oracle vectors"
+    "vectors": "FP_WRITE_VECTORS=1 cargo test -p fp-oracle vectors",
+    "gen:bindings": "tsx scripts/gen-bindings.ts",
+    "live": "tsx scripts/live.ts"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@first-print/bindings": "workspace:*",
+    "@first-print/chain": "workspace:*",
     "@first-print/core": "workspace:*",
     "@first-print/watcher": "workspace:*",
-    "@eslint/js": "10.0.1",
     "@types/node": "22.20.8",
+    "commander": "14.0.3",
     "eslint": "10.17.0",
     "globals": "17.15.0",
     "tsx": "4.23.16",

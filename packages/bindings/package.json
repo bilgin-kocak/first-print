@@ -1,0 +1,14 @@
+{
+  "name": "@first-print/bindings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TypeScript clients generated from the contract wasm by `pnpm gen:bindings` (do not edit)",
+  "exports": {
+    "./oracle": "./src/oracle/index.ts",
+    "./market": "./src/market/index.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}
