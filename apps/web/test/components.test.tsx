@@ -1,0 +1,179 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Market } from "@first-print/bindings/market";
+import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
+import { App } from "../src/App";
+import { versionRows, type Deployment } from "../src/data";
+import { VersionCard } from "../src/components/VersionCard";
+import { TamperPanel } from "../src/components/TamperPanel";
+import { fixturePdf, mockFetch, posting, postingRoutes } from "./helpers";
+
+const chain = vi.hoisted(() => ({
+  readPeriod: vi.fn<(...args: unknown[]) => Promise<PeriodState>>(),
+  readMarket: vi.fn<() => Promise<Market>>(),
+}));
+vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<object>()), ...chain }));
+
+const horizon = vi.hoisted(() => ({ latestPostings: vi.fn(async () => []) }));
+vi.mock("../src/horizon", async (importOriginal) => ({ ...(await importOriginal<object>()), ...horizon }));
+
+const hexBytes = (h: string) => Uint8Array.from(h.match(/../g)!.map((b) => parseInt(b, 16)));
+
+function vintage(label: string, value: bigint, txHash: string, status: Vintage["status"], finalizesAt = 1n): Vintage {
+  return {
+    attempt: 0,
+    challenger: null,
+    finalizes_at: finalizesAt,
+    proposed_at: 0n,
+    status,
+    input: {
+      label,
+      value,
+      released_at: 0n,
+      doc_sha256: new Uint8Array(32),
+      extractor: new Uint8Array(32),
+      anchor: { ledger: 1, posted_at: 0n, tier: { tag: "GovAnchored", values: undefined }, tx_hash: hexBytes(txHash) },
+    } as Vintage["input"],
+  };
+}
+
+const adv = posting("43eb3ff0");
+const second = posting("1380dc13");
+
+const deployment: Deployment = {
+  file: "testnet.json",
+  kind: "demo",
+  network: "testnet",
+  network_passphrase: "Test SDF Network ; September 2015",
+  rpc_url: "https://rpc.test",
+  created_at: "2026-12-20T21:00:00Z",
+  updated_at: "2026-12-20T21:05:00Z",
+  accounts: {},
+  contracts: {
+    oracle: { id: "CORACLE", deploy_tx: "d1", challenge_window: 30, bond_amount: "100000000", as_of_grace: 172800 },
+    market: { id: "CMARKET", deploy_tx: "d2" },
+  },
+  vintages: [
+    { series: "US_REAL_GDP_SAAR", period: 20263, label: "ADV", attempt: 0, value: "34", released_at: 1793277000, doc_sha256: adv.memo_hex, tier: "GovAnchored", commerce_tx: adv.tx_hash, propose_tx: "a".repeat(64) },
+    { series: "US_REAL_GDP_SAAR", period: 20263, label: "SECOND", attempt: 0, value: "43", released_at: 1795613400, doc_sha256: second.memo_hex, tier: "GovAnchored", commerce_tx: second.tx_hash, propose_tx: "b".repeat(64) },
+  ],
+  markets: [
+    {
+      name: "A-first-print",
+      id: 0,
+      question: "Was Q3 2026 real GDP growth above 4.0%? (first print)",
+      series: "US_REAL_GDP_SAAR",
+      period: 20263,
+      policy: "FirstPrint",
+      cmp: "Gt",
+      threshold: "40",
+      betting_closes_at: 1797800033,
+      resolve_by: 1797803513,
+      create_tx: "c".repeat(64),
+      bets: [
+        { role: "bettor-yes", side: "Yes", amount: "500000000", tx: "d".repeat(64) },
+        { role: "bettor-no", side: "No", amount: "500000000", tx: "e".repeat(64) },
+      ],
+      settle: { state: '{"tag":"Resolved","values":[{"tag":"No"}]}', answer: "", tx: "f".repeat(64) },
+      claims: [{ role: "bettor-no", amount: "1000000000", tx: "9".repeat(64) }],
+    },
+  ],
+  demo_steps: [{ step: "4b", what: "Re-propose Q3 ADV as 4.1%", outcome: "rejected by the contract: LabelExists" }],
+};
+
+beforeEach(() => {
+  chain.readPeriod.mockImplementation(async (...args: unknown[]) => ({
+    skipped: [],
+    vintages:
+      args[2] === 20263
+        ? [
+            vintage("ADV", 34n, adv.tx_hash, { tag: "Proposed", values: undefined }, 1n),
+            vintage("SECOND", 43n, second.tx_hash, { tag: "Proposed", values: undefined }, 10n ** 12n),
+          ]
+        : [],
+  }));
+  chain.readMarket.mockResolvedValue({
+    answer: { tag: "Answered", values: [{ tag: "Ready", values: [34n, "ADV", 1793277000n] }] },
+    creator: "G",
+    no_pool: 500000000n,
+    yes_pool: 500000000n,
+    settled_at: 1n,
+    state: { tag: "Resolved", values: [{ tag: "No", values: undefined }] },
+    terms: {} as Market["terms"],
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("VersionCard", () => {
+  it("shows the value, the release and a working browser verification", async () => {
+    const row = versionRows(20263)[1]!;
+    mockFetch(...postingRoutes("gdp3q26-2nd.pdf", fixturePdf("gdp3q26-2nd.pdf"), second));
+    render(<VersionCard row={row} now={0n} />);
+    expect(screen.getByText("4.3%")).toBeTruthy();
+    expect(screen.getByText("BEA 26–50")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
+    await screen.findByText("Matches the Commerce Department's posting");
+    expect(screen.getAllByText("✅")).toHaveLength(3);
+  });
+
+  it("marks a label that has no release yet", () => {
+    render(<VersionCard row={versionRows(20263)[2]!} now={0n} />);
+    expect(screen.getByText("not released yet")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("App", () => {
+  it("combines fixtures, the deployment file and on-chain status", async () => {
+    render(<App deployments={[deployment]} />);
+    const advCard = screen.getByRole("article", { name: "ADV 20263" });
+    const secondCard = screen.getByRole("article", { name: "SECOND 20263" });
+    await within(advCard).findByText("Final");
+    await within(secondCard).findByText("Proposed");
+    expect(within(screen.getByRole("article", { name: "THIRD 20263" })).getByText("not released yet")).toBeTruthy();
+    expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_REAL_GDP_SAAR", 20263);
+
+    const market = screen.getByRole("article", { name: "market 0" });
+    await within(market).findByText("Resolved NO");
+    expect(within(market).getByText("First print")).toBeTruthy();
+    expect(within(market).getByText("oracle answer: ADV 3.4%")).toBeTruthy();
+    expect(within(market).getByText("bettor-no claimed 100 XLM").closest("a")?.getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/testnet/tx/${"9".repeat(64)}`,
+    );
+    expect(screen.getByText("rejected by the contract: LabelExists")).toBeTruthy();
+  });
+
+  it("switches quarters", async () => {
+    render(<App deployments={[deployment]} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Q1 2026" }));
+    await waitFor(() => expect(chain.readPeriod).toHaveBeenLastCalledWith(deployment, "US_REAL_GDP_SAAR", 20261));
+    expect(screen.getByText("2.0%")).toBeTruthy();
+    expect(screen.getByText("1.6%")).toBeTruthy();
+    expect(screen.getByText("2.1%")).toBeTruthy();
+  });
+
+  it("works with no deployment file", () => {
+    render(<App deployments={[]} />);
+    expect(screen.getByText("No deployment file in this build.")).toBeTruthy();
+    expect(screen.getAllByText("no oracle selected").length).toBeGreaterThan(0);
+  });
+});
+
+describe("TamperPanel", () => {
+  it("rejects an edited PDF and accepts BEA's original", async () => {
+    render(<TamperPanel />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const original = fixturePdf("gdp3q26-adv.pdf");
+    const edited = original.slice();
+    edited[100] = edited[100]! ^ 0xff;
+    fireEvent.change(input, { target: { files: [new File([edited], "edited.pdf", { type: "application/pdf" })] } });
+    await screen.findByText("no match");
+    fireEvent.change(input, { target: { files: [new File([original], "gdp3q26-adv.pdf", { type: "application/pdf" })] } });
+    await screen.findByText("matches");
+    expect(screen.getByText("(ADV Q3 2026)")).toBeTruthy();
+  });
+});

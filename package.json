@@ -10,8 +10,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "lint": "eslint . && tsc --noEmit -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . && tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "verify:fixtures": "tsx scripts/verify-fixtures.ts",
     "fetch:fixtures": "tsx scripts/fetch-fixtures.ts",
     "scan": "tsx apps/watcher/src/cli.ts scan",
@@ -24,7 +24,9 @@
     "fetch:archive-fixtures": "tsx scripts/archive-fixtures.ts",
     "fp": "tsx apps/cli/src/cli.ts",
     "demo": "pnpm build:contracts && tsx scripts/demo.ts",
-    "demo:local": "WRITE_NETWORK=local pnpm build:contracts && WRITE_NETWORK=local tsx scripts/demo.ts"
+    "demo:local": "WRITE_NETWORK=local pnpm build:contracts && WRITE_NETWORK=local tsx scripts/demo.ts",
+    "web": "pnpm --filter @first-print/web dev",
+    "build:web": "pnpm --filter @first-print/web build"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

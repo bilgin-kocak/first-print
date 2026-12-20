@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { FIXTURES, POSTINGS, gdpPeriods, loadDeployments, scaled, versionRows, xlm, type Deployment } from "../src/data";
+import { policyBadge } from "../src/components/Markets";
+
+const base = {
+  network: "testnet",
+  network_passphrase: "Test SDF Network ; September 2015",
+  rpc_url: "https://soroban-testnet.stellar.org",
+  created_at: "2026-12-20T00:00:00Z",
+  updated_at: "2026-12-20T00:00:00Z",
+  accounts: {},
+  vintages: [],
+  markets: [],
+} satisfies Partial<Deployment>;
+
+describe("build-time data", () => {
+  it("loads the committed fixtures and postings", () => {
+    expect(FIXTURES.length).toBeGreaterThanOrEqual(16);
+    expect(POSTINGS).toHaveLength(15);
+  });
+
+  it("lists GDP quarters newest first and leaves out the Q3 2025 INITIAL/UPDATED releases", () => {
+    const periods = gdpPeriods();
+    expect(periods[0]).toBe(20263);
+    expect(periods).toContain(20261);
+    expect(periods).not.toContain(20253);
+  });
+
+  it("builds Q3 2026 as ADV 3.4 → SECOND 4.3 → THIRD not released", () => {
+    const rows = versionRows(20263);
+    expect(rows.map((r) => r.label)).toEqual(["ADV", "SECOND", "THIRD"]);
+    expect(rows[0]?.fixture?.extraction.value).toBe("34");
+    expect(rows[1]?.fixture?.extraction.value).toBe("43");
+    expect(rows[2]?.fixture).toBeUndefined();
+  });
+
+  it("attaches the oracle records of the selected deployment", () => {
+    const d: Deployment = {
+      ...base,
+      file: "testnet.json",
+      kind: "demo",
+      vintages: [
+        { series: "US_REAL_GDP_SAAR", period: 20263, label: "ADV", attempt: 0, value: "34", released_at: 1, doc_sha256: "aa", tier: "GovAnchored", propose_tx: "p1" },
+        { series: "US_PAYEMS_CHG", period: 202506, label: "FIRST", attempt: 0, value: "147", released_at: 1, doc_sha256: "bb", tier: "AttestedOnly", propose_tx: "p2" },
+      ],
+    };
+    const rows = versionRows(20263, d);
+    expect(rows[0]?.records.map((r) => r.propose_tx)).toEqual(["p1"]);
+    expect(rows[1]?.records).toEqual([]);
+  });
+
+  it("orders deployments live first and skips files without an oracle", () => {
+    const oracle = { id: "C1", deploy_tx: "t", challenge_window: 30, bond_amount: "1", as_of_grace: 1 };
+    const ds = loadDeployments({
+      "../../../deployments/testnet.json": { ...base, kind: "demo", contracts: { oracle } },
+      "../../../deployments/testnet-live.json": { ...base, kind: "live", contracts: { oracle } },
+      "../../../deployments/empty.json": { ...base, kind: "demo" },
+    });
+    expect(ds.map((d) => d.file)).toEqual(["testnet-live.json", "testnet.json"]);
+  });
+
+  it("formats scaled values and stroops", () => {
+    expect(scaled("43", 1)).toBe("4.3");
+    expect(scaled(-6n, 1)).toBe("-0.6");
+    expect(scaled("147", 0)).toBe("147");
+    expect(xlm("1000000000")).toBe("100");
+    expect(xlm(15_000_000n)).toBe("1.5");
+  });
+
+  it("names the policies the scripts record", () => {
+    expect(policyBadge("FirstPrint").text).toBe("First print");
+    expect(policyBadge("Label(SECOND)").text).toBe("Label: SECOND");
+    expect(policyBadge("AsOf(1797800000)").text).toMatch(/^As of 2026-12-2/);
+  });
+});
