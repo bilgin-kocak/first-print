@@ -32,12 +32,14 @@ import {
   gdpVintage,
   prepareGdp,
   proposeDocument,
+  proposePayems,
   repoRoot,
   settleAndClaim,
   toContractInput,
   type OpsContext,
 } from "@first-print/watcher";
 import { renderResult, verifyPosting, type OracleRecordView } from "@first-print/cli";
+import { loadLaborIndex } from "./labor-fixtures";
 
 const root = repoRoot();
 const horizon = process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet;
@@ -46,6 +48,8 @@ const keys = Keys.fromEnv({ root }, { ...process.env, FP_MASTER_SEED: "" });
 const path = resolve(root, process.env.FP_DEPLOYMENT ?? `deployments/${net.name}.json`);
 const XLM = 10_000_000n;
 const GDP = SERIES.US_REAL_GDP_SAAR.id;
+const PAYEMS = SERIES.US_PAYEMS_CHG.id;
+const jobs = (v: bigint) => `${v > 0n ? "+" : ""}${v}K`;
 
 const t = () => new Date().toISOString().slice(11, 19);
 const log = (msg: string) => console.log(`  ${t()} ${msg}`);
@@ -191,6 +195,15 @@ async function main() {
     }
   }
 
+  // Attested-only (SPEC §3.4): June 2025 payrolls, from ALFRED vintages. No government hash exists.
+  for (const e of loadLaborIndex(root).entries) {
+    const csv = readFileSync(join(root, "fixtures/labor", e.file), "utf8");
+    const r = await proposePayems(ctx, { label: e.label, period: e.period, csv, releasedAt: e.released_at_unix, sourceUrl: e.url });
+    if (r.outcome.status === "proposed") {
+      step("7b", `June 2025 payrolls ${e.label} = ${jobs(r.value)} (attested-only, ALFRED vintage ${e.vintage})`, "proposed", r.outcome.record);
+    }
+  }
+
   section("4b", "Tamper: overwrite the advance estimate");
   const adv = await prepareGdp(pdf("gdp3q26-adv.pdf"), { horizon, root });
   const forged = { ...gdpVintage(adv.extraction, adv.docSha256, adv.posting), value: 41n };
@@ -223,6 +236,19 @@ async function main() {
     const r = await read("resolve", oracle.resolve({ series: GDP, period: 20261, policy: { tag: "Label", values: [label] } }));
     const out = r.tag === "Ready" ? `${pct(r.values[0])} → ${r.values[0] >= 20n ? "YES" : "NO"}` : r.tag;
     step("7", `"Q1 2026 growth ≥ 2.0%?" on ${label}`, out);
+  }
+
+  section("7b", "Attested-only: \"Did June 2025 payrolls grow?\" under each policy");
+  const asOf = Date.parse("2025-10-01T00:00:00Z") / 1000;
+  const policies = [
+    ...["FIRST", "REV1", "REV2", "BENCH"].map((l) => ({ name: `Label(${l})`, policy: { tag: "Label" as const, values: [l] as const } })),
+    { name: "FirstPrint", policy: { tag: "FirstPrint" as const, values: undefined } },
+    { name: "AsOf(2025-10-01)", policy: { tag: "AsOf" as const, values: [BigInt(asOf)] as const } },
+  ];
+  for (const { name, policy } of policies) {
+    const r = await read("resolve", oracle.resolve({ series: PAYEMS, period: 202506, policy }));
+    const out = r.tag === "Ready" ? `${r.values[1]} ${jobs(r.values[0])} → ${r.values[0] > 0n ? "YES" : "NO"}` : r.tag;
+    step("7b", `"Did June 2025 payrolls grow?" on ${name}`, out);
   }
 
   section("4d", "The challenged market refunds everyone");

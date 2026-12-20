@@ -4,12 +4,14 @@
  * holds every attestor key; see docs/TRUST_MODEL.md.
  */
 import {
+  attestedOnlyAnchor,
   claimMessage,
   encodeClaim,
   extractorHash,
   hexToBytes,
   signMessage,
   type ClaimContext,
+  type PayemsExtraction,
   type VintageInput,
 } from "@first-print/core";
 import type { GdpExtraction } from "@first-print/core/extract";
@@ -41,6 +43,23 @@ export function gdpVintage(ex: GdpExtraction, docSha256Hex: string, posting: Anc
       ledger: posting.ledger,
       postedAt: unixSeconds(posting.posted_at),
     },
+    extractor: extractorHash(ex.extractor),
+  };
+}
+
+/** An attested-only payroll vintage: no government hash exists, so the anchor is all zeros (PLAN C10). */
+export function payemsVintage(
+  ex: Extract<PayemsExtraction, { ok: true }>,
+  label: string,
+  releasedAt: number,
+  docSha256Hex: string,
+): VintageInput {
+  return {
+    label,
+    value: ex.value,
+    releasedAt: BigInt(releasedAt),
+    docSha256: hexToBytes(docSha256Hex),
+    anchor: attestedOnlyAnchor(),
     extractor: extractorHash(ex.extractor),
   };
 }
