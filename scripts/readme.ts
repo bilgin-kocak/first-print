@@ -1,6 +1,6 @@
 /**
  * pnpm readme [--check] — regenerate the tables in README.md from
- * deployments/*.json, fixtures/bea/index.json and docs/costs.json, and
+ * deployments/*.json, fixtures/bea/ and fixtures/labor/ indexes and docs/costs.json, and
  * docs/LIVE_CAPTURE.md from the live deployment and ops/live/logs/.
  * --check changes nothing and exits 1 if either file is out of date (CI).
  */
@@ -19,6 +19,7 @@ const read = <T>(rel: string): T | undefined => {
 
 const inputs: Inputs = {
   fixtures: read<{ entries: Inputs["fixtures"] }>("fixtures/bea/index.json")!.entries,
+  labor: read<{ entries: Inputs["labor"] }>("fixtures/labor/index.json")?.entries ?? [],
   demo: read<Deployment>(DEMO_PATH),
   live: read<Deployment>(LIVE_PATH),
   costs: read<NonNullable<Inputs["costs"]>>("docs/costs.json"),

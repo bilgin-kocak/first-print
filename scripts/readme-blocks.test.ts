@@ -8,6 +8,7 @@ import {
   costsBlock,
   duration,
   formatValue,
+  laborBlock,
   liveBlock,
   outcome,
   policy,
@@ -19,6 +20,7 @@ import {
 const root = resolve(__dirname, "..");
 const json = <T>(rel: string) => JSON.parse(readFileSync(resolve(root, rel), "utf8")) as T;
 const fixtures = json<{ entries: Inputs["fixtures"] }>("fixtures/bea/index.json").entries;
+const labor = json<{ entries: Inputs["labor"] }>("fixtures/labor/index.json").entries;
 const demo = json<Deployment>("deployments/testnet.json");
 const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
 
@@ -83,7 +85,7 @@ describe("splice", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const inputs: Inputs = { fixtures, demo, costs };
+  const inputs: Inputs = { fixtures, labor, demo, costs };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
 
@@ -92,6 +94,16 @@ describe("blocks from the committed files", () => {
     for (const h of all.match(/\b[0-9a-f]{64}\b/g) ?? []) expect(source).toContain(h);
     for (const id of all.match(/\bC[A-Z2-7]{55}\b/g) ?? []) expect(source).toContain(id);
     for (const short of all.match(/`([0-9a-f]{10})…`/g) ?? []) expect(source).toContain(short.slice(1, 11));
+  });
+
+  it("shows June 2025 payrolls as attested-only, with their ALFRED sources", () => {
+    expect(blocks.labor).toContain("**+147K**");
+    expect(blocks.labor).toContain("**+14K**");
+    expect(blocks.labor).toContain("**-13K**");
+    expect(blocks.labor).toContain("**-20K**");
+    expect(blocks.labor?.match(/attested-only, no government hash/g)).toHaveLength(4);
+    expect(blocks.labor).toContain("https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03");
+    expect(laborBlock({ ...inputs, labor: [] })).toMatch(/pnpm fetch:labor/);
   });
 
   it("states the Q3 2026 revision and the opposite settlements", () => {
@@ -106,7 +118,7 @@ describe("blocks from the committed files", () => {
   });
 
   it("says plainly when there is no live deployment", () => {
-    expect(liveBlock({ fixtures })).toMatch(/doesn't exist yet/);
+    expect(liveBlock({ fixtures, labor })).toMatch(/doesn't exist yet/);
   });
 
   it("notices a cost report from another run", () => {
