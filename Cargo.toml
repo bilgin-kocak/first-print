@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fp-types", "contracts/oracle"]
+members = ["crates/fp-types", "contracts/oracle", "contracts/market"]
 
 [workspace.package]
 version = "0.1.0"

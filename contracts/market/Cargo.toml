@@ -1,0 +1,22 @@
+[package]
+name = "fp-market"
+description = "First Print demo consumer: binary pari-mutuel market settled by the oracle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+fp-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+fp-oracle = { path = "../oracle" }
+ed25519-dalek = { workspace = true }
+sha2 = { workspace = true }
+proptest = { workspace = true }
