@@ -1,0 +1,88 @@
+/** US Department of Commerce account on Stellar mainnet (read-only source of official release hashes). */
+export const COMMERCE_ACCOUNT = "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2";
+
+export const NETWORK_PASSPHRASES = {
+  pubnet: "Public Global Stellar Network ; September 2015",
+  testnet: "Test SDF Network ; September 2015",
+  local: "Standalone Network ; February 2017",
+} as const;
+
+export type NetworkName = keyof typeof NETWORK_PASSPHRASES;
+
+export const DEFAULT_HORIZON = {
+  pubnet: "https://horizon.stellar.org",
+  testnet: "https://horizon-testnet.stellar.org",
+  local: "http://localhost:8000",
+} as const;
+
+export const DEFAULT_RPC = {
+  testnet: "https://soroban-testnet.stellar.org",
+  local: "http://localhost:8000/rpc",
+} as const;
+
+export const EXPLORER = {
+  pubnetTx: (hash: string) => `https://stellar.expert/explorer/public/tx/${hash}`,
+  pubnetAccount: (id: string) => `https://stellar.expert/explorer/public/account/${id}`,
+  testnetTx: (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`,
+  testnetContract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`,
+} as const;
+
+export type Tier = "GovAnchored" | "AttestedOnly";
+
+export interface SeriesDefinition {
+  id: string;
+  unit: string;
+  scale: number;
+  labels: readonly string[];
+  /** Highest trust tier this series can ever carry. */
+  maxTier: Tier;
+  description: string;
+}
+
+export const SERIES = {
+  US_REAL_GDP_SAAR: {
+    id: "US_REAL_GDP_SAAR",
+    unit: "pct",
+    scale: 1,
+    labels: ["ADV", "SECOND", "THIRD"],
+    maxTier: "GovAnchored",
+    description: "US real GDP, percent change at a seasonally adjusted annual rate (BEA)",
+  },
+  US_PAYEMS_CHG: {
+    id: "US_PAYEMS_CHG",
+    unit: "thousands",
+    scale: 0,
+    labels: ["FIRST", "REV1", "REV2", "BENCH"],
+    maxTier: "AttestedOnly",
+    description: "US total nonfarm payroll change, thousands (BLS); attested-only, no government hash exists",
+  },
+} as const satisfies Record<string, SeriesDefinition>;
+
+/** BEA title word ("(Second Estimate)") to oracle label. */
+export const BEA_TITLE_LABELS: Readonly<Record<string, string>> = {
+  Advance: "ADV",
+  Second: "SECOND",
+  Third: "THIRD",
+  Initial: "INITIAL",
+  Updated: "UPDATED",
+};
+
+/** Extractor identifier; its sha256 is the `extractor` field of a signed claim. */
+export const BEA_GDP_EXTRACTOR_ID = "bea-gdp-headline/1";
+
+/** Quarterly periods are encoded as YYYYQ (Q3 2026 = 20263). */
+export function quarterPeriod(year: number, quarter: number): number {
+  if (!Number.isInteger(year) || year < 1900 || year > 9999) throw new Error(`bad year ${year}`);
+  if (!Number.isInteger(quarter) || quarter < 1 || quarter > 4) throw new Error(`bad quarter ${quarter}`);
+  return year * 10 + quarter;
+}
+
+/** Monthly periods are encoded as YYYYMM (June 2025 = 202506). */
+export function monthPeriod(year: number, month: number): number {
+  if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error(`bad month ${month}`);
+  return year * 100 + month;
+}
+
+export function formatQuarterPeriod(period: number): string {
+  return `Q${period % 10} ${Math.floor(period / 10)}`;
+}

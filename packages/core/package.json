@@ -1,0 +1,15 @@
+{
+  "name": "@first-print/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared types, constants, canonical claim encoding, policy mirror and the BEA extractor",
+  "exports": {
+    ".": "./src/index.ts",
+    "./extract": "./src/extract.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}
