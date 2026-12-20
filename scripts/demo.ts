@@ -15,6 +15,7 @@ import {
   Keys,
   deployStack,
   fundAccounts,
+  loadBuiltWasm,
   nativeSac,
   openMarket,
   oracleClient,
@@ -112,10 +113,7 @@ async function main() {
 
   section("2", "A fresh demo deployment (30 s challenge window)");
   await fundAccounts(net, keys, ACCOUNT_ROLES, log);
-  const wasm = {
-    oracle: new Uint8Array(readFileSync(join(root, "target/wasm/fp_oracle.wasm"))),
-    market: new Uint8Array(readFileSync(join(root, "target/wasm/fp_market.wasm"))),
-  };
+  const wasm = loadBuiltWasm(root);
   const { oracle: oracleId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, log });
   const c = file.require("contracts");
   step("2", "Oracle deployed", oracleId, c.oracle!.deploy_tx);

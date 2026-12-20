@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, EXPLORER, SERIES, bytesToHex, sha256, type OfficialPosting } from "@first-print/core";
+import { DEFAULT_HORIZON, EXPLORER, SERIES, type OfficialPosting } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   DeploymentFile,
@@ -16,6 +16,7 @@ import {
   LIVE_PARAMS,
   deployStack,
   fundAccounts,
+  loadBuiltWasm,
   marketClient,
   nativeSac,
   openMarket,
@@ -123,21 +124,6 @@ function loadOrCreate(o: Opts, create = false): { file: DeploymentFile; net: Ret
 }
 
 /** Reads the built wasm and checks it is the code the bindings were generated from. */
-function builtWasm(): { oracle: Uint8Array; market: Uint8Array } {
-  const out: Record<string, Uint8Array> = {};
-  for (const name of ["oracle", "market"] as const) {
-    const wasm = new Uint8Array(readFileSync(join(root, `target/wasm/fp_${name}.wasm`)));
-    const header = readFileSync(join(root, `packages/bindings/src/${name}/index.ts`), "utf8");
-    const expected = /sha256 ([0-9a-f]{64})/.exec(header)?.[1];
-    const actual = bytesToHex(sha256(wasm));
-    if (expected !== actual) {
-      throw new Error(`target/wasm/fp_${name}.wasm is ${actual}, the bindings were generated from ${expected}; run pnpm gen:bindings`);
-    }
-    out[name] = wasm;
-  }
-  return out as { oracle: Uint8Array; market: Uint8Array };
-}
-
 async function cmdAccounts(o: Opts) {
   const { file, net, keys } = loadOrCreate(o, true);
   file.data.accounts = await fundAccounts(net, keys, ACCOUNT_ROLES, log);
@@ -147,7 +133,7 @@ async function cmdAccounts(o: Opts) {
 async function cmdDeploy(o: Opts) {
   const { file, net, keys } = loadOrCreate(o, true);
   await fundAccounts(net, keys, ["admin"], log);
-  await deployStack({ net, keys, file, wasm: builtWasm(), params: LIVE_PARAMS, log });
+  await deployStack({ net, keys, file, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, log });
 }
 
 async function cmdPropose(o: Opts, pdfs: string[]) {

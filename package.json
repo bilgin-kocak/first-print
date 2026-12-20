@@ -26,7 +26,8 @@
     "demo": "pnpm build:contracts && tsx scripts/demo.ts",
     "demo:local": "WRITE_NETWORK=local pnpm build:contracts && WRITE_NETWORK=local tsx scripts/demo.ts",
     "web": "pnpm --filter @first-print/web dev",
-    "build:web": "pnpm --filter @first-print/web build"
+    "build:web": "pnpm --filter @first-print/web build",
+    "check:wasm": "tsx scripts/check-wasm.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
