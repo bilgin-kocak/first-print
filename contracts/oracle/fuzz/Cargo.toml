@@ -1,0 +1,28 @@
+# Fuzzing the oracle with cargo-fuzz (nightly), following Stellar's fuzzing
+# guide. A separate workspace, so stable builds and clippy never touch it:
+#   cd contracts/oracle/fuzz && cargo +nightly fuzz run oracle_ops
+[package]
+name = "fp-oracle-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+soroban-sdk = { version = "=30.0.0", features = ["testutils"] }
+fp-types = { path = "../../../crates/fp-types" }
+fp-oracle = { path = ".." }
+ed25519-dalek = "=2.2.0"
+sha2 = "0.10"
+
+[[bin]]
+name = "oracle_ops"
+path = "fuzz_targets/oracle_ops.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

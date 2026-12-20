@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/fp-types", "contracts/oracle", "contracts/market"]
+# cargo-fuzz (nightly) builds this as its own workspace.
+exclude = ["contracts/oracle/fuzz"]
 
 [workspace.package]
 version = "0.1.0"
