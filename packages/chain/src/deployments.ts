@@ -34,7 +34,8 @@ export interface MarketRecord {
   resolve_by: number;
   create_tx: string;
   bets: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
-  settle?: { state: string; answer: string; tx: string };
+  /** `tx` is absent when another account settled the market. */
+  settle?: { state: string; answer: string; tx?: string };
   claims: Array<{ role: string; amount: string; tx: string }>;
 }
 
