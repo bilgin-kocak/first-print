@@ -25,7 +25,7 @@ export function loadBuiltWasm(root: string): Record<ContractName, Uint8Array> {
     const expected = bindingsWasmHash(root, name);
     const actual = bytesToHex(sha256(wasm));
     if (expected !== actual) {
-      throw new Error(`${path} is ${actual}, the bindings were generated from ${expected}; run pnpm gen:bindings`);
+      throw new Error(`${path} is ${actual}, the bindings were generated from ${expected}. Build with the pinned toolchain (rust-toolchain.toml, Stellar CLI 30.0.1), or run pnpm gen:bindings if you changed a contract`);
     }
     out[name] = wasm;
   }
