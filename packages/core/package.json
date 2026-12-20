@@ -9,6 +9,7 @@
     "./extract": "./src/extract.ts"
   },
   "dependencies": {
+    "@noble/curves": "2.5.1",
     "@noble/hashes": "2.5.1",
     "pdfjs-dist": "6.5.438"
   }
