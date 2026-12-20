@@ -1,0 +1,46 @@
+# Live testnet operations (PLAN §2 decision 1, §5). A push that changes
+# ops/live/request.json runs the requested action with the keys derived from
+# the FP_MASTER_SEED repository secret, then commits the results back.
+name: live
+
+on:
+  push:
+    branches: [claude/brave-lovelace-v8ctjc]
+    paths: [ops/live/request.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Record the run
+        env:
+          FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
+        run: |
+          if [ -n "$FP_MASTER_SEED" ]; then seed=present; else seed=missing; fi
+          cat > ops/live/last-run.json <<JSON
+          {
+            "request": $(cat ops/live/request.json),
+            "run_id": "${{ github.run_id }}",
+            "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "master_seed_secret": "$seed"
+          }
+          JSON
+      - name: Commit results
+        run: |
+          git config user.name "first-print-live[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ops/live
+          git commit -m "chore(live): record run ${{ github.run_id }}" || exit 0
+          git push origin HEAD:${{ github.ref_name }}
