@@ -4,3 +4,6 @@ export * from "./horizon";
 export * from "./http";
 export * from "./match";
 export * from "./scan";
+export * from "./attest";
+export * from "./propose";
+export * from "./pipeline";
