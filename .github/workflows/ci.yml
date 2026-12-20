@@ -38,6 +38,9 @@ jobs:
             target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - run: cargo fmt --all --check
+      - name: cargo fmt --check (fuzz crate, its own workspace)
+        working-directory: contracts/oracle/fuzz
+        run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
 
@@ -107,3 +110,24 @@ jobs:
           name: local-demo-deployment
           path: deployments/local.json
           if-no-files-found: ignore
+
+  # cargo-fuzz needs nightly. Informational, so a nightly toolchain break
+  # doesn't block the build; a crash uploads its input.
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nightly and cargo-fuzz
+        run: |
+          rustup toolchain install nightly --profile minimal
+          cargo +nightly install cargo-fuzz --version 0.13.2 --locked
+      - name: Fuzz the oracle for 3 minutes
+        working-directory: contracts/oracle/fuzz
+        run: cargo +nightly fuzz run oracle_ops -- -max_total_time=180 -max_len=2048 -len_control=50
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-artifacts
+          path: contracts/oracle/fuzz/artifacts
