@@ -1,0 +1,62 @@
+# Builds the read-only explorer (apps/web) and, when GitHub Pages is enabled
+# for this repository with "GitHub Actions" as its source, publishes it there.
+# Until Pages is enabled the build still runs and the deploy steps are skipped.
+name: web
+
+on:
+  push:
+    branches: [main, claude/brave-lovelace-v8ctjc]
+    paths:
+      - apps/web/**
+      - packages/core/**
+      - packages/bindings/**
+      - deployments/**
+      - fixtures/**
+      - .github/workflows/web.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      pages: ${{ steps.pages.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web
+      - name: Is GitHub Pages enabled?
+        id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@v6
+      - if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+      - if: steps.pages.outcome != 'success'
+        run: echo "::notice::GitHub Pages is not enabled for this repository (Settings → Pages → Source: GitHub Actions); built but not deployed."
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages == 'success'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
