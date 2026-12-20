@@ -69,11 +69,9 @@ Everything below was checked from this environment on 2026-12-20 with the comman
 
 ## 2. Open decisions for the repo owner
 
-1. **Where the live testnet keys live from Dec 22 to Dec 28.** Signed claims bind the live oracle, and `resolve_dispute`, settle-side claims and the watcher need the same admin, attestor and bettor keys for six days. This cloud session's disk does not persist. Options:
-   **(a)** store the testnet-only keys as GitHub Actions secrets and run the Dec 23–24 watcher as a scheduled workflow (public, timestamped logs once the repo is public). Recommended.
-   **(b)** run the watcher on your machine with the same `.keys/`.
-   **(c)** run it from this cloud session with scheduled wake-ups. This only works if the container survives; it is the weakest option.
-2. **Merging to `main`.** The spec says merge daily. Option (a) also needs the workflow on `main`, because scheduled workflows run only from the default branch. Until told otherwise, work is pushed to the `claude/…` branch only.
+1. **Where the live testnet keys live from Dec 22 to Dec 28. Decided: GitHub Actions secrets (Dec 20).** One repository secret, `FP_MASTER_SEED` (32 random bytes as 64 hex), from which every role key is derived: `seed(role) = HMAC-SHA256(master, "first-print/v1/key/" + role)` for admin, attestor-0..2, bettor-yes, bettor-no and challenger. Testnet only. The owner sets the secret; this session cannot (its proxy refuses the GitHub Actions API), and it never sees the value.
+   `.github/workflows/live.yml` runs when a push changes `ops/live/request.json` (`probe`, `bootstrap`, `status`; `watch` comes with M3). It builds the contracts with the pinned Stellar CLI, runs `pnpm live <action>`, and commits `deployments/testnet-live.json`, the run log and `ops/live/last-run.json` back to the branch, also on failure. Every step is idempotent, so a failed run is rerun rather than repaired by hand.
+2. **Merging to `main`.** Scheduled workflows run only from the default branch, so the live workflow is push-triggered on the `claude/…` branch instead, and the 30.5 h watch window is covered by chained jobs of up to 6 h. Until told otherwise, work is pushed to that branch only.
 3. **Who builds `apps/web` (M5).** The spec assigns it to Codex. If Codex isn't used, it is built here after M4.
 4. **Repo visibility.** It must be public before submission (you said you'll handle it).
 
