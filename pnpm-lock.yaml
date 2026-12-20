@@ -17,6 +17,9 @@ importers:
       '@first-print/chain':
         specifier: workspace:*
         version: link:packages/chain
+      '@first-print/cli':
+        specifier: workspace:*
+        version: link:apps/cli
       '@first-print/core':
         specifier: workspace:*
         version: link:packages/core
@@ -50,6 +53,24 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  apps/cli:
+    dependencies:
+      '@first-print/bindings':
+        specifier: workspace:*
+        version: link:../../packages/bindings
+      '@first-print/chain':
+        specifier: workspace:*
+        version: link:../../packages/chain
+      '@first-print/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@first-print/watcher':
+        specifier: workspace:*
+        version: link:../watcher
+      commander:
+        specifier: 14.0.3
+        version: 14.0.3
 
   apps/watcher:
     dependencies:
