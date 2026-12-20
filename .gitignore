@@ -14,6 +14,9 @@ artifacts/
 # soroban test snapshots
 **/test_snapshots/
 
+# a local network's deployment means nothing outside this machine
+deployments/local.json
+
 # local caches
 .cache/
 coverage/
