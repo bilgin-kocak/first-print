@@ -15,7 +15,10 @@
     "verify:fixtures": "tsx scripts/verify-fixtures.ts",
     "fetch:fixtures": "tsx scripts/fetch-fixtures.ts",
     "scan": "tsx apps/watcher/src/cli.ts scan",
-    "watcher": "tsx apps/watcher/src/cli.ts"
+    "watcher": "tsx apps/watcher/src/cli.ts",
+    "build:contracts": "stellar contract build --out-dir target/wasm",
+    "test:rust": "cargo test --workspace",
+    "vectors": "FP_WRITE_VECTORS=1 cargo test -p fp-oracle vectors"
   },
   "devDependencies": {
     "@first-print/core": "workspace:*",
