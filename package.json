@@ -20,7 +20,8 @@
     "test:rust": "cargo test --workspace",
     "vectors": "FP_WRITE_VECTORS=1 cargo test -p fp-oracle vectors",
     "gen:bindings": "tsx scripts/gen-bindings.ts",
-    "live": "tsx scripts/live.ts"
+    "live": "tsx scripts/live.ts",
+    "fetch:archive-fixtures": "tsx scripts/archive-fixtures.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -28,6 +29,7 @@
     "@first-print/chain": "workspace:*",
     "@first-print/core": "workspace:*",
     "@first-print/watcher": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0",
     "@types/node": "22.20.8",
     "commander": "14.0.3",
     "eslint": "10.17.0",
