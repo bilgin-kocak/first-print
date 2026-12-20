@@ -19,7 +19,10 @@ import { SDF_ARCHIVE, repoRoot, runScan } from "@first-print/watcher";
 import { postingsOnDate, renderResult, verifyPosting, type OracleRecordView } from "./verify";
 
 const root = repoRoot();
-const DEFAULT_DEPLOYMENT = process.env.FP_DEPLOYMENT ?? "deployments/testnet-live.json";
+const LIVE_DEPLOYMENT = "deployments/testnet-live.json";
+/** The live oracle once it is deployed, otherwise the last `pnpm demo` run's. */
+const DEFAULT_DEPLOYMENT =
+  process.env.FP_DEPLOYMENT ?? (DeploymentFile.exists(resolve(root, LIVE_DEPLOYMENT)) ? LIVE_DEPLOYMENT : "deployments/testnet.json");
 const show = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
 
 function deployment(path: string): DeploymentFile | undefined {
@@ -62,7 +65,7 @@ program
   .command("verify")
   .description("independently check a Commerce posting: memo → BEA PDF → extraction → oracle record")
   .argument("<txOrDate>", "Commerce transaction hash, or a posting date YYYY-MM-DD")
-  .option("--deployment <path>", "deployment file naming the oracle", DEFAULT_DEPLOYMENT)
+  .option("--deployment <path>", "deployment file naming the oracle (default: the live one if it exists, else the demo's)", DEFAULT_DEPLOYMENT)
   .option("--no-oracle", "skip the comparison with the oracle")
   .option("--offline", "use the committed fixtures only")
   .option("--horizon <url>", "mainnet Horizon", process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet)
@@ -72,6 +75,7 @@ program
     const hashes = /^\d{4}-\d{2}-\d{2}$/.test(arg) ? postingsOnDate(root, arg) : [arg];
     if (hashes.length === 0) throw new Error(`no official posting on ${arg} in the fixtures`);
     const d = o.oracle && !o.offline ? deployment(o.deployment) : undefined;
+    if (o.oracle && !o.offline && !d) throw new Error(`${o.deployment} does not exist (--no-oracle skips the oracle check)`);
     const reader = d ? oracleReader(d) : undefined;
     let ok = true;
     for (const h of hashes) {

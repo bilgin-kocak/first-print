@@ -193,7 +193,7 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
   });
 
   if (!o.readPeriod) {
-    rows.push({ ok: null, check: "Oracle record", detail: "not checked (no deployment file; pass --deployment)" });
+    rows.push({ ok: null, check: "Oracle record", detail: "not checked (--no-oracle or --offline)" });
     return done({ posting, extraction: ex });
   }
   const records = await o.readPeriod(ex.series, ex.period);
