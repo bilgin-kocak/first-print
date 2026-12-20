@@ -1,0 +1,205 @@
+{
+  "account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+  "network": "pubnet",
+  "rule": "successful AND source_account = account AND memo_type = hash AND every operation is a payment from the account to itself",
+  "generated_by": "pnpm scan (apps/watcher/src/scan.ts)",
+  "scanned_at": "2026-12-20T19:34:36Z",
+  "horizon": {
+    "url": "https://horizon.stellar.org",
+    "horizon_version": "30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd",
+    "core_version": "stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)",
+    "protocol": 30,
+    "history_elder_ledger": 59793121
+  },
+  "account_sequence": "251984893737697296",
+  "sequence_check": {
+    "first_seen": "251984893737697284",
+    "last_seen": "251984893737697296",
+    "gaps": [],
+    "last_equals_account_sequence": true
+  },
+  "postings": [
+    {
+      "tx_hash": "89e4d300d237db6b67c510f71c8cd2f690868806a6b40a40a5a9755f4954144a",
+      "ledger": 58670266,
+      "posted_at": "2025-08-28T13:02:45Z",
+      "memo_hex": "c70972a12908b73c2407d9cc6842ba2a02203a690f3090cd29f30c45f0cfd93d",
+      "amount": "1.0000000",
+      "asset": "native",
+      "source_sequence": "251984893737697281",
+      "data_source": "history-archive",
+      "archive": {
+        "archive": "https://history.stellar.org/prd/core-live/core_live_001",
+        "checkpoint": "037f3cbf",
+        "files": [
+          "transactions/03/7f/3c/transactions-037f3cbf.xdr.gz",
+          "results/03/7f/3c/results-037f3cbf.xdr.gz",
+          "ledger/03/7f/3c/ledger-037f3cbf.xdr.gz"
+        ],
+        "note": "Outside SDF Horizon's retention window (oldest ledger 59793121, 2025-11-11). Decoded from SDF's public history archive on 2026-12-20; `fp verify` re-checks it against the archive."
+      }
+    },
+    {
+      "tx_hash": "b574053d0f10d8e0cbfaeb3c2db21b1238a6f72ec0119b3b5992e7d08b637ba4",
+      "ledger": 59091133,
+      "posted_at": "2025-09-25T13:27:24Z",
+      "memo_hex": "ffe784a168b799623274760b4d541d7a370ef2b324270a13ee9e313cb7fb9ffc",
+      "amount": "1.0000000",
+      "asset": "native",
+      "source_sequence": "251984893737697282",
+      "data_source": "history-archive",
+      "archive": {
+        "archive": "https://history.stellar.org/prd/core-live/core_live_001",
+        "checkpoint": "0385a8bf",
+        "files": [
+          "transactions/03/85/a8/transactions-0385a8bf.xdr.gz",
+          "results/03/85/a8/results-0385a8bf.xdr.gz",
+          "ledger/03/85/a8/ledger-0385a8bf.xdr.gz"
+        ],
+        "note": "Outside SDF Horizon's retention window (oldest ledger 59793121, 2025-11-11). Decoded from SDF's public history archive on 2026-12-20; `fp verify` re-checks it against the archive."
+      }
+    },
+    {
+      "tx_hash": "fab624397944aae476db256b60cd39ea46b244e60d43d70907f5b3a59b47d4a2",
+      "ledger": 60433303,
+      "posted_at": "2025-12-23T15:00:58Z",
+      "memo_hex": "9556a3cdd80d7d3d493f4c2017507e891ab5b5a06f577a53910efadfc3097eb3",
+      "amount": "0.0000100",
+      "asset": "native",
+      "source_sequence": "251984893737697284",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "f9e7e6c086188275bf3f97f4c7168be850c9318bf2a0d57b487f4486ac8019ac",
+      "ledger": 60888299,
+      "posted_at": "2026-01-22T14:23:42Z",
+      "memo_hex": "83d7175c25b7c751659d905142668eeebc9d0c0e61edbf62fe01f66e2d164150",
+      "amount": "0.0001000",
+      "asset": "native",
+      "source_sequence": "251984893737697285",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "e6d0c6e055df447e25791b5fb0813b6790798487a1448c6fdbc69c7075239c41",
+      "ledger": 61323497,
+      "posted_at": "2026-02-20T21:31:36Z",
+      "memo_hex": "e5bb9b27a08960b020d71aa4eb0259f6f21ba0da10cb765f899a2873a401f94a",
+      "amount": "0.0010000",
+      "asset": "native",
+      "source_sequence": "251984893737697286",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "fcbcf678fa9d6f8919089c50323966b6b97d56046ff56de3df56b3a28f71eafa",
+      "ledger": 61642483,
+      "posted_at": "2026-03-14T03:50:12Z",
+      "memo_hex": "dfbbe0786d9af4be2a8307767b8777882f84c28de6e4ba881fbd9c2550ff7ae2",
+      "amount": "0.0001000",
+      "asset": "native",
+      "source_sequence": "251984893737697287",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "265c6df0b1a875707c18c718b5df73dc4f5056c15fc788e5ddbc1e5e5f58cff7",
+      "ledger": 62057810,
+      "posted_at": "2026-04-10T16:50:15Z",
+      "memo_hex": "7ce8530e0e7e9c6c5ec370615e9cf7dcafe9cddb5b9f30f418b37f5306480a09",
+      "amount": "1.0000000",
+      "asset": "native",
+      "source_sequence": "251984893737697288",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "c0b1b66543849a910af252e34c78dfcb526b2bc6a6b009c935918aa5371ccde2",
+      "ledger": 62364035,
+      "posted_at": "2026-05-01T02:55:23Z",
+      "memo_hex": "9df591a02f8586bab46834d0812276b89fe928eab80cdc4195a64064c63ebdad",
+      "amount": "0.0001000",
+      "asset": "native",
+      "source_sequence": "251984893737697289",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "6054157dfb749385c3ef13cfbe844ab90eef0941681934b71b657f241b7fd86d",
+      "ledger": 62791718,
+      "posted_at": "2026-05-29T16:58:57Z",
+      "memo_hex": "1ddc4ece3dd487408ee7fe21929ea67b9c4a4b98939a1c599dfc892edfd4d879",
+      "amount": "0.0001000",
+      "asset": "native",
+      "source_sequence": "251984893737697290",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "d3a00003c86ad4d665c6329458af832d2c028081c1b3dbd9ab43fdf79e567b76",
+      "ledger": 63193816,
+      "posted_at": "2026-06-25T16:18:37Z",
+      "memo_hex": "24194657c9036e5e1ed056f2ff3c523db1273a2dd789ec1b53b1d84164bc199e",
+      "amount": "0.0001000",
+      "asset": "native",
+      "source_sequence": "251984893737697291",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "4ba11e4b3e24600f38e5f295686fd3b4b53ea864093379b53816afdb2591bb25",
+      "ledger": 63723212,
+      "posted_at": "2026-07-30T20:19:04Z",
+      "memo_hex": "f2938d344ed8b658cb4bd349016db8ef8b8c85c7b69708f68a14fce713c098fd",
+      "amount": "0.0001000",
+      "asset": "native",
+      "source_sequence": "251984893737697292",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "475375c3d9976027c03c1b9c25f5bd42874fa52dcd3d86c7a00907dccdf23db1",
+      "ledger": 64135150,
+      "posted_at": "2026-08-26T15:53:34Z",
+      "memo_hex": "f2c083bb3d68f307808dfc8b4b7f4a298f119315a8efb6a0ea6902b9655b23fe",
+      "amount": "0.0010000",
+      "asset": "native",
+      "source_sequence": "251984893737697293",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "70932cb472b1b291bf19363763916322609f58bfae66d85261a79ff930316d6a",
+      "ledger": 64703779,
+      "posted_at": "2026-09-30T21:44:37Z",
+      "memo_hex": "2f07c1f39a3f79329e8d7f81fa58580426791c7ce7bd49307f0fc8c79c79192d",
+      "amount": "0.0000010",
+      "asset": "native",
+      "source_sequence": "251984893737697294",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3",
+      "ledger": 65200656,
+      "posted_at": "2026-10-29T15:51:03Z",
+      "memo_hex": "8e62214df875053d3a167b11affdcac2edd2113ce585dea136c1fdd524889574",
+      "amount": "0.0000100",
+      "asset": "native",
+      "source_sequence": "251984893737697295",
+      "data_source": "horizon"
+    },
+    {
+      "tx_hash": "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3",
+      "ledger": 65667926,
+      "posted_at": "2026-11-25T16:54:50Z",
+      "memo_hex": "b7531a27785dab20a2632d1a029e25dc9b75c5e0ea5472ee16fa52a22ce9c4bf",
+      "amount": "0.0001000",
+      "asset": "native",
+      "source_sequence": "251984893737697296",
+      "data_source": "horizon"
+    }
+  ],
+  "account_sourced_non_official": [
+    {
+      "tx_hash": "492c5359d8382ce76544723100fdf07d06e5125e167ac6c6191f94aae95131be",
+      "ledger": 59091692,
+      "created_at": "2025-09-25T14:20:52Z",
+      "reason": "payment is not to itself (15 XLM to GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM, no memo)",
+      "data_source": "history-archive"
+    }
+  ],
+  "rejected": {
+    "not sent by the account": 138
+  }
+}

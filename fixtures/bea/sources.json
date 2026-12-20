@@ -1,0 +1,153 @@
+{
+  "description": "BEA GDP news-release PDFs used as fixtures. `expected` holds the headline values from BEA's release pages (value at scale 1, i.e. tenths of a percent); `pnpm fetch:fixtures` downloads each file and `pnpm verify:fixtures` checks hash, extraction and Commerce memo offline. BEA releases are US government works.",
+  "sources": [
+    {
+      "file": "gdp1q25-adv.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2025-04/gdp1q25-adv.pdf",
+      "expected": {
+        "label": "ADV",
+        "period": 20251,
+        "value": "-3"
+      },
+      "note": "Predates the Commerce account; kept to test the 'decreased' (negative) path of the extractor."
+    },
+    {
+      "file": "gdp2q25-2nd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2025-08/gdp2q25-2nd.pdf",
+      "expected": {
+        "label": "SECOND",
+        "period": 20252,
+        "value": "33"
+      }
+    },
+    {
+      "file": "gdp2q25-3rd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2025-09/gdp2q25-3rd.pdf",
+      "expected": {
+        "label": "THIRD",
+        "period": 20252,
+        "value": "38"
+      }
+    },
+    {
+      "file": "gdp3q25-ini.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2025-12/gdp3q25-ini.pdf",
+      "expected": {
+        "label": "INITIAL",
+        "period": 20253,
+        "value": "43"
+      },
+      "note": "Q3 2025 had no advance estimate (shutdown); BEA titled it 'Initial Estimate'. Not proposed to the oracle (series labels are ADV/SECOND/THIRD)."
+    },
+    {
+      "file": "gdp3q25-updated.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-01/gdp3q25-updated.pdf",
+      "expected": {
+        "label": "UPDATED",
+        "period": 20253,
+        "value": "44"
+      },
+      "expected_posting_tx": "f9e7e6c086188275bf3f97f4c7168be850c9318bf2a0d57b487f4486ac8019ac",
+      "note": "BEA regenerated this file after Commerce posted its hash, so the memo does not match the file served today. Fail-closed fixture: First Print must refuse to attest it."
+    },
+    {
+      "file": "gdp4q25-adv.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-02/gdp4q25-adv.pdf",
+      "expected": {
+        "label": "ADV",
+        "period": 20254,
+        "value": "14"
+      }
+    },
+    {
+      "file": "gdp4q25-2nd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-03/gdp4q25-2nd.pdf",
+      "expected": {
+        "label": "SECOND",
+        "period": 20254,
+        "value": "7"
+      }
+    },
+    {
+      "file": "gdp4q25-3rd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-04/gdp4q25-3rd.pdf",
+      "expected": {
+        "label": "THIRD",
+        "period": 20254,
+        "value": "5"
+      }
+    },
+    {
+      "file": "gdp1q26-adv.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-04/gdp1q26-adv.pdf",
+      "expected": {
+        "label": "ADV",
+        "period": 20261,
+        "value": "20"
+      }
+    },
+    {
+      "file": "gdp1q26-2nd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-05/gdp1q26-2nd.pdf",
+      "expected": {
+        "label": "SECOND",
+        "period": 20261,
+        "value": "16"
+      }
+    },
+    {
+      "file": "gdp1q26-3rd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-06/gdp1q26-3rd.pdf",
+      "expected": {
+        "label": "THIRD",
+        "period": 20261,
+        "value": "21"
+      }
+    },
+    {
+      "file": "gdp2q26-adv.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-07/gdp2q26-adv.pdf",
+      "expected": {
+        "label": "ADV",
+        "period": 20262,
+        "value": "15"
+      }
+    },
+    {
+      "file": "gdp2q26-2nd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-08/gdp2q26-2nd.pdf",
+      "expected": {
+        "label": "SECOND",
+        "period": 20262,
+        "value": "15"
+      }
+    },
+    {
+      "file": "gdp2q26-3rd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-09/gdp2q26-3rd.pdf",
+      "expected": {
+        "label": "THIRD",
+        "period": 20262,
+        "value": "22"
+      }
+    },
+    {
+      "file": "gdp3q26-adv.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-10/gdp3q26-adv.pdf",
+      "expected": {
+        "label": "ADV",
+        "period": 20263,
+        "value": "34"
+      }
+    },
+    {
+      "file": "gdp3q26-2nd.pdf",
+      "url": "https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf",
+      "expected": {
+        "label": "SECOND",
+        "period": 20263,
+        "value": "43"
+      }
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "description": "Raw Horizon records (trimmed to the fields the filter reads) for filter tests: official postings and spam.",
+  "account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+  "fetched_at": "2026-12-20T19:34:36Z",
+  "transactions": [
+    {
+      "hash": "26196d2755e2fcbd4129bf923d1fcde3cc011fea59f2a818abbe8b8aec59f31d",
+      "ledger": 59806009,
+      "created_at": "2025-11-11T22:53:52Z",
+      "source_account": "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH",
+      "source_account_sequence": "256741054621944958",
+      "memo_type": "text",
+      "memo": "Own VTX & Start Earning XLM!",
+      "successful": true,
+      "operation_count": 100,
+      "paging_token": "256864852759293952",
+      "fee_charged": "10000"
+    },
+    {
+      "hash": "fab624397944aae476db256b60cd39ea46b244e60d43d70907f5b3a59b47d4a2",
+      "ledger": 60433303,
+      "created_at": "2025-12-23T15:00:58Z",
+      "source_account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "source_account_sequence": "251984893737697284",
+      "memo_type": "hash",
+      "memo": "lVajzdgNfT1JP0wgF1B+iRq1taBvV3pTkQ7638MJfrM=",
+      "successful": true,
+      "operation_count": 1,
+      "paging_token": "259559059974975488",
+      "fee_charged": "100"
+    },
+    {
+      "hash": "f9e7e6c086188275bf3f97f4c7168be850c9318bf2a0d57b487f4486ac8019ac",
+      "ledger": 60888299,
+      "created_at": "2026-01-22T14:23:42Z",
+      "source_account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "source_account_sequence": "251984893737697285",
+      "memo_type": "hash",
+      "memo": "g9cXXCW3x1FlnZBRQmaO7rydDA5h7b9i/gH2bi0WQVA=",
+      "successful": true,
+      "operation_count": 1,
+      "paging_token": "261513252915789824",
+      "fee_charged": "100"
+    },
+    {
+      "hash": "e6d0c6e055df447e25791b5fb0813b6790798487a1448c6fdbc69c7075239c41",
+      "ledger": 61323497,
+      "created_at": "2026-02-20T21:31:36Z",
+      "source_account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "source_account_sequence": "251984893737697286",
+      "memo_type": "hash",
+      "memo": "5bubJ6CJYLAg1xqk6wJZ9vIboNoQy3ZfiZooc6QB+Uo=",
+      "successful": true,
+      "operation_count": 1,
+      "paging_token": "263382414091755520",
+      "fee_charged": "100"
+    },
+    {
+      "hash": "8e7d083cdcf28bd792a5dfc7b7bbb90fe7351c8785d0e92a15dab0fb51be9010",
+      "ledger": 62061039,
+      "created_at": "2026-04-10T22:00:01Z",
+      "source_account": "GA6OUXS3SQ7F4ACHGJ4SESPU7O4FL7DAWJR6THTDP7LLU4KJEKVYAQUA",
+      "source_account_sequence": "266483925939913986",
+      "memo_type": "text",
+      "memo": "Aqua pools | Earn XLM",
+      "successful": true,
+      "operation_count": 100,
+      "paging_token": "266550132861018112",
+      "fee_charged": "10000"
+    }
+  ],
+  "operations": [
+    {
+      "id": "256864852759294006",
+      "type": "payment",
+      "transaction_hash": "26196d2755e2fcbd4129bf923d1fcde3cc011fea59f2a818abbe8b8aec59f31d",
+      "source_account": "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH",
+      "from": "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH",
+      "to": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "asset_type": "native",
+      "amount": "0.0000001",
+      "transaction_successful": true
+    },
+    {
+      "id": "259559059974975489",
+      "type": "payment",
+      "transaction_hash": "fab624397944aae476db256b60cd39ea46b244e60d43d70907f5b3a59b47d4a2",
+      "source_account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "from": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "to": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "asset_type": "native",
+      "amount": "0.0000100",
+      "transaction_successful": true
+    },
+    {
+      "id": "261513252915789825",
+      "type": "payment",
+      "transaction_hash": "f9e7e6c086188275bf3f97f4c7168be850c9318bf2a0d57b487f4486ac8019ac",
+      "source_account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "from": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "to": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "asset_type": "native",
+      "amount": "0.0001000",
+      "transaction_successful": true
+    },
+    {
+      "id": "263382414091755521",
+      "type": "payment",
+      "transaction_hash": "e6d0c6e055df447e25791b5fb0813b6790798487a1448c6fdbc69c7075239c41",
+      "source_account": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "from": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "to": "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2",
+      "asset_type": "native",
+      "amount": "0.0010000",
+      "transaction_successful": true
+    },
+    {
+      "id": "266550132861018124",
+      "type": "create_claimable_balance",
+      "transaction_hash": "8e7d083cdcf28bd792a5dfc7b7bbb90fe7351c8785d0e92a15dab0fb51be9010",
+      "source_account": "GA6OUXS3SQ7F4ACHGJ4SESPU7O4FL7DAWJR6THTDP7LLU4KJEKVYAQUA",
+      "amount": "4.5400000",
+      "transaction_successful": true
+    }
+  ]
+}

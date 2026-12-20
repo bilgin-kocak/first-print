@@ -1,0 +1,63 @@
+{
+  "description": "Transactions sent by the Commerce account before SDF Horizon's retention window. Each entry names the history-archive checkpoint that contains it, so it can be re-derived without any third-party API.",
+  "postings": [
+    {
+      "tx_hash": "89e4d300d237db6b67c510f71c8cd2f690868806a6b40a40a5a9755f4954144a",
+      "ledger": 58670266,
+      "posted_at": "2025-08-28T13:02:45Z",
+      "memo_hex": "c70972a12908b73c2407d9cc6842ba2a02203a690f3090cd29f30c45f0cfd93d",
+      "amount": "1.0000000",
+      "asset": "native",
+      "source_sequence": "251984893737697281",
+      "data_source": "history-archive",
+      "archive": {
+        "archive": "https://history.stellar.org/prd/core-live/core_live_001",
+        "checkpoint": "037f3cbf",
+        "files": [
+          "transactions/03/7f/3c/transactions-037f3cbf.xdr.gz",
+          "results/03/7f/3c/results-037f3cbf.xdr.gz",
+          "ledger/03/7f/3c/ledger-037f3cbf.xdr.gz"
+        ],
+        "note": "Outside SDF Horizon's retention window (oldest ledger 59793121, 2025-11-11). Decoded from SDF's public history archive on 2026-12-20; `fp verify` re-checks it against the archive."
+      }
+    },
+    {
+      "tx_hash": "b574053d0f10d8e0cbfaeb3c2db21b1238a6f72ec0119b3b5992e7d08b637ba4",
+      "ledger": 59091133,
+      "posted_at": "2025-09-25T13:27:24Z",
+      "memo_hex": "ffe784a168b799623274760b4d541d7a370ef2b324270a13ee9e313cb7fb9ffc",
+      "amount": "1.0000000",
+      "asset": "native",
+      "source_sequence": "251984893737697282",
+      "data_source": "history-archive",
+      "archive": {
+        "archive": "https://history.stellar.org/prd/core-live/core_live_001",
+        "checkpoint": "0385a8bf",
+        "files": [
+          "transactions/03/85/a8/transactions-0385a8bf.xdr.gz",
+          "results/03/85/a8/results-0385a8bf.xdr.gz",
+          "ledger/03/85/a8/ledger-0385a8bf.xdr.gz"
+        ],
+        "note": "Outside SDF Horizon's retention window (oldest ledger 59793121, 2025-11-11). Decoded from SDF's public history archive on 2026-12-20; `fp verify` re-checks it against the archive."
+      }
+    }
+  ],
+  "non_official": [
+    {
+      "tx_hash": "492c5359d8382ce76544723100fdf07d06e5125e167ac6c6191f94aae95131be",
+      "ledger": 59091692,
+      "created_at": "2025-09-25T14:20:52Z",
+      "reason": "payment is not to itself (15 XLM to GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM, no memo)",
+      "archive": {
+        "archive": "https://history.stellar.org/prd/core-live/core_live_001",
+        "checkpoint": "0385aaff",
+        "files": [
+          "transactions/03/85/aa/transactions-0385aaff.xdr.gz",
+          "results/03/85/aa/results-0385aaff.xdr.gz",
+          "ledger/03/85/aa/ledger-0385aaff.xdr.gz"
+        ],
+        "note": "Outside SDF Horizon's retention window (oldest ledger 59793121, 2025-11-11). Decoded from SDF's public history archive on 2026-12-20; `fp verify` re-checks it against the archive."
+      }
+    }
+  ]
+}
