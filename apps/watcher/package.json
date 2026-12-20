@@ -1,0 +1,17 @@
+{
+  "name": "@first-print/watcher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Scans Commerce postings, matches BEA PDFs, extracts, attests and proposes",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "fp-watcher": "./src/cli.ts"
+  },
+  "dependencies": {
+    "@first-print/core": "workspace:*",
+    "commander": "14.0.3"
+  }
+}
