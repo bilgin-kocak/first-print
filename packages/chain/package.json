@@ -1,0 +1,16 @@
+{
+  "name": "@first-print/chain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Testnet plumbing: network config, role keys, transaction submission, contract clients",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@first-print/bindings": "workspace:*",
+    "@first-print/core": "workspace:*",
+    "@noble/hashes": "2.5.1",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

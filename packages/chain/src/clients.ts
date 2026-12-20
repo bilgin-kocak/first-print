@@ -1,0 +1,17 @@
+import { Client as MarketClient, Error as MarketErrors } from "@first-print/bindings/market";
+import { Client as OracleClient, Error as OracleErrors } from "@first-print/bindings/oracle";
+import type { Keypair } from "@stellar/stellar-sdk";
+import type { Net } from "./network";
+import { clientOptions, registerErrorNames } from "./tx";
+
+export { MarketClient, OracleClient };
+
+export function oracleClient(net: Net, contractId: string, kp?: Keypair): OracleClient {
+  registerErrorNames(contractId, OracleErrors);
+  return new OracleClient({ contractId, ...clientOptions(net, kp) });
+}
+
+export function marketClient(net: Net, contractId: string, kp?: Keypair): MarketClient {
+  registerErrorNames(contractId, MarketErrors);
+  return new MarketClient({ contractId, ...clientOptions(net, kp) });
+}

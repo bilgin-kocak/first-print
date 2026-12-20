@@ -1,0 +1,102 @@
+/**
+ * deployments/*.json: the only place contract ids and transaction hashes are
+ * written (SPEC §7: README tables are generated from these files). Every
+ * value comes from a submitted transaction; nothing is typed in by hand.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import type { TxRecord } from "./tx";
+
+export interface VintageRecord {
+  series: string;
+  period: number;
+  label: string;
+  attempt: number;
+  value: string;
+  released_at: number;
+  doc_sha256: string;
+  tier: "GovAnchored" | "AttestedOnly";
+  commerce_tx?: string;
+  source_url?: string;
+  propose_tx: string;
+}
+
+export interface MarketRecord {
+  name: string;
+  id: number;
+  question: string;
+  series: string;
+  period: number;
+  policy: string;
+  cmp: string;
+  threshold: string;
+  betting_closes_at: number;
+  resolve_by: number;
+  create_tx: string;
+  bets: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
+  settle?: { state: string; answer: string; tx: string };
+  claims: Array<{ role: string; amount: string; tx: string }>;
+}
+
+export interface Deployment {
+  kind: "live" | "demo" | "rehearsal";
+  network: string;
+  network_passphrase: string;
+  rpc_url: string;
+  created_at: string;
+  updated_at: string;
+  key_source: "master-seed" | "files";
+  accounts: Record<string, string>;
+  attestors?: { threshold: number; public_keys_hex: string[] };
+  native_sac?: string;
+  wasm?: Record<string, { sha256: string; upload_tx: string }>;
+  contracts?: {
+    oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
+    market?: { id: string; deploy_tx: string };
+  };
+  series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
+  vintages: VintageRecord[];
+  markets: MarketRecord[];
+  txs: TxRecord[];
+}
+
+export class DeploymentFile {
+  private constructor(
+    readonly path: string,
+    readonly data: Deployment,
+  ) {}
+
+  static exists(path: string): boolean {
+    return existsSync(path);
+  }
+
+  static load(path: string): DeploymentFile {
+    return new DeploymentFile(path, JSON.parse(readFileSync(path, "utf8")) as Deployment);
+  }
+
+  static create(path: string, init: Omit<Deployment, "created_at" | "updated_at" | "vintages" | "markets" | "txs">): DeploymentFile {
+    const now = new Date().toISOString();
+    const f = new DeploymentFile(path, { ...init, created_at: now, updated_at: now, vintages: [], markets: [], txs: [] });
+    f.save();
+    return f;
+  }
+
+  /** Appends a transaction to the log and saves at once, so a later failure loses nothing. */
+  record(tx: TxRecord): TxRecord {
+    this.data.txs.push(tx);
+    this.save();
+    return tx;
+  }
+
+  save(): void {
+    this.data.updated_at = new Date().toISOString();
+    mkdirSync(dirname(this.path), { recursive: true });
+    writeFileSync(this.path, JSON.stringify(this.data, null, 2) + "\n");
+  }
+
+  require<K extends keyof Deployment>(key: K): NonNullable<Deployment[K]> {
+    const v = this.data[key];
+    if (v === undefined || v === null) throw new Error(`${this.path} has no ${String(key)} yet`);
+    return v as NonNullable<Deployment[K]>;
+  }
+}
