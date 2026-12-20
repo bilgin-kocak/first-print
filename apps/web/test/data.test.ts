@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, POSTINGS, gdpPeriods, loadDeployments, scaled, versionRows, xlm, type Deployment } from "../src/data";
+import {
+  FIXTURES,
+  LABOR,
+  POSTINGS,
+  gdpPeriods,
+  jobs,
+  loadDeployments,
+  monthName,
+  payrollRows,
+  scaled,
+  versionRows,
+  xlm,
+  type Deployment,
+} from "../src/data";
 import { policyBadge } from "../src/components/Markets";
 
 const base = {
@@ -57,6 +70,16 @@ describe("build-time data", () => {
       "../../../deployments/empty.json": { ...base, kind: "demo" },
     });
     expect(ds.map((d) => d.file)).toEqual(["testnet-live.json", "testnet.json"]);
+  });
+
+  it("builds June 2025 payrolls as +147K → +14K → −13K → −20K from the ALFRED vintages", () => {
+    expect(LABOR).toHaveLength(4);
+    const rows = payrollRows();
+    expect(rows.map((r) => r.label)).toEqual(["FIRST", "REV1", "REV2", "BENCH"]);
+    expect(rows.map((r) => r.doc && jobs(r.doc.extraction.value!))).toEqual(["+147K", "+14K", "−13K", "−20K"]);
+    expect(rows.map((r) => r.doc?.vintage)).toEqual(["2025-07-03", "2025-08-01", "2025-09-05", "2026-02-11"]);
+    expect(monthName(202506)).toBe("June 2025");
+    expect(jobs(0n)).toBe("0K");
   });
 
   it("formats scaled values and stroops", () => {

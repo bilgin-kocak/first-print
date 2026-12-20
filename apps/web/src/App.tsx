@@ -3,6 +3,7 @@ import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { HORIZON_URL, commerceAccount, explorer, rpcUrl } from "./config";
 import { DEPLOYMENTS, type Deployment } from "./data";
 import { Markets } from "./components/Markets";
+import { Payrolls } from "./components/Payrolls";
 import { TamperPanel } from "./components/TamperPanel";
 import { Timeline } from "./components/Timeline";
 import { Ext, Hash, utc } from "./components/ui";
@@ -80,6 +81,7 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
           <nav aria-label="Sections">
             <a href="#timeline">Timeline</a>
             <a href="#markets">Markets</a>
+            <a href="#payrolls">Payrolls (attested-only)</a>
             <a href="#tamper">Tamper panel</a>
             {deployment?.demo_steps?.length ? <a href="#run">Demo run</a> : null}
             <a href="#config">Configuration</a>
@@ -105,6 +107,7 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
       <main className="wrap">
         <Timeline deployment={deployment} now={now} />
         <Markets deployment={deployment} />
+        <Payrolls deployment={deployment} now={now} />
         <TamperPanel />
         {deployment && <DemoSteps d={deployment} />}
         <section id="config" aria-labelledby="config-h">
@@ -146,8 +149,8 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
       </main>
       <footer className="wrap muted small">
         Values are extracted from BEA's PDFs by open-source code and checked against hashes the Commerce Department
-        posted; anyone can rerun <code>pnpm fp verify</code>. Attestors and dispute resolution are run by the author in
-        this version.
+        posted; anyone can rerun <code>pnpm fp verify</code>. Payroll values have no government hash and are
+        attested-only. Attestors and dispute resolution are run by the author in this version.
       </footer>
     </>
   );

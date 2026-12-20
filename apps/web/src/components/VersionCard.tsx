@@ -16,6 +16,37 @@ export interface ChainView {
   error?: string;
 }
 
+export interface VersionStatus {
+  text: string;
+  tone: Tone;
+  note?: string;
+}
+
+/** What a version card says about one label: the oracle's status if it was read, else what the files show. */
+export function versionStatus(o: {
+  live?: Vintage;
+  chain?: ChainView;
+  recorded: boolean;
+  released: boolean;
+  deployment?: Deployment;
+  now: bigint;
+}): VersionStatus {
+  if (o.live) {
+    const s = chainStatus(o.live, o.now);
+    const left = o.live.finalizes_at - o.now;
+    return {
+      text: s,
+      tone: STATUS_TONE[s],
+      ...(s === "Proposed" && left > 0n ? { note: `challenge window closes in ${left} s` } : {}),
+    };
+  }
+  if (o.chain?.state === "loading" && o.recorded) return { text: "reading oracle…", tone: "neutral" };
+  if (o.chain?.state === "error" && o.recorded) return { text: "recorded (oracle unreachable)", tone: "warn" };
+  if (o.recorded) return { text: "recorded", tone: "neutral" };
+  if (o.released) return { text: o.deployment ? "not on this oracle" : "no oracle selected", tone: "neutral" };
+  return { text: "not released yet", tone: "neutral" };
+}
+
 export function VersionCard({
   row,
   deployment,
@@ -39,20 +70,7 @@ export function VersionCard({
   const commerce = fx?.posting?.tx_hash ?? record?.commerce_tx;
   const released = Boolean(fx || record);
 
-  let status: { text: string; tone: Tone; note?: string };
-  if (live) {
-    const s = chainStatus(live, now);
-    const left = live.finalizes_at - now;
-    status = {
-      text: s,
-      tone: STATUS_TONE[s],
-      ...(s === "Proposed" && left > 0n ? { note: `challenge window closes in ${left} s` } : {}),
-    };
-  } else if (chain?.state === "loading" && record) status = { text: "reading oracle…", tone: "neutral" };
-  else if (chain?.state === "error" && record) status = { text: "recorded (oracle unreachable)", tone: "warn" };
-  else if (record) status = { text: "recorded", tone: "neutral" };
-  else if (released) status = { text: deployment ? "not on this oracle" : "no oracle selected", tone: "neutral" };
-  else status = { text: "not released yet", tone: "neutral" };
+  const status = versionStatus({ live, chain, recorded: Boolean(record), released, deployment, now });
 
   async function verify() {
     if (!fx) return;

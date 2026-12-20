@@ -6,6 +6,7 @@
 import { SERIES, formatQuarterPeriod } from "@first-print/core";
 import beaIndex from "../../../fixtures/bea/index.json";
 import postingsFile from "../../../fixtures/commerce/postings.json";
+import laborIndex from "../../../fixtures/labor/index.json";
 
 export interface Posting {
   tx_hash: string;
@@ -32,6 +33,21 @@ export interface FixtureDoc {
   };
   posting?: { tx_hash: string; posted_at: string; ledger: number; memo_hex: string } | null;
   memo_match?: boolean;
+}
+
+/** One ALFRED vintage of PAYEMS (fixtures/labor/index.json). Attested-only: no government hash exists. */
+export interface LaborDoc {
+  file: string;
+  url: string;
+  sha256: string;
+  retrieved_at: string;
+  series: string;
+  period: number;
+  label: string;
+  vintage: string;
+  bls_release: string;
+  released_at: string;
+  extraction: { ok: boolean; value?: string; level?: string; previous?: string; reason?: string };
 }
 
 export interface VintageRecord {
@@ -95,6 +111,7 @@ export interface Deployment {
 
 export const FIXTURES: readonly FixtureDoc[] = (beaIndex as { entries: FixtureDoc[] }).entries;
 export const POSTINGS: readonly Posting[] = (postingsFile as { postings: Posting[] }).postings;
+export const LABOR: readonly LaborDoc[] = (laborIndex as { entries: LaborDoc[] }).entries;
 
 /** Every deployment file in the repo at build time. A missing directory gives none. */
 const deploymentModules = import.meta.glob<Omit<Deployment, "file">>("../../../deployments/*.json", {
@@ -113,6 +130,9 @@ export function loadDeployments(modules: Record<string, Omit<Deployment, "file">
 export const DEPLOYMENTS: readonly Deployment[] = loadDeployments();
 
 export const GDP = SERIES.US_REAL_GDP_SAAR;
+export const PAYEMS = SERIES.US_PAYEMS_CHG;
+/** The one payroll month in the fixtures: June 2025. */
+export const PAYEMS_PERIOD = 202506;
 
 /** One label of one period: the release, its Commerce posting, and what the oracle recorded. */
 export interface VersionRow {
@@ -145,6 +165,33 @@ export function versionRows(period: number, deployment?: Deployment): VersionRow
   }));
 }
 
+/** One payroll label: its ALFRED vintage and what the oracle recorded. */
+export interface PayrollRow {
+  label: string;
+  doc?: LaborDoc;
+  records: VintageRecord[];
+}
+
+export function payrollRows(deployment?: Deployment, period = PAYEMS_PERIOD): PayrollRow[] {
+  return PAYEMS.labels.map((label) => ({
+    label,
+    doc: LABOR.find((d) => d.extraction.ok && d.period === period && d.label === label),
+    records: (deployment?.vintages ?? []).filter((v) => v.series === PAYEMS.id && v.period === period && v.label === label),
+  }));
+}
+
+/** "202506" → "June 2025". */
+export function monthName(period: number): string {
+  const d = new Date(Date.UTC(Math.floor(period / 100), (period % 100) - 1, 1));
+  return d.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** A payroll change in thousands: "147" → "+147K", "-13" → "−13K". */
+export function jobs(value: string | bigint): string {
+  const v = BigInt(value);
+  return v > 0n ? `+${v}K` : v < 0n ? `−${-v}K` : "0K";
+}
+
 export function postingForMemo(memoHex: string): Posting | undefined {
   return POSTINGS.find((p) => p.memo_hex === memoHex.toLowerCase());
 }
@@ -163,6 +210,10 @@ export const LABEL_NAMES: Record<string, string> = {
   ADV: "Advance estimate",
   SECOND: "Second estimate",
   THIRD: "Third estimate",
+  FIRST: "First print",
+  REV1: "First revision",
+  REV2: "Second revision",
+  BENCH: "Benchmark revision",
 };
 
 /** "43" at scale 1 → "4.3". */

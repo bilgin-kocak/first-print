@@ -37,6 +37,11 @@ function vintage(label: string, value: bigint, txHash: string, status: Vintage["
   };
 }
 
+function attested(label: string, value: bigint): Vintage {
+  const v = vintage(label, value, "00".repeat(32), { tag: "Proposed", values: undefined }, 1n);
+  return { ...v, input: { ...v.input, anchor: { ...v.input.anchor, ledger: 0, tier: { tag: "AttestedOnly", values: undefined } } } };
+}
+
 const adv = posting("43eb3ff0");
 const second = posting("1380dc13");
 
@@ -90,7 +95,9 @@ beforeEach(() => {
             vintage("ADV", 34n, adv.tx_hash, { tag: "Proposed", values: undefined }, 1n),
             vintage("SECOND", 43n, second.tx_hash, { tag: "Proposed", values: undefined }, 10n ** 12n),
           ]
-        : [],
+        : args[1] === "US_PAYEMS_CHG" && args[2] === 202506
+          ? [attested("FIRST", 147n), attested("REV1", 14n)]
+          : [],
   }));
   chain.readMarket.mockResolvedValue({
     answer: { tag: "Answered", values: [{ tag: "Ready", values: [34n, "ADV", 1793277000n] }] },
@@ -145,6 +152,24 @@ describe("App", () => {
       `https://stellar.expert/explorer/testnet/tx/${"9".repeat(64)}`,
     );
     expect(screen.getByText("rejected by the contract: LabelExists")).toBeTruthy();
+  });
+
+  it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
+    render(<App deployments={[deployment]} />);
+    const section = screen.getByRole("region", { name: "Attested-only: June 2025 payrolls" });
+    const first = within(section).getByRole("article", { name: "FIRST 202506" });
+    await within(first).findByText("Final");
+    expect(within(first).getByText("+147K")).toBeTruthy();
+    expect(within(first).getByText("attested-only")).toBeTruthy();
+    expect(within(first).getByText("none published")).toBeTruthy();
+    expect(within(first).getByText("ALFRED vintage 2025-07-03").closest("a")?.getAttribute("href")).toContain(
+      "alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03",
+    );
+    const bench = within(section).getByRole("article", { name: "BENCH 202506" });
+    expect(within(bench).getByText("−20K")).toBeTruthy();
+    expect(within(bench).getByText("not on this oracle")).toBeTruthy();
+    expect(within(section).getAllByText("attested-only")).toHaveLength(4);
+    expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_PAYEMS_CHG", 202506);
   });
 
   it("switches quarters", async () => {
