@@ -83,7 +83,7 @@ export async function proposeDocument(
       propose_tx: outcome.record.hash,
     });
     file.save();
-    log(`explorer: ${txLine(outcome.record)}`);
+    if (outcome.record.explorer) log(`explorer: ${outcome.record.explorer}`);
   }
   return { outcome, extraction: ex, docSha256: prep.docSha256, posting: prep.posting };
 }
