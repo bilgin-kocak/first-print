@@ -4,16 +4,19 @@
  *  2. the extractor, run again now, gives the expected label, period and value;
  *  3. the SHA-256 equals the memo of the Commerce posting for that release (fixtures/commerce/postings.json),
  *     or, for the one release BEA replaced after it was posted, the mismatch is detected and the document refused;
- *  4. every official posting is accounted for by a fixture.
+ *  4. every official posting is accounted for by a fixture;
+ *  5. each labor CSV (fixtures/labor/, attested-only: no government hash exists) still hashes to its
+ *     recorded SHA-256 and extracts to its expected payroll change, with a label that fits the vintage.
  * Prints a table and exits 1 on any unexpected result.
  *
  *   pnpm verify:fixtures
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatQuarterPeriod, sha256Hex } from "@first-print/core";
+import { checkPayemsLabel, extractPayemsChange, formatQuarterPeriod, sha256Hex } from "@first-print/core";
 import { extractGdpFromPdf } from "@first-print/core/extract";
-import { paths, readJson, type BeaIndexFile, type BeaSource, type PostingsFile } from "@first-print/watcher";
+import { paths, readJson, repoRoot, type BeaIndexFile, type BeaSource, type PostingsFile } from "@first-print/watcher";
+import { loadLaborIndex } from "./labor-fixtures";
 
 const p = paths();
 const index = readJson<BeaIndexFile>(p.beaIndex);
@@ -123,6 +126,35 @@ for (const u of uncovered) {
   });
 }
 
+const labor = loadLaborIndex(repoRoot());
+for (const entry of labor.entries) {
+  const problems: string[] = [];
+  const text = readFileSync(join(repoRoot(), "fixtures/labor", entry.file), "utf8");
+  const sha = sha256Hex(new TextEncoder().encode(text));
+  if (sha !== entry.sha256) problems.push(`file hash ${sha.slice(0, 12)}… != index ${entry.sha256.slice(0, 12)}…`);
+  const ex = extractPayemsChange(text, entry.period);
+  if (!ex.ok) problems.push(`extractor refused: ${ex.reason}`);
+  else {
+    if (ex.value.toString() !== entry.expected) problems.push(`value ${ex.value} != expected ${entry.expected}`);
+    if (ex.vintage !== entry.vintage) problems.push(`vintage ${ex.vintage} != ${entry.vintage}`);
+    const misfit = checkPayemsLabel(entry.label, ex.monthsAfter);
+    if (misfit) problems.push(misfit);
+  }
+  const ok = problems.length === 0;
+  if (!ok) failures++;
+  const month = `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(entry.period % 100) - 1]} ${Math.floor(entry.period / 100)}`;
+  rows.push({
+    release: `${month} ${entry.file}`,
+    label: entry.label,
+    value: ex.ok ? `${ex.value > 0n ? "+" : ""}${ex.value}K` : "—",
+    released: short(entry.released_at),
+    posted: "—",
+    hash: "no gov. hash",
+    result: ok ? "verified: attested-only" : `FAIL: ${problems.join("; ")}`,
+    ok,
+  });
+}
+
 const headers = ["", "Release", "Label", "Value", "Released (UTC)", "Commerce posting (UTC)", "SHA-256", "Result"];
 const table = rows.map((r) => [r.ok ? "✅" : "❌", r.release, r.label, r.value, r.released, r.posted, r.hash, r.result]);
 const widths = headers.map((h, i) => Math.max(h.length, ...table.map((t) => [...t[i]!].length)));
@@ -131,9 +163,10 @@ console.log(fmt(headers));
 console.log(widths.map((w) => "-".repeat(w)).join("  "));
 for (const t of table) console.log(fmt(t));
 console.log();
-const anchored = rows.filter((r) => r.result.startsWith("verified")).length;
+const anchored = rows.filter((r) => r.result === "verified: government-anchored").length;
 console.log(
   `${index.entries.length} PDFs, ${postings.postings.length} official postings (${postings.account}), ` +
-    `${anchored} government-anchored matches, ${failures} unexpected result(s). pdfjs-dist ${index.pdfjs_dist}.`,
+    `${anchored} government-anchored matches, ${labor.entries.length} attested-only payroll vintages, ` +
+    `${failures} unexpected result(s). pdfjs-dist ${index.pdfjs_dist}.`,
 );
 if (failures > 0) process.exit(1);

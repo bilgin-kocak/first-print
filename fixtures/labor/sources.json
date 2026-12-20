@@ -1,0 +1,12 @@
+{
+  "description": "June 2025 US nonfarm payroll change, one ALFRED vintage per version. Expected values are from docs/SPEC.md §3.4 and must equal what the extractor reads from each CSV.",
+  "series": "US_PAYEMS_CHG",
+  "period": 202506,
+  "from": "2025-05-01",
+  "sources": [
+    { "label": "FIRST", "vintage": "2025-07-03", "expected": "147", "bls_release": "The Employment Situation, June 2025" },
+    { "label": "REV1", "vintage": "2025-08-01", "expected": "14", "bls_release": "The Employment Situation, July 2025" },
+    { "label": "REV2", "vintage": "2025-09-05", "expected": "-13", "bls_release": "The Employment Situation, August 2025" },
+    { "label": "BENCH", "vintage": "2026-02-11", "expected": "-20", "bls_release": "The Employment Situation, January 2026, with the annual benchmark revision" }
+  ]
+}

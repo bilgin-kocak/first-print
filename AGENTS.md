@@ -61,10 +61,10 @@ Vitest, offline, a few seconds. It covers the extractor on every committed PDF, 
 
 ### `pnpm verify:fixtures`
 
-Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: BEA replaced that file after Commerce posted its hash. Last line, exit code 0:
+Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the four attested-only payroll vintages in `fixtures/labor/` (hash and extracted change). One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: BEA replaced that file after Commerce posted its hash. Last line, exit code 0:
 
 ```
-16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 0 unexpected result(s). pdfjs-dist 6.5.438.
+16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 4 attested-only payroll vintages, 0 unexpected result(s). pdfjs-dist 6.5.438.
 ```
 
 ### `pnpm demo` (testnet)

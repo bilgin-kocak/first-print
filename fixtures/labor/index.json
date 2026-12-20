@@ -1,0 +1,119 @@
+{
+  "description": "ALFRED (Federal Reserve Bank of St. Louis) vintages of BLS's PAYEMS series, in thousands. Attested-only: no government hash exists for these releases. released_at is 08:30 ET on the vintage date, BLS's Employment Situation release time.",
+  "generated_by": "scripts/fetch-labor.ts",
+  "extractor": "alfred-payems-change/1",
+  "entries": [
+    {
+      "file": "payems-2025-07-03.csv",
+      "url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03&cosd=2025-05-01",
+      "retrieved_at": "2026-12-20T21:53:52Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/csv",
+        "last_modified": "Thu, 03 Jul 2025 12:49:00 GMT"
+      },
+      "size": 69,
+      "sha256": "4e01e9dbf0b1e3d5ec835f20b28791a437063177b3d24bb1ce70b390a5593e53",
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "FIRST",
+      "vintage": "2025-07-03",
+      "bls_release": "The Employment Situation, June 2025",
+      "released_at": "2025-07-03T12:30:00Z",
+      "released_at_unix": 1751545800,
+      "expected": "147",
+      "extraction": {
+        "ok": true,
+        "extractor": "alfred-payems-change/1",
+        "value": "147",
+        "level": "159724",
+        "previous": "159577",
+        "months_after": 0
+      }
+    },
+    {
+      "file": "payems-2025-08-01.csv",
+      "url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-08-01&cosd=2025-05-01",
+      "retrieved_at": "2026-12-20T21:54:02Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/csv",
+        "last_modified": "Fri, 01 Aug 2025 12:50:09 GMT"
+      },
+      "size": 87,
+      "sha256": "a894c6edfb5c944e11da7fe9813393eff23128203173b5ea0c5cae388a5cf0db",
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "REV1",
+      "vintage": "2025-08-01",
+      "bls_release": "The Employment Situation, July 2025",
+      "released_at": "2025-08-01T12:30:00Z",
+      "released_at_unix": 1754051400,
+      "expected": "14",
+      "extraction": {
+        "ok": true,
+        "extractor": "alfred-payems-change/1",
+        "value": "14",
+        "level": "159466",
+        "previous": "159452",
+        "months_after": 1
+      }
+    },
+    {
+      "file": "payems-2025-09-05.csv",
+      "url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-09-05&cosd=2025-05-01",
+      "retrieved_at": "2026-12-20T21:54:13Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/csv",
+        "last_modified": "Fri, 05 Sep 2025 12:53:01 GMT"
+      },
+      "size": 105,
+      "sha256": "a9924bdc1ca47d12cc033ffa752bb12f6b1f21c2550c528f554b64a11c838863",
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "REV2",
+      "vintage": "2025-09-05",
+      "bls_release": "The Employment Situation, August 2025",
+      "released_at": "2025-09-05T12:30:00Z",
+      "released_at_unix": 1757075400,
+      "expected": "-13",
+      "extraction": {
+        "ok": true,
+        "extractor": "alfred-payems-change/1",
+        "value": "-13",
+        "level": "159439",
+        "previous": "159452",
+        "months_after": 2
+      }
+    },
+    {
+      "file": "payems-2026-02-11.csv",
+      "url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-02-11&cosd=2025-05-01",
+      "retrieved_at": "2026-12-20T21:54:22Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/csv",
+        "last_modified": "Wed, 11 Feb 2026 14:21:04 GMT"
+      },
+      "size": 195,
+      "sha256": "29d5f2ba51fc8bc342b1afc14c5881c9232ed08218d5d971246b1711280e4eb7",
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "BENCH",
+      "vintage": "2026-02-11",
+      "bls_release": "The Employment Situation, January 2026, with the annual benchmark revision",
+      "released_at": "2026-02-11T13:30:00Z",
+      "released_at_unix": 1770816600,
+      "expected": "-20",
+      "extraction": {
+        "ok": true,
+        "extractor": "alfred-payems-change/1",
+        "value": "-20",
+        "level": "158478",
+        "previous": "158498",
+        "months_after": 7
+      }
+    }
+  ]
+}
