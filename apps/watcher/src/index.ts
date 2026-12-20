@@ -7,3 +7,4 @@ export * from "./scan";
 export * from "./attest";
 export * from "./propose";
 export * from "./pipeline";
+export * from "./poll";

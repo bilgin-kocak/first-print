@@ -4,6 +4,7 @@ export interface FetchOptions {
   retries?: number;
   timeoutMs?: number;
   headers?: Record<string, string>;
+  method?: "GET" | "HEAD";
 }
 
 export class HttpError extends Error {
@@ -25,7 +26,7 @@ export async function fetchWithRetry(url: string, opts: FetchOptions = {}): Prom
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 30_000);
     try {
-      const res = await fetch(url, { headers: opts.headers, signal: controller.signal });
+      const res = await fetch(url, { method: opts.method, headers: opts.headers, signal: controller.signal });
       if (res.status === 429 || res.status >= 500) {
         lastError = new HttpError(url, res.status, await res.text());
       } else {
