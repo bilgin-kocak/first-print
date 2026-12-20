@@ -166,6 +166,11 @@ async function cmdOpenMarket(o: Opts) {
 }
 
 async function cmdStatus(o: Opts) {
+  const { path } = context(o);
+  if (!DeploymentFile.exists(path)) {
+    console.log(`${path}: no deployment yet`);
+    return;
+  }
   const { file, net } = loadOrCreate(o);
   const c = file.require("contracts");
   console.log(JSON.stringify({ oracle: c.oracle?.id, market: c.market?.id, network: net.name }, null, 2));
