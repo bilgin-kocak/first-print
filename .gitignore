@@ -1,0 +1,19 @@
+# dependencies and build output
+node_modules/
+dist/
+target/
+artifacts/
+*.tsbuildinfo
+
+# secrets: keys are generated at runtime, never committed
+.keys/
+.env
+.env.*
+!.env.example
+
+# soroban test snapshots
+**/test_snapshots/
+
+# local caches
+.cache/
+coverage/
