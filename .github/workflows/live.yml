@@ -1,6 +1,11 @@
 # Live testnet operations (PLAN §2 decision 1, §5). A push that changes
 # ops/live/request.json runs the requested action with the keys derived from
-# the FP_MASTER_SEED repository secret, then commits the results back.
+# the FP_MASTER_SEED repository secret, then commits the deployment file, the
+# log and ops/live/last-run.json back to the branch.
+#
+# Actions: probe (records whether the secret is set), bootstrap (accounts,
+# deploy, propose ADV and SECOND, open the THIRD market; safe to rerun),
+# status (reads the chain).
 name: live
 
 on:
@@ -15,32 +20,99 @@ concurrency:
   group: live
   cancel-in-progress: false
 
+env:
+  STELLAR_CLI_VERSION: 30.0.1
+  STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+
 jobs:
   run:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+
+      - name: Read the request
+        id: req
+        run: |
+          action=$(jq -r .action ops/live/request.json)
+          case "$action" in
+            probe|bootstrap|status) ;;
+            *) echo "unknown action: $action"; exit 1 ;;
+          esac
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+        if: steps.req.outputs.action != 'probe'
+
+      - uses: actions/setup-node@v4
+        if: steps.req.outputs.action != 'probe'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.req.outputs.action != 'probe'
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Rust and the Stellar CLI
+        if: steps.req.outputs.action == 'bootstrap'
+        run: |
+          rustup toolchain install
+          rustc --version
+          curl -sSfL -o /tmp/stellar.tgz \
+            "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${STELLAR_CLI_SHA256}  /tmp/stellar.tgz" | sha256sum -c -
+          sudo tar xzf /tmp/stellar.tgz -C /usr/local/bin stellar
+          stellar --version
+
+      - name: Build the contracts
+        if: steps.req.outputs.action == 'bootstrap'
+        run: |
+          pnpm build:contracts
+          sha256sum target/wasm/*.wasm
+
+      - name: Run
+        id: run
+        if: steps.req.outputs.action != 'probe'
+        env:
+          FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
+        run: |
+          mkdir -p ops/live/logs
+          log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-${{ steps.req.outputs.action }}-${{ github.run_id }}.log"
+          echo "log=$log" >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          pnpm -s live ${{ steps.req.outputs.action }} 2>&1 | tee "$log"
+
       - name: Record the run
+        if: always()
         env:
           FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
         run: |
           if [ -n "$FP_MASTER_SEED" ]; then seed=present; else seed=missing; fi
-          cat > ops/live/last-run.json <<JSON
-          {
-            "request": $(cat ops/live/request.json),
-            "run_id": "${{ github.run_id }}",
-            "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
-            "finished_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "master_seed_secret": "$seed"
-          }
-          JSON
+          jq -n \
+            --argjson request "$(cat ops/live/request.json)" \
+            --arg run_id "${{ github.run_id }}" \
+            --arg run_url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --arg commit "${{ github.sha }}" \
+            --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg outcome "${{ steps.run.outcome }}" \
+            --arg log "${{ steps.run.outputs.log }}" \
+            --arg seed "$seed" \
+            '{request: $request, run_id: $run_id, run_url: $run_url, commit: $commit, finished_at: $finished_at,
+              outcome: $outcome, log: $log, master_seed_secret: $seed}' > ops/live/last-run.json
+
       - name: Commit results
+        if: always()
         run: |
           git config user.name "first-print-live[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ops/live
-          git commit -m "chore(live): record run ${{ github.run_id }}" || exit 0
-          git push origin HEAD:${{ github.ref_name }}
+          if [ -d deployments ]; then git add deployments; fi
+          git commit -m "chore(live): record ${{ steps.req.outputs.action }} run ${{ github.run_id }}" || exit 0
+          for i in 1 2 3 4; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
