@@ -626,6 +626,8 @@ impl Oracle {
 }
 
 #[cfg(test)]
+mod invariants;
+#[cfg(test)]
 mod test;
 #[cfg(test)]
 mod vectors;
