@@ -93,7 +93,7 @@ These fill gaps or fix contradictions found in the design review. They change ty
 | C8 | AsOf(t) | Pending until `now ≥ t + as_of_grace`, a constructor parameter (production 48 h, demo ≈ one window), so a market can't settle before Commerce has posted. |
 | C9 | Series | `register_series` is immutable (`SeriesExists`): labels non-empty, unique, ≤ 8; scale ≤ 18. |
 | C10 | Anchor sanity | GovAnchored needs a non-zero tx hash, ledger > 0 and `released_at ≤ posted_at ≤ now`. AttestedOnly needs an all-zero anchor (`InvalidAnchor`). |
-| C11 | TTL | Every write and every `resolve` extends entries and the instance to 120 days (threshold 30 days). Testnet's minimum persistent TTL is about 7 days, which would expire right at judging. `scripts/extend-ttl` runs on Dec 28. |
+| C11 | TTL | Every write and every `resolve` extends entries and the instance to 120 days (threshold 30 days). Testnet's minimum persistent TTL is about 7 days, which would expire right at judging. Measured on the Dec 20 demo deployment (ledger 6356182): both instances and both wasm code entries live about 120 days, so no separate `extend-ttl` script is needed before judging. |
 | C12 | Market | `Terms` gains `scale: u32`. The market `__constructor(oracle, token)` binds the official oracle and the native SAC (`InvalidTerms` otherwise). `create` checks `now < betting_closes_at ≤ resolve_by` and that the label belongs to the series (`ScaleMismatch`, `SeriesUnknown`, `LabelNotAllowed`). Further errors: `InvalidAmount`, `BettingClosed`, `AlreadySettled`, `NotReady`, `NotSettled`, `NothingToClaim`, `AlreadyClaimed`. `Ready` after `resolve_by` still resolves. The resolution is stored on the market for display. |
 | C13 | Claim bytes (§5.3) | The 20-byte tag is written raw. Symbols are written as u8 length + ASCII, the strkey as 56 raw bytes, i128 as two's-complement big-endian. `attempt` follows the label. Golden vectors cover short and long symbols, negative values and both tiers. |
 | C14 | Extraction (§6.2) | Label from the page-1 title only, anchored to the "N Quarter YYYY" next to it. Title quarter/year must equal the headline's. `released_at` comes from the "EMBARGOED UNTIL … 8:30 a.m. EST/EDT" line. The BEA release number is parsed, not assumed. Refuse on any ambiguity. |
@@ -143,7 +143,7 @@ Every milestone follows the same loop: write failing tests for each error path �
 | Commerce posts late (up to about 28 h) or not at all | Medium | Window to Dec 24 20:00; the demo doesn't depend on it; void-and-refund is a valid ending |
 | BEA re-uploads the PDF after Commerce hashes it | Medium (seen 3× in 2026) | Store every downloaded version with ETag; retry; refuse on mismatch |
 | Keys lost between Dec 22 and Dec 28 | High in a cloud container | Decision 1 |
-| Testnet entries archived during judging | High without bumps | C11 TTL policy + `scripts/extend-ttl` on Dec 28 |
+| Testnet entries archived during judging | High without bumps | C11 TTL policy; measured at about 120 days after the last write |
 | pdfjs text layout differs on the Dec 23 PDF | Low–medium | Golden tests on 17 PDFs; fail closed; extract manually and propose only with matching output |
 | Dependency drift (30.1.0, 17.5.0, TS 7) | Medium | Exact pins, lockfiles, `--locked` |
 | Testnet reset | Low (none scheduled in 2026) | Scripts redeploy from scratch |
