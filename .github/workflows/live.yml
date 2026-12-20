@@ -3,9 +3,10 @@
 # the FP_MASTER_SEED repository secret, then commits the deployment file, the
 # log and ops/live/last-run.json back to the branch.
 #
-# Actions: probe (records whether the secret is set), bootstrap (accounts,
-# deploy, propose ADV and SECOND, open the THIRD market; safe to rerun),
-# status (reads the chain).
+# Actions: probe (records whether the secret is set and checks the network),
+# bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
+# safe to rerun), status (reads the chain), settle (settles and claims once
+# the answer is final). The Dec 23–24 watch has its own workflow, watch.yml.
 name: live
 
 on:
@@ -38,7 +39,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|status) ;;
+            probe|bootstrap|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"

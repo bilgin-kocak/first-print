@@ -1,0 +1,60 @@
+# One shift of the live watch (called by watch.yml). Runs `pnpm live watch`
+# until the THIRD estimate is proposed and the market settled, the watch
+# window closes, or this job's time is nearly up, then commits the results.
+name: watch-shift
+
+on:
+  workflow_call:
+    inputs:
+      shift:
+        type: number
+        required: true
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Watch
+        id: watch
+        env:
+          FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
+        run: |
+          git pull --rebase origin "${{ github.ref_name }}"
+          mkdir -p ops/live/logs
+          log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-watch-${{ github.run_id }}-shift-${{ inputs.shift }}.log"
+          echo "log=$log" >> "$GITHUB_OUTPUT"
+          deadline=$(date -u -d '+335 minutes' +%Y-%m-%dT%H:%M:%SZ)
+          set -o pipefail
+          pnpm -s live watch --settle \
+            --since "$(jq -r .since ops/live/watch.json)" \
+            --from "$(jq -r .from ops/live/watch.json)" \
+            --until "$(jq -r .until ops/live/watch.json)" \
+            --deadline "$deadline" 2>&1 | tee "$log"
+
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "first-print-live[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ops/live
+          if [ -d deployments ]; then git add deployments; fi
+          git commit -m "chore(live): watch run ${{ github.run_id }} shift ${{ inputs.shift }} (${{ steps.watch.outcome }})" || exit 0
+          for i in 1 2 3 4; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

@@ -1,0 +1,96 @@
+# The Dec 23–24 live watch (PLAN §5, SPEC §9 "Dec 23 live session"). A push
+# that changes ops/live/watch.json starts a chain of shifts; each runs up to
+# ~5h40m, so ten cover about 56 hours. A shift that finds the work done or the
+# window closed exits within a minute or two. A new push cancels the chain.
+name: watch
+
+on:
+  push:
+    branches: [claude/brave-lovelace-v8ctjc]
+    paths: [ops/live/watch.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watch
+  cancel-in-progress: true
+
+jobs:
+  shift-1:
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 1
+    secrets: inherit
+
+  shift-2:
+    needs: shift-1
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 2
+    secrets: inherit
+
+  shift-3:
+    needs: shift-2
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 3
+    secrets: inherit
+
+  shift-4:
+    needs: shift-3
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 4
+    secrets: inherit
+
+  shift-5:
+    needs: shift-4
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 5
+    secrets: inherit
+
+  shift-6:
+    needs: shift-5
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 6
+    secrets: inherit
+
+  shift-7:
+    needs: shift-6
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 7
+    secrets: inherit
+
+  shift-8:
+    needs: shift-7
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 8
+    secrets: inherit
+
+  shift-9:
+    needs: shift-8
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 9
+    secrets: inherit
+
+  shift-10:
+    needs: shift-9
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 10
+    secrets: inherit
