@@ -19,19 +19,47 @@ export function nativeSac(net: Net): string {
   return Asset.native().contractId(net.passphrase);
 }
 
-/** Creates and funds the account with friendbot; an existing account is left alone. */
-export async function fund(net: Net, publicKey: string): Promise<"funded" | "exists"> {
+export interface FundOptions {
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  /** Tries in all, for answers that may pass: 5xx, 429 or no answer. */
+  attempts?: number;
+  delayMs?: number;
+}
+
+/**
+ * Creates and funds the account with friendbot; an existing account is left
+ * alone. Friendbot answers 502 for a while after a local network reports
+ * healthy, and testnet's rate-limits now and then, so those are retried.
+ */
+export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Promise<"funded" | "exists"> {
   try {
     await rpcServer(net).getAccount(publicKey);
     return "exists";
   } catch {
     // not found: ask friendbot
   }
-  const res = await fetch(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`);
-  if (res.ok) return "funded";
-  const body = await res.text();
-  if (body.includes("createAccountAlreadyExist")) return "exists";
-  throw new Error(`friendbot ${res.status} for ${publicKey}: ${body.slice(0, 300)}`);
+  const get = o.fetch ?? fetch;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const attempts = o.attempts ?? 6;
+  for (let i = 1; ; i++) {
+    let status = 0;
+    let body = "";
+    try {
+      const res = await get(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`);
+      if (res.ok) return "funded";
+      status = res.status;
+      body = await res.text();
+    } catch (e) {
+      body = (e as Error).message;
+    }
+    if (body.includes("createAccountAlreadyExist")) return "exists";
+    const transient = status === 0 || status === 429 || status >= 500;
+    if (!transient || i >= attempts) {
+      throw new Error(`friendbot ${status || "unreachable"} for ${publicKey} (try ${i} of ${attempts}): ${body.slice(0, 300)}`);
+    }
+    await sleep((o.delayMs ?? 5_000) * i);
+  }
 }
 
 export function clientOptions(net: Net, kp?: Keypair) {

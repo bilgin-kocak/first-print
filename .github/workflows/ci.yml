@@ -92,11 +92,15 @@ jobs:
       - name: Start a local network
         run: |
           stellar container start local
+          # RPC reports healthy before friendbot stops answering 502, so wait for both.
           for i in $(seq 1 60); do
             if curl -sf -X POST localhost:8000/rpc -H 'content-type: application/json' \
                  -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' | grep -q healthy; then
-              curl -sf localhost:8000/friendbot >/dev/null 2>&1 || true
-              echo "local network is up"; exit 0
+              code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/friendbot || true)
+              case "$code" in
+                000|5*) echo "friendbot not ready yet ($code)" ;;
+                *) echo "local network is up (friendbot $code)"; exit 0 ;;
+              esac
             fi
             sleep 5
           done
