@@ -1,0 +1,109 @@
+# SPEC §7: formatting, lints and tests for both languages, a reproducible
+# contract build, the offline fixture check, and the whole demo on a local
+# network (`stellar container start local`).
+name: ci
+
+on:
+  push:
+    branches: [main, claude/brave-lovelace-v8ctjc]
+    paths-ignore: [ops/live/**, "**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  STELLAR_CLI_VERSION: 30.0.1
+  STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install && rustc --version
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Fixtures, offline
+        run: pnpm verify:fixtures
+      - run: pnpm build:web
+
+  # Builds the contracts with the pinned CLI, checks the wasm is byte-for-byte
+  # the one the committed bindings were generated from, then runs `pnpm demo`
+  # against a fresh local network. Reads Horizon mainnet and bea.gov.
+  e2e-local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust and the Stellar CLI
+        run: |
+          rustup toolchain install
+          curl -sSfL -o /tmp/stellar.tgz \
+            "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${STELLAR_CLI_SHA256}  /tmp/stellar.tgz" | sha256sum -c -
+          sudo tar xzf /tmp/stellar.tgz -C /usr/local/bin stellar
+          stellar --version
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Reproducible contract build
+        run: |
+          pnpm build:contracts
+          pnpm check:wasm
+      - name: Start a local network
+        run: |
+          stellar container start local
+          for i in $(seq 1 60); do
+            if curl -sf -X POST localhost:8000/rpc -H 'content-type: application/json' \
+                 -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' | grep -q healthy; then
+              curl -sf localhost:8000/friendbot >/dev/null 2>&1 || true
+              echo "local network is up"; exit 0
+            fi
+            sleep 5
+          done
+          stellar container logs local | tail -50
+          exit 1
+      - name: pnpm demo:local
+        env:
+          FP_KEYS_DIR: ${{ runner.temp }}/keys
+        run: pnpm demo:local
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-demo-deployment
+          path: deployments/local.json
+          if-no-files-found: ignore
