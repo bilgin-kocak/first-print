@@ -59,6 +59,8 @@ jobs:
       - run: pnpm test
       - name: Fixtures, offline
         run: pnpm verify:fixtures
+      - name: README tables match deployments/*.json
+        run: pnpm readme --check
       - run: pnpm build:web
 
   # Builds the contracts with the pinned CLI, checks the wasm is byte-for-byte

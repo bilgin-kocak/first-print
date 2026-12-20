@@ -1,0 +1,116 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { Deployment, MarketRecord } from "@first-print/chain";
+import {
+  type Inputs,
+  answer,
+  costsBlock,
+  duration,
+  formatValue,
+  liveBlock,
+  outcome,
+  policy,
+  renderBlocks,
+  splice,
+  xlm,
+} from "./readme-blocks";
+
+const root = resolve(__dirname, "..");
+const json = <T>(rel: string) => JSON.parse(readFileSync(resolve(root, rel), "utf8")) as T;
+const fixtures = json<{ entries: Inputs["fixtures"] }>("fixtures/bea/index.json").entries;
+const demo = json<Deployment>("deployments/testnet.json");
+const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
+
+const market = (state: string, ans: string): MarketRecord => ({
+  name: "m",
+  id: 0,
+  question: "q",
+  series: "US_REAL_GDP_SAAR",
+  period: 20263,
+  policy: "FirstPrint",
+  cmp: "Gt",
+  threshold: "40",
+  betting_closes_at: 0,
+  resolve_by: 0,
+  create_tx: "",
+  bets: [],
+  claims: [],
+  settle: { state, answer: ans },
+});
+
+describe("formatting", () => {
+  it("formats scaled values with their unit", () => {
+    expect(formatValue("US_REAL_GDP_SAAR", "43")).toBe("4.3%");
+    expect(formatValue("US_REAL_GDP_SAAR", "-3")).toBe("-0.3%");
+    expect(formatValue("US_PAYEMS_CHG", "-13")).toBe("-13K");
+    expect(() => formatValue("NOPE", "1")).toThrow(/unknown series/);
+  });
+
+  it("formats stroops and durations", () => {
+    expect(xlm("100000000")).toBe("10");
+    expect(xlm("13239")).toBe("0.0013239");
+    expect(duration(30)).toBe("30 s");
+    expect(duration(3600)).toBe("1 h");
+    expect(duration(172800)).toBe("2 d");
+  });
+
+  it("reads the settle record the watcher stores", () => {
+    const no = market('{"tag":"Resolved","values":[{"tag":"No"}]}', '{"tag":"Answered","values":[{"tag":"Ready","values":["34","ADV","1793277000"]}]}');
+    expect(outcome(no)).toBe("NO");
+    expect(answer(no)).toBe("ADV 3.4%");
+    const voided = market('{"tag":"Void"}', '{"tag":"Answered","values":[{"tag":"Pending"}]}');
+    expect(outcome(voided)).toBe("VOID");
+    expect(answer(voided)).toBe("Pending");
+    expect(policy("AsOf(1797800000)")).toBe("AsOf(2026-12-20 20:53 UTC)");
+    expect(policy("Label(THIRD)")).toBe("Label(THIRD)");
+  });
+});
+
+describe("splice", () => {
+  const readme = "a\n<!-- BEGIN generated:x -->\nold\n<!-- END generated:x -->\nb\n";
+
+  it("replaces only the block body and is idempotent", () => {
+    const once = splice(readme, { x: "new" });
+    expect(once).toBe("a\n<!-- BEGIN generated:x -->\n\nnew\n\n<!-- END generated:x -->\nb\n");
+    expect(splice(once, { x: "new" })).toBe(once);
+  });
+
+  it("refuses unknown and missing blocks", () => {
+    expect(() => splice(readme, {})).toThrow(/nothing generates/);
+    expect(() => splice(readme, { x: "1", y: "2" })).toThrow(/lacks generated blocks: y/);
+  });
+});
+
+describe("blocks from the committed files", () => {
+  const inputs: Inputs = { fixtures, demo, costs };
+  const blocks = renderBlocks(inputs);
+  const all = Object.values(blocks).join("\n");
+
+  it("prints no hash or contract id that isn't in the inputs", () => {
+    const source = JSON.stringify(inputs);
+    for (const h of all.match(/\b[0-9a-f]{64}\b/g) ?? []) expect(source).toContain(h);
+    for (const id of all.match(/\bC[A-Z2-7]{55}\b/g) ?? []) expect(source).toContain(id);
+    for (const short of all.match(/`([0-9a-f]{10})…`/g) ?? []) expect(source).toContain(short.slice(1, 11));
+  });
+
+  it("states the Q3 2026 revision and the opposite settlements", () => {
+    expect(blocks.problem).toContain("**3.4%**");
+    expect(blocks.problem).toContain("**4.3%**");
+    expect(blocks.problem).toContain("**NO**");
+    expect(blocks.problem).toContain("**YES**");
+  });
+
+  it("marks the regenerated BEA file as refused", () => {
+    expect(blocks.documents).toMatch(/gdp3q25-updated\.pdf.*❌ no match: refused/);
+  });
+
+  it("says plainly when there is no live deployment", () => {
+    expect(liveBlock({ fixtures })).toMatch(/doesn't exist yet/);
+  });
+
+  it("notices a cost report from another run", () => {
+    expect(costsBlock(inputs).stale).toBe(false);
+    expect(costsBlock({ ...inputs, demo: { ...demo, txs: [] } }).stale).toBe(true);
+  });
+});

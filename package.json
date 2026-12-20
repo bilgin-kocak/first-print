@@ -28,7 +28,8 @@
     "web": "pnpm --filter @first-print/web dev",
     "build:web": "pnpm --filter @first-print/web build",
     "check:wasm": "tsx scripts/check-wasm.ts",
-    "cost-report": "tsx scripts/cost-report.ts"
+    "cost-report": "tsx scripts/cost-report.ts",
+    "readme": "tsx scripts/readme.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
