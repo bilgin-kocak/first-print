@@ -1,0 +1,151 @@
+# First Print — Implementation Plan
+
+Companion to [`SPEC.md`](SPEC.md). The spec says *what* to build. This file records what was checked before building, the decisions that fill gaps in the spec, and the order of work.
+Written 2026-12-20. All times are **UTC** unless marked otherwise.
+
+---
+
+## 0. What was verified on Dec 20 (M0 pre-check)
+
+Everything below was checked from this environment on 2026-12-20 with the command or URL noted. M0 re-derives the data with committed code (`pnpm scan`, `pnpm verify:fixtures`), so none of this is taken on trust.
+
+| SPEC claim | Result | Evidence / note |
+|---|---|---|
+| §3.1 official-posting rule (source = account, self-payment, MEMO_HASH) | ✅ | Finds **15 postings**. The account's sequence numbers run 1–16 with no gap since its creation at ledger 58669805. The one other transaction it ever sent (seq 3) is a 15 XLM payment with no memo to an exchange, and the rule rejects it. |
+| §3.1 the 7 postings in the table | ✅ all 7 | Same memo, time, tx hash and ledger. |
+| §3.1 "more postings between Sep 2025 and May 2026" | ✅ 8 more | 2025-09-25, 2025-12-23, 2026-01-22, 02-20, 03-14, 04-10, 05-01, 05-29. |
+| Memo = SHA-256 of the BEA PDF | ✅ for **14 of 15** | The exception is the Jan 22 2026 posting (Q3 2025 "Updated"): BEA's current file was regenerated about 2 h *after* the posting, so its hash no longer matches. That makes it a real fail-closed fixture. |
+| §3.1 Horizon 404 for the Aug 2025 tx | ✅ | SDF Horizon keeps history only from ledger 59793121 (2025-11-11). Postings 1–2 come from SDF's public history archive (`history.stellar.org`), decoded with the XDR library. |
+| §3.1 "StellarExpert counts 17 payments" | ⚠️ unverifiable | The StellarExpert account/tx API now returns HTTP 402 (x402 pay-per-request). Use StellarExpert for links only. The sequence-number argument above already shows the list is complete. |
+| §3.2 headline values Q3/Q2/Q1 2026 | ✅ | 3.4 / 4.3; 1.5 / 1.5 / 2.2; 2.0 / 1.6 / 2.1, extracted with pdfjs-dist. |
+| §3.2 bonus demo (Q1 2026 ≥ 2.0 flips YES → NO → YES) | ✅ | All three Q1 2026 PDFs match on-chain memos (May 1, May 29, Jun 25 postings). |
+| §3.2 "BEA 26-46" for Dec 23 | ❌ | Q3 2026 ADV is BEA 26–45 and SECOND is BEA 26–50, so Dec 23 will be ≥ 26–51. The extractor parses the number from the PDF instead. |
+| §3.2 `.../2026-10/gdp3q26-adv.pdf` | ✅ | `.../2026-12/gdp3q26-3rd.pdf` returns 404 until release, as expected. Discover it from the GDP page. |
+| §3.3 Dec 23 08:30 ET (13:30 UTC) release | ✅ | BEA schedule, ICS file and `release_dates.json`; no slip notice. Re-check on Dec 22. |
+| §3.3 "Commerce posts 3–9 h after release" | ❌ partly | True for Jun–Nov 2026 (3.4–9.2 h), but Jan–May 2026 ranged 0.9–28.5 h. **The watch window runs from Dec 23 13:30 to at least Dec 24 20:00.** |
+| §3.4 June 2025 payrolls +147 / +14 / −13 / −20 | ✅ | ALFRED vintages (no API key) and BLS release text. bls.gov blocks automated clients, so fixture PDFs come from FRASER, the St. Louis Fed mirror. |
+| §1 toolchain pins exist | ✅ | CLI 30.0.1, soroban-sdk 30.0.0, stellar-sdk 17.4.0. Newer versions exist (30.1.0 / 30.1.0 / 17.5.0), so pin exactly. |
+| §1 testnet on Protocol 30 | ✅ | RPC 30.0.1, protocol 30. Docs say no testnet reset is scheduled for the rest of 2026. |
+| §4 native SAC on testnet | ✅ | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Scripts still derive it at runtime. |
+| SDK 30 APIs the design needs | ✅ | Spike passed 22 tests: constructor, multi-field enum variants, `ed25519_verify` (traps on a bad signature), `network_id`, contract strkey bytes, Symbol bytes via `SymbolStr`, `#[contractevent]`, TTL, cross-contract calls, SAC, proptest. Both contracts built with `stellar contract build`. |
+| Hackathon rules (§1) | ✅ mostly | Confirmed from secondary sources (the DoraHacks page sits behind a bot challenge): 30/25/25/20 scoring, judges build and run and check on-chain refs, public repo + README + testnet/mainnet contract IDs or tx hashes required, video optional, no required tech, deadline **Dec 29 20:00 UTC**. Not found anywhere: a rule on AI tools or AGENTS.md. Please read the official rules page in a browser once. |
+
+### Tooling facts that change how things are built
+- `stellar contract build` is required. soroban-sdk 30 refuses a plain `cargo build --target wasm32v1-none`. Deploy the optimized `--out-dir` wasm.
+- `soroban-sdk = "=30.0.0"` still lets the `soroban-sdk-macros`/`-spec`/`-meta` crates float to 30.1.0, so they are pinned with `cargo update --precise` and `Cargo.lock` is committed.
+- `stellar contract bindings typescript` is deprecated and generates `@stellar/stellar-sdk ^16`. Use the JS SDK's `stellar-js generate --wasm …` with 17.4.0 pinned and TypeScript 5.9.3 (TS 7 breaks the generated tsconfig).
+- pdfjs-dist 6.5.438 needs Node ≥ 22.13. It **detaches the input buffer**, so hash before parsing. It also splits `(GDP` and `) increased` into separate text items, so text items are joined with `""` and whitespace inside parentheses is removed.
+- Every BEA PDF has two "(X Estimate)" strings: the title, and the next release in the "Next release" note. The label comes only from the page-1 title.
+- Horizon SSE streams close after about 10 s here, so the watcher polls by cursor and uses SSE only as an extra.
+- Horizon allows browser CORS. BEA PDFs do not, so the web app hashes committed fixture PDFs.
+- BEA says the GDP release will be **HTML-only from January 2027**. This goes in the roadmap and limitations.
+
+---
+
+## 1. Calendar and critical path
+
+| When (UTC) | Fixed point | Consequence |
+|---|---|---|
+| Sun Dec 20 | Plan + M0 start | |
+| **Wed Dec 23 13:29** | Betting on the live THIRD market closes | Live oracle + market deployed, series registered, Q3 **ADV and SECOND proposed** (label order), live market created and bet on. Target: Tue Dec 22 18:00. |
+| Wed Dec 23 13:30 | BEA releases the Q3 2026 third estimate | Pipeline ready |
+| Dec 23 ~14:00 → Dec 24 ~20:00 | Commerce posting window (observed lag 0.9–28.5 h) | Watcher running the whole time |
+| Mon Dec 28 12:00 | Live market `resolve_by` | Settle + claim before this; otherwise it voids, which is still a documented outcome |
+| Mon Dec 28 | Planned submission | `stellar contract extend` on live entries the same day |
+| **Tue Dec 29 20:00** | Hard deadline (23:00 Istanbul) | Buffer only |
+
+| Day | Milestone | Output that must exist at end of day |
+|---|---|---|
+| Dec 20–21 | M0 | Workspace, fixtures (15 postings, PDFs, index), extractor, `pnpm verify:fixtures` ✅ |
+| Dec 21 | M1 | fp-types + oracle with every error-path test; golden vectors identical in Rust and TS; wasm builds |
+| Dec 22 | M2 + the M3 pieces the live oracle needs | Market contract; deploy script; live oracle with Q3 ADV + SECOND; live THIRD market with two bets; `deployments/testnet-live.json` |
+| Dec 23–24 | M3 | `watch` from 13:30; `fp verify`; live capture in `docs/LIVE_CAPTURE.md` |
+| Dec 24 | M4 | `pnpm demo` and `pnpm demo:local` from a fresh clone |
+| Dec 22–25 | M5 | Web app (fixtures + testnet), static deploy |
+| Dec 26 | M6 | proptest, fuzz target, CI, cost report, labor series (attested-only) |
+| Dec 27–28 | M7 | README, AGENTS.md, TRUST_MODEL.md, DEMO.md; fresh-clone rehearsal; submit |
+
+---
+
+## 2. Open decisions for the repo owner
+
+1. **Where the live testnet keys live from Dec 22 to Dec 28.** Signed claims bind the live oracle, and `resolve_dispute`, settle-side claims and the watcher need the same admin, attestor and bettor keys for six days. This cloud session's disk does not persist. Options:
+   **(a)** store the testnet-only keys as GitHub Actions secrets and run the Dec 23–24 watcher as a scheduled workflow (public, timestamped logs once the repo is public). Recommended.
+   **(b)** run the watcher on your machine with the same `.keys/`.
+   **(c)** run it from this cloud session with scheduled wake-ups. This only works if the container survives; it is the weakest option.
+2. **Merging to `main`.** The spec says merge daily. Option (a) also needs the workflow on `main`, because scheduled workflows run only from the default branch. Until told otherwise, work is pushed to the `claude/…` branch only.
+3. **Who builds `apps/web` (M5).** The spec assigns it to Codex. If Codex isn't used, it is built here after M4.
+4. **Repo visibility.** It must be public before submission (you said you'll handle it).
+
+---
+
+## 3. Spec clarifications adopted
+
+These fill gaps or fix contradictions found in the design review. They change types or the claim bytes, so they are **frozen before the Dec 22 live deployment**. Each one is mirrored in TypeScript and documented in TRUST_MODEL.md.
+
+| # | Area | Decision |
+|---|---|---|
+| C1 | Label order (§5.1 checks 2–3) | Checks use label **index** i. `LabelExists` if label i already has a non-voided record (checked first). `LabelOutOfOrder` if some j < i has neither a non-voided record nor a skip. Earlier labels may still be Proposed or Disputed. `released_at` must be greater than every non-voided earlier label and less than every non-voided later one. |
+| C2 | Replay after a void (§5.1 check 5, §5.3) | `DuplicateDocHash` compares only against non-voided records. The canonical claim gains `attempt: u32` (number of voided records for that label) right after the label, so signatures over a voided claim can't be replayed. Re-proposals are capped at 3 per label. |
+| C3 | FirstPrint | `FirstPrint` ≡ `Label(first non-skipped label)`. A voided first print gives **Pending**, not the next label, so a challenged first print refunds instead of paying on SECOND. All labels skipped → Unavailable. |
+| C4 | Attestor config | Constructor and `set_attestors` require 1 ≤ threshold ≤ len ≤ 16 and unique keys. Signatures need strictly increasing indices (`DuplicateSigner`) and index < len (`UnknownAttestor`). New error `InvalidConfig`. |
+| C5 | Admin errors | Admin functions use the stored admin's `require_auth()`, so a non-admin call fails with a host auth error rather than a contract error. `NotAdmin` is dropped; tests assert the auth failure. |
+| C6 | Skips | Per-period storage is `PeriodState { vintages, skipped }` with a `period()` read. Skipping a label that has a record → `LabelExists`. Proposing a skipped label → `LabelSkipped`. `Label(l)` with l skipped → Unavailable. |
+| C7 | Challenges | `Vintage.challenger: Option<Address>`. Errors: `VintageNotFound`, `AlreadyDisputed`, `AlreadyFinal` (stored Final), `ChallengeWindowClosed` (Proposed past its window). `keep=false` refunds the challenger. |
+| C8 | AsOf(t) | Pending until `now ≥ t + as_of_grace`, a constructor parameter (production 48 h, demo ≈ one window), so a market can't settle before Commerce has posted. |
+| C9 | Series | `register_series` is immutable (`SeriesExists`): labels non-empty, unique, ≤ 8; scale ≤ 18. |
+| C10 | Anchor sanity | GovAnchored needs a non-zero tx hash, ledger > 0 and `released_at ≤ posted_at ≤ now`. AttestedOnly needs an all-zero anchor (`InvalidAnchor`). |
+| C11 | TTL | Every write and every `resolve` extends entries and the instance to 120 days (threshold 30 days). Testnet's minimum persistent TTL is about 7 days, which would expire right at judging. `scripts/extend-ttl` runs on Dec 28. |
+| C12 | Market | `Terms` gains `scale: u32`. The market `__constructor(oracle, token)` binds the official oracle and the native SAC (`InvalidTerms` otherwise). `create` checks `now < betting_closes_at ≤ resolve_by` and that the label belongs to the series (`ScaleMismatch`, `SeriesUnknown`, `LabelNotAllowed`). Further errors: `InvalidAmount`, `BettingClosed`, `AlreadySettled`, `NotReady`, `NotSettled`, `NothingToClaim`, `AlreadyClaimed`. `Ready` after `resolve_by` still resolves. The resolution is stored on the market for display. |
+| C13 | Claim bytes (§5.3) | The 20-byte tag is written raw. Symbols are written as u8 length + ASCII, the strkey as 56 raw bytes, i128 as two's-complement big-endian. `attempt` follows the label. Golden vectors cover short and long symbols, negative values and both tiers. |
+| C14 | Extraction (§6.2) | Label from the page-1 title only, anchored to the "N Quarter YYYY" next to it. Title quarter/year must equal the headline's. `released_at` comes from the "EMBARGOED UNTIL … 8:30 a.m. EST/EDT" line. The BEA release number is parsed, not assumed. Refuse on any ambiguity. |
+| C15 | Scope | Q3 2025 INITIAL/UPDATED postings stay in fixtures and `fp verify` only. They are not proposed to the oracle (the GDP series labels are ADV/SECOND/THIRD). |
+| C16 | Deployments | `deployments/testnet-live.json` (written once by `deploy --live`) and `deployments/testnet.json` (written by each demo run). The README tables are generated from both. |
+| C17 | Live oracle window | Live oracle challenge window = **1 h** (production default stays 24 h, documented). Demo window = 30 s, as testnet ledgers close about every 5 s. |
+
+---
+
+## 4. Milestones in detail
+
+Every milestone follows the same loop: write failing tests for each error path → implement → `cargo test` / `pnpm test` green → review against the SPEC §10 checklist → small conventional commits → push.
+
+**M0 — fixtures and extractor.** pnpm workspace (`packages/core`, `apps/watcher`), Node ≥ 22.13, TypeScript 5.9.3, vitest, eslint. `packages/core`: constants, Horizon posting filter, memo decoding, hashing, the BEA extractor (pdfjs-dist 6.5.438 pinned). `apps/watcher`: `scan` (Horizon, paginated, sequence-gap check), `match` (index lookup → download → sha256 → compare), `extract`. Fixtures: `fixtures/commerce/postings.json` (15 postings with data source), `fixtures/commerce/horizon-sample.json` (raw official and spam records for filter tests), `fixtures/bea/*.pdf` + `index.json` (URL, retrieval time, headers, sha256, memo tx, period, label, expected value, release time). `scripts/verify-fixtures.ts` hashes and extracts every fixture offline and prints ✅ / ❌ (the Jan 22 replaced-document case must print the expected refusal). Tests: filter on real spam samples, extractor golden tests on all PDFs, a negative-value PDF, synthetic refusal cases.
+
+**M1 — oracle.** Cargo workspace (`crates/fp-types`, `contracts/oracle`), `rust-toolchain.toml`, release profile from the Stellar template, locked soroban crates. fp-types: types, errors, claim encoder, `effective_status`, policy resolution, `OracleInterface` client trait. Oracle: the functions in §5.1 with the C-decisions above, `#[contractevent]` events, TTL bumps. Tests first: one per error, a bad signature traps, policy table cases, TTL asserted, events asserted, auth tree asserted. Golden vectors: deterministic **test-only** keys from a public seed, `fixtures/vectors/claims.json` written by a Rust test, and TS (`packages/core/claim.ts`, `policy.ts`) reproducing bytes, hash and signature. Done when `stellar contract build` succeeds.
+
+**M2 — market + deploy + live market.** Market contract with the C12 rules and proptest payout properties. `packages/bindings` generated from the wasm. `scripts/setup-testnet` (keys into `FP_KEYS_DIR`, friendbot), `scripts/deploy --live|--demo` (upload, deploy, register series, write deployments JSON with every tx hash), `scripts/open-live-market` ("Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?": Label THIRD, Gte 43, closes 2026-12-23T13:29Z, resolve_by 2026-12-28T12:00Z, two bets). The live oracle also gets Q3 ADV + SECOND through the real pipeline, using pieces of M3 brought forward.
+
+**M3 — pipeline + live capture.** `attest` (N local keys), `propose` (bindings, explorer link), `watch` (60 s cursor poll + SSE reconnects, dedupe by hash, re-fetch with ETag/Last-Modified on a hash mismatch because BEA re-uploads 16 min – 3 h after release), `fp verify <tx|date>` (Horizon or fixture memo, BEA or fixture PDF, extract, compare every signed field with the oracle; exits 0 or 1), `fp scan|markets|settle|claim`. Live run per §5.
+
+**M4 — demo.** `pnpm demo`: fresh demo deployment; propose Q3 ADV/SECOND (and Q1 2026 for the bonus); Markets A (FirstPrint, Gt 40 → NO) and B (Label SECOND → YES); tamper cases (edited PDF hash ≠ memo, re-proposing ADV → `LabelExists`, one signature → `ThresholdNotMet`, challenge → Market C on Q2 2026 ADV voids and refunds); a summary table of explorer links written to `deployments/testnet.json`. `pnpm demo:local` runs the same on `stellar container start local`.
+
+**M5 — web.** Vite + React, read-only. Series timeline, version cards with "Verify in your browser" (fixture PDF → `crypto.subtle` vs. the Horizon memo), markets, tamper panel. Static deploy.
+
+**M6 — hardening.** proptest for payouts and policy invariants, a cargo-fuzz target (nightly, non-blocking), CI (fmt, clippy, cargo test, `stellar contract build`, lint, test, `verify:fixtures`; optional local-network e2e), a cost report from simulation resources, and the US_PAYEMS_CHG attested-only series (FRASER PDFs + ALFRED cross-check).
+
+**M7 — docs and rehearsal.** README in the §11 order with generated tables, AGENTS.md, CLAUDE.md, TRUST_MODEL.md, DEMO.md, a provenance note (built Dec 20–29, AI-assisted, third-party libraries listed), a fresh-clone run following AGENTS.md only, then submission.
+
+---
+
+## 5. Live capture runbook (Dec 22–24)
+
+1. **Dec 22:** re-check BEA's schedule and `release_dates.json`. Deploy the live oracle (window 1 h) and market. Propose Q3 ADV and SECOND through the pipeline. Open the THIRD market and place two bets. Commit `deployments/testnet-live.json`. Back up the keys (decision 1).
+2. **Dec 23 13:30:** start `watch` (poll every 60 s). Log every step with UTC timestamps to `docs/LIVE_CAPTURE.md`.
+3. **On a new official posting:** discover the PDF on the GDP page, sha256 = memo, extract (must give label THIRD, 2026Q3), attest, propose. If the hash doesn't match, re-fetch for up to 6 h (BEA re-uploads); never attest a mismatch.
+4. **After the window:** `fp settle`, `fp claim` for both bettors, `fp verify`.
+5. **If nothing is posted by Dec 24 20:00:** record that honestly. The market stays open until `resolve_by` and voids (refunds) if it never resolves.
+
+---
+
+## 6. Risk register
+
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| Commerce posts late (up to about 28 h) or not at all | Medium | Window to Dec 24 20:00; the demo doesn't depend on it; void-and-refund is a valid ending |
+| BEA re-uploads the PDF after Commerce hashes it | Medium (seen 3× in 2026) | Store every downloaded version with ETag; retry; refuse on mismatch |
+| Keys lost between Dec 22 and Dec 28 | High in a cloud container | Decision 1 |
+| Testnet entries archived during judging | High without bumps | C11 TTL policy + `scripts/extend-ttl` on Dec 28 |
+| pdfjs text layout differs on the Dec 23 PDF | Low–medium | Golden tests on 17 PDFs; fail closed; extract manually and propose only with matching output |
+| Dependency drift (30.1.0, 17.5.0, TS 7) | Medium | Exact pins, lockfiles, `--locked` |
+| Testnet reset | Low (none scheduled in 2026) | Scripts redeploy from scratch |
+| Judges' machine lacks the CLI or wasm target | Medium | `rust-toolchain.toml` with the target; AGENTS.md install lines; `verify:fixtures` and tests work offline |
