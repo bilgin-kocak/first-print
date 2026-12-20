@@ -60,8 +60,26 @@ export const THIRD_MARKET: MarketSpec = {
   ],
 };
 
-/** Q3 2026 vintages already posted by Commerce, proposed through the full pipeline. */
-const LIVE_PDFS = ["fixtures/bea/gdp3q26-adv.pdf", "fixtures/bea/gdp3q26-2nd.pdf"];
+/**
+ * Every GDP release Commerce has posted inside Horizon's retention window
+ * (Q4 2025 to Q3 2026 SECOND), proposed through the full pipeline (SPEC M3:
+ * "Q3 ADV and SECOND, and Q1/Q2 if verified"). Q2 2025 is left out: its
+ * advance estimate predates the postings, and label order needs it. Q3 2025
+ * used the INITIAL/UPDATED labels, which the series does not have.
+ */
+const LIVE_PDFS = [
+  "gdp4q25-adv.pdf",
+  "gdp4q25-2nd.pdf",
+  "gdp4q25-3rd.pdf",
+  "gdp1q26-adv.pdf",
+  "gdp1q26-2nd.pdf",
+  "gdp1q26-3rd.pdf",
+  "gdp2q26-adv.pdf",
+  "gdp2q26-2nd.pdf",
+  "gdp2q26-3rd.pdf",
+  "gdp3q26-adv.pdf",
+  "gdp3q26-2nd.pdf",
+].map((f) => `fixtures/bea/${f}`);
 
 interface Opts {
   deployment: string;
@@ -410,7 +428,7 @@ program
 program.command("open-market").description("create the THIRD market and place the two bets").action(run(cmdOpenMarket));
 program
   .command("bootstrap")
-  .description("accounts, deploy, propose ADV and SECOND, open the market; safe to rerun")
+  .description("accounts, deploy, propose the posted releases, open the market; safe to rerun")
   .action(
     run(async (o) => {
       await cmdAccounts(o);
