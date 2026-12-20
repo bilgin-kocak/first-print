@@ -9,3 +9,4 @@ export * from "./propose";
 export * from "./pipeline";
 export * from "./poll";
 export * from "./archive";
+export * from "./ops";

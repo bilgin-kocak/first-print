@@ -11,7 +11,6 @@ import { Command } from "commander";
 import { DEFAULT_HORIZON, EXPLORER, SERIES, bytesToHex, sha256, type OfficialPosting } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
-  ContractCallError,
   DeploymentFile,
   Keys,
   LIVE_PARAMS,
@@ -22,21 +21,18 @@ import {
   openMarket,
   oracleClient,
   read,
-  send,
   writeNetwork,
   type MarketSpec,
   type Net,
-  type TxRecord,
 } from "@first-print/chain";
 import type { DownloadedPdf } from "@first-print/watcher";
 import {
   PdfMatcher,
   expectedGdpPdfUrls,
-  gdpVintage,
   officialPostingsSince,
-  prepareGdp,
-  proposeVintage,
+  proposeDocument,
   repoRoot,
+  settleAndClaim,
 } from "@first-print/watcher";
 
 const root = repoRoot();
@@ -90,8 +86,6 @@ interface Opts {
 const log = (msg: string) => console.log(`[${new Date().toISOString()}] ${msg}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
-const txLine = (r: TxRecord) => `${r.hash}${r.explorer ? ` ${r.explorer}` : ""}`;
-const show = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
 
 /** The watch window (PLAN §1: Commerce has posted 0.9–28.5 h after a release). */
 const WATCH = { since: "2026-12-23T00:00:00Z", from: "2026-12-23T13:25:00Z", until: "2026-12-24T20:30:00Z" };
@@ -156,62 +150,11 @@ async function cmdDeploy(o: Opts) {
   await deployStack({ net, keys, file, wasm: builtWasm(), params: LIVE_PARAMS, log });
 }
 
-function sourceUrlFor(docSha256: string): string | undefined {
-  const index = JSON.parse(readFileSync(join(root, "fixtures/bea/index.json"), "utf8")) as {
-    entries: Array<{ sha256: string; url: string }>;
-  };
-  return index.entries.find((e) => e.sha256 === docSha256)?.url;
-}
-
-/** Hash → posting → Horizon re-check → extraction → attest → propose, then record it. */
-async function proposePdf(
-  ctx: { file: DeploymentFile; net: Net; keys: Keys; horizon: string },
-  pdf: Uint8Array,
-  opts: { name: string; sourceUrl?: string; postings?: OfficialPosting[] },
-) {
-  const { file, net, keys } = ctx;
-  const oracleId = file.require("contracts").oracle?.id;
-  if (!oracleId) throw new Error("deploy first");
-  const prep = await prepareGdp(pdf, { horizon: ctx.horizon, root, postings: opts.postings });
-  const ex = prep.extraction;
-  log(`${opts.name}: ${ex.label} ${ex.period} = ${ex.value} (${ex.title}); posting ${EXPLORER.pubnetTx(prep.posting.tx_hash)}`);
-  const v = gdpVintage(ex, prep.docSha256, prep.posting);
-  const r = await proposeVintage({
-    net,
-    oracleId,
-    submitter: keys.keypair("admin"),
-    attestorSeeds: keys.attestorSeeds(),
-    series: SERIES.US_REAL_GDP_SAAR.id,
-    period: ex.period,
-    vintage: v,
-    log,
-  });
-  if (r.status === "proposed") {
-    file.record(r.record);
-    file.data.vintages.push({
-      series: SERIES.US_REAL_GDP_SAAR.id,
-      period: ex.period,
-      label: v.label,
-      attempt: r.attempt,
-      value: v.value.toString(),
-      released_at: Number(v.releasedAt),
-      doc_sha256: prep.docSha256,
-      tier: "GovAnchored",
-      commerce_tx: prep.posting.tx_hash,
-      source_url: opts.sourceUrl ?? sourceUrlFor(prep.docSha256),
-      propose_tx: r.record.hash,
-    });
-    file.save();
-    log(`explorer: ${txLine(r.record)}`);
-  }
-  return r;
-}
-
 async function cmdPropose(o: Opts, pdfs: string[]) {
   const { file, net, keys } = loadOrCreate(o);
   for (const p of pdfs) {
     const pdf = new Uint8Array(readFileSync(resolve(root, p)));
-    await proposePdf({ file, net, keys, horizon: o.horizon }, pdf, { name: basename(p) });
+    await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, pdf, { name: basename(p) });
   }
 }
 
@@ -253,52 +196,8 @@ async function thirdOnChain(net: Net, oracleId: string) {
 /** Settles each recorded market once its answer is final, then claims for every winning bet. */
 async function cmdSettle(o: Opts, waitUntil?: number) {
   const { file, net, keys } = loadOrCreate(o);
-  const marketId = file.require("contracts").market?.id;
-  if (!marketId) throw new Error("deploy first");
-  markets: for (const m of file.data.markets) {
-    const reader = marketClient(net, marketId);
-    while (!m.settle) {
-      const before = await read("market", reader.market({ id: BigInt(m.id) }));
-      if (before.state.tag !== "Open") {
-        m.settle = { state: show(before.state), answer: show(before.answer) };
-        file.save();
-        log(`market #${m.id} was already settled by another account: ${m.settle.state}`);
-        break;
-      }
-      try {
-        const { record } = await send(net, `settle market #${m.id}`, marketClient(net, marketId, keys.keypair("admin")).settle({ id: BigInt(m.id) }));
-        file.record(record);
-        const after = await read("market", reader.market({ id: BigInt(m.id) }));
-        m.settle = { state: show(after.state), answer: show(after.answer), tx: record.hash };
-        file.save();
-        log(`market #${m.id} settled: ${m.settle.state}, oracle answer ${m.settle.answer}; ${txLine(record)}`);
-      } catch (e) {
-        if (!(e instanceof ContractCallError && e.contractError === "NotReady")) throw e;
-        if (!waitUntil || Date.now() + 60_000 > waitUntil) {
-          log(`market #${m.id}: the oracle answer is not final yet (NotReady)`);
-          continue markets;
-        }
-        log(`market #${m.id}: NotReady, checking again in 60 s`);
-        await sleep(60_000);
-      }
-    }
-    const state = await read("market", reader.market({ id: BigInt(m.id) }));
-    const winners = m.bets.filter((b) =>
-      state.state.tag === "Void" ? true : state.state.tag === "Resolved" && state.state.values[0].tag === b.side,
-    );
-    for (const b of winners) {
-      if (m.claims.some((c) => c.role === b.role)) continue;
-      const user = keys.keypair(b.role);
-      const { record, result } = await send(
-        net,
-        `claim market #${m.id} for ${b.role}`,
-        marketClient(net, marketId, user).claim({ user: user.publicKey(), id: BigInt(m.id) }),
-      );
-      const amount = (result as { unwrap?: () => bigint }).unwrap?.() ?? (result as unknown as bigint);
-      m.claims.push({ role: b.role, amount: amount.toString(), tx: record.hash });
-      file.record(record);
-      log(`${b.role} claimed ${amount} stroops from market #${m.id}; ${txLine(record)}`);
-    }
+  for (const m of file.data.markets) {
+    await settleAndClaim({ file, net, keys, horizon: o.horizon, root, log }, m, { waitUntil });
   }
 }
 
@@ -390,7 +289,7 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
         log(`MATCH: posting ${EXPLORER.pubnetTx(p.tx_hash)} memo ${p.memo_hex} = sha256 of ${m.pdf.url}`);
         log(`captured ${capture(m.pdf, p)}`);
         try {
-          await proposePdf({ file, net, keys, horizon: o.horizon }, m.pdf.bytes, {
+          await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, m.pdf.bytes, {
             name: basename(new URL(m.pdf.url).pathname),
             sourceUrl: m.pdf.url,
             postings: [p],
