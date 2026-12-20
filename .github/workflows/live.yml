@@ -43,6 +43,24 @@ jobs:
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"
 
+      - name: Probe the network
+        id: probe
+        if: steps.req.outputs.action == 'probe'
+        run: |
+          mkdir -p ops/live/logs
+          log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-probe-${{ github.run_id }}.log"
+          echo "log=$log" >> "$GITHUB_OUTPUT"
+          {
+            date -u +%Y-%m-%dT%H:%M:%SZ
+            curl -sS -o /dev/null -w "horizon mainnet root: HTTP %{http_code}\n" https://horizon.stellar.org/ || true
+            curl -sS -o /dev/null -w "soroban testnet rpc: HTTP %{http_code}\n" -X POST -H 'content-type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' https://soroban-testnet.stellar.org || true
+            curl -sS -o /tmp/gdp.html -w "bea gdp page (curl): HTTP %{http_code}\n" https://www.bea.gov/data/gdp/gross-domestic-product || true
+            grep -oE '/sites/default/files/[0-9]{4}-[0-9]{2}/gdp[0-9]q[0-9]{2}-[a-z0-9]+\.pdf' /tmp/gdp.html | sort -u || true
+            node -e 'fetch(process.argv[1]).then(async (r) => { const b = new Uint8Array(await r.arrayBuffer()); const h = require("crypto").createHash("sha256").update(b).digest("hex"); console.log("bea pdf (node fetch): HTTP " + r.status + " " + b.length + " bytes sha256 " + h); })' \
+              https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf || true
+          } 2>&1 | tee "$log"
+
       - uses: pnpm/action-setup@v4
         if: steps.req.outputs.action != 'probe'
 
@@ -98,7 +116,7 @@ jobs:
             --arg commit "${{ github.sha }}" \
             --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg outcome "${{ steps.run.outcome }}" \
-            --arg log "${{ steps.run.outputs.log }}" \
+            --arg log "${{ steps.run.outputs.log }}${{ steps.probe.outputs.log }}" \
             --arg seed "$seed" \
             '{request: $request, run_id: $run_id, run_url: $run_url, commit: $commit, finished_at: $finished_at,
               outcome: $outcome, log: $log, master_seed_secret: $seed}' > ops/live/last-run.json
