@@ -1,13 +1,13 @@
 {
   "request": {
     "action": "probe",
-    "requested_at": "2026-12-20T20:21:02Z"
+    "requested_at": "2026-12-20T20:23:29Z"
   },
-  "run_id": "50675200508",
-  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/50675200508",
-  "commit": "9e98310b2b9fb511bb89194f45933d7c101a9fcd",
-  "finished_at": "2026-12-20T20:21:13Z",
+  "run_id": "50675458519",
+  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/50675458519",
+  "commit": "b3f46cd332f550fcc29884eb3d6d57beb27eff22",
+  "finished_at": "2026-12-20T20:23:40Z",
   "outcome": "skipped",
-  "log": "",
+  "log": "ops/live/logs/20261220T202339Z-probe-50675458519.log",
   "master_seed_secret": "missing"
 }
