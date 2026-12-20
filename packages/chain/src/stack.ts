@@ -11,7 +11,7 @@ import { MarketClient, OracleClient, marketClient, oracleClient } from "./client
 import type { DeploymentFile, MarketRecord } from "./deployments";
 import { ATTESTOR_THRESHOLD, type Keys } from "./keys";
 import type { Net } from "./network";
-import { clientOptions, ContractCallError, fund, nativeSac, read, send, uploadWasm } from "./tx";
+import { clientOptions, ContractCallError, ensureNativeSac, fund, nativeSac, read, send, uploadWasm } from "./tx";
 
 export interface OracleParams {
   challengeWindow: bigint;
@@ -70,7 +70,12 @@ export async function deployStack(opts: {
   }
 
   d.contracts ??= {};
-  d.native_sac = nativeSac(net);
+  const sac = await ensureNativeSac(net, admin);
+  d.native_sac = sac.id;
+  if (sac.record) {
+    file.record(sac.record);
+    log(`native XLM asset contract ${sac.id}: deployed in ${sac.record.hash}`);
+  }
   if (!d.contracts.oracle) {
     const attestors = keys.attestorPublicKeys();
     const { record, result } = await send(

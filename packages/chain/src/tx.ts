@@ -1,4 +1,4 @@
-import { Asset, BASE_FEE, Operation, TransactionBuilder, contract, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Contract, Operation, TransactionBuilder, contract, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
 
@@ -134,10 +134,29 @@ export async function uploadWasm(
   wasm: Uint8Array,
   label: string,
 ): Promise<{ wasmHash: string; record: TxRecord }> {
+  const record = await submitOperation(net, kp, Operation.uploadContractWasm({ wasm: Buffer.from(wasm) }), label);
+  return { wasmHash: bytesToHex(sha256(wasm)), record };
+}
+
+/**
+ * Deploys the native asset's contract when the network doesn't have it yet.
+ * Testnet and mainnet already do; a fresh local network does not.
+ */
+export async function ensureNativeSac(net: Net, kp: Keypair): Promise<{ id: string; record?: TxRecord }> {
+  const id = nativeSac(net);
+  const { entries } = await rpcServer(net).getLedgerEntries(new Contract(id).getFootprint());
+  if (entries.length > 0) return { id };
+  const op = Operation.createStellarAssetContract({ asset: Asset.native() });
+  const record = await submitOperation(net, kp, op, "deploy the native XLM asset contract");
+  return { id, record };
+}
+
+/** Prepares, signs, sends and waits for a one-operation transaction that isn't a contract-client call. */
+async function submitOperation(net: Net, kp: Keypair, op: xdr.Operation, label: string): Promise<TxRecord> {
   const server = rpcServer(net);
   const account = await server.getAccount(kp.publicKey());
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: net.passphrase })
-    .addOperation(Operation.uploadContractWasm({ wasm: Buffer.from(wasm) }))
+    .addOperation(op)
     .setTimeout(120)
     .build();
   const prepared = await server.prepareTransaction(tx);
@@ -146,8 +165,5 @@ export async function uploadWasm(
   if (res.status === "ERROR") throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult)}`);
   const final = await server.pollTransaction(res.hash, { attempts: 30 });
   if (final.status !== "SUCCESS") throw new Error(`${label}: transaction ${res.hash} ended ${final.status}`);
-  return {
-    wasmHash: bytesToHex(sha256(wasm)),
-    record: { label, hash: res.hash, ledger: final.ledger, at: new Date().toISOString(), explorer: net.explorerTx(res.hash) },
-  };
+  return { label, hash: res.hash, ledger: final.ledger, at: new Date().toISOString(), explorer: net.explorerTx(res.hash) };
 }
