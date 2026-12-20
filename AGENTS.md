@@ -51,8 +51,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractor on every committed PDF, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator and the web app (jsdom).
 
 ```
- Test Files  14 passed (14)
-      Tests  549 passed (549)
+ Test Files  15 passed (15)
+      Tests  568 passed (568)
 ```
 
 ### `pnpm test:rust`
@@ -81,6 +81,7 @@ What it does:
    - proposes Q2 2026 ADV, Q3 2026 ADV and SECOND, and Q1 2026 ADV, SECOND and THIRD, each hash-checked against Commerce's memo on mainnet;
    - is rejected with `LabelExists` when it re-proposes ADV;
    - is rejected with `ThresholdNotMet` when it proposes with one signature;
+   - proposes the four June 2025 payroll versions (+147K, +14K, −13K, −20K) as attested-only and resolves "Did June 2025 payrolls grow?" under each policy;
    - challenges a value, so its market voids and refunds;
    - settles market A as NO and market B as YES, and pays out;
    - runs `fp verify` twice.

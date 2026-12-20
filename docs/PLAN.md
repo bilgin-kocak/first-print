@@ -23,7 +23,7 @@ Everything below was checked from this environment on 2026-12-20 with the comman
 | §3.2 `.../2026-10/gdp3q26-adv.pdf` | ✅ | `.../2026-12/gdp3q26-3rd.pdf` returns 404 until release, as expected. Discover it from the GDP page. |
 | §3.3 Dec 23 08:30 ET (13:30 UTC) release | ✅ | BEA schedule, ICS file and `release_dates.json`; no slip notice. Re-check on Dec 22. |
 | §3.3 "Commerce posts 3–9 h after release" | ❌ partly | True for Jun–Nov 2026 (3.4–9.2 h), but Jan–May 2026 ranged 0.9–28.5 h. **The watch window runs from Dec 23 13:30 to at least Dec 24 20:00.** |
-| §3.4 June 2025 payrolls +147 / +14 / −13 / −20 | ✅ | ALFRED vintages (no API key) and BLS release text. bls.gov blocks automated clients, so fixture PDFs come from FRASER, the St. Louis Fed mirror. |
+| §3.4 June 2025 payrolls +147 / +14 / −13 / −20 | ✅ | ALFRED vintages (no API key) and BLS release text. bls.gov blocks automated clients. The fixtures are ALFRED's CSV vintages (see C18). |
 | §1 toolchain pins exist | ✅ | CLI 30.0.1, soroban-sdk 30.0.0, stellar-sdk 17.4.0. Newer versions exist (30.1.0 / 30.1.0 / 17.5.0), so pin exactly. |
 | §1 testnet on Protocol 30 | ✅ | RPC 30.0.1, protocol 30. Docs say no testnet reset is scheduled for the rest of 2026. |
 | §4 native SAC on testnet | ✅ | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Scripts still derive it at runtime. |
@@ -100,6 +100,7 @@ These fill gaps or fix contradictions found in the design review. They change ty
 | C15 | Scope | Q3 2025 INITIAL/UPDATED postings stay in fixtures and `fp verify` only. They are not proposed to the oracle (the GDP series labels are ADV/SECOND/THIRD). |
 | C16 | Deployments | `deployments/testnet-live.json` (written once by `deploy --live`) and `deployments/testnet.json` (written by each demo run). The README tables are generated from both. |
 | C17 | Live oracle window | Live oracle challenge window = **1 h** (production default stays 24 h, documented). Demo window = 30 s, as testnet ledgers close about every 5 s. |
+| C18 | Payroll documents | The attested-only payroll versions use ALFRED's CSV vintages of PAYEMS (one per release date, starting May 2025), not FRASER PDFs: each vintage is exactly what was published that day, and the change is `level(June) − level(May)` in that file (extractor `alfred-payems-change/1`). The vintage dates confirm the labels: 2025-07-03 FIRST, 08-01 REV1, 09-05 REV2, 2026-02-11 BENCH; the vintages in between keep −13K. `released_at` is 08:30 New York time on the vintage date. Only `pnpm demo` proposes them; the live oracle does not. |
 
 ---
 
@@ -119,7 +120,7 @@ Every milestone follows the same loop: write failing tests for each error path �
 
 **M5 — web.** Vite + React, read-only. Series timeline, version cards with "Verify in your browser" (fixture PDF → `crypto.subtle` vs. the Horizon memo), markets, tamper panel. Static deploy.
 
-**M6 — hardening.** proptest for payouts and policy invariants, a cargo-fuzz target (nightly, non-blocking), CI (fmt, clippy, cargo test, `stellar contract build`, lint, test, `verify:fixtures`; optional local-network e2e), a cost report from simulation resources, and the US_PAYEMS_CHG attested-only series (FRASER PDFs + ALFRED cross-check).
+**M6 — hardening.** proptest for payouts and policy invariants, a cargo-fuzz target (nightly, non-blocking), CI (fmt, clippy, cargo test, `stellar contract build`, lint, test, `verify:fixtures`; optional local-network e2e), a cost report from simulation resources, and the US_PAYEMS_CHG attested-only series (ALFRED vintages, C18).
 
 **M7 — docs and rehearsal.** README in the §11 order with generated tables, AGENTS.md, CLAUDE.md, TRUST_MODEL.md, DEMO.md, a provenance note (built Dec 20–29, AI-assisted, third-party libraries listed), a fresh-clone run following AGENTS.md only, then submission.
 

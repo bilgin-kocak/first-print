@@ -90,7 +90,7 @@ Each of these is a public, evented transaction, but none can be undone.
 - **One operator runs everything.** In the live deployment the admin and all three attestor keys are derived from one secret: `HMAC-SHA256(FP_MASTER_SEED, "first-print/v1/key/" + role)`. That secret is held as a GitHub Actions secret. In `pnpm demo` they are random keys in `.keys/`. "2 of 3 signatures" exercises the mechanism; it is not independence.
 - **Testnet only.** Stakes are testnet XLM through the native asset contract. Commerce postings are read from mainnet and never written.
 - **Challenge windows are short.** The demo uses 30 s and the live oracle 1 h (C17). The production default would be 24 h.
-- **Labor data would be attested-only.** `US_PAYEMS_CHG` is registered as a series, but no government hash exists for it. Any version of it can only be `AttestedOnly` and must be labelled that way.
+- **Labor data is attested-only.** No government hash exists for BLS releases. `pnpm demo` proposes the four June 2025 payroll versions (`US_PAYEMS_CHG`: FIRST +147K, REV1 +14K, REV2 −13K, BENCH −20K) as `AttestedOnly` with an all-zero anchor. The documents are ALFRED vintages of PAYEMS, committed in `fixtures/labor/` with their source URLs; `pnpm verify:fixtures` rehashes and re-extracts them. Nothing but the attestors' signatures says those files are what BLS published, and the web app and README label them that way.
 - **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week.
 
 ## Roadmap
