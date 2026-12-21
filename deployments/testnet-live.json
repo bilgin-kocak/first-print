@@ -1,0 +1,389 @@
+{
+  "kind": "live",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "key_source": "master-seed",
+  "accounts": {
+    "admin": "GBBLB7QPLJVIL6XH2JS4VNQWRDJERJ264WPM6JRWAM6JWJJVUHHCJ4MK",
+    "bettor-yes": "GD7WZF5K7QRO2ZP7PMBJG3P4N6RYVZLNNVDURU7INZIYCI6Q3A6FHAPB",
+    "bettor-no": "GA47SINVZZWIOKJWIJLVBLNX2NH7J6O5WTRIPNB253YC6UICTFBKZ23Q",
+    "challenger": "GAKMWS2Z7YDG4QWRA4XPN2I4OWRMPFWOKEXL4S3CSPGAD3YL73HK47ZR"
+  },
+  "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "created_at": "2026-12-21T07:26:36.708Z",
+  "updated_at": "2026-12-21T07:28:37.045Z",
+  "vintages": [
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20254,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "14",
+      "released_at": 1771594200,
+      "doc_sha256": "e5bb9b27a08960b020d71aa4eb0259f6f21ba0da10cb765f899a2873a401f94a",
+      "tier": "GovAnchored",
+      "commerce_tx": "e6d0c6e055df447e25791b5fb0813b6790798487a1448c6fdbc69c7075239c41",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-02/gdp4q25-adv.pdf",
+      "propose_tx": "b02e66d7b7510abc882fab0f9ab816dd72dbb84ab414efbf28d92572a70705ed"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20254,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "7",
+      "released_at": 1773405000,
+      "doc_sha256": "dfbbe0786d9af4be2a8307767b8777882f84c28de6e4ba881fbd9c2550ff7ae2",
+      "tier": "GovAnchored",
+      "commerce_tx": "fcbcf678fa9d6f8919089c50323966b6b97d56046ff56de3df56b3a28f71eafa",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-03/gdp4q25-2nd.pdf",
+      "propose_tx": "b6722591475d259e63cfe78d8f5265ede885b8245549b78d8a100bc213c7076c"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20254,
+      "label": "THIRD",
+      "attempt": 0,
+      "value": "5",
+      "released_at": 1775737800,
+      "doc_sha256": "7ce8530e0e7e9c6c5ec370615e9cf7dcafe9cddb5b9f30f418b37f5306480a09",
+      "tier": "GovAnchored",
+      "commerce_tx": "265c6df0b1a875707c18c718b5df73dc4f5056c15fc788e5ddbc1e5e5f58cff7",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-04/gdp4q25-3rd.pdf",
+      "propose_tx": "3d3e2843f8a23ddbc853e31941d4fe946d7c7e343a6fdde59ef5ebcba380046c"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20261,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "20",
+      "released_at": 1777552200,
+      "doc_sha256": "9df591a02f8586bab46834d0812276b89fe928eab80cdc4195a64064c63ebdad",
+      "tier": "GovAnchored",
+      "commerce_tx": "c0b1b66543849a910af252e34c78dfcb526b2bc6a6b009c935918aa5371ccde2",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-04/gdp1q26-adv.pdf",
+      "propose_tx": "d2d7596172fedcd9acbf8a60bb5edb4a1b247892d895204e4e46823fc47e7542"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20261,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "16",
+      "released_at": 1779971400,
+      "doc_sha256": "1ddc4ece3dd487408ee7fe21929ea67b9c4a4b98939a1c599dfc892edfd4d879",
+      "tier": "GovAnchored",
+      "commerce_tx": "6054157dfb749385c3ef13cfbe844ab90eef0941681934b71b657f241b7fd86d",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-05/gdp1q26-2nd.pdf",
+      "propose_tx": "a0a14c150d60b6cd99420198a8ebda03cc694107e146a1ff41f943494b6dcfc5"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20261,
+      "label": "THIRD",
+      "attempt": 0,
+      "value": "21",
+      "released_at": 1782390600,
+      "doc_sha256": "24194657c9036e5e1ed056f2ff3c523db1273a2dd789ec1b53b1d84164bc199e",
+      "tier": "GovAnchored",
+      "commerce_tx": "d3a00003c86ad4d665c6329458af832d2c028081c1b3dbd9ab43fdf79e567b76",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-06/gdp1q26-3rd.pdf",
+      "propose_tx": "e75bb51dac1f86332464df63776f87725ec3281fa70c7a14c345c38b2f88a927"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20262,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "15",
+      "released_at": 1785414600,
+      "doc_sha256": "f2938d344ed8b658cb4bd349016db8ef8b8c85c7b69708f68a14fce713c098fd",
+      "tier": "GovAnchored",
+      "commerce_tx": "4ba11e4b3e24600f38e5f295686fd3b4b53ea864093379b53816afdb2591bb25",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-07/gdp2q26-adv.pdf",
+      "propose_tx": "7e14223482feafe425fd7959f40402f3a3155c40e20944b45c741a8bac47aeaa"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20262,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "15",
+      "released_at": 1787747400,
+      "doc_sha256": "f2c083bb3d68f307808dfc8b4b7f4a298f119315a8efb6a0ea6902b9655b23fe",
+      "tier": "GovAnchored",
+      "commerce_tx": "475375c3d9976027c03c1b9c25f5bd42874fa52dcd3d86c7a00907dccdf23db1",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-08/gdp2q26-2nd.pdf",
+      "propose_tx": "39c18d77090bb93b64bc51db91f2ebccfd0bf3eaf88e48e284cfe46a0c022edf"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20262,
+      "label": "THIRD",
+      "attempt": 0,
+      "value": "22",
+      "released_at": 1790771400,
+      "doc_sha256": "2f07c1f39a3f79329e8d7f81fa58580426791c7ce7bd49307f0fc8c79c79192d",
+      "tier": "GovAnchored",
+      "commerce_tx": "70932cb472b1b291bf19363763916322609f58bfae66d85261a79ff930316d6a",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-09/gdp2q26-3rd.pdf",
+      "propose_tx": "b599c641ea5e278638eabc5fdbd52c8440a554d06bc5ca4697b0d9415e36552e"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20263,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "34",
+      "released_at": 1793277000,
+      "doc_sha256": "8e62214df875053d3a167b11affdcac2edd2113ce585dea136c1fdd524889574",
+      "tier": "GovAnchored",
+      "commerce_tx": "43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-10/gdp3q26-adv.pdf",
+      "propose_tx": "246347396697479cd1fac294ab5a9f12d288aa38691d5f69f5656deeffbc779b"
+    },
+    {
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20263,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "43",
+      "released_at": 1795613400,
+      "doc_sha256": "b7531a27785dab20a2632d1a029e25dc9b75c5e0ea5472ee16fa52a22ce9c4bf",
+      "tier": "GovAnchored",
+      "commerce_tx": "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf",
+      "propose_tx": "f99658e49769ba019716c42a5e067a21c59ccacf936c9351062fe32e01e593e4"
+    }
+  ],
+  "markets": [
+    {
+      "name": "us-gdp-2026q3-third-gte-4.3",
+      "id": 0,
+      "question": "Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?",
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20263,
+      "policy": "Label(THIRD)",
+      "cmp": "Gte",
+      "threshold": "43",
+      "betting_closes_at": 1798032540,
+      "resolve_by": 1798459200,
+      "create_tx": "1ad7c840e5959097e152b61f681d1caf8b4d1fe1445d5523da32ad0af1b5798f",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "1200000000",
+          "tx": "67c355f1baeb2c7f00d2c70d6b111efb655481deee4c5980cdc78a8b37215c43"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "800000000",
+          "tx": "ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c"
+        }
+      ],
+      "claims": []
+    }
+  ],
+  "txs": [
+    {
+      "label": "upload oracle wasm",
+      "hash": "163ec91c842f12a7595f05b7f41e6d993ea0034c0dc30e50dbf27a263e544703",
+      "ledger": 6362873,
+      "at": "2026-12-21T07:27:02.127Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/163ec91c842f12a7595f05b7f41e6d993ea0034c0dc30e50dbf27a263e544703"
+    },
+    {
+      "label": "upload market wasm",
+      "hash": "9fd1440d411af34dcb8dff34d2ccaf7ba610e0052d1afcaea68a1c804d14ee3f",
+      "ledger": 6362874,
+      "at": "2026-12-21T07:27:07.498Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9fd1440d411af34dcb8dff34d2ccaf7ba610e0052d1afcaea68a1c804d14ee3f"
+    },
+    {
+      "label": "deploy oracle",
+      "hash": "3352c9f723699f3a8b03cf10666ddfeb5934400cf957af9dbfd67fe14e925741",
+      "ledger": 6362875,
+      "at": "2026-12-21T07:27:12.664Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3352c9f723699f3a8b03cf10666ddfeb5934400cf957af9dbfd67fe14e925741"
+    },
+    {
+      "label": "deploy market",
+      "hash": "01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63",
+      "ledger": 6362876,
+      "at": "2026-12-21T07:27:17.715Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63"
+    },
+    {
+      "label": "register US_REAL_GDP_SAAR",
+      "hash": "e9ab9e00a25d58fd27c500b65095ce17128c4de7143b7303c98e1a850345a8f8",
+      "ledger": 6362877,
+      "at": "2026-12-21T07:27:22.819Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e9ab9e00a25d58fd27c500b65095ce17128c4de7143b7303c98e1a850345a8f8"
+    },
+    {
+      "label": "register US_PAYEMS_CHG",
+      "hash": "388260fb068cbff05b64c2a99966c8e212f997911385ad6023129bb2a3de98ed",
+      "ledger": 6362878,
+      "at": "2026-12-21T07:27:27.945Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/388260fb068cbff05b64c2a99966c8e212f997911385ad6023129bb2a3de98ed"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20254 ADV",
+      "hash": "b02e66d7b7510abc882fab0f9ab816dd72dbb84ab414efbf28d92572a70705ed",
+      "ledger": 6362879,
+      "at": "2026-12-21T07:27:32.799Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b02e66d7b7510abc882fab0f9ab816dd72dbb84ab414efbf28d92572a70705ed"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20254 SECOND",
+      "hash": "b6722591475d259e63cfe78d8f5265ede885b8245549b78d8a100bc213c7076c",
+      "ledger": 6362880,
+      "at": "2026-12-21T07:27:38.424Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b6722591475d259e63cfe78d8f5265ede885b8245549b78d8a100bc213c7076c"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20254 THIRD",
+      "hash": "3d3e2843f8a23ddbc853e31941d4fe946d7c7e343a6fdde59ef5ebcba380046c",
+      "ledger": 6362881,
+      "at": "2026-12-21T07:27:43.769Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3d3e2843f8a23ddbc853e31941d4fe946d7c7e343a6fdde59ef5ebcba380046c"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20261 ADV",
+      "hash": "d2d7596172fedcd9acbf8a60bb5edb4a1b247892d895204e4e46823fc47e7542",
+      "ledger": 6362882,
+      "at": "2026-12-21T07:27:49.080Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d2d7596172fedcd9acbf8a60bb5edb4a1b247892d895204e4e46823fc47e7542"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20261 SECOND",
+      "hash": "a0a14c150d60b6cd99420198a8ebda03cc694107e146a1ff41f943494b6dcfc5",
+      "ledger": 6362883,
+      "at": "2026-12-21T07:27:52.098Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a0a14c150d60b6cd99420198a8ebda03cc694107e146a1ff41f943494b6dcfc5"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20261 THIRD",
+      "hash": "e75bb51dac1f86332464df63776f87725ec3281fa70c7a14c345c38b2f88a927",
+      "ledger": 6362884,
+      "at": "2026-12-21T07:27:57.363Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e75bb51dac1f86332464df63776f87725ec3281fa70c7a14c345c38b2f88a927"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20262 ADV",
+      "hash": "7e14223482feafe425fd7959f40402f3a3155c40e20944b45c741a8bac47aeaa",
+      "ledger": 6362885,
+      "at": "2026-12-21T07:28:02.673Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7e14223482feafe425fd7959f40402f3a3155c40e20944b45c741a8bac47aeaa"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20262 SECOND",
+      "hash": "39c18d77090bb93b64bc51db91f2ebccfd0bf3eaf88e48e284cfe46a0c022edf",
+      "ledger": 6362886,
+      "at": "2026-12-21T07:28:07.994Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/39c18d77090bb93b64bc51db91f2ebccfd0bf3eaf88e48e284cfe46a0c022edf"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20262 THIRD",
+      "hash": "b599c641ea5e278638eabc5fdbd52c8440a554d06bc5ca4697b0d9415e36552e",
+      "ledger": 6362887,
+      "at": "2026-12-21T07:28:13.452Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b599c641ea5e278638eabc5fdbd52c8440a554d06bc5ca4697b0d9415e36552e"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20263 ADV",
+      "hash": "246347396697479cd1fac294ab5a9f12d288aa38691d5f69f5656deeffbc779b",
+      "ledger": 6362888,
+      "at": "2026-12-21T07:28:18.790Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/246347396697479cd1fac294ab5a9f12d288aa38691d5f69f5656deeffbc779b"
+    },
+    {
+      "label": "propose US_REAL_GDP_SAAR 20263 SECOND",
+      "hash": "f99658e49769ba019716c42a5e067a21c59ccacf936c9351062fe32e01e593e4",
+      "ledger": 6362889,
+      "at": "2026-12-21T07:28:24.165Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f99658e49769ba019716c42a5e067a21c59ccacf936c9351062fe32e01e593e4"
+    },
+    {
+      "label": "create market us-gdp-2026q3-third-gte-4.3",
+      "hash": "1ad7c840e5959097e152b61f681d1caf8b4d1fe1445d5523da32ad0af1b5798f",
+      "ledger": 6362890,
+      "at": "2026-12-21T07:28:29.265Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1ad7c840e5959097e152b61f681d1caf8b4d1fe1445d5523da32ad0af1b5798f"
+    },
+    {
+      "label": "bet bettor-yes Yes on us-gdp-2026q3-third-gte-4.3",
+      "hash": "67c355f1baeb2c7f00d2c70d6b111efb655481deee4c5980cdc78a8b37215c43",
+      "ledger": 6362891,
+      "at": "2026-12-21T07:28:34.294Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/67c355f1baeb2c7f00d2c70d6b111efb655481deee4c5980cdc78a8b37215c43"
+    },
+    {
+      "label": "bet bettor-no No on us-gdp-2026q3-third-gte-4.3",
+      "hash": "ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c",
+      "ledger": 6362892,
+      "at": "2026-12-21T07:28:37.045Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c"
+    }
+  ],
+  "wasm": {
+    "oracle": {
+      "sha256": "fcd34d7c078b34d9b54b56dd766e1d5b06fce1400808957fda4db4e14470bf55",
+      "upload_tx": "163ec91c842f12a7595f05b7f41e6d993ea0034c0dc30e50dbf27a263e544703"
+    },
+    "market": {
+      "sha256": "82503fb58f5820e2f6d68f046d04e010e387620f739e272771185d7bbaabd44a",
+      "upload_tx": "9fd1440d411af34dcb8dff34d2ccaf7ba610e0052d1afcaea68a1c804d14ee3f"
+    }
+  },
+  "contracts": {
+    "oracle": {
+      "id": "CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR",
+      "deploy_tx": "3352c9f723699f3a8b03cf10666ddfeb5934400cf957af9dbfd67fe14e925741",
+      "challenge_window": 3600,
+      "bond_amount": "100000000",
+      "as_of_grace": 172800
+    },
+    "market": {
+      "id": "CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV",
+      "deploy_tx": "01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63"
+    }
+  },
+  "attestors": {
+    "threshold": 2,
+    "public_keys_hex": [
+      "70f141a72962f3258a37805aff85d4e9c733102ace95797bbeef5d8ec882e2e2",
+      "a4c394ef8bdc0feb84f8e2dfd47c5a1022ca88182b0e866bcacb8231bb197104",
+      "f9cafd7bc6171440b6399d626c383da712747df3bca8bd0d9010dc635de299db"
+    ]
+  },
+  "series": [
+    {
+      "id": "US_REAL_GDP_SAAR",
+      "unit": "pct",
+      "scale": 1,
+      "labels": [
+        "ADV",
+        "SECOND",
+        "THIRD"
+      ],
+      "tx": "e9ab9e00a25d58fd27c500b65095ce17128c4de7143b7303c98e1a850345a8f8"
+    },
+    {
+      "id": "US_PAYEMS_CHG",
+      "unit": "thousands",
+      "scale": 0,
+      "labels": [
+        "FIRST",
+        "REV1",
+        "REV2",
+        "BENCH"
+      ],
+      "tx": "388260fb068cbff05b64c2a99966c8e212f997911385ad6023129bb2a3de98ed"
+    }
+  ]
+}
