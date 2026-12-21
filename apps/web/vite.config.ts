@@ -37,7 +37,8 @@ export default defineConfig({
   // Relative asset URLs, so the build works under any path (GitHub Pages serves it under /<repo>/).
   base: "./",
   plugins: [react(), beaPdfs()],
-  publicDir: false,
+  // The logo files (docs/brand) are the only static files; index.html uses them as the favicon.
+  publicDir: resolve(root, "docs/brand"),
   build: { chunkSizeWarningLimit: 2048 },
   test: {
     name: "web",
