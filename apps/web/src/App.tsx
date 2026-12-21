@@ -68,7 +68,10 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
     <>
       <header className="top">
         <div className="wrap">
-          <p className="eyebrow">First Print</p>
+          <p className="eyebrow brand">
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={40} height={40} />
+            First Print
+          </p>
           <h1>When reality gets revised, which version should your smart contract believe?</h1>
           <p className="lede">
             The US Commerce Department posts the SHA-256 of each GDP release on Stellar mainnet (account{" "}

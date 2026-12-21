@@ -59,8 +59,19 @@ code,
   font-size: 0.85rem;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand img {
+  display: block;
+  flex: none;
+}
+
 h1 {
-  margin: 6px 0 8px;
+  margin: 10px 0 8px;
   font-size: 1.75rem;
   line-height: 1.25;
   max-width: 34ch;

@@ -183,6 +183,7 @@ describe("App", () => {
 
   it("works with no deployment file", () => {
     render(<App deployments={[]} />);
+    expect(document.querySelector("header.top img")?.getAttribute("src")).toMatch(/logo\.svg$/);
     expect(screen.getByText("No deployment file in this build.")).toBeTruthy();
     expect(screen.getAllByText("no oracle selected").length).toBeGreaterThan(0);
   });
