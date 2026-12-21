@@ -1,3 +1,5 @@
+<img src="docs/brand/logo.svg" alt="First Print logo" width="96" align="right">
+
 # First Print
 
 **Version-aware settlement for official economic data on Stellar.** First Print keeps every official estimate of a number, ties each one to the US government's own hash on Stellar mainnet, and lets a contract choose in advance which estimate settles it.

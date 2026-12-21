@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="First Print logo">
+  <title>First Print</title>
+  <rect width="512" height="512" rx="112" fill="#0E1B2E"/>
+  <!-- later estimates, stacked behind -->
+  <rect x="186" y="92" width="208" height="268" rx="24" fill="#243B5E"/>
+  <rect x="152" y="124" width="208" height="268" rx="24" fill="#3A5783"/>
+  <!-- the official document -->
+  <rect x="118" y="156" width="208" height="268" rx="24" fill="#F7F4EC"/>
+  <!-- one figure, three estimates; the first print is the dark bar -->
+  <rect x="150" y="226" width="34" height="86" rx="8" fill="#0E1B2E"/>
+  <rect x="198" y="196" width="34" height="116" rx="8" fill="#8A9AB4"/>
+  <rect x="246" y="214" width="34" height="98" rx="8" fill="#C5CCD8"/>
+  <!-- seal: the hash matches -->
+  <circle cx="288" cy="366" r="70" fill="#F2B233" stroke="#0E1B2E" stroke-width="14"/>
+  <path d="M256 366 L278 388 L322 340" fill="none" stroke="#0E1B2E" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
