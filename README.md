@@ -116,7 +116,7 @@ It ends with a table of explorer links. It takes about six minutes and writes `d
 
 Without a network: `pnpm verify:fixtures` (hash and extract all 16 BEA PDFs) and `pnpm test`. With Docker instead of testnet: `pnpm demo:local`.
 
-The read-only web explorer runs with `pnpm web`. It shows the version timeline, "Verify in your browser" (SHA-256 of the PDF with `crypto.subtle` against the memo from mainnet Horizon), the markets and a tamper panel.
+The read-only web explorer is live at **https://bilgin-kocak.github.io/first-print/**, built from `main` by `.github/workflows/web.yml`, and runs locally with `pnpm web`. It reads the live and demo oracles on testnet and shows the version timeline, "Verify in your browser" (SHA-256 of the PDF with `crypto.subtle` against the memo from mainnet Horizon), the markets, the attested-only payroll versions and a tamper panel.
 
 ![Q3 2026 versions in the web explorer](docs/screenshots/timeline.png)
 

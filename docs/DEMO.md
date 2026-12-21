@@ -4,7 +4,7 @@ A script for a short screen recording, following SPEC §12. Everything shown com
 
 1. `pnpm demo` writes `deployments/testnet.json`.
 2. `pnpm readme` refreshes the README tables.
-3. `pnpm web` serves the explorer at http://localhost:5173.
+3. `pnpm web` serves the explorer at http://localhost:5173. The hosted copy at https://bilgin-kocak.github.io/first-print/ shows the committed deployments, so it reflects your run only once it is pushed to `main`.
 
 Then open three tabs:
 - the Commerce account on StellarExpert (mainnet): https://stellar.expert/explorer/public/account/GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2;

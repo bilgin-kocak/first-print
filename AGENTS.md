@@ -142,7 +142,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 |---|---|
 | `pnpm fp markets` | Lists the deployment's markets with their state read from chain |
 | `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim. They sign with the deployment's keys, so they work on your own `pnpm demo` run. |
-| `pnpm web` | The read-only explorer at http://localhost:5173. `pnpm build:web` writes a static site to `apps/web/dist`. |
+| `pnpm web` | The read-only explorer at http://localhost:5173. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm check:wasm` | Prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
