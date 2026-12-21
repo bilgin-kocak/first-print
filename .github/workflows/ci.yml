@@ -5,7 +5,7 @@ name: ci
 
 on:
   push:
-    branches: [main, claude/brave-lovelace-v8ctjc]
+    branches: [main]
     paths-ignore: [ops/live/**, "**.md"]
   pull_request:
   workflow_dispatch:

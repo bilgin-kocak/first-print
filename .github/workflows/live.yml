@@ -11,7 +11,7 @@ name: live
 
 on:
   push:
-    branches: [claude/brave-lovelace-v8ctjc]
+    branches: [main]
     paths: [ops/live/request.json]
 
 permissions:

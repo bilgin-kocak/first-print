@@ -6,7 +6,7 @@ name: watch
 
 on:
   push:
-    branches: [claude/brave-lovelace-v8ctjc]
+    branches: [main]
     paths: [ops/live/watch.json]
 
 permissions:

@@ -5,7 +5,7 @@ name: web
 
 on:
   push:
-    branches: [main, claude/brave-lovelace-v8ctjc]
+    branches: [main]
     paths:
       - apps/web/**
       - packages/core/**
