@@ -61,6 +61,14 @@ describe("fp verify (offline)", () => {
     expect(r.ok).toBe(false);
   });
 
+  it("fails, and says how to check the document alone, when the oracle holds nothing for the period", async () => {
+    const r = await verifyPosting(SECOND_TX, offline([]));
+    expect(r.rows.at(-1)).toMatchObject({ check: "Oracle record", ok: false });
+    expect(r.rows.at(-1)?.detail).toContain("holds no version of US_REAL_GDP_SAAR Q3 2026");
+    expect(r.rows.at(-1)?.detail).toContain("--no-oracle");
+    expect(r.ok).toBe(false);
+  });
+
   it("marks the oracle comparison as not checked without a deployment", async () => {
     const r = await verifyPosting(SECOND_TX, offline());
     expect(r.rows.at(-1)).toMatchObject({ check: "Oracle record", ok: null });

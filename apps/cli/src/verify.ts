@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { classifyTransaction, sha256Hex, type OfficialPosting } from "@first-print/core";
+import { classifyTransaction, formatPeriod, sha256Hex, type OfficialPosting } from "@first-print/core";
 import { extractGdpFromPdf, type GdpExtraction } from "@first-print/core/extract";
 import {
   HttpError,
@@ -199,7 +199,11 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
   const records = await o.readPeriod(ex.series, ex.period);
   const rec = records.find((v) => v.docSha256 === posting.memo_hex && v.status !== "Voided");
   if (!rec) {
-    rows.push({ ok: false, check: "Oracle record", detail: `${o.oracleName ?? "the oracle"} has no live record for this document in ${ex.series} ${ex.period}` });
+    const oracle = o.oracleName ?? "the oracle";
+    const detail = records.length
+      ? `${oracle} has no live record for this document in ${ex.series} ${ex.period}`
+      : `${oracle} holds no version of ${ex.series} ${formatPeriod(ex.period)}: it was never proposed there. --no-oracle checks only the posting, the PDF and the extraction`;
+    rows.push({ ok: false, check: "Oracle record", detail });
     return done({ posting, extraction: ex });
   }
   rows.push({

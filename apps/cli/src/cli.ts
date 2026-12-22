@@ -1,11 +1,13 @@
 #!/usr/bin/env -S npx tsx
 /**
- * fp (SPEC §6.3). `fp verify` needs no keys. `fp settle` and `fp claim` sign
- * with testnet keys from FP_MASTER_SEED or FP_KEYS_DIR.
+ * fp (SPEC §6.3). `fp verify` and `fp markets` need no keys and read the live
+ * deployment by default. `fp settle` and `fp claim` sign with testnet keys, so
+ * they default to the `pnpm demo` run whose keys are in .keys/ (FP_KEYS_DIR);
+ * the live deployment's keys come from FP_MASTER_SEED.
  */
 import { resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, bytesToHex } from "@first-print/core";
+import { DEFAULT_HORIZON, bytesToHex, xlm } from "@first-print/core";
 import {
   DeploymentFile,
   Keys,
@@ -23,7 +25,21 @@ const LIVE_DEPLOYMENT = "deployments/testnet-live.json";
 /** The live oracle once it is deployed, otherwise the last `pnpm demo` run's. */
 const DEFAULT_DEPLOYMENT =
   process.env.FP_DEPLOYMENT ?? (DeploymentFile.exists(resolve(root, LIVE_DEPLOYMENT)) ? LIVE_DEPLOYMENT : "deployments/testnet.json");
+/** settle and claim sign with the keys `pnpm demo` wrote, so they default to that run. */
+const DEMO_DEPLOYMENT = process.env.FP_DEPLOYMENT ?? "deployments/testnet.json";
 const show = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
+
+/** The value inside a contract call's Result (send throws on an Err). */
+const okValue = <T>(r: unknown): T => (r as { unwrap?: () => T }).unwrap?.() ?? (r as T);
+
+/** A contract enum as text: {tag: "Resolved", values: [{tag: "No"}]} → "Resolved(No)". */
+function enumText(v: unknown): string {
+  if (v && typeof v === "object" && "tag" in v) {
+    const { tag, values } = v as { tag: string; values?: unknown[] };
+    return values?.length ? `${tag}(${values.map(enumText).join(", ")})` : tag;
+  }
+  return typeof v === "bigint" ? v.toString() : String(v);
+}
 
 function deployment(path: string): DeploymentFile | undefined {
   const full = resolve(root, path);
@@ -105,17 +121,18 @@ program
 program
   .command("markets")
   .description("list the markets recorded in the deployment file with their state on chain")
-  .option("--deployment <path>", "deployment file", DEFAULT_DEPLOYMENT)
+  .option("--deployment <path>", "deployment file (default: the live one if it exists, else the demo's)", DEFAULT_DEPLOYMENT)
   .action(async (o: { deployment: string }) => {
     const d = deployment(o.deployment);
     if (!d) throw new Error(`${o.deployment} does not exist`);
     const net = writeNetwork({ ...process.env, WRITE_NETWORK: d.data.network });
     const market = marketClient(net, d.require("contracts").market!.id);
+    console.log(`${o.deployment}: ${d.data.markets.length} market(s) on ${d.data.network}`);
     for (const m of d.data.markets) {
       const s = await read("market", market.market({ id: BigInt(m.id) }));
       console.log(`#${m.id} ${m.question}`);
       console.log(`    ${m.series} ${m.period} ${m.policy} ${m.cmp} ${m.threshold}; betting closes ${new Date(m.betting_closes_at * 1000).toISOString()}, resolve by ${new Date(m.resolve_by * 1000).toISOString()}`);
-      console.log(`    state ${show(s.state)}, yes pool ${s.yes_pool}, no pool ${s.no_pool}, oracle answer ${show(s.answer)}`);
+      console.log(`    state ${enumText(s.state)}, pools YES ${xlm(s.yes_pool)} XLM / NO ${xlm(s.no_pool)} XLM, oracle answer ${enumText(s.answer)}`);
     }
   });
 
@@ -128,21 +145,21 @@ program
   .command("settle")
   .description("settle a market once the oracle's answer is final (anyone may call it)")
   .argument("<id>", "market id")
-  .option("--deployment <path>", "deployment file", DEFAULT_DEPLOYMENT)
+  .option("--deployment <path>", "deployment file (default: the pnpm demo run's)", DEMO_DEPLOYMENT)
   .option("--role <role>", "key that pays the fee", "admin")
   .action(async (id: string, o: { deployment: string; role: string }) => {
     const d = deployment(o.deployment);
     if (!d) throw new Error(`${o.deployment} does not exist`);
     const net = writeNetwork({ ...process.env, WRITE_NETWORK: d.data.network });
     const { record, result } = await send(net, `settle #${id}`, marketClient(net, d.require("contracts").market!.id, signer(d, o.role)).settle({ id: BigInt(id) }));
-    console.log(`settled #${id}: ${show(result)} ${record.explorer ?? record.hash}`);
+    console.log(`settled #${id}: ${enumText(okValue(result))} ${record.explorer ?? record.hash}`);
   });
 
 program
   .command("claim")
   .description("claim a payout (or refund, for a void market)")
   .argument("<id>", "market id")
-  .option("--deployment <path>", "deployment file", DEFAULT_DEPLOYMENT)
+  .option("--deployment <path>", "deployment file (default: the pnpm demo run's)", DEMO_DEPLOYMENT)
   .option("--role <role>", "bettor key", "bettor-yes")
   .action(async (id: string, o: { deployment: string; role: string }) => {
     const d = deployment(o.deployment);
@@ -150,7 +167,7 @@ program
     const net = writeNetwork({ ...process.env, WRITE_NETWORK: d.data.network });
     const user = signer(d, o.role);
     const { record, result } = await send(net, `claim #${id}`, marketClient(net, d.require("contracts").market!.id, user).claim({ user: user.publicKey(), id: BigInt(id) }));
-    console.log(`claimed #${id} for ${o.role}: ${show(result)} stroops ${record.explorer ?? record.hash}`);
+    console.log(`claimed #${id} for ${o.role}: ${xlm(okValue<bigint>(result))} XLM ${record.explorer ?? record.hash}`);
   });
 
 program.parseAsync().catch((e: unknown) => {
