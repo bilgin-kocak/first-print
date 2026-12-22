@@ -225,9 +225,4 @@ export function scaled(value: string | bigint, scale: number): string {
   return `${neg ? "-" : ""}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
-export function xlm(stroops: string | bigint): string {
-  const v = BigInt(stroops);
-  const whole = v / 10_000_000n;
-  const frac = v % 10_000_000n;
-  return frac === 0n ? whole.toString() : `${whole}.${frac.toString().padStart(7, "0").replace(/0+$/, "")}`;
-}
+export { xlm } from "@first-print/core";

@@ -99,3 +99,11 @@ export function formatPeriod(period: number): string {
   if (period >= 10_000 && period <= 99_999 && period % 10 >= 1 && period % 10 <= 4) return formatQuarterPeriod(period);
   throw new Error(`bad period ${period}`);
 }
+
+/** Stroops as XLM (1 XLM = 10^7 stroops), without trailing zeros: 1200000000 → "120", 13239 → "0.0013239". */
+export function xlm(stroops: string | bigint): string {
+  const v = BigInt(stroops);
+  const whole = v / 10_000_000n;
+  const frac = (v % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : whole.toString();
+}

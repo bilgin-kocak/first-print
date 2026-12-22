@@ -5,7 +5,9 @@
  * `<!-- END generated:NAME -->`. Pure functions; scripts/readme.ts does the I/O.
  */
 import type { Deployment, MarketRecord, TxRecord, VintageRecord } from "@first-print/chain";
-import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod, SERIES } from "@first-print/core";
+import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod, SERIES, xlm } from "@first-print/core";
+
+export { xlm };
 import type { LaborIndexEntry } from "./labor-fixtures";
 
 export interface FixtureEntry {
@@ -73,12 +75,6 @@ export function scaled(value: string, scale: number): string {
   return `${neg ? "-" : ""}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
-export function xlm(stroops: string | bigint): string {
-  const v = BigInt(stroops);
-  const whole = v / 10_000_000n;
-  const frac = (v % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
-  return frac ? `${whole}.${frac}` : whole.toString();
-}
 
 function seriesFormat(series: string): { scale: number; suffix: string } {
   const def = (SERIES as Record<string, { scale: number; unit: string }>)[series];
