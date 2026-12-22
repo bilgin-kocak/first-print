@@ -12,7 +12,13 @@ How to build, run and check First Print, for people and for coding agents. The d
 | Stellar CLI | 30.0.1 | `stellar contract build`, so `pnpm demo` and `pnpm check:wasm` |
 | Docker | any recent | `pnpm demo:local` only |
 
-Install lines (Linux x86_64; on macOS use `brew install rustup` and `cargo install` for the CLI):
+Clone the repo first; `rustup toolchain install` below reads its `rust-toolchain.toml`.
+
+```bash
+git clone https://github.com/bilgin-kocak/first-print.git && cd first-print
+```
+
+Install lines (Linux x86_64; on macOS use `brew install rustup` and `cargo install` for the CLI). Install Node.js 22 from nodejs.org or your version manager; then:
 
 ```bash
 corepack enable
@@ -22,11 +28,15 @@ corepack enable
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
 ```
 
+The installer puts `rustup` on your PATH for new shells. In the same shell, load it first:
+
+```bash
+. "$HOME/.cargo/env"
+```
+
 ```bash
 rustup toolchain install
 ```
-
-Run `rustup toolchain install` inside the repo: it installs what `rust-toolchain.toml` names.
 
 ```bash
 curl -sSfL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | sudo tar xz -C /usr/local/bin stellar
@@ -52,12 +62,12 @@ Vitest, offline, a few seconds. It covers the extractor on every committed PDF, 
 
 ```
  Test Files  15 passed (15)
-      Tests  568 passed (568)
+      Tests  569 passed (569)
 ```
 
 ### `pnpm test:rust`
 
-`cargo test --workspace`: the oracle (63 tests) and the market (19). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market. Expect `test result: ok.` three times; `fp-types` has no tests of its own.
+`cargo test --workspace`: the oracle (63 tests) and the market (19). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market. Expect `test result: ok.` three times; `fp-types` has no tests of its own. The first run compiles the workspace, so it takes about two minutes.
 
 ### `pnpm verify:fixtures`
 
@@ -100,7 +110,13 @@ The same story on a local network, with no testnet dependency for writes. Horizo
 stellar container start local
 ```
 
-Wait until the RPC answers `getHealth`; CI polls `http://localhost:8000/rpc`. Then:
+It needs a running Docker daemon. The network takes about a minute to start; it is ready when this prints `"status":"healthy"`:
+
+```bash
+curl -s -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' http://localhost:8000/rpc
+```
+
+Then:
 
 ```bash
 pnpm demo:local
@@ -118,6 +134,8 @@ The independent check. It needs no keys.
 4. Compares every field with the oracle's stored version.
 
 The oracle comes from `deployments/testnet-live.json` if that exists, else `deployments/testnet.json`. Choose another with `--deployment`, skip the oracle with `--no-oracle`, or use only committed files with `--offline`.
+
+The live oracle holds Q4 2025 through Q3 2026. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
 
 ```bash
 pnpm fp verify 2026-11-25
@@ -140,11 +158,11 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 
 | Command | What it does |
 |---|---|
-| `pnpm fp markets` | Lists the deployment's markets with their state read from chain |
-| `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim. They sign with the deployment's keys, so they work on your own `pnpm demo` run. |
+| `pnpm fp markets` | Lists the live deployment's market with its state read from chain. `--deployment deployments/testnet.json` lists your `pnpm demo` run's three. |
+| `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim on your own `pnpm demo` run (`deployments/testnet.json`), signing with its keys in `.keys/`. The demo already settles and claims its markets, so a repeat call is refused by the contract. |
 | `pnpm web` | The read-only explorer at http://localhost:5173. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
-| `pnpm check:wasm` | Prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
+| `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
 | `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |

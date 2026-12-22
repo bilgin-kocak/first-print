@@ -25,12 +25,12 @@ Then open three tabs:
 ## Without the web app
 
 Every step also works in the terminal:
-- `pnpm fp markets` shows the three markets and their on-chain state;
+- `pnpm fp markets --deployment deployments/testnet.json` shows the demo's three markets and their on-chain state (plain `pnpm fp markets` shows the live THIRD market);
 - the `9. Summary` table at the end of `pnpm demo` lists every step with its explorer link;
 - `pnpm verify:fixtures` shows all 16 documents and their hash matches offline.
 
 ## Checks before recording
 
-- `pnpm fp verify 2026-11-25` exits 0. A testnet reset deletes the demo oracle; rerun `pnpm demo` if the oracle rows fail.
+- `pnpm fp verify 2026-11-25` exits 0 against the live oracle. Add `--deployment deployments/testnet.json` to check your own run's oracle; a testnet reset deletes it, so rerun `pnpm demo` if those oracle rows fail.
 - `pnpm readme --check` prints ✅.
 - The explorer's deployment picker shows the run you just made.
