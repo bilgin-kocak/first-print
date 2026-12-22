@@ -114,7 +114,7 @@ StellarExpert counts 17 payments on the account, so there are more postings betw
 ### 3.3 Live event timing
 
 - BEA releases at 08:30 ET on Dec 23, which is 13:30 UTC (16:30 Istanbul).
-- In 2026, Commerce posted the hash **3–9 hours after the release**, so expect it between roughly 16:30 and 22:30 UTC on Dec 23.
+- Across Commerce's 15 postings (Aug 2025 to Nov 2026), the hash appeared **0.5–28.5 hours after the release**, so expect it between roughly 14:00 UTC on Dec 23 and 18:00 UTC on Dec 24.
 - Not guaranteed: check BEA's schedule on Dec 22, because releases can slip. The demo must work without the live event.
 
 ### 3.4 Optional labor-data series (labeled attested-only: no government hash exists)
