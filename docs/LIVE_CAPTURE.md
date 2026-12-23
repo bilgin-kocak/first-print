@@ -16,6 +16,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 |---|---|---|---|---|
 | [`20261221T072635Z-bootstrap-50751042977.log`](../ops/live/logs/20261221T072635Z-bootstrap-50751042977.log) | bootstrap | 2026-12-21T07:26:36 | 2026-12-21T07:28:37 | bet bettor-no No 800000000 stroops: ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c |
 | [`20261223T084128Z-watch-51289132007-shift-1.log`](../ops/live/logs/20261223T084128Z-watch-51289132007-shift-1.log) | watch shift 1 | 2026-12-23T08:41:29 | 2026-12-23T14:16:39 | this run's deadline reached; the next run continues |
+| [`20261223T141707Z-watch-51289132007-shift-2.log`](../ops/live/logs/20261223T141707Z-watch-51289132007-shift-2.log) | watch shift 2 | 2026-12-23T14:17:08 | 2026-12-23T19:52:46 | this run's deadline reached; the next run continues |
 
 ## Timeline
 
@@ -101,4 +102,40 @@ Every timestamped line of those runs, in order (UTC):
 2026-12-23T14:05:31  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
 2026-12-23T14:15:38  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
 2026-12-23T14:16:39  this run's deadline reached; the next run continues
+2026-12-23T14:17:08  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-24T20:30:00Z, this run stops by 2026-12-23T19:52:07Z
+2026-12-23T14:17:09  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T14:27:16  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T14:37:22  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T14:47:29  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T14:57:36  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T15:07:42  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T15:17:49  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T15:27:55  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T15:38:02  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T15:48:09  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T15:58:15  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T16:08:22  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T16:18:28  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T16:28:35  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T16:38:41  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T16:48:48  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T16:58:54  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T17:09:01  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T17:19:07  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T17:29:14  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T17:39:20  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T17:49:27  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T17:59:33  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T18:09:40  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T18:19:46  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T18:29:53  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T18:39:59  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T18:50:05  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T19:00:12  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T19:10:19  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T19:20:25  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T19:30:32  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T19:40:38  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T19:50:45  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T19:52:46  this run's deadline reached; the next run continues
 ```
