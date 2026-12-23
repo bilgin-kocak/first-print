@@ -15,6 +15,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | Log | Action | First line (UTC) | Last line (UTC) | Last message |
 |---|---|---|---|---|
 | [`20261221T072635Z-bootstrap-50751042977.log`](../ops/live/logs/20261221T072635Z-bootstrap-50751042977.log) | bootstrap | 2026-12-21T07:26:36 | 2026-12-21T07:28:37 | bet bettor-no No 800000000 stroops: ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c |
+| [`20261223T084128Z-watch-51289132007-shift-1.log`](../ops/live/logs/20261223T084128Z-watch-51289132007-shift-1.log) | watch shift 1 | 2026-12-23T08:41:29 | 2026-12-23T14:16:39 | this run's deadline reached; the next run continues |
 
 ## Timeline
 
@@ -82,4 +83,22 @@ Every timestamped line of those runs, in order (UTC):
 2026-12-21T07:28:29  market us-gdp-2026q3-third-gte-4.3: created as #0 in 1ad7c840e5959097e152b61f681d1caf8b4d1fe1445d5523da32ad0af1b5798f
 2026-12-21T07:28:34  bet bettor-yes Yes 1200000000 stroops: 67c355f1baeb2c7f00d2c70d6b111efb655481deee4c5980cdc78a8b37215c43
 2026-12-21T07:28:37  bet bettor-no No 800000000 stroops: ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c
+2026-12-23T08:41:29  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-24T20:30:00Z, this run stops by 2026-12-23T14:16:28Z
+2026-12-23T08:41:29  waiting until 2026-12-23T13:25:00Z
+2026-12-23T09:11:30  waiting until 2026-12-23T13:25:00Z
+2026-12-23T09:41:30  waiting until 2026-12-23T13:25:00Z
+2026-12-23T10:11:30  waiting until 2026-12-23T13:25:00Z
+2026-12-23T10:41:31  waiting until 2026-12-23T13:25:00Z
+2026-12-23T11:11:31  waiting until 2026-12-23T13:25:00Z
+2026-12-23T11:41:31  waiting until 2026-12-23T13:25:00Z
+2026-12-23T12:11:32  waiting until 2026-12-23T13:25:00Z
+2026-12-23T12:41:32  waiting until 2026-12-23T13:25:00Z
+2026-12-23T13:11:32  waiting until 2026-12-23T13:25:00Z
+2026-12-23T13:25:01  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T13:35:09  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T13:45:16  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T13:55:23  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T14:05:31  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T14:15:38  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-23T14:16:39  this run's deadline reached; the next run continues
 ```
