@@ -51,10 +51,10 @@ function CourtCase() {
             <span className="side-verdict">{s.yes ? "YES" : "NO"}</span>
             <span className="small">{s.owed}</span>
             <span className="small">
-              Source:{" "}
-              <Ext href={s.target.url}>
-                {courtName(s.target.citation)}, <span className="nowrap">{s.paras}</span>
-              </Ext>
+              Source: {courtName(s.target.citation)},{" "}
+              <span className="nowrap">
+                <Ext href={s.target.url}>{s.paras}</Ext>
+              </span>
             </span>
           </div>
         ))}
