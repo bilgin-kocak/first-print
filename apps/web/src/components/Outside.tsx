@@ -3,8 +3,9 @@ import source from "../../../../fixtures/third-party/stellar-hedge/source.json";
 import { readFeed } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { LABEL_NAMES, periodName, scaled, xlm, type Deployment, type HedgeRecord } from "../data";
+import { feedCommand } from "../snippets";
 import { MarketSide } from "./Markets";
-import { Ext, Stamp, type Answer } from "./ui";
+import { Copy, Ext, Stamp, type Answer } from "./ui";
 
 type Settled = HedgeRecord["markets"][number] & { resolve: NonNullable<HedgeRecord["markets"][number]["resolve"]> };
 type Reading = { state: "loading" } | { state: "ok"; price?: bigint } | { state: "error"; error: string };
@@ -56,6 +57,7 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
   const above = figure(d.hedge.threshold);
   const failed = readings.find((r) => r.state === "error");
   const feed = deployments.find((x) => x.kind === "live" && x.contracts?.feed) ?? d;
+  const command = feedCommand(feed);
   const staked = (m: Settled, side: "Yes" | "No") => m.stakes.filter((s) => s.side === side).reduce((t, s) => t + BigInt(s.amount), 0n);
 
   return (
@@ -100,12 +102,30 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
             );
           })}
         </div>
-        <div className="note-after">
-          <p>
-            Until an estimate is final, and whenever it is disputed or cancelled, the feed has no price for it. This market then
-            refunds everyone.
-          </p>
+        <div className="outside-after">
           <div>
+            <h3>Use it from any contract that reads prices</h3>
+            <p>
+              The feed answers SEP-40, the calls Reflector’s feeds answer, in the same 14 decimals. Point your contract at it and
+              ask for an estimate by name.
+            </p>
+            <p>
+              Until an estimate is final, and whenever it is disputed or cancelled, the feed has no price for it. The market
+              above would then refund everyone.
+            </p>
+          </div>
+          <div>
+            {command && (
+              <div className="terminal">
+                <p>
+                  <span>Ask the {feed.kind === "live" ? "live " : ""}feed from a terminal</span>
+                  <Copy text={command} label="Copy command" />
+                </p>
+                <pre className="code" tabIndex={0} aria-label="Terminal command for the feed">
+                  <code>{command}</code>
+                </pre>
+              </div>
+            )}
             <p className="quiet">
               {failed?.state === "error" && `The feed couldn’t be read just now (${failed.error}); these are the answers the demo run recorded. `}
               {source.project}’s author isn’t involved in First Print. We ran our own copy of the code published on testnet.

@@ -69,10 +69,25 @@ describe("Outside", () => {
     expect(screen.getByRole("link", { name: "Feed contract" }).getAttribute("href")).toMatch(/contract\/CDEMOFEED$/);
   });
 
-  it("links the live oracle's feed once there is one", () => {
-    const live: Deployment = { ...deployment, kind: "live", hedge: undefined, contracts: { feed: { id: "CLIVEFEED", deploy_tx: "d", series: "US_REAL_GDP_SAAR" } } };
+  it("offers the live oracle's feed once there is one", () => {
+    const live: Deployment = {
+      ...deployment,
+      kind: "live",
+      hedge: undefined,
+      accounts: { admin: "GADMIN" },
+      contracts: { feed: { id: "CLIVEFEED", deploy_tx: "d", series: "US_REAL_GDP_SAAR" } },
+    };
     render(<Outside deployments={[live, deployment]} />);
     expect(screen.getByRole("link", { name: "Feed contract" }).getAttribute("href")).toMatch(/contract\/CLIVEFEED$/);
+    expect(screen.getByText("Ask the live feed from a terminal")).toBeTruthy();
+    expect(screen.getByLabelText("Terminal command for the feed").textContent).toBe(
+      [
+        "stellar contract invoke --network testnet --send=no \\",
+        "  --id CLIVEFEED \\",
+        "  --source-account GADMIN \\",
+        `  -- lastprice --asset '{"Other":"20263_SECOND"}'`,
+      ].join("\n"),
+    );
   });
 
   it("keeps the recorded answers and says so when the feed can't be read", async () => {
