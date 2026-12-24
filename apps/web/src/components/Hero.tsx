@@ -1,10 +1,26 @@
 import { commerceTx, explorer } from "../config";
-import { GDP, LABEL_NAMES, periodName, scaled, type Deployment } from "../data";
+import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
+import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp, day } from "./ui";
 
 /** The first estimate is what the FirstPrint rule picks, so the page calls it by that name from the start. */
 const NAMES: Record<string, string> = { ...LABEL_NAMES, ADV: "First print" };
+
+/** What else the demo run settled, from the payouts it recorded. It says nothing unless all of it happened. */
+function AlsoSettled({ demo }: { demo: Deployment | undefined }) {
+  const notes = paidNotes(demo);
+  const swap = demo && closingSwap(demo, notes);
+  if (notes.length !== 2 || !swap || !demo.hedge?.markets.some((m) => m.resolve)) return null;
+  const [first, second] = notes.map((n) => xlm(n.pay.amount));
+  return (
+    <p className="hero-also">
+      Also settled on testnet: <a href="#note">two GDP-linked notes</a> that paid {first} and {second} XLM, <a href="#swap">a swap</a> that
+      paid the {xlm(swap.settle.amount)} XLM between them, and <a href="#outside">another author’s market</a>, built for token prices and
+      used without a change to its code.
+    </p>
+  );
+}
 
 /**
  * The opening example: one question, and an official figure on each side of its threshold. The figures come from BEA's
@@ -60,6 +76,7 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           </div>
         </div>
       )}
+      <AlsoSettled demo={demo} />
     </section>
   );
 }

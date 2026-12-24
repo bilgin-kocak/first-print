@@ -32,8 +32,10 @@ function useCoupons(d: Deployment | undefined, notes: readonly PaidNote[]): Read
   return notes.map((n) => readings[n.id] ?? { state: "loading" });
 }
 
+export const paidNotes = (d: Deployment | undefined): PaidNote[] => (d?.notes ?? []).flatMap((n) => (n.pay ? [{ ...n, pay: n.pay }] : []));
+
 /** The run's swap between the same two answers, when it paid exactly what the first note is short of. */
-function closingSwap(d: Deployment, [first, second]: readonly PaidNote[]): Required<SwapRecord> | undefined {
+export function closingSwap(d: Deployment, [first, second]: readonly PaidNote[]): Required<SwapRecord> | undefined {
   if (!first || !second) return undefined;
   const swap = d.swaps?.find((s) => s.period === first.period && s.from === first.policy && s.to === second.policy);
   if (!swap?.settle || BigInt(first.pay.amount) + BigInt(swap.settle.amount) !== BigInt(second.pay.amount)) return undefined;
@@ -44,7 +46,7 @@ function closingSwap(d: Deployment, [first, second]: readonly PaidNote[]): Requi
 export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const [principal, setPrincipal] = useState(1_000_000);
   const d = deployments.find((x) => x.notes?.some((n) => n.pay));
-  const notes = useMemo(() => (d?.notes ?? []).flatMap((n) => (n.pay ? [{ ...n, pay: n.pay }] : [])), [d]);
+  const notes = useMemo(() => paidNotes(d), [d]);
   const readings = useCoupons(d, notes);
   if (!d || notes.length === 0) return null;
 
@@ -125,7 +127,7 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
             </p>
           </div>
           {swap && (
-            <div>
+            <div id="swap">
               <h3>A swap pays exactly that difference</h3>
               <p>
                 The same two parties opened a swap from <code>{swap.from}</code> to <code>{swap.to}</code>, and each paid in the

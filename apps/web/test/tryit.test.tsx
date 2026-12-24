@@ -69,9 +69,24 @@ describe("Hero", () => {
     expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual(["3.4%", "4.3%"]);
   });
 
+  it("names what else settled, with the amounts the run recorded", () => {
+    const { container } = render(<Hero deployments={DEPLOYMENTS} />);
+    const also = container.querySelector(".hero-also")!;
+    const [first, second] = DEPLOYMENTS.find((d) => d.kind === "demo")!.notes!.map((n) => Number(n.pay!.amount) / 1e7);
+    expect(also.textContent).toContain(`paid ${first} and ${second} XLM`);
+    expect(also.textContent).toContain(`the ${second! - first!} XLM between them`);
+    expect(within(also as HTMLElement).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#note", "#swap", "#outside"]);
+  });
+
+  it("leaves that out when one of them didn't settle", () => {
+    const demo = DEPLOYMENTS.find((d) => d.kind === "demo")!;
+    const { container } = render(<Hero deployments={[{ ...demo, swaps: [] }]} />);
+    expect(container.querySelector(".hero-also")).toBeNull();
+  });
+
   it("claims no settlement when the build has no demo run", () => {
     render(<Hero deployments={[]} />);
-    expect(screen.queryByText(/Market settled/)).toBeNull();
+    expect(screen.queryByText(/settled/)).toBeNull();
     expect(screen.getByText("4.3%")).toBeTruthy();
   });
 });
