@@ -454,6 +454,30 @@ export function integrationBlock(i: Inputs): string {
   return ["```rust", code.trimEnd(), "```"].join("\n");
 }
 
+const ASKED = { series: "US_REAL_GDP_SAAR", period: 20263 } as const;
+
+/** One question to the live oracle from a terminal, and the versions it holds in the form the Stellar CLI prints. */
+export function askBlock(i: Inputs): string {
+  const oracle = i.live?.contracts?.oracle?.id;
+  // The last record of a label is the one that counts: a voided version is proposed again.
+  const [adv, second] = ["ADV", "SECOND"].map((label) =>
+    i.live?.vintages.filter((v) => v.series === ASKED.series && v.period === ASKED.period && v.label === label).at(-1),
+  );
+  if (!i.live || !oracle || !adv || !second) return "The live oracle doesn't hold both estimates yet.";
+  const reply = (v: VintageRecord) => `\`{"Ready":["${v.value}","${v.label}",${v.released_at}]}\` (${formatValue(v.series, v.value)})`;
+  return [
+    [
+      "```bash",
+      "stellar contract invoke --network testnet --send=no \\",
+      `  --id ${oracle} \\`,
+      `  --source-account ${i.live.accounts.admin} \\`,
+      `  -- resolve --series ${ASKED.series} --period ${ASKED.period} --policy '"FirstPrint"'`,
+      "```",
+    ].join("\n"),
+    `It answers ${reply(adv)}. With \`--policy '{"Label":"SECOND"}'\` the same question answers ${reply(second)}.`,
+  ].join("\n\n");
+}
+
 export function renderBlocks(i: Inputs): Record<string, string> {
   return {
     problem: problemBlock(i),
@@ -461,6 +485,7 @@ export function renderBlocks(i: Inputs): Record<string, string> {
     court: courtBlock(i),
     note: noteBlock(i),
     integration: integrationBlock(i),
+    ask: askBlock(i),
     documents: documentsBlock(i),
     labor: laborBlock(i),
     demo: demoBlock(i),

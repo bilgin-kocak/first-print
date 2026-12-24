@@ -5,6 +5,7 @@ import type { Deployment, MarketRecord } from "@first-print/chain";
 import {
   type Inputs,
   answer,
+  askBlock,
   costsBlock,
   duration,
   formatValue,
@@ -158,6 +159,16 @@ describe("blocks from the committed files", () => {
     expect(first).toMatch(/\| ADV 3\.4% \| 1\.00% \+ growth = \*\*4\.40%\*\* \| 44 XLM in \[`[0-9a-f]{10}…`\]\(.*\*\*\$44,000\*\* \|$/);
     expect(second).toMatch(/\| SECOND 4\.3% \| 1\.00% \+ growth = \*\*5\.30%\*\* \| 53 XLM in \[`[0-9a-f]{10}…`\]\(.*\*\*\$53,000\*\* \|$/);
     expect(noteBlock({ ...inputs, demo: { ...demo, notes: undefined } })).toBe("No notes yet: run `pnpm demo`.");
+  });
+
+  it("asks the live oracle from a terminal, with the versions it holds", () => {
+    const live = json<Deployment>("deployments/testnet-live.json");
+    const ask = askBlock({ ...inputs, live });
+    expect(ask).toContain(`--id ${live.contracts!.oracle!.id} \\\n`);
+    expect(ask).toContain(`--series US_REAL_GDP_SAAR --period 20263 --policy '"FirstPrint"'\n`);
+    expect(ask).toContain('`{"Ready":["34","ADV",1793277000]}` (3.4%)');
+    expect(ask).toContain('`{"Ready":["43","SECOND",1795613400]}` (4.3%)');
+    expect(askBlock({ ...inputs, live: undefined })).toBe("The live oracle doesn't hold both estimates yet.");
   });
 
   it("quotes the example contract from the tested file", () => {

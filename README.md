@@ -167,6 +167,21 @@ fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
 
 Add the shared types (`OracleClient`, `Policy`, `Resolution`) next to `soroban-sdk = "=30.0.0"` with `fp-types = { git = "https://github.com/bilgin-kocak/first-print" }`, build with `stellar contract build`, and pass the oracle's contract ID from the [live deployment](#live-deployment-testnet).
 
+You can also ask the live oracle from a terminal. This needs the Stellar CLI and nothing from this repo; `--send=no` only simulates the call:
+
+<!-- BEGIN generated:ask -->
+
+```bash
+stellar contract invoke --network testnet --send=no \
+  --id CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR \
+  --source-account GBBLB7QPLJVIL6XH2JS4VNQWRDJERJ264WPM6JRWAM6JWJJVUHHCJ4MK \
+  -- resolve --series US_REAL_GDP_SAAR --period 20263 --policy '"FirstPrint"'
+```
+
+It answers `{"Ready":["34","ADV",1793277000]}` (3.4%). With `--policy '{"Label":"SECOND"}'` the same question answers `{"Ready":["43","SECOND",1795613400]}` (4.3%).
+
+<!-- END generated:ask -->
+
 ## Trust model, stated honestly
 
 - **The government's hash authenticates the document**, not First Print. A government-anchored version whose document doesn't match Commerce's memo can exist only if the attestors signed a false anchor, and anyone can detect that with `fp verify`.
