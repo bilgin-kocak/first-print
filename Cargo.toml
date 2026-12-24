@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fp-types", "contracts/oracle", "contracts/market", "examples/note", "examples/swap"]
+members = ["crates/fp-types", "contracts/oracle", "contracts/market", "contracts/feed", "examples/note", "examples/swap"]
 # cargo-fuzz (nightly) builds this as its own workspace.
 exclude = ["contracts/oracle/fuzz"]
 

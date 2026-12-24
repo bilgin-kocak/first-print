@@ -1,0 +1,22 @@
+[package]
+name = "fp-feed"
+description = "First Print's oracle through Stellar's standard price feed interface (SEP-40), with the version in the asset name"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+fp-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+fp-oracle = { path = "../oracle" }
+ed25519-dalek = { workspace = true }
+sha2 = { workspace = true }
+proptest = { workspace = true }

@@ -1,0 +1,21 @@
+{
+  "project": "Stellar Hedge",
+  "author": "Rajat Kumar",
+  "site": "https://rajatwasan.github.io/predict-stellar/",
+  "repo": "https://github.com/rajatwasan/predict-stellar",
+  "commit": "cc891263ef972f0fa5fc99e575e58c4bad75c622",
+  "license": "MIT",
+  "retrieved_at": "2026-12-24T19:59:02Z",
+  "contracts": [
+    {
+      "file": "price_guard.wasm",
+      "testnet_id": "CCOFS7K5YUGYG56RDST4X2URXXESUKR7ZROB2BPEQXN527OZRF5UC7GT",
+      "sha256": "fd7566a9e876b3f61717c41a88321e94c425917e1dc0bf38cf96b3ca3e70f329"
+    },
+    {
+      "file": "market.wasm",
+      "testnet_id": "CCG5G7IMURJ4R6GR66PVNXTWEGRJV5DJAFM3AY2PVOLWSBUCTC6LYNSP",
+      "sha256": "5a67ab1f3ecd631edce11629b96a3a581719e0d86e47d126bb14e4ad64ee7e72"
+    }
+  ]
+}
