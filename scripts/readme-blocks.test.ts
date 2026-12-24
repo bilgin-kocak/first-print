@@ -156,6 +156,7 @@ describe("blocks from the committed files", () => {
     expect(rows[4]).toMatch(/First Print, `Label\(ADV\)` \| settled in .* \| none: `Unavailable` \| \*\*VOID\*\*, every stake refunded \|$/);
     expect(rows[5]).toMatch(/First Print, `FirstPrint` \| settled in .* \| INITIAL 4\.3% \| \*\*YES\*\* \|$/);
     expect(rows).toHaveLength(6);
+    expect(blocks.cancelled).toMatch(/\$764,541 traded, had named the same estimate\. It waited, and closed on 2025-12-23 16:40 UTC, after BEA's first figure\./);
     const wrong = { ...cancelled, kalshi: { ...cancelled.kalshi, settled_on: "3.7" } };
     expect(() => renderBlocks({ ...inputs, cancelled: wrong })).toThrow(/3\.7% isn't what BEA had published/);
     expect(() => renderBlocks({ ...inputs, feed: { ...feed, rounds: [] } })).toThrow(/incomplete/);

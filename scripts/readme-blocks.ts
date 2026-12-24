@@ -400,7 +400,7 @@ const CANCELLED_QUARTER = 20253;
 
 /** Q3 2025, whose advance estimate BEA cancelled: what each source answered, and when. */
 export function cancelledBlock(i: Inputs): string {
-  const { kalshi: k, retrieved_at } = i.cancelled;
+  const { kalshi: k, polymarket: p, retrieved_at } = i.cancelled;
   const { above, ...flipped } = k.flipped;
   const says = (figure: string) => (Number(figure) > Number(above) ? "YES" : "NO");
   const first = i.fixtures.find((f) => f.expected.period === CANCELLED_QUARTER);
@@ -434,7 +434,8 @@ export function cancelledBlock(i: Inputs): string {
   }
   return [
     table([`“More than ${above}%” in Q3 2025?`, "When", "Figure", "Answer"], rows),
-    `_Kalshi settled all ${k.markets} of its markets on that release at ${k.settled_on}%, ${thousands(k.volume_contracts)} contracts in total. ${fetched(retrieved_at, ["fixtures/markets/gdp-q3-2025.json", "fixtures/feeds/chainlink-us-gdp.json"])}_`,
+    `Kalshi settled all ${k.markets} of its markets on that release at ${k.settled_on}%, ${thousands(k.volume_contracts)} contracts in total. ${link("Polymarket's market", p.page_url)} on the same quarter, with $${thousands(p.volume_usd)} traded, had named the same estimate. It waited, and closed on ${isoUtc(p.closed_at)}, after BEA's first figure.`,
+    `_${fetched(retrieved_at, ["fixtures/markets/gdp-q3-2025.json", "fixtures/feeds/chainlink-us-gdp.json"])}_`,
   ].join("\n\n");
 }
 
