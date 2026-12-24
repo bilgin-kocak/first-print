@@ -189,6 +189,18 @@ None are required, and none hold secrets. Each one and its default is in [.env.e
 
 The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as a GitHub Actions secret (`.github/workflows/live.yml`).
 
+## GitHub Actions
+
+| Workflow | Runs when | What it does |
+|---|---|---|
+| `ci.yml` | on a push to `main`, unless only docs or live results changed | formatting, lints and tests in both languages, the contract build, the offline checks, `pnpm demo:local`, three minutes of fuzzing |
+| `attest.yml` | the contracts or their toolchain change | builds the contracts and has GitHub sign the hash of each wasm. The README shows how to check the live oracle's code against it. |
+| `web.yml` | the site or its data change | builds the explorer and publishes it |
+| `live.yml` | `ops/live/request.json` changes | runs one action on the live deployment, with keys derived from the secret, and commits the result. The actions are listed at the top of the file. |
+| `watch.yml` | `ops/live/watch.json` changes, or by hand | the live watch, in shifts, until its end date. It reads the deployment file once at its start, so restart it after a live action. |
+
+A push made by a workflow doesn't start another one. After `live.yml` commits a result, run `web.yml` by hand to publish it.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
