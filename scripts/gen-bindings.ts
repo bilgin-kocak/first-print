@@ -1,5 +1,5 @@
 /**
- * Regenerates packages/bindings/src/{oracle,market,note} from target/wasm/*.wasm
+ * Regenerates packages/bindings/src/{oracle,market,note,swap} from target/wasm/*.wasm
  * with the pinned SDK's `stellar-js generate`. Run `pnpm build:contracts` first.
  */
 import { execFileSync } from "node:child_process";
@@ -39,6 +39,7 @@ const contracts = [
   { name: "oracle", wasm: "target/wasm/fp_oracle.wasm" },
   { name: "market", wasm: "target/wasm/fp_market.wasm" },
   { name: "note", wasm: "target/wasm/fp_note.wasm" },
+  { name: "swap", wasm: "target/wasm/fp_swap.wasm" },
 ];
 
 for (const c of contracts) {

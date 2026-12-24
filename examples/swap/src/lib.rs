@@ -1,0 +1,204 @@
+#![no_std]
+//! Swaps on a revision: a First Print consumer that asks for two versions.
+//!
+//! Two parties take opposite sides on how far a quarter's figure moves between
+//! two answers, for example from the first print to the second estimate. Each
+//! pays in the most it can lose when they open the swap, so neither has to
+//! trust the other to pay. An example, not a product: one quarter, one
+//! payment, and a side can't be sold on.
+
+use fp_types::{OracleClient, Policy, Resolution};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Env, Symbol,
+};
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Error {
+    InvalidTerms = 1,
+    SwapUnknown = 2,
+    NotFinalYet = 3,
+    AlreadySettled = 4,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Terms {
+    pub oracle: Address,
+    /// YYYYQ: 20263 is Q3 2026.
+    pub period: u32,
+    /// The answer the revision is measured from, such as FirstPrint.
+    pub from: Policy,
+    /// The answer it is measured to, such as Label("SECOND").
+    pub to: Policy,
+    /// Receives the difference when the figure was revised up, pays it when down.
+    pub long: Address,
+    pub short: Address,
+    pub notional: i128,
+    /// The most either side can lose, in basis points of the notional. Both
+    /// pay it in at the start.
+    pub cap_bps: i128,
+    pub token: Address,
+    /// If an answer is still missing at this time, each side gets its money back.
+    pub fallback_at: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Swap {
+    pub terms: Terms,
+    /// What the long side gained, negative for a loss, once `settle` has run.
+    pub paid: Option<i128>,
+}
+
+#[contracttype]
+#[derive(Clone)]
+pub enum DataKey {
+    Count,
+    Swap(u64),
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Opened {
+    #[topic]
+    pub id: u64,
+    pub long: Address,
+    pub short: Address,
+    /// What each side paid in.
+    pub stake: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Settled {
+    #[topic]
+    pub id: u64,
+    pub revision_bps: i128,
+    /// What the long side gained; negative when the short side did.
+    pub amount: i128,
+}
+
+pub const DAY_LEDGERS: u32 = 17_280;
+pub const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
+pub const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
+const BPS: i128 = 10_000;
+
+// BEGIN readme
+/// How far GDP growth moved between the two answers, in basis points, up to the cap.
+fn revision(env: &Env, t: &Terms) -> Result<i128, Error> {
+    let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
+    let oracle = OracleClient::new(env, &t.oracle);
+    let ask = |policy: &Policy| oracle.resolve(&gdp, &t.period, policy);
+    match (ask(&t.from), ask(&t.to)) {
+        // 43 is 4.3%, so one unit is 10 basis points.
+        (Resolution::Ready(from, ..), Resolution::Ready(to, ..)) => {
+            Ok(((to - from) * 10).clamp(-t.cap_bps, t.cap_bps))
+        }
+        // An estimate was cancelled, so there is no revision to pay for.
+        (Resolution::Unavailable, _) | (_, Resolution::Unavailable) => Ok(0),
+        _ if env.ledger().timestamp() >= t.fallback_at => Ok(0),
+        _ => Err(Error::NotFinalYet),
+    }
+}
+// END readme
+
+/// What each side pays in at the start.
+fn stake(t: &Terms) -> i128 {
+    t.notional * t.cap_bps / BPS
+}
+
+fn load(env: &Env, id: u64) -> Result<Swap, Error> {
+    let swap = env.storage().persistent().get(&DataKey::Swap(id));
+    swap.ok_or(Error::SwapUnknown)
+}
+
+fn save(env: &Env, id: u64, swap: &Swap) {
+    let (key, storage) = (DataKey::Swap(id), env.storage());
+    storage.persistent().set(&key, swap);
+    storage
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    storage.instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+#[contract]
+pub struct SwapContract;
+
+#[contractimpl]
+impl SwapContract {
+    /// Opens a swap and returns its id. Both sides sign the terms, and each
+    /// pays in the most it can lose.
+    pub fn open(env: Env, terms: Terms) -> Result<u64, Error> {
+        if terms.notional <= 0
+            || !(1..=BPS).contains(&terms.cap_bps)
+            || terms.from == terms.to
+            || terms.long == terms.short
+        {
+            return Err(Error::InvalidTerms);
+        }
+        terms.long.require_auth();
+        terms.short.require_auth();
+        // Asks once now, so a policy the oracle can't answer (an unknown
+        // label) fails here and not when the money is due.
+        let _ = revision(&env, &terms);
+        let (token, stake) = (token::Client::new(&env, &terms.token), stake(&terms));
+        for side in [&terms.long, &terms.short] {
+            token.transfer(side, env.current_contract_address(), &stake);
+        }
+        let id: u64 = env.storage().instance().get(&DataKey::Count).unwrap_or(0);
+        env.storage().instance().set(&DataKey::Count, &(id + 1));
+        let (long, short) = (terms.long.clone(), terms.short.clone());
+        save(&env, id, &Swap { terms, paid: None });
+        Opened {
+            id,
+            long,
+            short,
+            stake,
+        }
+        .publish(&env);
+        Ok(id)
+    }
+
+    /// Pays the difference and returns the rest of both stakes, once. Anyone
+    /// may call it. Returns what the long side gained, negative for a loss.
+    pub fn settle(env: Env, id: u64) -> Result<i128, Error> {
+        let mut swap = load(&env, id)?;
+        if swap.paid.is_some() {
+            return Err(Error::AlreadySettled);
+        }
+        let t = swap.terms.clone();
+        let revision_bps = revision(&env, &t)?;
+        let amount = t.notional * revision_bps / BPS;
+        swap.paid = Some(amount);
+        save(&env, id, &swap);
+        let (token, here) = (
+            token::Client::new(&env, &t.token),
+            env.current_contract_address(),
+        );
+        token.transfer(&here, &t.long, &(stake(&t) + amount));
+        token.transfer(&here, &t.short, &(stake(&t) - amount));
+        Settled {
+            id,
+            revision_bps,
+            amount,
+        }
+        .publish(&env);
+        Ok(amount)
+    }
+
+    // -- reads ---------------------------------------------------------------
+
+    /// The revision the oracle's answers give now, in basis points.
+    pub fn revision_bps(env: Env, id: u64) -> Result<i128, Error> {
+        revision(&env, &load(&env, id)?.terms)
+    }
+
+    pub fn swap(env: Env, id: u64) -> Result<Swap, Error> {
+        load(&env, id)
+    }
+}
+
+#[cfg(test)]
+mod test;

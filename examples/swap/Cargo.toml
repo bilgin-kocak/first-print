@@ -1,0 +1,20 @@
+[package]
+name = "fp-swap"
+description = "First Print example consumer: a swap that pays how far one quarter's figure moved between two estimates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+fp-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+fp-note = { path = "../note" }
+proptest = { workspace = true }

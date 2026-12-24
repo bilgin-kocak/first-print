@@ -7,7 +7,8 @@
   "exports": {
     "./oracle": "./src/oracle/index.ts",
     "./market": "./src/market/index.ts",
-    "./note": "./src/note/index.ts"
+    "./note": "./src/note/index.ts",
+    "./swap": "./src/swap/index.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

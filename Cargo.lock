@@ -891,6 +891,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fp-swap"
+version = "0.1.0"
+dependencies = [
+ "fp-note",
+ "fp-types",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "fp-types"
 version = "0.1.0"
 dependencies = [
