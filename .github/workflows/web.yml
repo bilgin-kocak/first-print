@@ -12,6 +12,9 @@ on:
       - packages/bindings/**
       - deployments/**
       - fixtures/**
+      # The page quotes the example contract and serves the logo and link preview.
+      - examples/note/src/**
+      - docs/brand/**
       - .github/workflows/web.yml
   workflow_dispatch:
 
