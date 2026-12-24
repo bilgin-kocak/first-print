@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-21T07:28:37.045Z",
+  "updated_at": "2026-12-24T20:12:50.055Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -328,6 +328,20 @@
       "ledger": 6362892,
       "at": "2026-12-21T07:28:37.045Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c"
+    },
+    {
+      "label": "upload feed wasm",
+      "hash": "4e6fbd55727da65eb0f68cdf6a1dd6ad31e3e6a55c4827df43226c28fbdd839c",
+      "ledger": 6423901,
+      "at": "2026-12-24T20:12:44.737Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4e6fbd55727da65eb0f68cdf6a1dd6ad31e3e6a55c4827df43226c28fbdd839c"
+    },
+    {
+      "label": "deploy feed",
+      "hash": "f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151",
+      "ledger": 6423902,
+      "at": "2026-12-24T20:12:50.054Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151"
     }
   ],
   "wasm": {
@@ -338,6 +352,10 @@
     "market": {
       "sha256": "82503fb58f5820e2f6d68f046d04e010e387620f739e272771185d7bbaabd44a",
       "upload_tx": "9fd1440d411af34dcb8dff34d2ccaf7ba610e0052d1afcaea68a1c804d14ee3f"
+    },
+    "feed": {
+      "sha256": "b9039ebfcbad6203702f8ba3475b5ec25246bece1f9f27038ce139650d3b69d6",
+      "upload_tx": "4e6fbd55727da65eb0f68cdf6a1dd6ad31e3e6a55c4827df43226c28fbdd839c"
     }
   },
   "contracts": {
@@ -351,6 +369,12 @@
     "market": {
       "id": "CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV",
       "deploy_tx": "01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63"
+    },
+    "feed": {
+      "id": "CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ",
+      "deploy_tx": "f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151",
+      "series": "US_REAL_GDP_SAAR",
+      "first_period": 20254
     }
   },
   "attestors": {
