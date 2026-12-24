@@ -178,6 +178,35 @@ describe("App", () => {
     expect(screen.getByText("rejected by the contract: LabelExists")).toBeTruthy();
   });
 
+  it("tells a cancelled estimate from one that isn't final yet", async () => {
+    const outcomes = [
+      ["Unavailable", "The estimate it named was cancelled, so everyone was refunded."],
+      ["Pending", "It had no final value to settle on, so everyone was refunded."],
+    ] as const;
+    const settled = await chain.readMarket();
+    for (const [tag, text] of outcomes) {
+      chain.readMarket.mockResolvedValue({
+        ...settled,
+        answer: { tag: "Answered", values: [{ tag, values: undefined }] },
+        state: { tag: "Void", values: undefined },
+      });
+      render(<App deployments={[deployment]} />);
+      const market = screen.getByRole("article", { name: "market 0" });
+      await within(market).findByText(text);
+      expect(within(market).getByText("VOID")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("lists the contracts of a run, the swap's too when it has one", () => {
+    const { contracts } = deployment;
+    render(<App deployments={[{ ...deployment, contracts: { ...contracts, swap: { id: "CSWAP", deploy_tx: "d3" } } }]} />);
+    const list = within(screen.getByRole("region", { name: "Don’t take the page’s word for it" }));
+    expect(["CORACLE", "CMARKET", "CSWAP"].map((id) => list.getByText(id).closest("a")?.getAttribute("href"))).toEqual(
+      ["CORACLE", "CMARKET", "CSWAP"].map((id) => `https://stellar.expert/explorer/testnet/contract/${id}`),
+    );
+  });
+
   it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
     render(<App deployments={[deployment]} />);
     const section = screen.getByRole("region", { name: "Jobs figures flip too" });

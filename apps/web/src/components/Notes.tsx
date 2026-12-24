@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { readNote } from "../chain";
 import { REPO_URL, explorer } from "../config";
-import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment, type NoteRecord } from "../data";
+import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment, type NoteRecord, type SwapRecord } from "../data";
 import { Ext } from "./ui";
 
 const PRINCIPALS = [100_000, 1_000_000, 10_000_000];
@@ -32,6 +32,14 @@ function useCoupons(d: Deployment | undefined, notes: readonly PaidNote[]): Read
   return notes.map((n) => readings[n.id] ?? { state: "loading" });
 }
 
+/** The run's swap between the same two answers, when it paid exactly what the first note is short of. */
+function closingSwap(d: Deployment, [first, second]: readonly PaidNote[]): Required<SwapRecord> | undefined {
+  if (!first || !second) return undefined;
+  const swap = d.swaps?.find((s) => s.period === first.period && s.from === first.policy && s.to === second.policy);
+  if (!swap?.settle || BigInt(first.pay.amount) + BigInt(swap.settle.amount) !== BigInt(second.pay.amount)) return undefined;
+  return { ...swap, settle: swap.settle };
+}
+
 /** Two notes issued by the demo run with the same terms except the policy: what the choice is worth. */
 export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const [principal, setPrincipal] = useState(1_000_000);
@@ -46,7 +54,8 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const failed = readings.find((r) => r.state === "error");
   const most = Math.max(...rates);
   const gap = coupon(principal, most - Math.min(...rates));
-  const [first] = notes;
+  const [first, second] = notes;
+  const swap = closingSwap(d, notes);
 
   return (
     <section id="note" className="band" aria-labelledby="note-h">
@@ -83,7 +92,13 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
                     <strong>{usd(coupon(principal, rates[i]!))}</strong>
                   </span>
                 </div>
-                {rates[i]! < most && <span className="coupon-gap" aria-hidden="true">{usd(coupon(principal, most - rates[i]!))} less</span>}
+                {swap && n === first && most - rates[i]! === swap.settle.revision_bps ? (
+                  <span className="coupon-swap" aria-hidden="true">
+                    <strong>+{usd(coupon(principal, swap.settle.revision_bps))}</strong> with a swap
+                  </span>
+                ) : (
+                  rates[i]! < most && <span className="coupon-gap" aria-hidden="true">{usd(coupon(principal, most - rates[i]!))} less</span>
+                )}
               </div>
               <p className="coupon-sum">
                 {percent(rates[i]!)} <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>
@@ -97,15 +112,35 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
             </div>
           ))}
         </div>
-        <p className="note-gap" role="status">
-          The choice of estimate alone moves the coupon by {usd(gap)}.
-        </p>
-        <p className="quiet">
-          {failed?.state === "error"
-            ? `The notes couldn’t be read just now (${failed.error}); these are the rates the demo run recorded.`
-            : "The rates are read from the two contracts on testnet. The dollar amounts apply them to the note size you pick."}{" "}
-          <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Contract source</Ext>
-        </p>
+        <div className="note-after">
+          <div>
+            <p className="note-gap" role="status">
+              The choice of estimate alone moves the coupon by {usd(gap)}.
+            </p>
+            <p className="quiet">
+              {failed?.state === "error"
+                ? `The notes couldn’t be read just now (${failed.error}); these are the rates the demo run recorded.`
+                : "The rates are read from the two contracts on testnet. The dollar amounts apply them to the note size you pick."}{" "}
+              <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Note source</Ext>
+            </p>
+          </div>
+          {swap && (
+            <div>
+              <h3>A swap pays exactly that difference</h3>
+              <p>
+                The same two parties opened a swap from <code>{swap.from}</code> to <code>{swap.to}</code>, and each paid in the
+                most it could lose. On {xlm(swap.notional)} XLM it paid the holder {xlm(swap.settle.amount)} XLM, so the first
+                note and the swap paid what the second note did: {xlm(first!.pay.amount)} + {xlm(swap.settle.amount)} ={" "}
+                {xlm(second!.pay.amount)} XLM.
+              </p>
+              <p className="quiet links">
+                <Ext href={ex.tx(swap.settle.tx)}>Swap settled</Ext>
+                <Ext href={d.contracts?.swap && ex.contract(d.contracts.swap.id)}>Swap contract</Ext>
+                <Ext href={`${REPO_URL}/blob/main/examples/swap/src/lib.rs`}>Swap source</Ext>
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

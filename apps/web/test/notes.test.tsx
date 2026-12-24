@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Notes } from "../src/components/Notes";
-import type { Deployment, NoteRecord } from "../src/data";
+import type { Deployment, NoteRecord, SwapRecord } from "../src/data";
 
 const chain = vi.hoisted(() => ({
   readNote: vi.fn<(d: unknown, id: string) => Promise<{ couponBps: bigint; paid?: bigint }>>(),
@@ -48,6 +48,22 @@ const deployment: Deployment = {
   notes,
 };
 
+const swap: SwapRecord = {
+  name: "first-to-second",
+  id: 0,
+  series: "US_REAL_GDP_SAAR",
+  period: 20263,
+  from: "FirstPrint",
+  to: "Label(SECOND)",
+  long: "holder",
+  short: "issuer",
+  notional: "10000000000",
+  cap_bps: 500,
+  fallback_at: 1,
+  open_tx: "3".repeat(64),
+  settle: { from: { label: "ADV", value: "34" }, to: { label: "SECOND", value: "43" }, revision_bps: 90, amount: "90000000", tx: "c".repeat(64) },
+};
+
 beforeEach(() => {
   chain.readNote.mockImplementation(async (_d, id) => ({ couponBps: id === "CFIRST" ? 440n : 530n, paid: 1n }));
 });
@@ -80,6 +96,30 @@ describe("Notes", () => {
     await screen.findByText(/couldn’t be read just now \(rpc down\).*rates the demo run recorded/);
     expect(screen.getByText("$44,000")).toBeTruthy();
     expect(screen.getByText("$53,000")).toBeTruthy();
+  });
+
+  it("puts the swap where the first coupon falls short", async () => {
+    const contracts = { swap: { id: "CSWAP", deploy_tx: "d" } };
+    render(<Notes deployments={[{ ...deployment, contracts, swaps: [swap] }]} />);
+    await screen.findByText(/The rates are read from the two contracts on testnet/);
+    const first = screen.getByRole("group", { name: "Note on FirstPrint" });
+    expect(within(first).getByText("+$9,000").parentElement?.textContent).toBe("+$9,000 with a swap");
+    expect(screen.getByText(/On 1,000 XLM it paid the holder 9 XLM/).textContent).toContain("44 + 9 = 53 XLM");
+    expect(screen.getByRole("link", { name: "Swap settled" }).getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/testnet/tx/${"c".repeat(64)}`,
+    );
+    expect(screen.getByRole("link", { name: "Swap contract" }).getAttribute("href")).toMatch(/testnet\/contract\/CSWAP$/);
+  });
+
+  it("claims nothing for a swap that is still open or doesn't close the gap", async () => {
+    const { settle, ...open } = swap;
+    for (const other of [open, { ...swap, settle: { ...settle!, amount: "80000000" } }, { ...swap, to: "Label(THIRD)" }]) {
+      render(<Notes deployments={[{ ...deployment, swaps: [other] }]} />);
+      await screen.findByText(/The rates are read from the two contracts on testnet/);
+      expect(screen.getByText("$9,000 less")).toBeTruthy();
+      expect(screen.queryByText(/A swap pays/)).toBeNull();
+      cleanup();
+    }
   });
 
   it("isn't shown before a note has paid", () => {
