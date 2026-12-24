@@ -44,7 +44,9 @@ export function htmlToText(html: string): string {
 export function extractGdpFromHtml(html: string): ExtractResult {
   const parts = html.split(START);
   if (parts.length !== 2) return { ok: false, reason: `expected one release on the page, found ${parts.length - 1}` };
-  const release = parts[1]!.slice(parts[1]!.indexOf(">") + 1).split(END)[0]!;
+  const body = parts[1]!.slice(parts[1]!.indexOf(">") + 1).split(END);
+  if (body.length !== 2) return { ok: false, reason: `expected one end of the release, found ${body.length - 1}` };
+  const release = body[0]!;
   const titles = [...release.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
   if (titles.length !== 1) return { ok: false, reason: `expected one title, found ${titles.length}` };
   const r = extractGdpFromPages([htmlToText(release)]);

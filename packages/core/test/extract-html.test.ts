@@ -51,6 +51,11 @@ describe("refusals (fail closed)", () => {
     expect(extractGdpFromHtml(page() + page())).toEqual({ ok: false, reason: "expected one release on the page, found 2" });
   });
 
+  it("refuses a page whose release has no end, or more than one", () => {
+    expect(extractGdpFromHtml(page().replace('id="menu1"', ""))).toEqual({ ok: false, reason: "expected one end of the release, found 0" });
+    expect(extractGdpFromHtml(page({ after: '<div id="menu1">' }))).toEqual({ ok: false, reason: "expected one end of the release, found 2" });
+  });
+
   it("refuses a second title or a second headline", () => {
     expect(extractGdpFromHtml(page({ body: "<h1>GDP (Third Estimate), 3rd Quarter 2026</h1>" }))).toEqual({ ok: false, reason: "expected one title, found 2" });
     expect(extractGdpFromHtml(page({ body: headline }))).toEqual({ ok: false, reason: "expected one headline sentence, found 2" });
