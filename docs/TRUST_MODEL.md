@@ -84,7 +84,7 @@ The two example contracts, [`examples/note`](../examples/note/src/lib.rs) and [`
 
 ## The price feed
 
-[`contracts/feed`](../contracts/feed/src/lib.rs) shows one of the oracle's series through SEP-40, the interface that price consumers on Stellar already read (C27). It adds no one to trust: it has no admin, holds no money and can't be upgraded, and every answer comes from the oracle's `resolve`.
+[`contracts/feed`](../contracts/feed/src/lib.rs) shows one of the oracle's series through SEP-40, the draft standard that Reflector's price feeds answer (C27). It adds no one to trust: it has no admin, holds no money and can't be upgraded, and every answer comes from the oracle's `resolve`.
 
 - **A name fixes the version.** `20263_SECOND` is `Label(SECOND)` and `20263_FIRST_PRINT` is `FirstPrint`. A bare `20263` works only with a time, through `price(asset, t)`, and is `AsOf` the last 300 s tick at or before `t`.
 - **No answer rather than a wrong one.** `Pending`, `Unavailable`, an unknown name and a time before the release all give `None`.

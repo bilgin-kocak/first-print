@@ -1,5 +1,5 @@
 #![no_std]
-//! The oracle through Stellar's standard price feed interface (SEP-40).
+//! The oracle through SEP-40, Stellar's draft standard for price oracles.
 //!
 //! Contracts that read prices on Stellar already speak SEP-40, the interface
 //! Reflector answers. It asks for an asset and has no word for which version

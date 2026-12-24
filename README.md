@@ -187,7 +187,7 @@ fn revision(env: &Env, t: &Terms) -> Result<i128, Error> {
 
 ### A market built for token prices
 
-Price oracles on Stellar share one interface, [SEP-40](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0040.md), which Reflector's price feeds answer. It asks for an asset and a time, and has no word for which version of a figure you mean. So [`contracts/feed`](contracts/feed/src/lib.rs) puts the version in the asset's name: `20263_FIRST_PRINT` or `20263_SECOND`. A contract that can read Reflector can then settle on a named GDP estimate, with nothing changed in its code.
+Stellar has a draft standard for price oracles, [SEP-40](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0040.md), and Reflector's price feeds answer it. It asks for an asset and a time, and has no word for which version of a figure you mean. So [`contracts/feed`](contracts/feed/src/lib.rs) puts the version in the asset's name: `20263_FIRST_PRINT` or `20263_SECOND`. Point a contract that reads Reflector at it, and that contract settles on a named GDP estimate with nothing changed in its code.
 
 To test that on code we didn't write, `pnpm demo` takes [Stellar Hedge](https://rajatwasan.github.io/predict-stellar/), another author's yes/no market on token prices. It deploys the contracts that author published on testnet, gives them the feed as their only price source, and asks one question twice:
 

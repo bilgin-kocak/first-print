@@ -1,6 +1,6 @@
 [package]
 name = "fp-feed"
-description = "First Print's oracle through Stellar's standard price feed interface (SEP-40), with the version in the asset name"
+description = "First Print's oracle through SEP-40, Stellar's draft standard for price oracles, with the version in the asset name"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

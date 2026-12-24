@@ -204,7 +204,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 ## Repo conventions for coding agents
 
 - **Layout:**
-  - `contracts/oracle`, `contracts/market` and `contracts/feed` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder. The feed shows one of the oracle's series through SEP-40, Stellar's price oracle interface.
+  - `contracts/oracle`, `contracts/market` and `contracts/feed` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder. The feed shows one of the oracle's series through SEP-40, Stellar's draft standard for price oracles.
   - `examples/note` and `examples/swap` are consumer contracts: a GDP-linked note that `pnpm demo` issues twice, and a swap on the revision between two estimates. The README quotes the part between their `readme` markers, so run `pnpm readme` after changing one.
   - `packages/core` is the TypeScript mirror: constants, claim encoding, policy, extractor and the Commerce filter.
   - `packages/chain` handles network, keys, transactions and deployment files; `packages/bindings` holds the generated clients.
