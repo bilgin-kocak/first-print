@@ -36,8 +36,8 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
       <h1 id="hero-h">When reality gets revised, which version should your smart contract believe?</h1>
       <div className="hero-say">
         <p>
-          First Print keeps every official version of a statistic on Stellar. Each contract names the version it pays on,
-          before any money moves.
+          First Print keeps every official version of a statistic on Stellar. A market, a bond or a swap names the version it
+          pays on, before any money moves.
         </p>
         <p className="actions">
           <a className="button" href="#try">
