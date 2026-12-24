@@ -29,6 +29,7 @@ const inputs: Inputs = {
   onChain: read<Inputs["onChain"]>("fixtures/markets/polymarket-totals.json")!,
   treasury: read<Inputs["treasury"]>("fixtures/rules/us-tips.json")!,
   indices: read<Inputs["indices"]>("fixtures/rules/inflation-swaps.json")!,
+  guide: read<Inputs["guide"]>("fixtures/rules/bls-price-adjustment.json")!,
   hedge: read<Inputs["hedge"]>("fixtures/third-party/stellar-hedge/source.json")!,
   feed: read<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json")!,
   revision: read<Inputs["revision"]>("fixtures/feeds/ampleforth-bea-revision.json")!,

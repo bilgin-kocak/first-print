@@ -35,6 +35,7 @@ const totals = json<Inputs["totals"]>("fixtures/markets/kalshi-totals.json");
 const onChain = json<Inputs["onChain"]>("fixtures/markets/polymarket-totals.json");
 const treasury = json<Inputs["treasury"]>("fixtures/rules/us-tips.json");
 const indices = json<Inputs["indices"]>("fixtures/rules/inflation-swaps.json");
+const guide = json<Inputs["guide"]>("fixtures/rules/bls-price-adjustment.json");
 const feed = json<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json");
 const revision = json<Inputs["revision"]>("fixtures/feeds/ampleforth-bea-revision.json");
 const hedge = json<Inputs["hedge"]>("fixtures/third-party/stellar-hedge/source.json");
@@ -116,7 +117,7 @@ describe("fixtures/cases/argentina-gdp-2013.json", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const evidence = { markets, cancelled, jobs, totals, onChain, treasury, indices, feed, revision, hedge, court };
+  const evidence = { markets, cancelled, jobs, totals, onChain, treasury, indices, guide, feed, revision, hedge, court };
   const inputs: Inputs = { fixtures, labor, demo, costs, ...evidence, examples };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
@@ -189,10 +190,10 @@ describe("blocks from the committed files", () => {
 
   it("opens with how much already depends on such a rule", () => {
     expect(blocks.uses).toMatch(
-      /^\$2\.19 trillion of US inflation-protected bonds, 34\.8 million Kalshi contracts and \$8\.6 million traded on Polymarket already depend on a choice like this\./,
+      /^\$2\.19 trillion of US inflation-protected bonds, 34\.8 million Kalshi contracts and \$8\.6 million traded on Polymarket already depend on a choice like this, written as \[a sentence\]\(#the-rule-is-usually-a-sentence\)\./,
     );
     expect(blocks.uses).toContain("[a revision threw it off](#in-2023-a-revision-threw-off-a-live-contract) for 11 days.");
-    expect(blocks.uses).toContain("[only a sentence](#the-rule-is-usually-a-sentence)");
+    expect(blocks.uses).toContain(`The US Bureau of Labor Statistics [tells contract writers](${guide.source_url}) to make it before they sign.`);
     expect(blocks.uses).toContain(`https://stellar.expert/explorer/public/asset/${treasury.on_stellar.asset_code}-${treasury.on_stellar.asset_issuer}`);
     expect(blocks.uses).toContain("None of them use First Print.");
   });
@@ -216,6 +217,17 @@ describe("blocks from the committed files", () => {
     expect(blocks.rules).toContain("“EUR - Excluding Tobacco-Non-revised Consumer Price Index” is one index, “EUR - Excluding Tobacco-Revised Consumer Price Index” is another");
     expect(blocks.rules).toContain("None of them use First Print.");
     expect(() => renderBlocks({ ...inputs, indices: { ...indices, both: [] } })).toThrow(/no revised and non-revised/);
+  });
+
+  it("puts the statistics agency's advice to contract writers next to the policies that follow it", () => {
+    const row = blocks.rules!.split("\n").find((l) => l.includes("producer price index"))!;
+    expect(row).toContain("agreements “with a lifetime worth in the trillions of dollars”");
+    expect(row).toContain("“the latest version of the PPI data published as of the date specified”");
+    expect(row).toContain(guide.version);
+    expect(row).toContain(guide.source_url);
+    expect(row).toMatch(/\| `AsOf\(t\)` with a date\. Without one, `FirstPrint` or a later `Label` \|$/);
+    expect(blocks.rules).toContain("read on 2026-12-24 in a web reader, because bls.gov refuses scripts");
+    expect(() => renderBlocks({ ...inputs, guide: { ...guide, size: "BLS gives no estimate." } })).toThrow(/doesn't say “with a lifetime worth/);
   });
 
   it("counts the feed's revisions apart from its new quarters", () => {

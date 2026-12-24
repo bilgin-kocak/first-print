@@ -1,0 +1,12 @@
+{
+  "retrieved_at": "2026-12-24T21:53:45Z",
+  "read_with": "A web reader. bls.gov answers scripted downloads with 403, so `pnpm fetch:evidence` doesn't refetch this page.",
+  "publisher": "US Bureau of Labor Statistics",
+  "title": "Producer Price Index (PPI) Guide for Price Adjustment",
+  "source_url": "https://www.bls.gov/ppi/publications/price-adjustment-guide-for-contracting-parties.htm",
+  "last_modified": "2021-12-13",
+  "size": "BLS estimates that agreements with a lifetime worth in the trillions of dollars are currently adjusted using the Producer Price Index (PPI) family of indexes, either alone or in conjunction with other sources of economic data.",
+  "as_of": "Specify that calculations of price adjustments shall always use the latest version of the PPI data published as of the date specified for such calculations.",
+  "version": "If contracting parties do not specify an exact date for making price adjustments, the contract should at least specify whether first-published, interim, or final data should be used for calculations.",
+  "why": "It is vital to address these matters before a contract is signed. Otherwise, disagreements may arise when the first-published, interim, and final versions of the selected index are different."
+}

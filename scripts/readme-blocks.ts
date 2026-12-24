@@ -49,6 +49,24 @@ export interface CourtCase {
   figures: Record<"growth" | "growth_revised" | "target_argentina" | "target_courts" | "payment", JudgmentFigure>;
 }
 
+/** What the agency that publishes an index tells people who tie a contract to it, in its own sentences. */
+export interface ContractGuide {
+  retrieved_at: string;
+  /** Why `pnpm fetch:evidence` doesn't refetch it. */
+  read_with: string;
+  publisher: string;
+  title: string;
+  source_url: string;
+  last_modified: string;
+  /** How much money follows the index, by the agency's estimate. */
+  size: string;
+  /** Its advice when the contract fixes a date. */
+  as_of: string;
+  /** Its advice when it doesn't. */
+  version: string;
+  why: string;
+}
+
 export interface Inputs {
   fixtures: FixtureEntry[];
   /** fixtures/labor/index.json: ALFRED vintages of PAYEMS, attested-only. */
@@ -71,6 +89,8 @@ export interface Inputs {
   treasury: TreasuryRule;
   /** fixtures/rules/inflation-swaps.json */
   indices: SwapIndices;
+  /** fixtures/rules/bls-price-adjustment.json, read in a web reader because bls.gov refuses scripts. */
+  guide: ContractGuide;
   /** fixtures/feeds/chainlink-us-gdp.json */
   feed: FeedHistory;
   /** fixtures/feeds/ampleforth-bea-revision.json */
@@ -492,11 +512,18 @@ export function usesBlock(i: Inputs): string {
   const { gdp, payrolls } = i.totals;
   const contracts = millions(Number(gdp.advance_estimate.volume_contracts) + Number(payrolls.own_report.volume_contracts));
   const { volume_usd } = i.onChain.us_gdp;
-  return `${trillions(outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} Kalshi contracts and $${millions(Number(volume_usd))} traded on Polymarket already depend on a choice like this. There, the rule is [only a sentence](#the-rule-is-usually-a-sentence). A contract on Ethereum had no rule for it, and [a revision threw it off](#in-2023-a-revision-threw-off-a-live-contract) for ${i.revision.wrong.runs} days. A fund that tracks those bonds is already [a token on Stellar mainnet](${EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}). None of them use First Print.`;
+  return `${trillions(outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} Kalshi contracts and $${millions(Number(volume_usd))} traded on Polymarket already depend on a choice like this, written as [a sentence](#the-rule-is-usually-a-sentence). The US Bureau of Labor Statistics [tells contract writers](${i.guide.source_url}) to make it before they sign. A contract on Ethereum had no rule for it, and [a revision threw it off](#in-2023-a-revision-threw-off-a-live-contract) for ${i.revision.wrong.runs} days. A fund that tracks those bonds is already [a token on Stellar mainnet](${EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}). None of them use First Print.`;
+}
+
+/** Part of a stored sentence, in quotes. Throws if the sentence doesn't have those words. */
+function part(sentence: string, words: string): string {
+  if (!sentence.includes(words)) throw new Error(`the stored sentence doesn't say “${words}”`);
+  return `“${words}”`;
 }
 
 /** Rules that money already follows, in their own words, and the policy that says the same on First Print. */
 export function rulesBlock(i: Inputs): string {
+  const { guide } = i;
   const { kalshi: k, polymarket: p } = i.markets;
   const { advance_estimate: advance } = i.totals.gdp;
   const { own_report: jobs } = i.totals.payrolls;
@@ -511,6 +538,11 @@ export function rulesBlock(i: Inputs): string {
     table(
       ["Who follows it", "The rule, in their words", "On First Print"],
       [
+        [
+          `Contracts that follow the US producer price index: agreements ${part(guide.size, "with a lifetime worth in the trillions of dollars")}, by the [estimate](${guide.source_url}) of the agency that publishes it, the Bureau of Labor Statistics (BLS)`,
+          `BLS tells their writers to use ${part(guide.as_of, "the latest version of the PPI data published as of the date specified")}. “${guide.version}”`,
+          "`AsOf(t)` with a date. Without one, `FirstPrint` or a later `Label`",
+        ],
         [
           `US Treasury, on ${trillions(outstanding.usd_millions)} of inflation-protected bonds ([31 CFR 356](${r.source_url})). A fund that tracks them is already a token on Stellar mainnet: ${link(fund.name, EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer))}, with ${fund.accounts} approved accounts ([its issuer's file](${fund.toml_url}))`,
           `“${r.revised}”`,
@@ -532,7 +564,7 @@ export function rulesBlock(i: Inputs): string {
       ],
     ),
     `BLS never published a consumer price index for October 2025. ISDA [wrote](${missing_month.source_url}) about the swaps that needed one: “${missing_month.quote}”`,
-    `_${fetched(retrieved_at, ["fixtures/rules/us-tips.json", "fixtures/rules/inflation-swaps.json", "fixtures/markets/kalshi-totals.json", "fixtures/markets/polymarket-totals.json", "fixtures/markets/gdp-q3-2026.json", "fixtures/markets/jobs-june-2025.json"])} None of them use First Print._`,
+    `_${fetched(retrieved_at, ["fixtures/rules/us-tips.json", "fixtures/rules/inflation-swaps.json", "fixtures/markets/kalshi-totals.json", "fixtures/markets/polymarket-totals.json", "fixtures/markets/gdp-q3-2026.json", "fixtures/markets/jobs-june-2025.json"])} BLS's sentences are in [\`fixtures/rules/bls-price-adjustment.json\`](fixtures/rules/bls-price-adjustment.json), read on ${guide.retrieved_at.slice(0, 10)} in a web reader, because bls.gov refuses scripts. None of them use First Print._`,
   ].join("\n\n");
 }
 
