@@ -62,16 +62,12 @@ describe("Hero", () => {
     for (const side of headline()) expect(demo.markets.map((m) => m.settle?.tx)).toContain(side.settleTx);
   });
 
-  it("shows one printing alone when the visitor picks its answer, and both again on a second click", () => {
+  it("stands the lower figure left of the question's threshold and the higher one right of it", () => {
     const { container } = render(<Hero deployments={DEPLOYMENTS} />);
-    const number = container.querySelector(".plates")!;
-    const second = screen.getByRole("button", { name: /^Second estimate/ });
-    expect(number.getAttribute("data-alone")).toBeNull();
-    fireEvent.click(second);
-    expect(second.getAttribute("aria-pressed")).toBe("true");
-    expect(number.getAttribute("data-alone")).toBe("second");
-    fireEvent.click(second);
-    expect(number.getAttribute("data-alone")).toBeNull();
+    expect(container.querySelector(".fork-question")!.textContent).toBe("Was Q3 2026 real GDP growth above 4.0%?");
+    expect(container.querySelector(".prints-line")!.textContent).toBe("4.0%");
+    expect([...container.querySelectorAll(".print")].map((p) => p.className)).toEqual(["print print-no", "print print-yes"]);
+    expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual(["3.4%", "4.3%"]);
   });
 
   it("claims no settlement when the build has no demo run", () => {

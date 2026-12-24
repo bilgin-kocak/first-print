@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { hashPrint } from "../hash-print";
 
-/** The two plates of styles.css, and the ink they make where both print. */
+/** The two inks of styles.css, and the one they make where both print. */
 const PLATE = { file: "#ff542e", memo: "#0e52ff", both: "#0e1b2e" };
 const SLIDE_MS = 750;
 

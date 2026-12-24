@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { setFigures } from "../src/components/Plates";
 import { hashPrint } from "../src/hash-print";
 import { sha256Hex } from "../src/hash";
 import { flipOneByte } from "../src/tamper";
@@ -28,16 +27,5 @@ describe("hashPrint", () => {
     expect(() => hashPrint("")).toThrow(/not a SHA-256/);
     expect(() => hashPrint("ab".repeat(31))).toThrow(/not a SHA-256/);
     expect(() => hashPrint("zz".repeat(32))).toThrow(/not a SHA-256/);
-  });
-});
-
-describe("setFigures", () => {
-  it("sets a value side by side and gives up on a character it has no outline for", () => {
-    const set = setFigures("-13.4%")!;
-    expect(set.marks).toHaveLength(6);
-    expect(set.marks.map((m) => m.x)).toEqual([...set.marks.map((m) => m.x)].sort((a, b) => a - b));
-    expect(set.box[2]).toBeGreaterThan(set.box[0]);
-    expect(setFigures("4.3 %")).toBeUndefined();
-    expect(setFigures("")).toBeUndefined();
   });
 });

@@ -1,6 +1,7 @@
 /*
- * The look comes from the project's name. BEA prints a figure twice; here the first print is the red plate and the
- * later one the blue plate, and where both print, the inks make the navy of the logo: #ff542e × #0e52ff = #0e1b2e.
+ * The look comes from the project's name. BEA prints a figure more than once: the page opens with the first print in
+ * red and the later one in blue. Hash patterns are printed in the same two inks, and where both print, they make the
+ * navy of the logo: #ff542e × #0e52ff = #0e1b2e.
  *
  * The colours keep one meaning in every answer: red is NO, blue is YES, yellow has no value yet.
  */
@@ -475,23 +476,29 @@ details[open] > summary::after {
 /* Hero */
 
 .hero {
+  /* The two opening figures. "3.4%" is 2.4em wide, and everything on the right starts where its figure starts. */
+  --figure: clamp(48px, 15vw, 216px);
+  --right: max(290px, 2.4 * var(--figure));
   padding-block: clamp(20px, 3.4vh, 48px) clamp(64px, 7vw, 104px);
 }
 
-/* The paragraph is as wide as one answer, so it stands right over the second one. */
-.hero-say {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(((100% - var(--gap)) * 8 / 13 - var(--gap)) / 2);
-  gap: 24px var(--gap);
-  align-items: end;
-}
-
 h1 {
-  max-width: 17.5em;
-  font-size: clamp(36px, 4.5vw, 62px);
+  font-size: clamp(36px, 4.7vw, 66px);
   font-weight: 680;
   line-height: 1.02;
   letter-spacing: -0.038em;
+}
+
+.hero-say,
+.fork {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--right);
+  column-gap: var(--gap);
+}
+
+.hero-say {
+  align-items: center;
+  margin-top: clamp(18px, 2.8vh, 30px);
 }
 
 .actions {
@@ -499,150 +506,111 @@ h1 {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 22px;
-  margin-top: 20px;
   font-weight: 600;
 }
 
-.plates {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: clamp(28px, 5vh, 60px);
-  isolation: isolate;
-}
-
-.plate {
-  mix-blend-mode: multiply;
-  transition: opacity 0.28s;
-}
-
-.plate-first {
-  fill: var(--red);
-}
-
-.plate-second {
-  fill: var(--blue);
-}
-
-[data-alone="first"] .plate-second,
-[data-alone="second"] .plate-first {
-  opacity: 0.07;
-}
-
 .fork {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-  gap: 28px var(--gap);
-  margin-top: clamp(24px, 3.6vh, 40px);
+  row-gap: clamp(20px, 3.2vh, 36px);
+  align-items: end;
+  margin-top: clamp(36px, 7vh, 84px);
 }
 
-.prints {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px var(--gap);
-}
-
-.fork-question p:first-child {
-  margin-bottom: 8px;
-  font-size: 23px;
+.fork-question {
+  font-size: clamp(20px, 2.2vw, 31px);
   font-weight: 680;
   line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.fork-why {
+  text-wrap: balance;
+}
+
+/*
+ * A figure left of the line answers NO and one right of it YES. The rows are the names, the figures and the answers,
+ * so the threshold stands level with the figures.
+ */
+.prints {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: repeat(3, auto);
+  grid-template-columns: calc(2.4 * var(--figure)) minmax(0, 1fr) var(--right);
+}
+
+.prints-line,
+.print {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.prints-line {
+  grid-column: 2;
+  justify-items: center;
+}
+
+.prints-line::before {
+  content: "";
+  grid-area: 1 / 1 / -1 / 1;
+  width: 2px;
+  background: var(--ink);
+}
+
+.prints-line span {
+  grid-area: 2 / 1;
+  align-self: center;
+  padding-block: 0.35em;
+  background: var(--paper);
+  font-size: clamp(16px, 2.1vw, 30px);
+  font-weight: 700;
+  line-height: 1;
   letter-spacing: -0.02em;
 }
 
 .print {
-  border-top: 6px solid var(--red);
-  transition: opacity 0.28s;
-}
-
-.print-second {
-  border-color: var(--blue);
-}
-
-.fork:has([aria-pressed="true"]) .print:not(:has([aria-pressed="true"])) {
-  opacity: 0.5;
-}
-
-.print button {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-column: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 18px;
   align-items: center;
-  gap: 2px 14px;
-  width: 100%;
-  padding: 12px 0 8px;
-  border: 0;
-  background: none;
-  text-align: left;
+}
+
+.print + .print {
+  grid-column: 3;
+}
+
+.print-name,
+.print-value {
+  grid-column: 1 / -1;
 }
 
 .print-name {
-  grid-column: 1 / -1;
   font-weight: 640;
 }
 
 .print-name span {
-  margin-left: 10px;
+  margin-left: 6px;
   color: var(--ink-2);
   font-weight: 400;
 }
 
 .print-value {
-  font-size: 38px;
-  font-weight: 780;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  margin: 0.05em 0 0.09em -0.03em;
+  font-size: var(--figure);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+}
+
+.print-no .print-value {
+  color: var(--red);
+}
+
+.print-yes .print-value {
+  color: var(--blue);
 }
 
 .print .stamp {
-  font-size: 24px;
-}
-
-/* Laptops with little height: the answers stand beside the number instead of under it. */
-@media (min-width: 1000px) and (max-height: 850px) {
-  .hero {
-    padding-top: 20px;
-  }
-
-  .hero-say,
-  .hero-show {
-    grid-template-columns: minmax(0, 9fr) minmax(0, 4fr);
-  }
-
-  .hero-show {
-    display: grid;
-    grid-template-areas: "question prints" "number prints";
-    grid-template-rows: auto 1fr;
-    gap: 20px var(--gap);
-    margin-top: clamp(28px, 6vh, 56px);
-  }
-
-  .plates {
-    grid-area: number;
-    align-self: end;
-    margin-top: 0;
-  }
-
-  .fork {
-    display: contents;
-  }
-
-  .fork-question {
-    grid-area: question;
-  }
-
-  .fork-question p:first-child {
-    margin: 0;
-  }
-
-  .fork-question .quiet {
-    display: none;
-  }
-
-  .prints {
-    grid-area: prints;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: space-between;
-  }
+  font-size: 26px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -650,25 +618,22 @@ h1 {
     scroll-behavior: smooth;
   }
 
-  .plate {
-    animation: print 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  .print-value {
+    animation: print 0.5s cubic-bezier(0.3, 0.6, 0.2, 1) backwards;
   }
 
-  .plate-first {
-    --from: -90px;
-    animation-delay: 0.1s;
-  }
-
-  .plate-second {
-    --from: 90px;
-    animation-delay: 1s;
+  .print + .print .print-value {
+    animation-delay: 0.45s;
   }
 }
 
 @keyframes print {
   from {
-    opacity: 0;
-    transform: translateX(var(--from));
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -10% -10% 0);
   }
 }
 
@@ -1883,7 +1848,6 @@ td:last-child {
 
 @media (max-width: 960px) {
   .say,
-  .hero-say,
   .ask-body,
   .open,
   .court,
@@ -1896,10 +1860,6 @@ td:last-child {
 
   .wide-only {
     display: none;
-  }
-
-  .fork {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .run-steps {
@@ -1980,17 +1940,33 @@ td:last-child {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .fork-question .quiet {
+  .hero-say,
+  .fork {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+  }
+
+  .fork-why {
     display: none;
   }
 
-  .prints {
-    gap: 20px;
+  .print {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
   }
 
-  .print button {
-    grid-template-columns: 1fr;
-    justify-items: start;
+  .prints {
+    grid-template-rows: repeat(4, auto);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .prints-line span {
+    display: none;
+  }
+
+  .print .links {
+    flex-direction: column;
   }
 
   .print-name span {
