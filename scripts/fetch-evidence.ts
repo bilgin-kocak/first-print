@@ -6,7 +6,7 @@
  * access; needs no account. Any record that doesn't read as expected is
  * refused, and its file stays as it was.
  *
- *   pnpm fetch:evidence [markets|answers|rules|feeds|contracts]
+ *   pnpm fetch:evidence [markets|answers|rules|feeds|contracts|open]
  */
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -20,7 +20,7 @@ import { type BeaIndexFile, paths, readJson, repoRoot, writeJson } from "@first-
 import { EVENTS, type Log, toRevisionCase } from "./ampleforth";
 import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, words } from "./feed-history";
 import { loadLaborIndex } from "./labor-fixtures";
-import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toPolymarketTotals } from "./market-evidence";
+import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toOpenQuestions, toPolymarketTotals } from "./market-evidence";
 import { type RevisedAnswers, type Vintage, checkReleases, jobsAdded, monthOf, parseVintages, quarterOf, toReports, toSeriesAnswers } from "./revised-answers";
 import { toSwapIndices } from "./swap-indices";
 import { type TreasurySources, toTreasuryRule } from "./treasury-rule";
@@ -29,6 +29,8 @@ const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com/events?slug=";
 /** Polymarket's events on US GDP have at least one of these tags. */
 const POLYMARKET_TAGS = ["gdp", "macro-indicators"].map((tag) => `https://gamma-api.polymarket.com/events?tag_slug=${tag}`);
+/** The questions of our markets on the next figures (scripts/next-markets.ts), and when those close. */
+const OPEN_QUESTIONS = { "KXPAYROLLS-26DEC-T75000": "2027-01-08T13:29:00Z", "KXGDP-27JAN28-T1.5": "2027-01-28T13:29:00Z" };
 const FISCAL_DATA = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1";
 const TIPS = { code: "TIPS", issuer: "GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD" };
 const ETHEREUM = "https://ethereum-rpc.publicnode.com";
@@ -197,6 +199,18 @@ async function markets(): Promise<void> {
   console.log(`Polymarket: ${onChain.us_gdp.events} events on the advance estimate of US GDP, $${onChain.us_gdp.volume_usd}`);
 }
 
+/** Kalshi's markets on the questions that ours ask about the next figures. They can be read until they close. */
+async function open(): Promise<void> {
+  const found = [];
+  for (const [ticker, closesAt] of Object.entries(OPEN_QUESTIONS)) {
+    const { market } = await kalshi<{ market: KalshiMarket }>(`markets/${ticker}`);
+    found.push({ url: `${KALSHI}/markets/${ticker}`, body: market, closesAt });
+  }
+  const file = toOpenQuestions(found, now());
+  write("markets/kalshi-open-questions.json", file);
+  for (const q of file.questions) console.log(`Kalshi ${q.ticker}: open until ${q.closes_at}, ${q.volume_contracts} contracts`);
+}
+
 /** What Kalshi paid on US jobs and growth, next to the estimates that followed. */
 async function answers(): Promise<void> {
   const [levels, growth, payrolls, gdp] = await Promise.all([
@@ -337,7 +351,8 @@ async function contracts(): Promise<void> {
   console.log(`${source.project}: ${fetched.map((c) => `${c.file} ${c.code.length} bytes`).join(", ")}`);
 }
 
-const all = { markets, answers, rules, feeds, contracts };
+/** `open` comes last: once its markets have closed it refuses, and by then the others are written. */
+const all = { markets, answers, rules, feeds, contracts, open };
 const asked = process.argv.slice(2);
 for (const name of asked.length ? asked : Object.keys(all)) {
   if (!(name in all)) throw new Error(`unknown evidence "${name}": use ${Object.keys(all).join(", ")}`);

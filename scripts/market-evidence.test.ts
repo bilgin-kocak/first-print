@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Release } from "./feed-history";
-import { type KalshiMarket, type PolymarketEvent, sentence, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toPolymarketTotals } from "./market-evidence";
+import { type KalshiMarket, type PolymarketEvent, sentence, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toOpenQuestions, toPolymarketTotals } from "./market-evidence";
 
 const kalshi: KalshiMarket = {
   ticker: "KX-T4.0",
@@ -196,5 +196,36 @@ describe("toPolymarketTotals", () => {
     expect(total([counted, event("r", "GDP growth in 2024", 100, 'This market will resolve according to the "Advance Estimate" release.')]).events).toBe(1);
     expect(total([counted, event("l", "GDP growth in 2024", 100, "Later revisions will not be considered.")]).events).toBe(1);
     expect(() => total([event("c", "China GDP growth in Q3 2026?", 100)])).toThrow(/lists no events/);
+  });
+});
+
+describe("toOpenQuestions", () => {
+  const closes = "2027-01-28T13:29:00Z";
+  const waiting: KalshiMarket = { ...kalshi, status: "active", result: "", expiration_value: "", close_time: closes, floor_strike: 1.5 };
+  const open = (k: Partial<KalshiMarket> = {}) => toOpenQuestions([{ url: "k", body: { ...waiting, ...k }, closesAt: closes }], at);
+
+  it("keeps the question, its rule and what has been traded", () => {
+    expect(open()).toEqual({
+      retrieved_at: at,
+      questions: [
+        {
+          source_url: "k",
+          ticker: "KX-T4.0",
+          question: "Will real GDP increase by more than 4.0% in Q3 2026?",
+          rule: waiting.rules_primary,
+          above: "1.5",
+          closes_at: closes,
+          volume_contracts: "10.50",
+        },
+      ],
+    });
+  });
+
+  it("refuses a market that has closed, waits for another release, or doesn't name the first version", () => {
+    expect(() => open({ status: "finalized" })).toThrow(/is not open/);
+    expect(() => open({ close_time: "2027-02-25T13:29:00Z" })).toThrow(/closes at 2027-02-25/);
+    expect(() => open({ rules_primary: "If real GDP increases by more than 1.5, then the market resolves to Yes." })).toThrow(/first version/);
+    expect(() => open({ strike_type: "between" })).toThrow(/more than a figure/);
+    expect(() => toOpenQuestions([{ url: "k", body: undefined, closesAt: closes }], at)).toThrow(/k is not open/);
   });
 });

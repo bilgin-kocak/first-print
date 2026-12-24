@@ -102,6 +102,12 @@ export interface KalshiTotals {
   revisions: SeriesTotal[];
 }
 
+/** Open markets on the questions that the live markets ask too (PLAN C33). Their rules name the first version only. */
+export interface OpenQuestions {
+  retrieved_at: string;
+  questions: Array<{ source_url: string; ticker: string; question: string; rule: string; above: string; closes_at: string; volume_contracts: string }>;
+}
+
 interface SeriesTotal {
   source_url: string;
   series: string;
@@ -322,5 +328,27 @@ export function toPolymarketTotals(p: { urls: readonly string[]; events: readonl
     retrieved_at: retrievedAt,
     source_urls: [...p.urls],
     us_gdp: { events: events.length, volume_usd: events.reduce((sum, e) => sum + Number(e.volume ?? 0), 0).toFixed(2) },
+  };
+}
+
+/** `closesAt` is when our market on the question closes. Kalshi's has to close at the same minute, or it waits for another release. */
+export function toOpenQuestions(found: ReadonlyArray<{ url: string; body: KalshiMarket | undefined; closesAt: string }>, now: string): OpenQuestions {
+  return {
+    retrieved_at: now,
+    questions: found.map(({ url, body: m, closesAt }) => {
+      if (m?.status !== "active") throw new Error(`Kalshi ${m?.ticker ?? url} is not open`);
+      if (!namesAdvance(m) && !namesOwnReport(m)) throw new Error(`Kalshi ${m.ticker} does not name the first version`);
+      if (m.strike_type !== "greater" || m.floor_strike === undefined) throw new Error(`Kalshi ${m.ticker} does not ask for more than a figure`);
+      if (m.close_time !== closesAt) throw new Error(`Kalshi ${m.ticker} closes at ${m.close_time}, not ${closesAt}`);
+      return {
+        source_url: url,
+        ticker: m.ticker,
+        question: plain(m.title),
+        rule: m.rules_primary,
+        above: String(m.floor_strike),
+        closes_at: m.close_time,
+        volume_contracts: volume([m]),
+      };
+    }),
   };
 }

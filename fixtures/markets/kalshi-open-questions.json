@@ -1,0 +1,23 @@
+{
+  "retrieved_at": "2026-12-24T23:20:26Z",
+  "questions": [
+    {
+      "source_url": "https://api.elections.kalshi.com/trade-api/v2/markets/KXPAYROLLS-26DEC-T75000",
+      "ticker": "KXPAYROLLS-26DEC-T75000",
+      "question": "Will above 75,000 jobs be added in December 2026?",
+      "rule": "If the increase in total non-farm payroll employment is above 75,000 as reported by the Bureau of Labor Statistics Monthly Employment Situation Report for the month of December 2026, then the market resolves to Yes.",
+      "above": "75000",
+      "closes_at": "2027-01-08T13:29:00Z",
+      "volume_contracts": "1183.98"
+    },
+    {
+      "source_url": "https://api.elections.kalshi.com/trade-api/v2/markets/KXGDP-27JAN28-T1.5",
+      "ticker": "KXGDP-27JAN28-T1.5",
+      "question": "Will real GDP increase by more than 1.5% in Q4 2026?",
+      "rule": "If real GDP (as measured by the BEA’s seasonally adjusted and annualized Advance Estimate) increases by more than 1.5, then the market resolves to Yes.",
+      "above": "1.5",
+      "closes_at": "2027-01-28T13:29:00Z",
+      "volume_contracts": "14026.48"
+    }
+  ]
+}
