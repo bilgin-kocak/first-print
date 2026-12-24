@@ -11,7 +11,8 @@ import { join } from "node:path";
 import { repoRoot } from "@first-print/watcher";
 import { type KalshiMarket, type MarketEvidence, type PolymarketEvent, toEvidence } from "./market-evidence";
 
-const KALSHI = "https://api.elections.kalshi.com/trade-api/v2/markets/KXGDP-26OCT30-T4.0";
+// Kalshi moves settled markets from /markets/ to /historical/markets/.
+const KALSHI = "https://api.elections.kalshi.com/trade-api/v2/historical/markets/KXGDP-26OCT30-T4.0";
 const POLYMARKET = "https://gamma-api.polymarket.com/events?slug=us-gdp-growth-in-q3-2026-20260730144539767";
 
 const get = <T>(url: string): T =>

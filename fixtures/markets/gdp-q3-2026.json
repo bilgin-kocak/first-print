@@ -1,7 +1,7 @@
 {
-  "retrieved_at": "2026-12-24T12:47:03Z",
+  "retrieved_at": "2026-12-24T15:25:15Z",
   "kalshi": {
-    "source_url": "https://api.elections.kalshi.com/trade-api/v2/markets/KXGDP-26OCT30-T4.0",
+    "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets/KXGDP-26OCT30-T4.0",
     "ticker": "KXGDP-26OCT30-T4.0",
     "question": "Will real GDP increase by more than 4.0% in Q3 2026?",
     "rule": "If real GDP (as measured by the BEA’s seasonally adjusted and annualized Advance Estimate) increases by more than 4.0, then the market resolves to Yes.",
