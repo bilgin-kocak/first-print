@@ -88,7 +88,7 @@ const log = (msg: string) => console.log(`[${new Date().toISOString()}] ${msg}`)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 
-/** The watch window (PLAN §1: Commerce has posted 0.9–28.5 h after a release). */
+/** The watch window (SPEC §3.3: Commerce has posted 0.5–28.5 h after a release). */
 const WATCH = { since: "2026-12-23T00:00:00Z", from: "2026-12-23T13:25:00Z", until: "2026-12-24T20:30:00Z" };
 
 function context(o: Opts) {

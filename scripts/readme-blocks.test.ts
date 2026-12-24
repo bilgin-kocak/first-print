@@ -129,7 +129,7 @@ describe("blocks from the committed files", () => {
     expect(blocks.problem).toContain("**YES**");
   });
 
-  it("marks the regenerated BEA file as refused", () => {
+  it("marks the BEA file that doesn't match its posting as refused", () => {
     expect(blocks.documents).toMatch(/gdp3q25-updated\.pdf.*❌ no match: refused/);
   });
 

@@ -14,7 +14,7 @@ Everything below was checked from this environment on 2026-12-20 with the comman
 | §3.1 official-posting rule (source = account, self-payment, MEMO_HASH) | ✅ | Finds **15 postings**. The account's sequence numbers run 1–16 with no gap since its creation at ledger 58669805. The one other transaction it ever sent (seq 3) is a 15 XLM payment with no memo to an exchange, and the rule rejects it. |
 | §3.1 the 7 postings in the table | ✅ all 7 | Same memo, time, tx hash and ledger. |
 | §3.1 "more postings between Sep 2025 and May 2026" | ✅ 8 more | 2025-09-25, 2025-12-23, 2026-01-22, 02-20, 03-14, 04-10, 05-01, 05-29. |
-| Memo = SHA-256 of the BEA PDF | ✅ for **14 of 15** | The exception is the Jan 22 2026 posting (Q3 2025 "Updated"): BEA's current file was regenerated about 2 h *after* the posting, so its hash no longer matches. That makes it a real fail-closed fixture. |
+| Memo = SHA-256 of the BEA PDF | ✅ for **14 of 15** | The exception is the Jan 22 2026 posting (Q3 2025 "Updated"): BEA's server dates the current file about 2 h *after* the posting, and its hash doesn't match the memo. That makes it a real fail-closed fixture. |
 | §3.1 Horizon 404 for the Aug 2025 tx | ✅ | SDF Horizon keeps history only from ledger 59793121 (2025-11-11). Postings 1–2 come from SDF's public history archive (`history.stellar.org`), decoded with the XDR library. |
 | §3.1 "StellarExpert counts 17 payments" | ⚠️ unverifiable | The StellarExpert account/tx API now returns HTTP 402 (x402 pay-per-request). Use StellarExpert for links only. The sequence-number argument above already shows the list is complete. |
 | §3.2 headline values Q3/Q2/Q1 2026 | ✅ | 3.4 / 4.3; 1.5 / 1.5 / 2.2; 2.0 / 1.6 / 2.1, extracted with pdfjs-dist. |
@@ -49,7 +49,7 @@ Everything below was checked from this environment on 2026-12-20 with the comman
 | Sun Dec 20 | Plan + M0 start | |
 | **Wed Dec 23 13:29** | Betting on the live THIRD market closes | Live oracle + market deployed, series registered, Q3 **ADV and SECOND proposed** (label order), live market created and bet on. Target: Tue Dec 22 18:00. |
 | Wed Dec 23 13:30 | BEA releases the Q3 2026 third estimate | Pipeline ready |
-| Dec 23 ~14:00 → Dec 24 ~20:00 | Commerce posting window (observed lag 0.9–28.5 h) | Watcher running the whole time |
+| Dec 23 ~14:00 → Dec 24 ~20:00 | Commerce posting window (observed lag 0.5–28.5 h) | Watcher running the whole time |
 | Mon Dec 28 12:00 | Live market `resolve_by` | Settle + claim before this; otherwise it voids, which is still a documented outcome |
 | Mon Dec 28 | Planned submission | `stellar contract extend` on live entries the same day |
 | **Tue Dec 29 20:00** | Hard deadline (23:00 Istanbul) | Buffer only |

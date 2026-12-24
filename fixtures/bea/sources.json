@@ -48,7 +48,7 @@
         "value": "44"
       },
       "expected_posting_tx": "f9e7e6c086188275bf3f97f4c7168be850c9318bf2a0d57b487f4486ac8019ac",
-      "note": "BEA regenerated this file after Commerce posted its hash, so the memo does not match the file served today. Fail-closed fixture: First Print must refuse to attest it."
+      "note": "The file BEA serves doesn't match the hash Commerce posted. BEA's server dates it 2026-01-22 16:24 UTC, two hours after the posting. Fail-closed fixture: First Print must refuse to attest it."
     },
     {
       "file": "gdp4q25-adv.pdf",

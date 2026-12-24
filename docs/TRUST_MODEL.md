@@ -19,9 +19,11 @@ For a government-anchored GDP version, each link can be checked without trusting
    - the tier, the Commerce transaction, its ledger and time;
    - the extractor ID.
 5. **The oracle checks what it can and stores the version append-only.**
-6. **Anyone can recheck links 1–4** with `pnpm fp verify <commerce-tx>`. It refetches the posting from Horizon or the history archive and the PDF from bea.gov, then compares every stored field.
+6. **Anyone can recheck links 1–4** with `pnpm fp verify <commerce-tx>`. It refetches the posting from Horizon or the history archive and the PDF from bea.gov, then compares the result with the stored label, value, release time, document hash, extractor ID and anchor.
 
 The contract cannot read mainnet, so it cannot check link 2 itself. It relies on the attestors for the anchor. What it does guarantee is that the anchor is signed, stored next to the value, and public, so a false anchor is detectable by anyone and is a reason to challenge.
+
+The tier works the same way. The oracle stores it but doesn't tie it to a series, and `resolve` doesn't return it. A GDP version signed as attested-only would be accepted, and `vintages` would show it as such. The watcher proposes GDP only with a Commerce posting.
 
 ## What the oracle enforces
 
@@ -58,12 +60,15 @@ The model-based property test (`contracts/oracle/src/invariants.rs`) and the fuz
 | `Label(l)` | The live record of `l` is `Final` | Otherwise | `l` was skipped |
 | `AsOf(t)` | `now` ≥ `t` + `as_of_grace`, and every live record released at or before `t` is `Final`. The answer is the latest of them. | Otherwise, including when no record exists yet and before the grace period has passed, because Commerce posts after BEA releases (C8) | Every label was skipped |
 
+For GDP the records are the advance, second and third estimates. BEA's annual updates revise earlier quarters again, and the oracle doesn't store those revisions, so `AsOf` never answers with one.
+
 The market contract has **no admin**:
 - `create` fixes the oracle (bound at construction, C12), series, period, policy, comparison, threshold, betting close and `resolve_by`.
 - `settle` is open to anyone after betting closes:
   - `Ready` resolves YES or NO, or void if the winning pool is empty;
   - `Unavailable` voids the market;
-  - `Pending` returns `NotReady` until `resolve_by`, then voids.
+  - `Pending` returns `NotReady` until `resolve_by`, then voids;
+  - if the oracle can't be read, `settle` fails until `resolve_by`, then voids.
   - `settle` doesn't run by itself. If the estimate becomes `Final` after `resolve_by` but before anyone calls `settle`, the market resolves on it.
 - `claim` pays `stake × total / winning pool` (rounded down) or refunds a void market, once per user.
 
@@ -81,11 +86,11 @@ Property tests check that payouts never exceed the pool, that refunds are exact 
 | **Market settler** (anyone) | Trigger settlement once the answer is known | Choose the answer |
 
 The admin is the main centralization point. A malicious admin could:
-- skip a label, so markets on it void;
+- skip a label before it is proposed, so `Label` markets on it void and `FirstPrint` markets move to the next estimate;
 - install attestor keys it controls;
 - rule wrongly on a dispute.
 
-Each of these is a public, evented transaction, but none can be undone.
+Each of these is a public, evented transaction. Only the attestor set can be changed back.
 
 ## This version, stated plainly
 
