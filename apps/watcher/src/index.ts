@@ -8,5 +8,6 @@ export * from "./attest";
 export * from "./propose";
 export * from "./pipeline";
 export * from "./poll";
+export * from "./watch";
 export * from "./archive";
 export * from "./ops";

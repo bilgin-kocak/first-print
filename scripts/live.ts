@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, EXPLORER, SERIES, type OfficialPosting } from "@first-print/core";
+import { DEFAULT_HORIZON, SERIES, type OfficialPosting } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   DeploymentFile,
@@ -34,6 +34,7 @@ import {
   proposeDocument,
   repoRoot,
   settleAndClaim,
+  watchLoop,
 } from "@first-print/watcher";
 
 const root = repoRoot();
@@ -208,91 +209,45 @@ interface WatchOpts {
 
 /**
  * SPEC §6.2 watch: poll Commerce postings every `interval` seconds from
- * `from`; for each new one, match → extract → attest → propose. Stops when
- * the THIRD record is on chain (then optionally settles), at `until`, or at
- * this process's `deadline` (one Actions job).
+ * `from` to `until`; for each new one, match → extract → attest → propose.
+ * `deadline` ends this process earlier (one Actions job). With `settle` the
+ * market is settled too, on the THIRD record once that is final.
  */
 async function cmdWatch(o: Opts, w: WatchOpts) {
   const { file, net, keys } = loadOrCreate(o);
   const oracleId = file.require("contracts").oracle?.id;
   if (!oracleId) throw new Error("deploy first");
-  const from = Date.parse(w.from);
-  const until = Date.parse(w.until);
-  const deadline = Math.min(until, w.deadline ? Date.parse(w.deadline) : Infinity);
-  const intervalMs = Number(w.interval) * 1000;
   const matcher = new PdfMatcher();
-  const handled = new Set<string>();
-  const lastReport = new Map<string, number>();
-  let beat = 0;
-  log(`watch: since ${w.since}, polling from ${w.from} to ${w.until}, this run stops by ${iso(deadline)}`);
-
-  for (;;) {
-    const third = await thirdOnChain(net, oracleId).catch((e: unknown) => {
-      log(`oracle read failed: ${(e as Error).message}`);
-      return undefined;
-    });
-    if (third) {
-      log(`THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${iso(Number(third.finalizes_at) * 1000)}`);
-      if (!w.settle) return;
-      const ready = Number(third.finalizes_at) * 1000 + 15_000;
-      if (ready > deadline) {
-        log("the challenge window ends after this run's deadline; the next run settles");
-        return;
-      }
-      if (ready > Date.now()) {
-        log(`waiting for the challenge window to close at ${iso(ready)}`);
-        await sleep(ready - Date.now());
-      }
-      await cmdSettle(o, deadline);
-      return;
-    }
-    const now = Date.now();
-    if (now >= deadline) {
-      log(now >= until ? "watch window closed: no posting matched a GDP release" : "this run's deadline reached; the next run continues");
-      return;
-    }
-    if (now < from) {
-      const wake = Math.min(from, deadline);
-      log(`waiting until ${iso(wake)}`);
-      await sleep(Math.min(wake - now, 30 * 60_000));
-      continue;
-    }
-    try {
-      const { postings } = await officialPostingsSince(o.horizon, w.since);
-      for (const p of postings) {
-        if (handled.has(p.tx_hash)) continue;
-        const guesses = expectedGdpPdfUrls(THIRD_MARKET.period, "THIRD", [new Date(p.posted_at), new Date()]);
-        const m = await matcher.match(p.memo_hex, guesses);
-        if (!m.matched) {
-          if (Date.now() - (lastReport.get(p.tx_hash) ?? 0) > 15 * 60_000) {
-            lastReport.set(p.tx_hash, Date.now());
-            log(`official posting ${p.tx_hash} (${p.posted_at}) memo ${p.memo_hex}: no BEA GDP PDF matches yet`);
-            for (const t of m.tried) console.log(`    ${t.url}: ${t.result}`);
-          }
-          continue;
-        }
-        handled.add(p.tx_hash);
-        log(`MATCH: posting ${EXPLORER.pubnetTx(p.tx_hash)} memo ${p.memo_hex} = sha256 of ${m.pdf.url}`);
-        log(`captured ${capture(m.pdf, p)}`);
-        try {
-          await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, m.pdf.bytes, {
-            name: basename(new URL(m.pdf.url).pathname),
-            sourceUrl: m.pdf.url,
-            postings: [p],
-          });
-        } catch (e) {
-          log(`REFUSED or failed for ${m.pdf.url}: ${(e as Error).message}`);
-        }
-      }
-    } catch (e) {
-      log(`poll failed: ${(e as Error).message}`);
-    }
-    if (Date.now() - beat > 10 * 60_000) {
-      beat = Date.now();
-      log(`watching: ${handled.size} posting(s) handled since ${w.since}`);
-    }
-    await sleep(intervalMs);
-  }
+  const window = {
+    since: w.since,
+    from: Date.parse(w.from),
+    until: Date.parse(w.until),
+    stop: w.deadline ? Date.parse(w.deadline) : Infinity,
+    intervalMs: Number(w.interval) * 1000,
+  };
+  log(`watch: since ${w.since}, polling from ${w.from} to ${w.until}, this run stops by ${iso(Math.min(window.until, window.stop))}`);
+  await watchLoop(window, {
+    record: async () => {
+      const third = await thirdOnChain(net, oracleId);
+      if (!third) return undefined;
+      const finalAt = Number(third.finalizes_at) * 1000;
+      return { summary: `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${iso(finalAt)}`, finalAt };
+    },
+    postings: async () => (await officialPostingsSince(o.horizon, w.since)).postings,
+    match: (p) => matcher.match(p.memo_hex, expectedGdpPdfUrls(THIRD_MARKET.period, "THIRD", [new Date(p.posted_at), new Date()])),
+    propose: async (p, pdf) => {
+      log(`captured ${capture(pdf, p)}`);
+      await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, pdf.bytes, {
+        name: basename(new URL(pdf.url).pathname),
+        sourceUrl: pdf.url,
+        postings: [p],
+      });
+    },
+    settle: w.settle ? (waitUntil) => cmdSettle(o, waitUntil) : undefined,
+    now: Date.now,
+    sleep,
+    log,
+  });
 }
 
 const program = new Command("live")
