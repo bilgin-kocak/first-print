@@ -23,10 +23,12 @@ import {
   openMarket,
   oracleClient,
   read,
+  registerSeries,
   writeNetwork,
   type MarketSpec,
   type Net,
 } from "@first-print/chain";
+import type { ReleaseFigure } from "@first-print/core/extract";
 import type { DownloadedPdf } from "@first-print/watcher";
 import {
   PdfMatcher,
@@ -153,12 +155,19 @@ async function cmdFeed(o: Opts) {
   await deployFeed({ net, keys, file, wasm: loadBuiltWasm(root).feed, series, firstPeriod, log });
 }
 
-async function cmdPropose(o: Opts, pdfs: string[]) {
+async function cmdPropose(o: Opts, pdfs: string[], figure?: ReleaseFigure) {
   const { file, net, keys } = loadOrCreate(o);
   for (const p of pdfs) {
     const pdf = new Uint8Array(readFileSync(resolve(root, p)));
-    await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, pdf, { name: basename(p) });
+    await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, pdf, { name: basename(p), figure });
   }
+}
+
+/** The PCE price index from the same documents: a second series behind the same hashes. */
+async function cmdPrices(o: Opts) {
+  const { file, net, keys } = loadOrCreate(o);
+  await registerSeries({ net, admin: keys.keypair("admin"), file, series: [SERIES.US_PCE_PRICES_SAAR], log });
+  await cmdPropose(o, LIVE_PDFS, "prices");
 }
 
 /** The four versions of June 2025's jobs figure. Attested-only: BLS posts no hash that could back them. */
@@ -275,11 +284,11 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
     match: (p) => matcher.match(p.memo_hex, expectedGdpPdfUrls(AWAITED.period, AWAITED.label, [new Date(p.posted_at), new Date()])),
     propose: async (p, pdf) => {
       log(`captured ${capture(pdf, p)}`);
-      await proposeDocument(ctx, pdf.bytes, {
-        name: basename(new URL(pdf.url).pathname),
-        sourceUrl: pdf.url,
-        postings: [p],
-      });
+      const doc = { name: basename(new URL(pdf.url).pathname), sourceUrl: pdf.url, postings: [p] };
+      await proposeDocument(ctx, pdf.bytes, doc);
+      if (!file.data.series?.some((s) => s.id === SERIES.US_PCE_PRICES_SAAR.id)) return;
+      // The market waits for growth. Whatever is wrong with the other figure must not hold that up.
+      await proposeDocument(ctx, pdf.bytes, { ...doc, figure: "prices" }).catch((e: Error) => log(`PCE prices not proposed: ${e.message}`));
     },
     settle: w.settle ? (waitUntil) => settleAll(ctx, waitUntil) : undefined,
     deadlines: () => openDeadlines(file.data),
@@ -305,6 +314,7 @@ program
   .argument("[pdfs...]", "PDF paths", LIVE_PDFS)
   .action(async (pdfs: string[]) => cmdPropose(program.opts<Opts>(), pdfs));
 program.command("feed").description("deploy the price feed that shows the oracle's GDP series").action(run(cmdFeed));
+program.command("prices").description("register the PCE price series and propose it from the same BEA PDFs; safe to rerun").action(run(cmdPrices));
 program.command("labor").description("propose the committed versions of June 2025's jobs figure, attested-only; safe to rerun").action(run(cmdLabor));
 program.command("open-market").description("create the THIRD market and place the two bets").action(run(cmdOpenMarket));
 program
