@@ -1,16 +1,19 @@
 /**
  * Fetch the public records that the README and the web app quote on which
  * version of a figure counts, and write them to fixtures/markets/, rules/ and
- * feeds/. Needs network access; needs no account. Any record that doesn't
- * read as expected is refused, and its file stays as it was.
+ * feeds/. `contracts` fetches the published code of the other author's market
+ * that the demo settles on GDP, into fixtures/third-party/. Needs network
+ * access; needs no account. Any record that doesn't read as expected is
+ * refused, and its file stays as it was.
  *
- *   pnpm fetch:evidence [markets|rules|feeds]
+ *   pnpm fetch:evidence [markets|rules|feeds|contracts]
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { type ThirdPartySource, rpcServer, writeNetwork } from "@first-print/chain";
 import { pdfToPages } from "@first-print/core/extract";
 import { type BeaIndexFile, paths, readJson, repoRoot, writeJson } from "@first-print/watcher";
 import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, words } from "./feed-history";
@@ -166,7 +169,25 @@ function feeds(): void {
   console.log(`${history.description}: ${history.rounds.length} rounds, ${history.rounds.filter((r) => r.change === "revision").length} of them revisions`);
 }
 
-const all = { markets, rules, feeds };
+/** Stellar Hedge's two contracts as its author published them on testnet. The demo and the Rust tests pin their hashes. */
+async function contracts(): Promise<void> {
+  const dir = join(repoRoot(), "fixtures/third-party/stellar-hedge");
+  const source = readJson<ThirdPartySource>(join(dir, "source.json"));
+  const rpc = rpcServer(writeNetwork({ WRITE_NETWORK: "testnet" }));
+  const fetched = await Promise.all(source.contracts.map(async (c) => ({ ...c, code: await rpc.getContractWasmByContractId(c.testnet_id) })));
+  for (const { file, code, sha256 } of fetched) {
+    const got = createHash("sha256").update(code).digest("hex");
+    if (got !== sha256) throw new Error(`the code published at ${file} is now ${got}, not ${sha256}`);
+  }
+  const license = curl(`${source.repo.replace("https://github.com/", "https://raw.githubusercontent.com/")}/${source.commit}/LICENSE`);
+  if (!license.includes("MIT License")) throw new Error("its licence isn't MIT any more");
+  for (const { file, code } of fetched) writeFileSync(join(dir, file), code);
+  writeFileSync(join(dir, "LICENSE"), license);
+  writeJson(join(dir, "source.json"), { ...source, retrieved_at: now() });
+  console.log(`${source.project}: ${fetched.map((c) => `${c.file} ${c.code.length} bytes`).join(", ")}`);
+}
+
+const all = { markets, rules, feeds, contracts };
 const asked = process.argv.slice(2);
 for (const name of asked.length ? asked : Object.keys(all)) {
   if (!(name in all)) throw new Error(`unknown evidence "${name}": use ${Object.keys(all).join(", ")}`);

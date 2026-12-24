@@ -13,18 +13,22 @@ import {
   DEMO_PARAMS,
   DeploymentFile,
   Keys,
+  deployFeed,
   deployStack,
+  feedClient,
   fundAccounts,
   issueNote,
   loadBuiltWasm,
   nativeSac,
   noteClient,
+  openHedge,
   openMarket,
   openSwap,
   oracleClient,
   payNote,
   read,
   send,
+  settleHedge,
   settleSwap,
   writeNetwork,
   type DemoStep,
@@ -54,6 +58,8 @@ const keys = Keys.fromEnv({ root }, { ...process.env, FP_MASTER_SEED: "" });
 const path = resolve(root, process.env.FP_DEPLOYMENT ?? `deployments/${net.name}.json`);
 const ROLES = [...ACCOUNT_ROLES, "issuer", "holder"];
 const XLM = 10_000_000n;
+/** 0.1% in the feed's 14 decimals. */
+const FEED_TENTH = 10n ** 13n;
 const GDP = SERIES.US_REAL_GDP_SAAR.id;
 const PAYEMS = SERIES.US_PAYEMS_CHG.id;
 const Q3_2025 = SERIES.US_GDP_2025Q3.id;
@@ -188,6 +194,20 @@ async function main() {
   const named = await open("3c", { ...base25, name: "D-cancelled-estimate", question: `${q25} (advance estimate)`, policy: { tag: "Label", values: ["ADV"] } });
   await open("3c", { ...base25, name: "E-first-print-2025", question: `${q25} (first print)`, policy: { tag: "FirstPrint", values: undefined } });
 
+  section("3d", "The same question in a market another author wrote for token prices, Stellar Hedge");
+  const feed = await deployFeed({ net, keys, file, wasm: wasm.feed, series: GDP, firstPeriod: 20261, log });
+  step("3d", "The oracle's GDP series as a SEP-40 price feed", feed.id, feed.deploy_tx);
+  const hedge = await openHedge({
+    net, keys, file, root, log,
+    spec: {
+      assets: ["20263_FIRST_PRINT", "20263_SECOND"],
+      threshold: 40n * FEED_TENTH,
+      stakes: [{ role: "bettor-yes", side: "Yes", amount: 50n * XLM }, { role: "bettor-no", side: "No", amount: 50n * XLM }],
+    },
+  });
+  step("3d", "Stellar Hedge's market contract, deployed from its author's published code", hedge.market.id, hedge.market.deploy_tx);
+  for (const m of hedge.markets) step("3d", `Stellar Hedge market #${m.id}: is ${m.asset} above 4.0?`, "opened; YES 50 XLM, NO 50 XLM", m.create_tx);
+
   section("4a", "Tamper: an edited PDF");
   const second = pdf("gdp3q26-2nd.pdf");
   const edited = second.slice();
@@ -297,6 +317,18 @@ async function main() {
     `${BigInt(s.amount) / XLM} XLM; with that coupon ${both / XLM} XLM${both === onSecond ? ", the same as the second note paid" : ""}`,
     s.tx,
   );
+
+  section("6c", "The market another author wrote settles on the same two estimates, through the feed");
+  await waitUntil(Math.max(...hedge.markets.map((m) => m.resolves_from)), "for its markets to be resolvable");
+  await settleHedge({ net, keys, file, log });
+  for (const m of hedge.markets) {
+    const side = { ResolvedYes: "YES", ResolvedNo: "NO" }[m.resolve!.status] ?? m.resolve!.status;
+    step("6c", `Stellar Hedge market #${m.id} on ${m.asset}`, `${side} at ${pct(BigInt(m.resolve!.price) / FEED_TENTH)}`, m.resolve!.tx);
+    for (const cl of m.claims) step("6c", `  ${cl.role} claims it`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
+  }
+  const disputed = await read("lastprice", feedClient(net, feed.id).lastprice({ asset: { tag: "Other", values: ["20262_ADV"] } }));
+  if (disputed) throw new Error(`the feed has a price for a disputed estimate: ${disputed.price}`);
+  step("6c", "The feed's price for the disputed Q2 2026 advance estimate", "none: no contract can settle on it through the feed");
 
   section("7", "Bonus: one question, three government-anchored versions");
   for (const label of ["ADV", "SECOND", "THIRD"]) {

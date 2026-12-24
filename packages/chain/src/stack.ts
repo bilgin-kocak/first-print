@@ -1,6 +1,6 @@
 /**
- * Deploys and configures a First Print stack: wasm uploads, the oracle and
- * market contracts, the series registry, markets, notes and swaps. Every step checks the
+ * Deploys and configures a First Print stack: wasm uploads, the oracle, market
+ * and feed contracts, the series registry, markets, notes and swaps. Every step checks the
  * deployment file (and, where it can, the chain) first, so a rerun after a
  * failure continues where the last run stopped instead of deploying twice.
  */
@@ -10,7 +10,7 @@ import type { Terms as NoteTerms } from "@first-print/bindings/note";
 import type { Resolution } from "@first-print/bindings/oracle";
 import type { Terms as SwapTerms } from "@first-print/bindings/swap";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { MarketClient, NoteClient, OracleClient, SwapClient, marketClient, noteClient, oracleClient, swapClient } from "./clients";
+import { FeedClient, MarketClient, NoteClient, OracleClient, SwapClient, marketClient, noteClient, oracleClient, swapClient } from "./clients";
 import type { DeploymentFile, MarketRecord, NoteRecord, SwapRecord } from "./deployments";
 import { ATTESTOR_THRESHOLD, type Keys } from "./keys";
 import type { Net } from "./network";
@@ -169,6 +169,35 @@ async function registerSeries(opts: { net: Net; admin: Keypair; file: Deployment
     file.record(record);
     log(`series ${s.id}: registered in ${record.hash}`);
   }
+}
+
+/** Deploys the feed that shows one of the oracle's series as a SEP-40 price feed (once). */
+export async function deployFeed(opts: {
+  net: Net;
+  keys: Keys;
+  file: DeploymentFile;
+  wasm: Uint8Array;
+  series: string;
+  firstPeriod: number;
+  log: Log;
+}): Promise<{ id: string; deploy_tx: string }> {
+  const { net, keys, file, series, firstPeriod, log } = opts;
+  const contracts = file.require("contracts");
+  if (contracts.feed) {
+    log(`feed ${contracts.feed.id}: already deployed`);
+    return contracts.feed;
+  }
+  const admin = keys.keypair("admin");
+  const wasmHash = await uploadOnce({ net, kp: admin, file, name: "feed", code: opts.wasm, log });
+  const { record, result } = await send(
+    net,
+    "deploy feed",
+    FeedClient.deploy({ oracle: contracts.oracle!.id, series, first_period: firstPeriod }, { ...clientOptions(net, admin), wasmHash, format: "hex" }),
+  );
+  contracts.feed = { id: result.options.contractId, deploy_tx: record.hash, series, first_period: firstPeriod };
+  file.record(record);
+  log(`feed ${contracts.feed.id}: deployed in ${record.hash}`);
+  return contracts.feed;
 }
 
 export interface MarketSpec {

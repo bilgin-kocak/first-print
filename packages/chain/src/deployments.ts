@@ -81,6 +81,26 @@ export interface SwapRecord {
   };
 }
 
+/** Markets in another author's contracts (fixtures/third-party/stellar-hedge), which read GDP from the feed. */
+export interface HedgeRecord {
+  guard: { id: string; wasm_sha256: string; deploy_tx: string };
+  market: { id: string; wasm_sha256: string; deploy_tx: string };
+  /** YES wins above it. 14 decimals, like the feed. */
+  threshold: string;
+  markets: Array<{
+    /** Its number in their market contract. */
+    id: number;
+    /** The feed's name for the figure. */
+    asset: string;
+    resolves_from: number;
+    add_asset_tx: string;
+    create_tx: string;
+    stakes: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
+    resolve?: { status: string; price: string; tx: string };
+    claims: Array<{ role: string; amount: string; tx: string }>;
+  }>;
+}
+
 export interface Deployment {
   kind: "live" | "demo" | "rehearsal";
   network: string;
@@ -96,6 +116,8 @@ export interface Deployment {
   contracts?: {
     oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
     market?: { id: string; deploy_tx: string };
+    /** One series of the oracle as a SEP-40 price feed. */
+    feed?: { id: string; deploy_tx: string; series: string; first_period: number };
     swap?: { id: string; deploy_tx: string };
   };
   series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
@@ -103,6 +125,7 @@ export interface Deployment {
   markets: MarketRecord[];
   notes?: NoteRecord[];
   swaps?: SwapRecord[];
+  hedge?: HedgeRecord;
   txs: TxRecord[];
   /** `pnpm demo`: one line per step of the SPEC §2 story. */
   demo_steps?: DemoStep[];
