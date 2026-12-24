@@ -1,0 +1,146 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import cancelled from "../../../fixtures/markets/gdp-q3-2025.json";
+import { Evidence } from "../src/components/Evidence";
+import { Feed } from "../src/components/Feed";
+import { Rules } from "../src/components/Rules";
+import type { Deployment, MarketRecord } from "../src/data";
+import { FEED, feedQuarters } from "../src/feed";
+
+afterEach(cleanup);
+
+const market = (id: number, policy: string, state: string, tx: string): MarketRecord => ({
+  name: policy,
+  id,
+  question: "Was Q3 2025 real GDP growth above 4.0%?",
+  series: "US_GDP_2025Q3",
+  period: 20253,
+  policy,
+  cmp: "Gt",
+  threshold: "40",
+  betting_closes_at: 1,
+  resolve_by: 2,
+  create_tx: "c".repeat(64),
+  bets: [],
+  settle: { state, answer: "", tx },
+  claims: [],
+});
+const demo: Deployment = {
+  file: "testnet.json",
+  kind: "demo",
+  network: "testnet",
+  network_passphrase: "Test SDF Network ; September 2015",
+  rpc_url: "https://rpc.test",
+  created_at: "2026-12-24T19:12:25Z",
+  updated_at: "2026-12-24T19:17:58Z",
+  accounts: {},
+  vintages: [],
+  markets: [
+    market(3, "Label(ADV)", '{"tag":"Void"}', "a".repeat(64)),
+    market(4, "FirstPrint", '{"tag":"Resolved","values":[{"tag":"Yes"}]}', "b".repeat(64)),
+  ],
+};
+
+describe("Evidence", () => {
+  it("dates what BEA, Kalshi and Polymarket did, with a link for each", () => {
+    render(<Evidence deployments={[]} />);
+    const events = within(document.querySelector(".gap-line") as HTMLElement).getAllByRole("listitem");
+    const [before, due, settled, first] = events as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    expect(events).toHaveLength(4);
+    expect(before.textContent).toMatch(/Sep 25, 2025.*3\.8%.*third estimate for the second quarter/);
+    expect(due.textContent).toMatch(/No figure for Q3.*Oct 30, 2025.*None/);
+    expect(settled.textContent).toMatch(/Nov 24, 2025.*3\.8%.*Settled NO.*all 9 of its Q3 markets on this figure, 2,240,243 contracts/);
+    expect(within(settled).getByRole("link").getAttribute("href")).toBe(cancelled.kalshi.flipped.source_url);
+    expect(first.textContent).toMatch(/Dec 23, 2025.*4\.3%.*Would be YES.*Polymarket had named the same cancelled one\. It waited/);
+    expect(within(first).getByRole("link", { name: "Government hash" }).getAttribute("href")).toMatch(/public\/tx\/fab624397944/);
+    expect(within(first).getByRole("link", { name: "Polymarket’s market" }).getAttribute("href")).toBe(cancelled.polymarket.page_url);
+    expect(document.querySelector(".gap-line")?.getAttribute("style")).toContain("35fr");
+  });
+
+  it("shows how the demo's two markets settled the same question", () => {
+    render(<Evidence deployments={[demo]} />);
+    const [named, first] = within(screen.getByRole("group", { name: "The same question on First Print" })).getAllByRole("listitem");
+    expect(named?.textContent).toMatch(/^VOIDLabel\(ADV\).*every stake went back/);
+    expect(first?.textContent).toMatch(/^YESFirstPrint.*4\.3%, so YES was paid/);
+    expect(within(named!).getByRole("link").getAttribute("href")).toBe(`https://stellar.expert/explorer/testnet/tx/${"a".repeat(64)}`);
+  });
+
+  it("claims no replay when the build has no run of it", () => {
+    render(<Evidence deployments={[{ ...demo, markets: demo.markets.slice(0, 1) }]} />);
+    expect(screen.queryByRole("group", { name: "The same question on First Print" })).toBeNull();
+  });
+});
+
+describe("Rules", () => {
+  it("puts each rule next to what follows it and the policy that says the same", () => {
+    render(<Rules />);
+    const rows = within(document.querySelector(".sentences") as HTMLElement).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toMatch(/^\$2\.19 trillion.*continue to use the previously reported \(unrevised\) CPI.*FirstPrint$/);
+    expect(rows[1]).toMatch(/^67 of 73index names.*Non-revised Consumer Price Index” is one index.*-Revised Consumer Price Index” is another/);
+    expect(rows[2]).toMatch(/^14\.6 millioncontracts on 206 Kalshi GDP markets.*Advance Estimate.*Label\(ADV\)$/);
+    expect(rows[3]).toMatch(/^\$764,541.*named only the advance estimate.*“If the advance estimate is not released/);
+    expect(screen.getByText("None of these contracts use First Print.")).toBeTruthy();
+  });
+
+  it("shows both readings of the bond clause, each linked to its paragraph in the judgment", () => {
+    render(<Rules />);
+    const card = within(screen.getByRole("article", { name: "Argentina’s GDP-linked bonds" }));
+    expect(card.getByRole("heading").textContent).toContain("2.93%");
+    const side = (name: RegExp) => card.getByText(name).closest(".side") as HTMLElement;
+    const argentina = side(/^Argentina’s reading/);
+    expect(argentina.textContent).toMatch(/3\.22%NONothing owed/);
+    expect(within(argentina).getByRole("link").getAttribute("href")).toMatch(/ewca\/civ\/2024\/641#para_43$/);
+    const courts = side(/^The courts’ reading/);
+    expect(courts.textContent).toMatch(/1\.26%YESAbout €1\.33 billion, plus interest/);
+    expect(within(courts).getByRole("link").getAttribute("href")).toMatch(/ewhc\/comm\/2023\/711#para_252$/);
+    expect(card.getByRole("link", { name: "[2023] EWHC 711 (Comm)" })).toBeTruthy();
+  });
+});
+
+describe("Feed", () => {
+  it("groups the answers by quarter and leaves repeats out", () => {
+    const quarters = feedQuarters([
+      { round: 1, answer: "3.0", updated_at: "" },
+      { round: 2, answer: "3.0", updated_at: "" },
+      { round: 3, answer: "3.3", updated_at: "", change: "revision", period: 20252, label: "SECOND" },
+      { round: 4, answer: "4.3", updated_at: "", change: "new quarter", period: 20253, label: "INITIAL" },
+      { round: 5, answer: "4.3", updated_at: "" },
+    ]);
+    expect(quarters.map((q) => [q.period, q.answers.map((a) => a.round)])).toEqual([
+      [20252, [1, 3]],
+      [20253, [4]],
+    ]);
+  });
+
+  it("counts new quarters and revisions, and starts on the latest answer", () => {
+    render(<Feed />);
+    expect(screen.getByText(/has changed its answer 14 times since Aug 23, 2025/).textContent).toMatch(/new quarter 5 times\. The other 9 times/);
+    expect(document.querySelectorAll(".feed-bar.is-revision")).toHaveLength(9);
+    expect(screen.getByRole("status").textContent).toMatch(
+      /The feed says4\.3 updated Nov 25, 2026, 13:32 UTC.*It doesn’t sayQ3 2026, second estimate BEA had revised the 3\.4/,
+    );
+  });
+
+  it("says what each answer was on hover and with the arrow keys", () => {
+    render(<Feed />);
+    const read = () => screen.getByRole("status").textContent;
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "3.4" }));
+    expect(read()).toMatch(/3\.4 updated Oct 29, 2026.*Q3 2026, advance estimate BEA had published a new quarter/);
+    const chart = screen.getByRole("group", { name: /The feed’s answers in order/ });
+    fireEvent.keyDown(chart, { key: "ArrowRight" });
+    expect(read()).toContain("4.3 updated");
+    fireEvent.keyDown(chart, { key: "ArrowRight" });
+    expect(read()).toContain("4.3 updated");
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "3.0" }));
+    expect(read()).toMatch(/Q2 2025 This was the feed’s first answer/);
+  });
+
+  it("names the round that repeated an old figure when the cancelled one was due, and lists every round", () => {
+    render(<Feed />);
+    expect(screen.getByText(/Round 5 came on Oct 30, 2025, 12:34 UTC.*sent the quarter before’s 3\.8 again/)).toBeTruthy();
+    const rows = within(screen.getByRole("region", { name: "Every round of the feed", hidden: true })).getAllByRole("row", { hidden: true });
+    expect(rows).toHaveLength(FEED.rounds.length + 1);
+    expect(rows[5]?.textContent).toBe("53.8Oct 30, 2025, 12:34 UTCThe same answer again");
+  });
+});

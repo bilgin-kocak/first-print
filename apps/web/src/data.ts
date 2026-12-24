@@ -98,6 +98,31 @@ export interface NoteRecord {
   pay?: { answer: { label: string; value: string }; coupon_bps: number; amount: string; tx: string };
 }
 
+/** A swap on the revision between two answers, opened by `pnpm demo` (examples/swap). */
+export interface SwapRecord {
+  name: string;
+  /** Its number in the swap contract, `contracts.swap`. */
+  id: number;
+  series: string;
+  period: number;
+  from: string;
+  to: string;
+  /** Roles in `accounts`: the long side receives an upward revision. */
+  long: string;
+  short: string;
+  notional: string;
+  cap_bps: number;
+  fallback_at: number;
+  open_tx: string;
+  settle?: {
+    from: { label: string; value: string };
+    to: { label: string; value: string };
+    revision_bps: number;
+    amount: string;
+    tx: string;
+  };
+}
+
 export interface DemoStep {
   step: string;
   what: string;
@@ -119,11 +144,13 @@ export interface Deployment {
   contracts?: {
     oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
     market?: { id: string; deploy_tx: string };
+    swap?: { id: string; deploy_tx: string };
   };
   series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
   vintages: VintageRecord[];
   markets: MarketRecord[];
   notes?: NoteRecord[];
+  swaps?: SwapRecord[];
   demo_steps?: DemoStep[];
 }
 
@@ -148,9 +175,16 @@ export function loadDeployments(modules: Record<string, Omit<Deployment, "file">
 export const DEPLOYMENTS: readonly Deployment[] = loadDeployments();
 
 export const GDP = SERIES.US_REAL_GDP_SAAR;
+/** Q3 2025, whose advance estimate BEA cancelled, on the series the demo registers for it. */
+export const GDP_2025Q3 = SERIES.US_GDP_2025Q3;
 export const PAYEMS = SERIES.US_PAYEMS_CHG;
 /** The one payroll month in the fixtures: June 2025. */
 export const PAYEMS_PERIOD = 202506;
+
+/** BEA's document for one estimate of one quarter, when it could be read. */
+export function release(period: number, label: string): FixtureDoc | undefined {
+  return FIXTURES.find((f) => f.extraction.ok && f.extraction.period === period && f.extraction.label === label);
+}
 
 /** One label of one period: the release, its Commerce posting, and what the oracle recorded. */
 export interface VersionRow {
@@ -178,7 +212,7 @@ export function versionRows(period: number, deployment?: Deployment): VersionRow
     series: GDP.id,
     period,
     label,
-    fixture: FIXTURES.find((f) => f.extraction.ok && f.extraction.period === period && f.extraction.label === label),
+    fixture: release(period, label),
     records: (deployment?.vintages ?? []).filter((v) => v.series === GDP.id && v.period === period && v.label === label),
   }));
 }
@@ -228,6 +262,8 @@ export const LABEL_NAMES: Record<string, string> = {
   ADV: "Advance estimate",
   SECOND: "Second estimate",
   THIRD: "Third estimate",
+  INITIAL: "Initial estimate",
+  UPDATED: "Updated estimate",
   FIRST: "First print",
   REV1: "First revision",
   REV2: "Second revision",

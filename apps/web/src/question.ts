@@ -1,6 +1,6 @@
 /** The question a market asks ("was growth above 4.0%?") and how one oracle answer decides it. */
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
-import { DEPLOYMENTS, FIXTURES, GDP, scaled, type Deployment, type FixtureDoc } from "./data";
+import { DEPLOYMENTS, GDP, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "./data";
 
 export type Cmp = "Gt" | "Gte";
 export const CMP_WORDS: Record<Cmp, string> = { Gt: "above", Gte: "at least" };
@@ -17,6 +17,14 @@ export function verdict(r: Resolution, cmp: Cmp, threshold: bigint): Verdict {
   if (r.tag === "Pending") return "WAIT";
   if (r.tag === "Unavailable") return "VOID";
   return holds(r.values[0], cmp, threshold) ? "YES" : "NO";
+}
+
+/** How a market settled, as the run that settled it recorded. */
+export function settledAs(m: MarketRecord): "YES" | "NO" | "VOID" | undefined {
+  if (!m.settle) return undefined;
+  const state = JSON.parse(m.settle.state) as { tag: string; values?: Array<{ tag: string }> };
+  if (state.tag === "Void") return "VOID";
+  return state.values?.[0]?.tag === "Yes" ? "YES" : "NO";
 }
 
 export function policyCode(p: Policy): string {
@@ -71,7 +79,7 @@ export function headline(deployments: readonly Deployment[] = DEPLOYMENTS): Head
     { label: "ADV", policy: "FirstPrint" },
     { label: "SECOND", policy: "Label(SECOND)" },
   ].flatMap(({ label, policy }) => {
-    const doc = FIXTURES.find((f) => f.extraction.ok && f.extraction.period === HEADLINE.period && f.extraction.label === label);
+    const doc = release(HEADLINE.period, label);
     if (!doc?.extraction.value) return [];
     const yes = holds(BigInt(doc.extraction.value), HEADLINE.cmp, HEADLINE.threshold);
     const market = demo?.markets.find(

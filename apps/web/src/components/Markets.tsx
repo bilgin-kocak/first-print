@@ -3,6 +3,7 @@ import type { Market } from "@first-print/bindings/market";
 import { readMarket } from "../chain";
 import { explorer } from "../config";
 import { GDP, LABEL_NAMES, scaled, xlm, type Deployment, type MarketRecord } from "../data";
+import { settledAs } from "../question";
 import { Ext, Stamp, Status, utc, type Answer } from "./ui";
 
 /** "FirstPrint", "Label(SECOND)" or "AsOf(1797…)", as the scripts record them, in words. */
@@ -27,15 +28,16 @@ function outcome(m: MarketRecord, chain: ChainMarket): { word: string; is?: Answ
       const why = ready ? `The oracle answered ${ready[1]} ${scaled(ready[0], GDP.scale)}%, so ` : "";
       return { word: side.toUpperCase(), is: side === "Yes" ? "yes" : "no", text: `${why}${side.toUpperCase()} was paid.` };
     }
-    if (s.tag === "Void") return { word: "VOID", is: "void", text: "It had no final value to settle on, so everyone was refunded." };
+    if (s.tag === "Void") {
+      const cancelled = a.tag === "Answered" && a.values[0].tag === "Unavailable";
+      const why = cancelled ? "The estimate it named was cancelled" : "It had no final value to settle on";
+      return { word: "VOID", is: "void", text: `${why}, so everyone was refunded.` };
+    }
     const closes = m.betting_closes_at * 1000 > Date.now() ? `Betting closes ${utc(m.betting_closes_at)}.` : "Betting is closed.";
     return { word: "OPEN", is: "wait", text: `${closes} If the figure isn’t final by ${utc(m.resolve_by)}, everyone is refunded.` };
   }
-  if (m.settle) {
-    const parsed = JSON.parse(m.settle.state) as { tag: string; values?: Array<{ tag: string }> };
-    const word = parsed.tag === "Resolved" ? (parsed.values?.[0]?.tag.toUpperCase() ?? parsed.tag) : parsed.tag.toUpperCase();
-    return { word, is: ({ YES: "yes", NO: "no", VOID: "void" } as Record<string, Answer>)[word], text: "As recorded when it settled." };
-  }
+  const word = settledAs(m);
+  if (word) return { word, is: ({ YES: "yes", NO: "no", VOID: "void" } as const)[word], text: "As recorded when it settled." };
   return { word: chain.state === "loading" ? "…" : "?", text: chain.state === "loading" ? "Reading the contract" : "" };
 }
 

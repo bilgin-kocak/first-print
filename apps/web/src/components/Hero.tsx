@@ -27,6 +27,7 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           <a className="button" href="#try">
             Try it live
           </a>
+          <a href="#evidence">Why it matters</a>
           <a href="#timeline">Verify a document</a>
         </p>
       </div>

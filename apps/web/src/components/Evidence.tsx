@@ -1,126 +1,134 @@
 import type { CSSProperties } from "react";
-import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
-import evidence from "../../../../fixtures/markets/gdp-q3-2026.json";
-import { FIXTURES, GDP, scaled } from "../data";
-import { HEADLINE } from "../question";
+import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
+import { commerceTx, explorer } from "../config";
+import { GDP, GDP_2025Q3, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "../data";
+import { settledAs } from "../question";
 import { Ext, Stamp, day } from "./ui";
 
-const whole = (n: string) => Math.floor(Number(n)).toLocaleString("en-US");
+const BEA_NOTICE = "https://www.bea.gov/news/blog/2025-12-10/economic-release-schedule-updates";
 
-/** One official figure, two readings of the contract: a bond case, with every figure linked to its paragraph in the judgment. */
-function CourtCase() {
-  const { growth, target_argentina, target_courts, payment } = court.figures;
-  const courtName = (citation: string) => court.judgments.find((j) => j.citation === citation)?.court.split(",")[0];
-  const readings = [
-    { name: "The courts’ reading", target: target_courts, yes: true, owed: `About ${payment.value}, plus interest`, paras: `paras ${target_courts.paragraph}–${payment.paragraph}` },
-    { name: "Argentina’s reading", target: target_argentina, yes: false, owed: "Nothing owed", paras: `para ${target_argentina.paragraph}` },
-  ];
-  const figures = [growth, ...readings.map((r) => r.target)].map((f) => parseFloat(f.value));
-  const end = Math.ceil(Math.max(...figures));
-  const at = (value: string) => `${((parseFloat(value) / end) * 100).toFixed(2)}%`;
+const percent = (doc: FixtureDoc) => `${scaled(doc.extraction.value ?? "0", GDP.scale)}%`;
+
+function GovernmentHash({ doc }: { doc: FixtureDoc }) {
+  return doc.posting ? <Ext href={commerceTx(doc.posting.tx_hash)}>Government hash</Ext> : null;
+}
+
+/** Q3 2025, drawn to scale: a column per event, as wide as the days until the next. The bar is yellow while the quarter had no figure. */
+function MissingEstimate() {
+  const { kalshi, polymarket } = cancelled;
+  const before = release(20252, "THIRD");
+  const first = release(20253, "INITIAL");
+  if (!before?.extraction.released_at || !first?.extraction.released_at) return null;
+
+  const dates = [before.extraction.released_at, kalshi.closed_at, kalshi.settled_at, first.extraction.released_at] as const;
+  const days = dates.slice(1).map((d, i) => Math.round((Date.parse(d) - Date.parse(dates[i]!)) / 86_400_000));
+  const columns = [...days, 30].map((n) => `minmax(0, ${n}fr)`).join(" ");
   return (
-    <article className="court" aria-label="Argentina’s GDP-linked bonds">
-      <div className="court-say">
-        <h3>Official growth for 2013 was {growth.value}. Did Argentina owe its bondholders?</h3>
+    <ol className="gap-line" style={{ "--columns": columns } as CSSProperties}>
+      <li>
+        <span className="gap-bar">Latest figure: Q2</span>
+        <p className="gap-day">{day(dates[0])}</p>
+        <p className="gap-figure">{percent(before)}</p>
+        <p>BEA’s third estimate for the second quarter.</p>
+        <p className="quiet">
+          <GovernmentHash doc={before} />
+        </p>
+      </li>
+      <li className="gap-empty">
+        <span className="gap-bar">No figure for Q3</span>
+        <p className="gap-day">{day(dates[1])}</p>
+        <p className="gap-figure">None</p>
+        <p>The advance estimate for Q3 was due. BEA cancelled it after the shutdown.</p>
+        <p className="quiet">
+          <Ext href={BEA_NOTICE}>BEA’s notice</Ext>
+        </p>
+      </li>
+      <li className="gap-empty gap-settled">
+        <span className="gap-bar" />
+        <p className="gap-day">{day(dates[2])}</p>
+        <p className="gap-figure">{kalshi.settled_on}%</p>
+        <Stamp is={kalshi.flipped.result === "yes" ? "yes" : "no"}>Settled {kalshi.flipped.result.toUpperCase()}</Stamp>
         <p>
-          The bonds paid for a year only if growth beat a target written in 1993 prices. In 2014 the statistics agency moved to
-          2004 prices, and it never published full-year 2013 in the old ones. One clause said how to adjust the target, and the
-          two sides read it differently.
+          Kalshi settled all {kalshi.markets} of its Q3 markets on this figure,{" "}
+          {Math.floor(Number(kalshi.volume_contracts)).toLocaleString("en-US")} contracts.
         </p>
         <p className="quiet">
-          Palladian Partners v Argentina:{" "}
-          {court.judgments.map((j, i) => (
-            <span key={j.citation}>
-              {i > 0 && ", upheld in "}
-              <Ext href={j.url}>{j.citation}</Ext>
-            </span>
-          ))}
+          <Ext href={kalshi.flipped.source_url}>Kalshi API record</Ext>
         </p>
-      </div>
-      <div>
-        <div className="line-chart" aria-hidden="true" style={{ "--growth": at(growth.value) } as CSSProperties}>
-          <span className="line-bar">
-            <span>{growth.value} growth</span>
-          </span>
-          {readings.map((r) => (
-            <span key={r.name} className={`line-target ${r.yes ? "is-yes" : "is-no"}`} style={{ left: at(r.target.value) }}>
-              <span>{r.target.value}</span>
-            </span>
-          ))}
-          <span className="line-zero">0%</span>
-          <span className="line-end">{end}%</span>
-        </div>
-        <div className="readings">
-          {readings.map((r) => (
-            <div key={r.name} className="side">
-              <span className="side-name">{r.name} of the target</span>
-              <span className="side-value">{r.target.value}</span>
-              <Stamp is={r.yes ? "yes" : "no"}>{r.yes ? "YES" : "NO"}</Stamp>
-              <span className="side-owed">{r.owed}</span>
-              <span className="quiet">
-                {courtName(r.target.citation)}, <Ext href={r.target.url}>{r.paras}</Ext>
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </article>
+      </li>
+      <li className="gap-known">
+        <span className="gap-bar">First figure for Q3</span>
+        <p className="gap-day">{day(dates[3])}</p>
+        <p className="gap-figure">{percent(first)}</p>
+        <Stamp is="yes">Would be YES</Stamp>
+        <p>BEA’s first estimate for Q3. Polymarket had named the same cancelled one. It waited, and settled after this.</p>
+        <p className="quiet links">
+          <GovernmentHash doc={first} />
+          <Ext href={polymarket.page_url}>Polymarket’s market</Ext>
+        </p>
+      </li>
+    </ol>
   );
 }
 
-/** Two public markets on the page's own example, quoted from their APIs (fixtures/markets/, `pnpm fetch:evidence`), and a court case. */
-export function Evidence() {
-  const { kalshi, polymarket } = evidence;
-  const second = FIXTURES.find((f) => f.extraction.ok && f.extraction.period === HEADLINE.period && f.extraction.label === "SECOND");
+/** The demo run's two markets on that quarter: one on the cancelled estimate, one on the first that came out. */
+function Replay({ deployments }: { deployments: readonly Deployment[] }) {
+  const replayed = (m: MarketRecord) => m.series === GDP_2025Q3.id && m.settle?.tx !== undefined;
+  const d = deployments.find((x) => x.markets.some(replayed));
+  const market = (policy: string) => d?.markets.find((m) => replayed(m) && m.policy === policy);
+  const named = market("Label(ADV)");
+  const first = market("FirstPrint");
+  if (!d || !named || !first) return null;
+
+  const rows = [
+    { m: named, code: "Label(ADV)", name: "the advance estimate, as in Kalshi’s rule", text: "The estimate was cancelled, so every stake went back." },
+    { m: first, code: "FirstPrint", name: "the first figure BEA publishes", text: "That was 4.3%, so YES was paid." },
+  ];
+  return (
+    <div className="replay" role="group" aria-label="The same question on First Print">
+      <div>
+        <h3>The same question on First Print</h3>
+        <p>
+          We replayed it on testnet on {day(d.created_at)}, with BEA’s document and the hash the government posted. The outcome
+          depends on the rule each market named, and neither one could settle on another quarter’s figure.
+        </p>
+      </div>
+      <ul>
+        {rows.map(({ m, code, name, text }) => {
+          const outcome = settledAs(m);
+          return (
+            <li key={code}>
+              <Stamp is={outcome === "YES" ? "yes" : outcome === "NO" ? "no" : "void"}>{outcome}</Stamp>
+              <div>
+                <p>
+                  <code>{code}</code> <span>{name}</span>
+                </p>
+                <p>
+                  {text} <Ext href={explorer(d).tx(m.settle!.tx!)}>See it settle</Ext>
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** The case that shows why a contract should name its version in code, quoted from fixtures/markets/ (`pnpm fetch:evidence`). */
+export function Evidence({ deployments }: { deployments: readonly Deployment[] }) {
   return (
     <section id="evidence" className="band" aria-labelledby="evidence-h">
       <div className="wrap">
         <div className="say">
-          <h2 id="evidence-h">This question already settles real money</h2>
+          <h2 id="evidence-h">In 2025 a market settled before its number existed</h2>
           <p>
-            Two prediction markets on this quarter had to say which estimate counts. Both wrote the first one into their rules.
+            Kalshi asked: “{cancelled.kalshi.flipped.question}” Its rule named BEA’s advance estimate. That estimate was cancelled,
+            and the market settled anyway, on the same figure BEA had last published for the quarter before.
           </p>
         </div>
-        <div className="venues">
-          <article aria-label="Kalshi">
-            <p className="venue-figure">{whole(kalshi.volume_contracts)}</p>
-            <p className="venue-unit">contracts traded on Kalshi</p>
-            <h3>{kalshi.question}</h3>
-            <p className="venue-end">
-              <Stamp is={kalshi.result === "yes" ? "yes" : "no"}>Settled {kalshi.result.toUpperCase()}</Stamp>
-              <span>
-                at {kalshi.expiration_value} on {day(kalshi.settled_at)}.{" "}
-                {second?.extraction.value && second.extraction.released_at && (
-                  <>
-                    BEA revised the figure to {scaled(second.extraction.value, GDP.scale)}% on {day(second.extraction.released_at)}.
-                  </>
-                )}
-              </span>
-            </p>
-            <blockquote>“{kalshi.rule}”</blockquote>
-            <p className="quiet">
-              <Ext href={kalshi.source_url}>Kalshi API record</Ext>, {kalshi.ticker}
-            </p>
-          </article>
-          <article aria-label="Polymarket">
-            <p className="venue-figure">${whole(polymarket.volume_usd)}</p>
-            <p className="venue-unit">traded on Polymarket</p>
-            <h3>{polymarket.question}</h3>
-            <p className="venue-end">
-              <span>Settled on the advance estimate. If there had been none, its fallback was the next one out:</span>
-            </p>
-            <blockquote>“{polymarket.fallback_rule}”</blockquote>
-            <p className="quiet">
-              <Ext href={polymarket.page_url}>Market page</Ext>
-            </p>
-          </article>
-        </div>
-        <CourtCase />
-        <p className="takeaway">
-          On First Print the choice is a contract parameter, <code>FirstPrint</code> or <code>Label(SECOND)</code>, fixed before
-          any money moves. Later figures can’t replace it. If the figure never comes out, the market refunds everyone after its
-          deadline. <span className="quiet">None of these contracts use First Print.</span>
-        </p>
+        <MissingEstimate />
+        <Replay deployments={deployments} />
       </div>
     </section>
   );

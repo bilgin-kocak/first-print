@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { DEPLOYMENTS, type Deployment } from "./data";
 import { Build } from "./components/Build";
 import { Evidence } from "./components/Evidence";
+import { Feed } from "./components/Feed";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
@@ -9,6 +10,7 @@ import { Markets } from "./components/Markets";
 import { Notes } from "./components/Notes";
 import { OnChain } from "./components/OnChain";
 import { Payrolls } from "./components/Payrolls";
+import { Rules } from "./components/Rules";
 import { TamperPanel } from "./components/TamperPanel";
 import { Timeline } from "./components/Timeline";
 import { TryIt } from "./components/TryIt";
@@ -57,10 +59,12 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
       <main>
         <Hero deployments={deployments} />
         <TryIt deployment={deployment} />
-        <Evidence />
+        <Evidence deployments={deployments} />
+        <Rules />
         <Notes deployments={deployments} />
         <Timeline deployment={deployment} now={now} />
         <TamperPanel />
+        <Feed />
         <Build deployment={deployment} />
         <Markets deployments={deployments} />
         <Payrolls deployments={deployments} now={now} />
