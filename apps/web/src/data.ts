@@ -3,10 +3,11 @@
  * fixtures and Commerce postings, and the deployment files that the scripts
  * write (`deployments/*.json`). Nothing here is typed in by hand.
  */
-import { SERIES, formatQuarterPeriod, xlm as plainXlm } from "@first-print/core";
+import { SERIES, formatPeriod, formatQuarterPeriod, xlm as plainXlm } from "@first-print/core";
 import beaIndex from "../../../fixtures/bea/index.json";
 import postingsFile from "../../../fixtures/commerce/postings.json";
 import laborIndex from "../../../fixtures/labor/index.json";
+import stormIndex from "../../../fixtures/storms/index.json";
 
 export interface Posting {
   tx_hash: string;
@@ -180,6 +181,8 @@ export interface Deployment {
 export const FIXTURES: readonly FixtureDoc[] = (beaIndex as { entries: FixtureDoc[] }).entries;
 export const POSTINGS: readonly Posting[] = (postingsFile as { postings: Posting[] }).postings;
 export const LABOR: readonly LaborDoc[] = (laborIndex as { entries: LaborDoc[] }).entries;
+/** The hurricane center's documents. */
+export const STORM_DOCS = stormIndex.entries;
 
 /** Every deployment file in the repo at build time. A missing directory gives none. */
 const deploymentModules = import.meta.glob<Omit<Deployment, "file">>("../../../deployments/*.json", {
@@ -203,6 +206,7 @@ export const GDP_2025Q3 = SERIES.US_GDP_2025Q3;
 /** Consumer prices, from the same documents as GDP. */
 export const PRICES = SERIES.US_PCE_PRICES_SAAR;
 export const PAYEMS = SERIES.US_PAYEMS_CHG;
+export const STORMS = SERIES.NHC_LANDFALL_MB;
 /** The one payroll month in the fixtures: June 2025. */
 export const PAYEMS_PERIOD = 202506;
 
@@ -263,6 +267,13 @@ export function monthName(period: number): string {
   return d.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+/** The storm that a period of STORMS stands for: 2015220 → { name: "Patricia", year: 2015 }. */
+export function stormOf(period: number): { name: string; year: number } {
+  const printed = STORM_DOCS.find((d) => d.period === period)?.name;
+  const name = printed ? printed[0] + printed.slice(1).toLowerCase() : formatPeriod(period);
+  return { name, year: Math.floor(period / 1000) };
+}
+
 /** A payroll change in thousands: "147" → "+147K", "-13" → "−13K". */
 export function jobs(value: string | bigint): string {
   const v = BigInt(value);
@@ -293,6 +304,8 @@ export const LABEL_NAMES: Record<string, string> = {
   REV1: "First revision",
   REV2: "Second revision",
   BENCH: "Benchmark revision",
+  UPDATE: "Landfall bulletin",
+  REPORT: "Final report",
 };
 
 /** "43" at scale 1 → "4.3". */

@@ -1,11 +1,12 @@
 /** The official figures a visitor can ask the oracle about, and how each one is written. */
-import { GDP, PAYEMS, PRICES, jobs, monthName, periodName, scaled } from "./data";
+import { GDP, PAYEMS, PRICES, STORMS, jobs, monthName, periodName, scaled, stormOf } from "./data";
 
 export interface Figure {
-  series: typeof GDP | typeof PRICES | typeof PAYEMS;
+  series: typeof GDP | typeof PRICES | typeof PAYEMS | typeof STORMS;
   /** Names its row of buttons. */
   name: string;
-  by: "BEA" | "BLS";
+  /** Who publishes it, as the subject of a sentence. */
+  by: string;
   period(p: number): string;
   /** The figure and its period, for a short link. */
   brief(period: number): string;
@@ -73,4 +74,25 @@ export const JOBS: Figure = {
   },
 };
 
-export const FIGURES: readonly Figure[] = [GDP_GROWTH, INFLATION, JOBS];
+const millibars = (v: number | bigint) => `${v} mb`;
+
+export const STORM: Figure = {
+  series: STORMS,
+  name: "Hurricanes",
+  by: "The US National Hurricane Center",
+  period: (p) => `${stormOf(p).name}, ${stormOf(p).year}`,
+  brief: (p) => `Hurricane ${stormOf(p).name}`,
+  ask: (p) => `Was Hurricane ${stormOf(p).name}’s pressure at landfall`,
+  value: millibars,
+  threshold: millibars,
+  short: { UPDATE: "Bulletin", REPORT: "Final report" },
+  start: 920,
+  step: 1,
+  room: 6,
+  note: {
+    lead: "Hurricane figures are attested-only.",
+    text: "The center posts no hash of its documents. The lower the pressure, the stronger the storm. Mexico had a bond that paid $100 million at 920 mb or less, and half of it up to 932 mb.",
+  },
+};
+
+export const FIGURES: readonly Figure[] = [GDP_GROWTH, INFLATION, JOBS, STORM];

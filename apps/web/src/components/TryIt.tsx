@@ -3,7 +3,7 @@ import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { readResolution } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, type Deployment } from "../data";
-import { FIGURES, GDP_GROWTH, INFLATION, JOBS, type Figure } from "../figures";
+import { FIGURES, GDP_GROWTH, INFLATION, JOBS, STORM, type Figure } from "../figures";
 import {
   CMP_WORDS,
   askablePeriods,
@@ -31,6 +31,7 @@ const EXAMPLES: ReadonlyArray<{ figure: Figure; period: number; cmp: Cmp; thresh
   { figure: GDP_GROWTH, period: 20261, cmp: "Gte", threshold: 20 },
   { figure: INFLATION, period: 20262, cmp: "Gt", threshold: 50 },
   { figure: JOBS, period: 202506, cmp: "Gt", threshold: 0 },
+  { figure: STORM, period: 2015220, cmp: "Gt", threshold: 920 },
 ];
 
 const isoDay = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);

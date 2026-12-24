@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { Hero } from "../src/components/Hero";
 import { TryIt, flags } from "../src/components/TryIt";
-import { DEPLOYMENTS, FIXTURES, GDP, PAYEMS, PRICES, type VintageRecord } from "../src/data";
+import { DEPLOYMENTS, FIXTURES, GDP, PAYEMS, PRICES, STORMS, type VintageRecord } from "../src/data";
 import { JOBS } from "../src/figures";
 import { askablePeriods, endOfDay, headline, holds, knownValues, verdict } from "../src/question";
 
@@ -193,6 +193,22 @@ describe("TryIt", () => {
       ["ask-US_REAL_GDP_SAAR", "false"],
       ["ask-US_PCE_PRICES_SAAR", "true"],
     ]);
+  });
+
+  it("asks about a hurricane as well: the bulletin and the final report stand on either side of a bond's limit", async () => {
+    chain.readResolution.mockImplementation(async (_d, series, _p, policy) => {
+      if (series !== STORMS.id) return PENDING;
+      return policy.tag === "Label" ? ready(932n, "REPORT") : ready(920n, "UPDATE");
+    });
+    render(<TryIt deployment={live} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hurricane Patricia above 920 mb" }));
+    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
+    await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
+    expect(rule("First print").textContent).toContain("Landfall bulletin, 920 mb");
+    expect(rule("Final report").textContent).toContain("YES");
+    expect(chain.readResolution).toHaveBeenCalledWith(live, "NHC_LANDFALL_MB", 2015220, { tag: "Label", values: ["REPORT"] });
+    expect(screen.getByText(/The center posts no hash/).textContent).toContain("attested-only");
+    expect(screen.getByText(/920 means 920 mb/).textContent).toContain("The US National Hurricane Center released it");
   });
 
   it("goes back to a GDP threshold with a GDP quarter, and drops the attested-only note", async () => {
