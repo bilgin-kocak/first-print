@@ -127,9 +127,10 @@ describe("VersionCard", () => {
     expect(screen.getAllByText("✅")).toHaveLength(3);
   });
 
-  it("marks a label that has no release yet", () => {
+  it("says an estimate has no matched Commerce hash, not that BEA hasn't released it", () => {
     render(<VersionCard row={versionRows(20263)[2]!} now={0n} />);
-    expect(screen.getByText("not released yet")).toBeTruthy();
+    expect(screen.getByText("no Commerce hash")).toBeTruthy();
+    expect(screen.getByText(/No Commerce posting has been matched to this estimate/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
@@ -141,7 +142,7 @@ describe("App", () => {
     const secondCard = screen.getByRole("article", { name: "SECOND 20263" });
     await within(advCard).findByText("Final");
     await within(secondCard).findByText("Proposed");
-    expect(within(screen.getByRole("article", { name: "THIRD 20263" })).getByText("not released yet")).toBeTruthy();
+    expect(within(screen.getByRole("article", { name: "THIRD 20263" })).getByText("no Commerce hash")).toBeTruthy();
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_REAL_GDP_SAAR", 20263);
 
     const market = screen.getByRole("article", { name: "market 0" });

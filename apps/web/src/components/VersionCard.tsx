@@ -44,7 +44,11 @@ export function versionStatus(o: {
   if (o.chain?.state === "error" && o.recorded) return { text: "recorded (oracle unreachable)", tone: "warn" };
   if (o.recorded) return { text: "recorded", tone: "neutral" };
   if (o.released) return { text: o.deployment ? "not on this oracle" : "no oracle selected", tone: "neutral" };
-  return { text: "not released yet", tone: "neutral" };
+  return {
+    text: "no Commerce hash",
+    tone: "neutral",
+    note: "No Commerce posting has been matched to this estimate, so the oracle holds no value for it.",
+  };
 }
 
 export function VersionCard({

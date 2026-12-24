@@ -39,7 +39,7 @@ describe("build-time data", () => {
     expect(periods).not.toContain(20253);
   });
 
-  it("builds Q3 2026 as ADV 3.4 → SECOND 4.3 → THIRD not released", () => {
+  it("builds Q3 2026 as ADV 3.4 → SECOND 4.3 → THIRD without a document", () => {
     const rows = versionRows(20263);
     expect(rows.map((r) => r.label)).toEqual(["ADV", "SECOND", "THIRD"]);
     expect(rows[0]?.fixture?.extraction.value).toBe("34");
