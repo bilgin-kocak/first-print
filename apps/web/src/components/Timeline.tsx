@@ -36,8 +36,9 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
           <h2 id="timeline-h">Every version stays, and you can check each one</h2>
           <p>
             Since August 2025 the <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has posted the
-            SHA-256 of its GDP releases on Stellar mainnet. Each blue pattern is drawn from the hash it posted. Press verify, and
-            your browser hashes BEA’s PDF and prints that pattern on top in red. Only the same file lines up.
+            SHA-256 of its GDP releases on Stellar mainnet, in payment memos that contracts can’t read. Each blue pattern is drawn
+            from the hash it posted. Press verify, and your browser hashes BEA’s PDF and prints that pattern on top in red. Only
+            the same file lines up.
           </p>
         </div>
         <div className="segments" role="tablist" aria-label="Quarter">

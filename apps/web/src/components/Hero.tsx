@@ -37,15 +37,16 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
       <h1 id="hero-h">When reality gets revised, which version should your smart contract believe?</h1>
       <div className="hero-say">
         <p>
-          First Print keeps every official version of a statistic on Stellar. A market, a bond or a swap names the version it
-          pays on, before any money moves.
+          The US Commerce Department posts hashes of its GDP reports on Stellar, but a contract can’t read them. First Print
+          matches each report to its hash and keeps every version on chain, so a market, a bond or a swap can name the one it
+          pays on before any money moves.
         </p>
         <p className="actions">
           <a className="button" href="#try">
             Try it live
           </a>
+          <a href="#attack">Try to cheat it</a>
           <a href="#evidence">Why it matters</a>
-          <a href="#timeline">Verify a document</a>
         </p>
       </div>
 

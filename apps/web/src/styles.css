@@ -502,6 +502,10 @@ h1 {
   margin-top: clamp(18px, 2.8vh, 30px);
 }
 
+.hero-say p {
+  text-wrap: balance;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -513,7 +517,7 @@ h1 {
 .fork {
   row-gap: clamp(20px, 3.2vh, 36px);
   align-items: end;
-  margin-top: clamp(36px, 7vh, 84px);
+  margin-top: clamp(32px, 5vh, 84px);
 }
 
 .fork-question {

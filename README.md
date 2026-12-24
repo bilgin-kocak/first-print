@@ -8,7 +8,7 @@
 
 [![One question, two official answers: the first print of 3.4% settles NO, the second estimate of 4.3% settles YES](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
 
-**[Try it live](https://bilgin-kocak.github.io/first-print/#try)** on Stellar testnet. No wallet needed. Settled there so far, with every transaction linked below:
+**[Try it live](https://bilgin-kocak.github.io/first-print/#try)** on Stellar testnet, then [try to cheat it](https://bilgin-kocak.github.io/first-print/#attack). No wallet needed. Settled there so far, with every transaction linked below:
 - [two markets](#the-problem) that asked one question and got opposite answers;
 - [two GDP-linked notes](#a-gdp-linked-note-as-a-contract) that paid 44 and 53 XLM, and [a swap](#a-swap-on-the-revision) that paid the 9 XLM between them;
 - [another author's market](#a-market-built-for-token-prices), built for token prices and settled on GDP without a change to its code.
