@@ -12,6 +12,7 @@ import { Notes } from "./components/Notes";
 import { OnChain } from "./components/OnChain";
 import { Outside } from "./components/Outside";
 import { Payrolls } from "./components/Payrolls";
+import { Revision } from "./components/Revision";
 import { Rules } from "./components/Rules";
 import { TamperPanel } from "./components/TamperPanel";
 import { Timeline } from "./components/Timeline";
@@ -61,6 +62,7 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
       <main>
         <Hero deployments={deployments} />
         <TryIt deployment={deployment} />
+        <Revision />
         <Evidence deployments={deployments} />
         <Rules />
         <Notes deployments={deployments} />

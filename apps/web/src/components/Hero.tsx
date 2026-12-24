@@ -1,6 +1,6 @@
 import { commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
-import { BONDS, KALSHI_CONTRACTS } from "../demand";
+import { BONDS, KALSHI_CONTRACTS, POLYMARKET } from "../demand";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp, day } from "./ui";
@@ -46,7 +46,7 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
             Try it live
           </a>
           <a href="#attack">Try to cheat it</a>
-          <a href="#evidence">Why it matters</a>
+          <a href="#revision">Why it matters</a>
         </p>
       </div>
 
@@ -80,8 +80,10 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
       )}
       <div className="hero-more">
         <p className="hero-uses">
-          <strong>{BONDS}</strong> of US inflation-protected bonds and <strong>{KALSHI_CONTRACTS.both}</strong> Kalshi contracts on GDP and jobs
-          already depend on a choice like this. There, the rule is <a href="#rules">only a sentence</a>.
+          <strong>{BONDS}</strong> of US inflation-protected bonds, <strong>{KALSHI_CONTRACTS.both}</strong> Kalshi contracts and{" "}
+          <strong>{POLYMARKET.volume}</strong> traded on Polymarket already depend on a choice like this. There, the rule is{" "}
+          <a href="#rules">only a sentence</a>. A contract on Ethereum had no rule for it, and{" "}
+          <a href="#revision">a revision threw it off</a> for 11 days.
         </p>
         <AlsoSettled demo={demo} />
       </div>

@@ -12,7 +12,7 @@ export function Header() {
           <a className="wide-only" href="#try">
             Try it
           </a>
-          <a className="wide-only" href="#evidence">
+          <a className="wide-only" href="#revision">
             Why
           </a>
           <a className="wide-only" href="#timeline">

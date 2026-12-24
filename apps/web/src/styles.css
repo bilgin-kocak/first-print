@@ -1079,6 +1079,10 @@ h1 {
   padding: calc(var(--bar) + 20px) 28px 0 0;
 }
 
+.gap-line li:last-child {
+  padding-right: 0;
+}
+
 .gap-bar {
   position: absolute;
   inset: 0 0 auto;
@@ -1097,6 +1101,22 @@ h1 {
 
 .gap-known .gap-bar {
   background: var(--blue);
+  color: #fff;
+}
+
+.targets .gap-figure {
+  font-size: clamp(46px, 5.6vw, 78px);
+}
+
+.gap-figure span {
+  font-size: clamp(17px, 1.7vw, 22px);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.gap-wrong .gap-bar {
+  background: var(--ink);
   color: #fff;
 }
 
@@ -1122,6 +1142,12 @@ h1 {
   font-weight: 780;
   line-height: 0.95;
   letter-spacing: -0.05em;
+}
+
+.gap-sum {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 560;
 }
 
 .gap-empty .gap-figure {
@@ -1315,6 +1341,7 @@ h1 {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 6px 14px;
+  align-content: start;
   align-items: center;
   justify-items: start;
 }

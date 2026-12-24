@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import found from "../../../fixtures/feeds/ampleforth-bea-revision.json";
 import cancelled from "../../../fixtures/markets/gdp-q3-2025.json";
 import { Evidence } from "../src/components/Evidence";
 import { Feed } from "../src/components/Feed";
+import { Revision } from "../src/components/Revision";
 import { Rules } from "../src/components/Rules";
 import type { Deployment, MarketRecord } from "../src/data";
 import { FEED, feedQuarters } from "../src/feed";
@@ -40,6 +42,33 @@ const demo: Deployment = {
     market(4, "FirstPrint", '{"tag":"Resolved","values":[{"tag":"Yes"}]}', "b".repeat(64)),
   ],
 };
+
+describe("Revision", () => {
+  it("divides what the contract divided on each side of BEA's change, to scale, with a link to the chain for each", () => {
+    render(<Revision />);
+    const line = document.querySelector(".targets") as HTMLElement;
+    const [before, wrong, after] = within(line).getAllByRole("listitem") as [HTMLElement, HTMLElement, HTMLElement];
+    expect(line.getAttribute("style")).toContain("5fr) minmax(0, 11fr) minmax(0, 4fr)");
+    expect(before.textContent).toMatch(/Until Oct 2, 2023\$1\.165127\.178 ÷ 109\.195/);
+    expect(wrong.textContent).toMatch(/From Oct 3, 2023\$1\.104 instead of \$1\.166120\.551 ÷ 109\.195.*wrong for 11 daily runs\. In 6 of them.*898,851 tokens/);
+    expect(after.textContent).toMatch(/From Oct 14, 2023\$1\.166120\.551 ÷ 103\.422/);
+    for (const li of [before, wrong, after]) {
+      const [index, base] = li.querySelector(".gap-sum")!.textContent!.split(" ÷ ").map(Number) as [number, number];
+      expect(li.querySelector(".gap-figure")!.textContent).toMatch((index / base).toFixed(3));
+    }
+    expect(within(after).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(
+      [found.proposal.created_tx, found.proposal.executed_tx].map((tx) => `https://etherscan.io/tx/${tx}`),
+    );
+  });
+
+  it("quotes the proposal word for word and claims no use of First Print", () => {
+    const { container } = render(<Revision />);
+    const text = container.textContent!;
+    expect(found.proposal.quotes.next).toContain(/“(alternative data sources[^”]*)”/.exec(text)![1]!);
+    expect(text).toContain("then worth about $32 million");
+    expect(text).toContain("Ampleforth doesn’t use First Print, and the live oracle doesn’t carry this index.");
+  });
+});
 
 describe("Evidence", () => {
   it("dates what BEA, Kalshi and Polymarket did, with a link for each", () => {
@@ -83,7 +112,7 @@ describe("Rules", () => {
     expect(rows[1]).toMatch(/^67 of 73index names.*Non-revised Consumer Price Index” is one index.*-Revised Consumer Price Index” is another/);
     expect(rows[2]).toMatch(/^14\.6 millioncontracts on 206 Kalshi GDP markets.*Advance Estimate.*Label\(ADV\)$/);
     expect(rows[3]).toMatch(/^20\.2 millioncontracts on 441 Kalshi jobs markets.*Monthly Employment Situation Report for the month of June 2025.*FirstPrint$/);
-    expect(rows[4]).toMatch(/^\$764,541.*named only the advance estimate.*“If the advance estimate is not released/);
+    expect(rows[4]).toMatch(/^\$8\.6 milliontraded on 18 Polymarket events on US growth, which pay out on chain.*“If the advance estimate is not released/);
     expect(screen.getByText("None of these contracts use First Print.")).toBeTruthy();
   });
 

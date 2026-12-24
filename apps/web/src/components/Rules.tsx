@@ -1,13 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
-import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import current from "../../../../fixtures/markets/gdp-q3-2026.json";
 import june from "../../../../fixtures/markets/jobs-june-2025.json";
 import kalshiTotals from "../../../../fixtures/markets/kalshi-totals.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
-import { BONDS, KALSHI_CONTRACTS } from "../demand";
+import { BONDS, KALSHI_CONTRACTS, POLYMARKET } from "../demand";
 import { Ext, Stamp } from "./ui";
 
 interface Rule {
@@ -67,10 +66,10 @@ function rules(): Rule[] {
       policy: <code>FirstPrint</code>,
     },
     {
-      size: `$${Math.floor(Number(cancelled.polymarket.volume_usd)).toLocaleString("en-US")}`,
-      who: "on Polymarket’s Q3 2025 market, whose rule named only the advance estimate",
-      words: `Its rule for Q3 2026 has a fallback: “${current.polymarket.fallback_rule}”`,
-      source: { href: current.polymarket.page_url, name: "Polymarket’s 2026 market" },
+      size: POLYMARKET.volume,
+      who: `traded on ${POLYMARKET.events} Polymarket events on US growth, which pay out on chain. All of them leave out later revisions.`,
+      words: `The rule for Q3 2026 also has a fallback: “${current.polymarket.fallback_rule}”`,
+      source: { href: current.polymarket.page_url, name: "Polymarket’s Q3 2026 market" },
       policy: <code>FirstPrint</code>,
     },
   ];

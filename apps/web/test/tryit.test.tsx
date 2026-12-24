@@ -80,9 +80,9 @@ describe("Hero", () => {
     const { container } = render(<Hero deployments={[]} />);
     const uses = container.querySelector(".hero-uses") as HTMLElement;
     expect(uses.textContent).toBe(
-      "$2.19 trillion of US inflation-protected bonds and 34.8 million Kalshi contracts on GDP and jobs already depend on a choice like this. There, the rule is only a sentence.",
+      "$2.19 trillion of US inflation-protected bonds, 34.8 million Kalshi contracts and $8.6 million traded on Polymarket already depend on a choice like this. There, the rule is only a sentence. A contract on Ethereum had no rule for it, and a revision threw it off for 11 days.",
     );
-    expect(within(uses).getByRole("link").getAttribute("href")).toBe("#rules");
+    expect(within(uses).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#rules", "#revision"]);
   });
 
   it("names what else settled, with the amounts the run recorded", () => {
