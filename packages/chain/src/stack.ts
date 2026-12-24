@@ -136,7 +136,8 @@ export async function deployStack(opts: {
   return { oracle: d.contracts.oracle.id, market: d.contracts.market.id };
 }
 
-async function registerSeries(opts: { net: Net; admin: Keypair; file: DeploymentFile; series: readonly SeriesDefinition[]; log: Log }) {
+/** Registers each series that the oracle doesn't have yet. Safe to rerun. */
+export async function registerSeries(opts: { net: Net; admin: Keypair; file: DeploymentFile; series: readonly SeriesDefinition[]; log: Log }) {
   const { net, admin, file, log } = opts;
   const d = file.data;
   d.series ??= [];

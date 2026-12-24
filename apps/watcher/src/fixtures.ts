@@ -52,7 +52,8 @@ export interface ArchivePostingsFile {
 export interface BeaSource {
   file: string;
   url: string;
-  expected: { label: string; period: number; value: string };
+  /** `prices` is the PCE price index. Q3 2025's two estimates have none: its series has no labels for them. */
+  expected: { label: string; period: number; value: string; prices?: string };
   /** For a posting whose memo is known NOT to match BEA's current file. */
   expected_posting_tx?: string;
   note?: string;
@@ -80,6 +81,8 @@ export interface BeaIndexEntry {
         headline: string;
       }
     | { ok: false; reason: string };
+  /** The PCE price index from the same document. */
+  prices: { ok: true; extractor: string; value: string; headline: string } | { ok: false; reason: string };
   posting: { tx_hash: string; posted_at: string; ledger: number; memo_hex: string } | null;
   /** true: memo == sha256; false: a posting exists for this release but its memo differs; null: no posting */
   memo_match: boolean | null;

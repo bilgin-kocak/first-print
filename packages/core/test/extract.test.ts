@@ -5,6 +5,8 @@ import { sha256Hex } from "../src";
 import {
   extractGdpFromPages,
   extractGdpFromPdf,
+  extractReleaseFromPages,
+  extractReleaseFromPdf,
   joinTextItems,
   normalizeText,
   parseEmbargo,
@@ -13,7 +15,7 @@ import {
 
 const root = join(__dirname, "../../..");
 const index = JSON.parse(readFileSync(join(root, "fixtures/bea/index.json"), "utf8")) as {
-  entries: Array<{ file: string; sha256: string; expected: { label: string; period: number; value: string } }>;
+  entries: Array<{ file: string; sha256: string; expected: { label: string; period: number; value: string; prices?: string } }>;
 };
 const pdf = (file: string) => new Uint8Array(readFileSync(join(root, "fixtures/bea", file)));
 
@@ -170,5 +172,55 @@ describe("text handling", () => {
       ok: true,
       releasedAt: Date.UTC(2026, 9, 29, 12, 30) / 1000,
     });
+  });
+});
+
+describe("PCE prices from the same release", () => {
+  const page = (prices: string, title = "GDP (Third Estimate), 2nd Quarter 2026") =>
+    `EMBARGOED UNTIL RELEASE AT 8:30 a.m. EDT, Wednesday, September 30, 2026 ${title} Real gross domestic product (GDP) increased at an annual rate of 2.2 percent in the second quarter of 2026. ${prices}`;
+  const sentence = "The personal consumption expenditures (PCE) price index increased 5.0 percent, revised down 0.3 percentage point.";
+  const before = (quarter: string) => `The price index for gross domestic purchases increased 5.6 percent in the ${quarter} quarter, revised down 0.2 percentage point from the previous estimate. `;
+  const read = (prices: string, title?: string) => extractReleaseFromPages([page(prices, title)]).prices;
+
+  it.each(index.entries.map((e) => [e.file, e] as const))("%s", async (_file, e) => {
+    const { growth, prices } = await extractReleaseFromPdf(pdf(e.file));
+    expect(growth.ok).toBe(true);
+    if (e.expected.prices === undefined) {
+      expect(prices).toEqual({ ok: false, reason: `US_PCE_PRICES_SAAR has no ${e.expected.label} estimate` });
+      return;
+    }
+    expect(prices.ok && prices.extraction).toMatchObject({
+      series: "US_PCE_PRICES_SAAR",
+      extractor: "bea-pce-prices/1",
+      label: e.expected.label,
+      period: e.expected.period,
+      value: BigInt(e.expected.prices),
+      releasedAt: growth.ok && growth.extraction.releasedAt,
+    });
+  });
+
+  it("takes the whole index, not the one without food and energy, and keeps the sign", () => {
+    const core = "The PCE price index excluding food and energy increased 3.1 percent, revised down 0.1 percentage point.";
+    const r = read(before("second") + sentence + core);
+    expect(r.ok && [r.extraction.value, r.extraction.headline]).toEqual([50n, "The personal consumption expenditures (PCE) price index increased 5.0 percent"]);
+    const fell = read(before("second") + sentence.replace("increased", "decreased").replace("5.0", "0.4"));
+    expect(fell.ok && [fell.extraction.value, fell.extraction.valueText]).toEqual([-4n, "-0.4"]);
+  });
+
+  it.each([
+    ["no sentence", "", "expected one sentence on PCE prices, found 0 with 0 in the known form"],
+    ["two sentences", before("second") + sentence + before("second") + sentence, "expected one sentence on PCE prices, found 2 with 2 in the known form"],
+    ["another wording", `${before("second")}The personal consumption expenditures (PCE) price index was unchanged.`, "expected one sentence on PCE prices, found 1 with 0 in the known form"],
+    ["no quarter named before it", sentence, "expected one sentence on PCE prices, found 1 with 0 in the known form"],
+    ["another quarter", before("first") + sentence, "prices are for Q1, the title says Q2"],
+  ])("refuses %s, and still gives growth", (_name, prices, reason) => {
+    const r = extractReleaseFromPages([page(prices)]);
+    expect(r.prices).toEqual({ ok: false, reason });
+    expect(r.growth.ok).toBe(true);
+  });
+
+  it("gives no prices when the release itself is refused", () => {
+    const reason = "headline quarter Q2 2026 != title quarter Q3 2026";
+    expect(read(before("second") + sentence, "GDP (Third Estimate), 3rd Quarter 2026")).toEqual({ ok: false, reason });
   });
 });

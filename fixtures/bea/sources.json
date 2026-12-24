@@ -1,5 +1,5 @@
 {
-  "description": "BEA GDP news-release PDFs used as fixtures. `expected` holds the headline values from BEA's release pages (value at scale 1, i.e. tenths of a percent); `pnpm fetch:fixtures` downloads each file and `pnpm verify:fixtures` checks hash, extraction and Commerce memo offline. BEA releases are US government works.",
+  "description": "BEA GDP news-release PDFs used as fixtures. `expected` holds the headline values from BEA's release pages (value at scale 1, i.e. tenths of a percent) and, as `prices`, the change in the PCE price index that the St. Louis Fed's archive gives for the release day (ALFRED series DPCERV1Q225SBEA); `pnpm fetch:fixtures` downloads each file and `pnpm verify:fixtures` checks hash, extraction and Commerce memo offline. BEA releases are US government works.",
   "sources": [
     {
       "file": "gdp1q25-adv.pdf",
@@ -7,7 +7,8 @@
       "expected": {
         "label": "ADV",
         "period": 20251,
-        "value": "-3"
+        "value": "-3",
+        "prices": "36"
       },
       "note": "Predates the Commerce account; kept to test the 'decreased' (negative) path of the extractor."
     },
@@ -17,7 +18,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20252,
-        "value": "33"
+        "value": "33",
+        "prices": "20"
       }
     },
     {
@@ -26,7 +28,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20252,
-        "value": "38"
+        "value": "38",
+        "prices": "21"
       }
     },
     {
@@ -56,7 +59,8 @@
       "expected": {
         "label": "ADV",
         "period": 20254,
-        "value": "14"
+        "value": "14",
+        "prices": "29"
       }
     },
     {
@@ -65,7 +69,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20254,
-        "value": "7"
+        "value": "7",
+        "prices": "29"
       }
     },
     {
@@ -74,7 +79,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20254,
-        "value": "5"
+        "value": "5",
+        "prices": "29"
       }
     },
     {
@@ -83,7 +89,8 @@
       "expected": {
         "label": "ADV",
         "period": 20261,
-        "value": "20"
+        "value": "20",
+        "prices": "45"
       }
     },
     {
@@ -92,7 +99,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20261,
-        "value": "16"
+        "value": "16",
+        "prices": "45"
       }
     },
     {
@@ -101,7 +109,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20261,
-        "value": "21"
+        "value": "21",
+        "prices": "46"
       }
     },
     {
@@ -110,7 +119,8 @@
       "expected": {
         "label": "ADV",
         "period": 20262,
-        "value": "15"
+        "value": "15",
+        "prices": "51"
       }
     },
     {
@@ -119,7 +129,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20262,
-        "value": "15"
+        "value": "15",
+        "prices": "53"
       }
     },
     {
@@ -128,7 +139,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20262,
-        "value": "22"
+        "value": "22",
+        "prices": "50"
       }
     },
     {
@@ -137,7 +149,8 @@
       "expected": {
         "label": "ADV",
         "period": 20263,
-        "value": "34"
+        "value": "34",
+        "prices": "21"
       }
     },
     {
@@ -146,7 +159,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20263,
-        "value": "43"
+        "value": "43",
+        "prices": "21"
       }
     }
   ]

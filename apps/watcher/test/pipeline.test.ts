@@ -65,6 +65,25 @@ describe("PDF to signed claim", () => {
     });
   }
 
+  it("makes a second claim from the same document: another series and extractor, the same anchor", async () => {
+    const pdf = new Uint8Array(readFileSync(join(root, "fixtures/bea/gdp2q26-2nd.pdf")));
+    const [growth, prices] = await Promise.all(
+      (["growth", "prices"] as const).map((figure) => prepareGdp(pdf, { horizon: "unused", root, checkHorizon: false, figure })),
+    );
+    expect(prices!.posting).toEqual(growth!.posting);
+    expect(prices!.docSha256).toBe(growth!.docSha256);
+    expect(prices!.extraction).toMatchObject({ series: "US_PCE_PRICES_SAAR", label: "SECOND", period: 20262, value: 53n });
+    const [a, b] = [growth!, prices!].map((x) => gdpVintage(x.extraction, x.docSha256, x.posting));
+    expect(b!.anchor).toEqual(a!.anchor);
+    expect(bytesToHex(b!.extractor)).toBe(sha256Hex(new TextEncoder().encode("bea-pce-prices/1")));
+    expect(bytesToHex(b!.extractor)).not.toBe(bytesToHex(a!.extractor));
+  });
+
+  it("refuses a price claim from an estimate the price series has no label for", async () => {
+    const pdf = new Uint8Array(readFileSync(join(root, "fixtures/bea/gdp3q25-ini.pdf")));
+    await expect(prepareGdp(pdf, { horizon: "unused", root, checkHorizon: false, figure: "prices" })).rejects.toThrow("US_PCE_PRICES_SAAR has no INITIAL estimate");
+  });
+
   it("refuses a document no official posting carries", async () => {
     const entry = index.entries.find((e) => e.file === "gdp3q26-adv.pdf")!;
     const pdf = new Uint8Array(readFileSync(join(root, "fixtures/bea", entry.file)));

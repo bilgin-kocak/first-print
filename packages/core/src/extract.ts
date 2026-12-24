@@ -1,8 +1,10 @@
 /**
- * BEA GDP headline extractor ("bea-gdp-headline/1").
+ * Reads two figures from BEA's GDP release: real GDP growth ("bea-gdp-headline/1") and the change in the PCE price
+ * index ("bea-pce-prices/1"). Each becomes a claim of its own, backed by the hash of the same document.
  *
  * Deterministic and fail-closed: any ambiguity (no headline, several headlines, no or several title labels,
- * title quarter != headline quarter, missing or inconsistent embargo line) is a refusal, never a guess.
+ * title quarter != headline quarter, missing or inconsistent embargo line) is a refusal, never a guess. A release
+ * whose growth figure is refused gives no price figure either.
  *
  * Known traps, all covered by tests:
  *  - pdfjs splits "(GDP" and ") increased" into separate text items, so items are joined with "" and
@@ -11,11 +13,21 @@
  *    only from the page-1 title block that precedes the headline;
  *  - pdfjs-dist 6 detaches the buffer it is given, so it always receives a copy.
  */
-import { BEA_GDP_EXTRACTOR_ID, BEA_TITLE_LABELS, SERIES, gdpSeries, quarterPeriod, type BEA_GDP_HTML_EXTRACTOR_ID } from "./constants";
+import {
+  BEA_GDP_EXTRACTOR_ID,
+  BEA_PCE_EXTRACTOR_ID,
+  BEA_TITLE_LABELS,
+  SERIES,
+  gdpSeries,
+  quarterPeriod,
+  type BEA_GDP_HTML_EXTRACTOR_ID,
+  type BEA_PCE_HTML_EXTRACTOR_ID,
+} from "./constants";
 
+/** One figure from a GDP release. */
 export interface GdpExtraction {
-  extractor: typeof BEA_GDP_EXTRACTOR_ID | typeof BEA_GDP_HTML_EXTRACTOR_ID;
-  series: ReturnType<typeof gdpSeries>;
+  extractor: typeof BEA_GDP_EXTRACTOR_ID | typeof BEA_PCE_EXTRACTOR_ID | typeof BEA_GDP_HTML_EXTRACTOR_ID | typeof BEA_PCE_HTML_EXTRACTOR_ID;
+  series: ReturnType<typeof gdpSeries> | typeof SERIES.US_PCE_PRICES_SAAR.id;
   /** Oracle label: ADV | SECOND | THIRD | INITIAL | UPDATED */
   label: string;
   /** Word in the title, e.g. "Second" */
@@ -34,13 +46,25 @@ export interface GdpExtraction {
   /** e.g. "BEA 26–50", or null if the PDF has no release number */
   beaRelease: string | null;
   title: string;
+  /** The words that state the figure. */
   headline: string;
 }
 
 export type ExtractResult = { ok: true; extraction: GdpExtraction } | { ok: false; reason: string };
 
+/** The figures that one release states. */
+export interface ReleaseFigures {
+  growth: ExtractResult;
+  prices: ExtractResult;
+}
+export type ReleaseFigure = keyof ReleaseFigures;
+
 export const HEADLINE_RE =
   /Real gross domestic product \(GDP\) (increased|decreased) at an annual rate of (\d+\.\d) percent in the (first|second|third|fourth) quarter of (\d{4})/g;
+/** The sentence on PCE prices with the one before it, which names the quarter. */
+export const PRICES_RE =
+  /The price index for gross domestic purchases (?:increased|decreased) \d+\.\d percent in the (first|second|third|fourth) quarter, (?:[^.]|\.\d)*\. The personal consumption expenditures \(PCE\) price index (increased|decreased) (\d+\.\d) percent\b/g;
+const PRICES_NAME_RE = /The personal consumption expenditures \(PCE\) price index\b/g;
 const TITLE_LABEL_RE = /\((Advance|Second|Third|Initial|Updated) Estimate\)/g;
 const TITLE_QUARTER_RE = /\b([1-4])(?:st|nd|rd|th) Quarter (?:and Year )?(\d{4})\b/g;
 const EMBARGO_RE =
@@ -185,6 +209,39 @@ export function extractGdpFromPages(pages: readonly string[]): ExtractResult {
   };
 }
 
+/** Both figures from already-joined page texts. */
+export function extractReleaseFromPages(pages: readonly string[]): ReleaseFigures {
+  const growth = extractGdpFromPages(pages);
+  return { growth, prices: growth.ok ? readPrices(growth.extraction, normalizeText(pages.join("\n"))) : growth };
+}
+
+/** Estimate, quarter and release time come from the same title and embargo line as the growth figure. */
+function readPrices(release: GdpExtraction, text: string): ExtractResult {
+  const { id, labels, scale } = SERIES.US_PCE_PRICES_SAAR;
+  if (scale !== 1) throw new Error("series scale changed; update the extractor");
+  if (!(labels as readonly string[]).includes(release.label)) return { ok: false, reason: `${id} has no ${release.label} estimate` };
+  const named = text.match(PRICES_NAME_RE)?.length ?? 0;
+  const found = [...text.matchAll(PRICES_RE)];
+  if (named !== 1 || found.length !== 1) {
+    return { ok: false, reason: `expected one sentence on PCE prices, found ${named} with ${found.length} in the known form` };
+  }
+  const m = found[0]!;
+  const quarter = QUARTER_WORDS[m[1]!]!;
+  if (quarter !== release.quarter) return { ok: false, reason: `prices are for Q${quarter}, the title says Q${release.quarter}` };
+  const value = scaleOneDecimal(m[3]!, m[2] === "decreased");
+  return {
+    ok: true,
+    extraction: {
+      ...release,
+      extractor: BEA_PCE_EXTRACTOR_ID,
+      series: id,
+      value,
+      valueText: `${value < 0n ? "-" : ""}${m[3]}`,
+      headline: m[0].slice(m[0].lastIndexOf("The personal")),
+    },
+  };
+}
+
 interface TextItemLike {
   str?: string;
   hasEOL?: boolean;
@@ -225,12 +282,15 @@ export async function pdfToPages(bytes: Uint8Array): Promise<string[]> {
   }
 }
 
-export async function extractGdpFromPdf(bytes: Uint8Array): Promise<ExtractResult> {
+export async function extractReleaseFromPdf(bytes: Uint8Array): Promise<ReleaseFigures> {
   let pages: string[];
   try {
     pages = await pdfToPages(bytes);
   } catch (e) {
-    return { ok: false, reason: `not a readable PDF: ${(e as Error).message}` };
+    const unreadable: ExtractResult = { ok: false, reason: `not a readable PDF: ${(e as Error).message}` };
+    return { growth: unreadable, prices: unreadable };
   }
-  return extractGdpFromPages(pages);
+  return extractReleaseFromPages(pages);
 }
+
+export const extractGdpFromPdf = async (bytes: Uint8Array): Promise<ExtractResult> => (await extractReleaseFromPdf(bytes)).growth;

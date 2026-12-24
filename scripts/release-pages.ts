@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256Hex } from "@first-print/core";
-import type { GdpExtraction } from "@first-print/core/extract";
-import { extractGdpFromHtml } from "@first-print/core/extract-html";
+import type { ReleaseFigures } from "@first-print/core/extract";
+import { extractReleaseFromHtml } from "@first-print/core/extract-html";
 import { readJson } from "@first-print/watcher";
 
 export interface ReleasePagesFile {
@@ -16,7 +16,7 @@ export interface ReleasePagesFile {
 const FIELDS = ["label", "period", "value", "releasedAt", "beaRelease", "headline"] as const;
 
 /** One line per problem; empty when every page is intact and agrees with its PDF. */
-export function checkReleasePages(root: string, pdfs: ReadonlyMap<string, GdpExtraction>): { pages: number; problems: string[] } {
+export function checkReleasePages(root: string, pdfs: ReadonlyMap<string, ReleaseFigures>): { pages: number; problems: string[] } {
   const dir = join(root, "fixtures/bea-html");
   const { entries } = readJson<ReleasePagesFile>(join(dir, "index.json"));
   const problems: string[] = [];
@@ -24,13 +24,21 @@ export function checkReleasePages(root: string, pdfs: ReadonlyMap<string, GdpExt
     const bytes = new Uint8Array(readFileSync(join(dir, e.file)));
     const sha = sha256Hex(bytes);
     if (sha !== e.sha256) problems.push(`${e.file}: file hash ${sha} != index ${e.sha256}`);
-    const page = extractGdpFromHtml(new TextDecoder().decode(bytes));
+    const page = extractReleaseFromHtml(new TextDecoder().decode(bytes));
     const pdf = pdfs.get(e.pdf);
-    if (!page.ok) problems.push(`${e.file}: refused, ${page.reason}`);
-    else if (!pdf) problems.push(`${e.file}: ${e.pdf} has no extraction to compare with`);
-    else {
+    if (!pdf) {
+      problems.push(`${e.file}: ${e.pdf} has no extraction to compare with`);
+      continue;
+    }
+    for (const figure of ["growth", "prices"] as const) {
+      const [web, doc] = [page[figure], pdf[figure]];
+      if (!web.ok || !doc.ok) {
+        // A figure that the PDF doesn't give either is no disagreement.
+        if (web.ok !== doc.ok || figure === "growth") problems.push(`${e.file}: ${figure} refused, ${web.ok ? "but only in the PDF" : web.reason}`);
+        continue;
+      }
       for (const k of FIELDS) {
-        if (page.extraction[k] !== pdf[k]) problems.push(`${e.file}: ${k} ${page.extraction[k]} != ${pdf[k]} in ${e.pdf}`);
+        if (web.extraction[k] !== doc.extraction[k]) problems.push(`${e.file}: ${figure} ${k} ${web.extraction[k]} != ${doc.extraction[k]} in ${e.pdf}`);
       }
     }
   }

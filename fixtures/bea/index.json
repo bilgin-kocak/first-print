@@ -18,7 +18,8 @@
       "expected": {
         "label": "ADV",
         "period": 20251,
-        "value": "-3"
+        "value": "-3",
+        "prices": "36"
       },
       "extraction": {
         "ok": true,
@@ -31,6 +32,12 @@
         "bea_release": "BEA 25–15",
         "title": "Gross Domestic Product, 1st Quarter 2025 (Advance Estimate)",
         "headline": "Real gross domestic product (GDP) decreased at an annual rate of 0.3 percent in the first quarter of 2025"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "36",
+        "headline": "The personal consumption expenditures (PCE) price index increased 3.6 percent"
       },
       "posting": null,
       "memo_match": null,
@@ -51,7 +58,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20252,
-        "value": "33"
+        "value": "33",
+        "prices": "20"
       },
       "extraction": {
         "ok": true,
@@ -64,6 +72,12 @@
         "bea_release": "BEA 25–35",
         "title": "Gross Domestic Product (Second Estimate), Corporate Profits (Preliminary Estimate), 2nd Quarter 2025",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 3.3 percent in the second quarter of 2025"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "20",
+        "headline": "The personal consumption expenditures (PCE) price index increased 2.0 percent"
       },
       "posting": {
         "tx_hash": "89e4d300d237db6b67c510f71c8cd2f690868806a6b40a40a5a9755f4954144a",
@@ -88,7 +102,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20252,
-        "value": "38"
+        "value": "38",
+        "prices": "21"
       },
       "extraction": {
         "ok": true,
@@ -101,6 +116,12 @@
         "bea_release": "BEA 25–40",
         "title": "Gross Domestic Product 2nd Quarter 2025 (Third Estimate), GDP by Industry, Corporate Profits (Revised), and Annual Update",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 3.8 percent in the second quarter of 2025"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "21",
+        "headline": "The personal consumption expenditures (PCE) price index increased 2.1 percent"
       },
       "posting": {
         "tx_hash": "b574053d0f10d8e0cbfaeb3c2db21b1238a6f72ec0119b3b5992e7d08b637ba4",
@@ -138,6 +159,10 @@
         "bea_release": "BEA 25–48",
         "title": "Gross Domestic Product, 3rd Quarter 2025 (Initial Estimate) and Corporate Profits (Preliminary)",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 4.3 percent in the third quarter of 2025"
+      },
+      "prices": {
+        "ok": false,
+        "reason": "US_PCE_PRICES_SAAR has no INITIAL estimate"
       },
       "posting": {
         "tx_hash": "fab624397944aae476db256b60cd39ea46b244e60d43d70907f5b3a59b47d4a2",
@@ -177,6 +202,10 @@
         "title": "Gross Domestic Product, 3rd Quarter 2025 (Updated Estimate), GDP by Industry, and Corporate Profits (Revised)",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 4.4 percent in the third quarter of 2025"
       },
+      "prices": {
+        "ok": false,
+        "reason": "US_PCE_PRICES_SAAR has no UPDATED estimate"
+      },
       "posting": {
         "tx_hash": "f9e7e6c086188275bf3f97f4c7168be850c9318bf2a0d57b487f4486ac8019ac",
         "posted_at": "2026-01-22T14:23:42Z",
@@ -201,7 +230,8 @@
       "expected": {
         "label": "ADV",
         "period": 20254,
-        "value": "14"
+        "value": "14",
+        "prices": "29"
       },
       "extraction": {
         "ok": true,
@@ -214,6 +244,12 @@
         "bea_release": "BEA 26–11",
         "title": "GDP (Advance Estimate), 4th Quarter and Year 2025",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 1.4 percent in the fourth quarter of 2025"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "29",
+        "headline": "The personal consumption expenditures (PCE) price index increased 2.9 percent"
       },
       "posting": {
         "tx_hash": "e6d0c6e055df447e25791b5fb0813b6790798487a1448c6fdbc69c7075239c41",
@@ -238,7 +274,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20254,
-        "value": "7"
+        "value": "7",
+        "prices": "29"
       },
       "extraction": {
         "ok": true,
@@ -251,6 +288,12 @@
         "bea_release": "BEA 26–15",
         "title": "GDP (Second Estimate), 4th Quarter and Year 2025",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 0.7 percent in the fourth quarter of 2025"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "29",
+        "headline": "The personal consumption expenditures (PCE) price index increased 2.9 percent"
       },
       "posting": {
         "tx_hash": "fcbcf678fa9d6f8919089c50323966b6b97d56046ff56de3df56b3a28f71eafa",
@@ -275,7 +318,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20254,
-        "value": "5"
+        "value": "5",
+        "prices": "29"
       },
       "extraction": {
         "ok": true,
@@ -288,6 +332,12 @@
         "bea_release": "BEA 26–19",
         "title": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 4th Quarter and Year 2025",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 0.5 percent in the fourth quarter of 2025"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "29",
+        "headline": "The personal consumption expenditures (PCE) price index increased 2.9 percent"
       },
       "posting": {
         "tx_hash": "265c6df0b1a875707c18c718b5df73dc4f5056c15fc788e5ddbc1e5e5f58cff7",
@@ -312,7 +362,8 @@
       "expected": {
         "label": "ADV",
         "period": 20261,
-        "value": "20"
+        "value": "20",
+        "prices": "45"
       },
       "extraction": {
         "ok": true,
@@ -325,6 +376,12 @@
         "bea_release": "BEA 26–21",
         "title": "GDP (Advance Estimate), 1st Quarter 2026",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 2.0 percent in the first quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "45",
+        "headline": "The personal consumption expenditures (PCE) price index increased 4.5 percent"
       },
       "posting": {
         "tx_hash": "c0b1b66543849a910af252e34c78dfcb526b2bc6a6b009c935918aa5371ccde2",
@@ -349,7 +406,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20261,
-        "value": "16"
+        "value": "16",
+        "prices": "45"
       },
       "extraction": {
         "ok": true,
@@ -362,6 +420,12 @@
         "bea_release": "BEA 26–24",
         "title": "GDP (Second Estimate) and Corporate Profits, 1st Quarter 2026",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 1.6 percent in the first quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "45",
+        "headline": "The personal consumption expenditures (PCE) price index increased 4.5 percent"
       },
       "posting": {
         "tx_hash": "6054157dfb749385c3ef13cfbe844ab90eef0941681934b71b657f241b7fd86d",
@@ -386,7 +450,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20261,
-        "value": "21"
+        "value": "21",
+        "prices": "46"
       },
       "extraction": {
         "ok": true,
@@ -399,6 +464,12 @@
         "bea_release": "BEA 26–30",
         "title": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 1st Quarter 2026",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 2.1 percent in the first quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "46",
+        "headline": "The personal consumption expenditures (PCE) price index increased 4.6 percent"
       },
       "posting": {
         "tx_hash": "d3a00003c86ad4d665c6329458af832d2c028081c1b3dbd9ab43fdf79e567b76",
@@ -423,7 +494,8 @@
       "expected": {
         "label": "ADV",
         "period": 20262,
-        "value": "15"
+        "value": "15",
+        "prices": "51"
       },
       "extraction": {
         "ok": true,
@@ -436,6 +508,12 @@
         "bea_release": "BEA 26–35",
         "title": "GDP (Advance Estimate), 2nd Quarter 2026",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 1.5 percent in the second quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "51",
+        "headline": "The personal consumption expenditures (PCE) price index increased 5.1 percent"
       },
       "posting": {
         "tx_hash": "4ba11e4b3e24600f38e5f295686fd3b4b53ea864093379b53816afdb2591bb25",
@@ -460,7 +538,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20262,
-        "value": "15"
+        "value": "15",
+        "prices": "53"
       },
       "extraction": {
         "ok": true,
@@ -473,6 +552,12 @@
         "bea_release": "BEA 26–38",
         "title": "GDP (Second Estimate) and Corporate Profits, 2nd Quarter 2026",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 1.5 percent in the second quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "53",
+        "headline": "The personal consumption expenditures (PCE) price index increased 5.3 percent"
       },
       "posting": {
         "tx_hash": "475375c3d9976027c03c1b9c25f5bd42874fa52dcd3d86c7a00907dccdf23db1",
@@ -497,7 +582,8 @@
       "expected": {
         "label": "THIRD",
         "period": 20262,
-        "value": "22"
+        "value": "22",
+        "prices": "50"
       },
       "extraction": {
         "ok": true,
@@ -510,6 +596,12 @@
         "bea_release": "BEA 26–42",
         "title": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 2nd Quarter 2026 and Annual Update; State PCE, 2025",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 2.2 percent in the second quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "50",
+        "headline": "The personal consumption expenditures (PCE) price index increased 5.0 percent"
       },
       "posting": {
         "tx_hash": "70932cb472b1b291bf19363763916322609f58bfae66d85261a79ff930316d6a",
@@ -534,7 +626,8 @@
       "expected": {
         "label": "ADV",
         "period": 20263,
-        "value": "34"
+        "value": "34",
+        "prices": "21"
       },
       "extraction": {
         "ok": true,
@@ -547,6 +640,12 @@
         "bea_release": "BEA 26–45",
         "title": "GDP (Advance Estimate), 3rd Quarter 2026",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 3.4 percent in the third quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "21",
+        "headline": "The personal consumption expenditures (PCE) price index increased 2.1 percent"
       },
       "posting": {
         "tx_hash": "43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3",
@@ -571,7 +670,8 @@
       "expected": {
         "label": "SECOND",
         "period": 20263,
-        "value": "43"
+        "value": "43",
+        "prices": "21"
       },
       "extraction": {
         "ok": true,
@@ -584,6 +684,12 @@
         "bea_release": "BEA 26–50",
         "title": "GDP (Second Estimate) and Corporate Profits, 3rd Quarter 2026",
         "headline": "Real gross domestic product (GDP) increased at an annual rate of 4.3 percent in the third quarter of 2026"
+      },
+      "prices": {
+        "ok": true,
+        "extractor": "bea-pce-prices/1",
+        "value": "21",
+        "headline": "The personal consumption expenditures (PCE) price index increased 2.1 percent"
       },
       "posting": {
         "tx_hash": "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3",

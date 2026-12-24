@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { sha256Hex } from "@first-print/core";
-import { extractGdpFromPdf } from "@first-print/core/extract";
+import { extractReleaseFromPdf } from "@first-print/core/extract";
 import {
   downloadPdf,
   paths,
@@ -47,7 +47,7 @@ for (const src of sources) {
     console.log(`downloaded ${src.url} (${pdf.bytes.length} bytes)`);
   }
   const sha256 = sha256Hex(bytes);
-  const r = await extractGdpFromPdf(bytes);
+  const { growth: r, prices } = await extractReleaseFromPdf(bytes);
   const byMemo = postings.find((x) => x.memo_hex === sha256);
   const byTx = src.expected_posting_tx ? postings.find((x) => x.tx_hash === src.expected_posting_tx) : undefined;
   const posting = byMemo ?? byTx;
@@ -72,6 +72,9 @@ for (const src of sources) {
           headline: r.extraction.headline,
         }
       : { ok: false, reason: r.reason },
+    prices: prices.ok
+      ? { ok: true, extractor: prices.extraction.extractor, value: prices.extraction.value.toString(), headline: prices.extraction.headline }
+      : prices,
     posting: posting
       ? { tx_hash: posting.tx_hash, posted_at: posting.posted_at, ledger: posting.ledger, memo_hex: posting.memo_hex }
       : null,

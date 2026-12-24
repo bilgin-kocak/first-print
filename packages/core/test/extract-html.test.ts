@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { extractGdpFromHtml, htmlToText } from "../src/extract-html";
+import { extractGdpFromHtml, extractReleaseFromHtml, htmlToText } from "../src/extract-html";
 
 const root = join(__dirname, "../../..");
 const json = <T>(rel: string) => JSON.parse(readFileSync(join(root, rel), "utf8")) as T;
 const pages = json<{ entries: Array<{ file: string; pdf: string }> }>("fixtures/bea-html/index.json").entries;
 const pdfs = json<{
-  entries: Array<{ file: string; expected: { label: string; period: number; value: string }; extraction: { released_at: string } }>;
+  entries: Array<{ file: string; expected: { label: string; period: number; value: string; prices?: string }; extraction: { released_at: string } }>;
 }>("fixtures/bea/index.json").entries;
 
 const page = (parts: Partial<Record<"embargo" | "title" | "body" | "after", string>> = {}) => `<!DOCTYPE html>
@@ -21,8 +21,10 @@ quarter of 2026 (July, August, and September).</p>${parts.body ?? ""}</div>
 
 describe("BEA's web pages", () => {
   it.each(pages.map((p) => [p.file, p] as const))("%s gives the PDF's figures", (_file, p) => {
-    const r = extractGdpFromHtml(readFileSync(join(root, "fixtures/bea-html", p.file), "utf8"));
+    const { growth: r, prices } = extractReleaseFromHtml(readFileSync(join(root, "fixtures/bea-html", p.file), "utf8"));
     const pdf = pdfs.find((e) => e.file === p.pdf)!;
+    expect(prices.ok).toBe(pdf.expected.prices !== undefined);
+    if (prices.ok) expect(prices.extraction).toMatchObject({ extractor: "bea-pce-prices-html/1", value: BigInt(pdf.expected.prices!) });
     expect(r.ok && r.extraction).toMatchObject({
       extractor: "bea-gdp-headline-html/1",
       label: pdf.expected.label,

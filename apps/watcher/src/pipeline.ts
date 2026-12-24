@@ -4,7 +4,7 @@
  * posting on Horizon mainnet, extract, and check the times agree.
  */
 import { classifyTransaction, COMMERCE_ACCOUNT, sha256Hex, type OfficialPosting } from "@first-print/core";
-import { extractGdpFromPdf, type GdpExtraction } from "@first-print/core/extract";
+import { extractReleaseFromPdf, type GdpExtraction, type ReleaseFigure } from "@first-print/core/extract";
 import { fetchTransaction } from "./horizon";
 import { paths, readJson, type PostingsFile } from "./fixtures";
 import { unixSeconds } from "./attest";
@@ -17,7 +17,7 @@ export interface PreparedGdp {
 
 export async function prepareGdp(
   pdf: Uint8Array,
-  opts: { horizon: string; root?: string; checkHorizon?: boolean; postings?: OfficialPosting[] },
+  opts: { horizon: string; root?: string; checkHorizon?: boolean; postings?: OfficialPosting[]; figure?: ReleaseFigure },
 ): Promise<PreparedGdp> {
   const docSha256 = sha256Hex(pdf);
   const postings = opts.postings ?? readJson<PostingsFile>(paths(opts.root).postings).postings;
@@ -34,7 +34,7 @@ export async function prepareGdp(
     if (c.posting.memo_hex !== docSha256) throw new Error(`refused: memo on Horizon differs from the document hash`);
   }
 
-  const r = await extractGdpFromPdf(pdf);
+  const r = (await extractReleaseFromPdf(pdf))[opts.figure ?? "growth"];
   if (!r.ok) throw new Error(`refused: extraction failed (${r.reason})`);
   if (BigInt(r.extraction.releasedAt) > unixSeconds(posting.posted_at)) {
     throw new Error("refused: the posting is older than the release time the document states");

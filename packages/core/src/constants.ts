@@ -32,6 +32,8 @@ export type Tier = "GovAnchored" | "AttestedOnly";
 
 export interface SeriesDefinition {
   id: string;
+  /** What people call the figure. */
+  name: string;
   unit: string;
   scale: number;
   labels: readonly string[];
@@ -43,6 +45,7 @@ export interface SeriesDefinition {
 export const SERIES = {
   US_REAL_GDP_SAAR: {
     id: "US_REAL_GDP_SAAR",
+    name: "GDP growth",
     unit: "pct",
     scale: 1,
     labels: ["ADV", "SECOND", "THIRD"],
@@ -57,14 +60,26 @@ export const SERIES = {
    */
   US_GDP_2025Q3: {
     id: "US_GDP_2025Q3",
+    name: "GDP growth",
     unit: "pct",
     scale: 1,
     labels: ["ADV", "INITIAL", "UPDATED"],
     maxTier: "GovAnchored",
     description: "US real GDP in Q3 2025, percent change at a seasonally adjusted annual rate (BEA)",
   },
+  /** The same documents and labels as US_REAL_GDP_SAAR: one release states both figures. */
+  US_PCE_PRICES_SAAR: {
+    id: "US_PCE_PRICES_SAAR",
+    name: "PCE prices",
+    unit: "pct",
+    scale: 1,
+    labels: ["ADV", "SECOND", "THIRD"],
+    maxTier: "GovAnchored",
+    description: "US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA)",
+  },
   US_PAYEMS_CHG: {
     id: "US_PAYEMS_CHG",
+    name: "Jobs added",
     unit: "thousands",
     scale: 0,
     labels: ["FIRST", "REV1", "REV2", "BENCH"],
@@ -86,10 +101,13 @@ export const BEA_TITLE_LABELS: Readonly<Record<string, string>> = {
   Updated: "UPDATED",
 };
 
-/** Extractor identifier; its sha256 is the `extractor` field of a signed claim. */
+/** Extractor identifiers. The sha256 of one is the `extractor` field of a signed claim. */
 export const BEA_GDP_EXTRACTOR_ID = "bea-gdp-headline/1";
+/** The PCE price index from the same document. */
+export const BEA_PCE_EXTRACTOR_ID = "bea-pce-prices/1";
 /** The same rules applied to BEA's web page for the release. */
 export const BEA_GDP_HTML_EXTRACTOR_ID = "bea-gdp-headline-html/1";
+export const BEA_PCE_HTML_EXTRACTOR_ID = "bea-pce-prices-html/1";
 
 /** Quarterly periods are encoded as YYYYQ (Q3 2026 = 20263). */
 export function quarterPeriod(year: number, quarter: number): number {

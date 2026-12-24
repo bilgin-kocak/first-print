@@ -13,7 +13,7 @@ import {
   utf8,
   type OfficialPosting,
 } from "@first-print/core";
-import type { GdpExtraction } from "@first-print/core/extract";
+import type { GdpExtraction, ReleaseFigure } from "@first-print/core/extract";
 import {
   ContractCallError,
   marketClient,
@@ -51,19 +51,19 @@ function sourceUrlFor(root: string, docSha256: string): string | undefined {
   return index.entries.find((e) => e.sha256 === docSha256)?.url;
 }
 
-/** Hash → posting → Horizon re-check → extraction → attest → propose, then record it. */
+/** Hash → posting → Horizon re-check → extraction → attest → propose, then record it. One figure per call: growth unless told otherwise. */
 export async function proposeDocument(
   ctx: OpsContext,
   pdf: Uint8Array,
-  opts: { name: string; sourceUrl?: string; postings?: OfficialPosting[] },
+  opts: { name: string; sourceUrl?: string; postings?: OfficialPosting[]; figure?: ReleaseFigure },
 ): Promise<{ outcome: ProposeOutcome; extraction: GdpExtraction; docSha256: string; posting: OfficialPosting }> {
   const { file, net, keys, log } = ctx;
   const root = ctx.root ?? repoRoot();
   const oracleId = file.require("contracts").oracle?.id;
   if (!oracleId) throw new Error("deploy first");
-  const prep = await prepareGdp(pdf, { horizon: ctx.horizon, root, postings: opts.postings });
+  const prep = await prepareGdp(pdf, { horizon: ctx.horizon, root, postings: opts.postings, figure: opts.figure });
   const ex = prep.extraction;
-  log(`${opts.name}: ${ex.label} ${ex.period} = ${ex.valueText}% (${ex.title}); posting ${EXPLORER.pubnetTx(prep.posting.tx_hash)}`);
+  log(`${opts.name}: ${ex.series} ${ex.label} ${ex.period} = ${ex.valueText}% (${ex.title}); posting ${EXPLORER.pubnetTx(prep.posting.tx_hash)}`);
   const v = gdpVintage(ex, prep.docSha256, prep.posting);
   const outcome = await proposeVintage({
     net,
