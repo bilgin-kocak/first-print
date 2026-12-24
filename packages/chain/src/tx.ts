@@ -120,6 +120,17 @@ export class ContractCallError extends Error {
   }
 }
 
+/** The transaction reached the network but didn't succeed there, although its simulation did. */
+export class TransactionFailedError extends Error {
+  constructor(
+    readonly what: string,
+    readonly hash: string,
+    readonly status: string,
+  ) {
+    super(`${what}: transaction ${hash} ended ${status}`);
+  }
+}
+
 function checked<T>(t: contract.AssembledTransaction<T | contract.Result<T>>, what: string): T {
   const failure = simulatedError(t as contract.AssembledTransaction<unknown>);
   if (failure) throw new ContractCallError(what, failure);
@@ -148,6 +159,7 @@ export async function send<T>(
   const hash = sent.sendTransactionResponse?.hash;
   if (!hash) throw new Error(`${label}: no transaction hash returned`);
   const got = sent.getTransactionResponse;
+  if (got && got.status !== "SUCCESS") throw new TransactionFailedError(label, hash, got.status);
   const ledger = got && "ledger" in got ? (got.ledger as number) : undefined;
   return {
     record: { label, hash, ledger, at: new Date().toISOString(), explorer: net.explorerTx(hash) },
