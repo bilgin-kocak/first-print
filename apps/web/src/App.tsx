@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { COMMERCE_ACCOUNT } from "@first-print/core";
-import { HORIZON_URL, commerceAccount, explorer, rpcUrl } from "./config";
+import { HORIZON_URL, explorer, rpcUrl } from "./config";
 import { DEPLOYMENTS, type Deployment } from "./data";
+import { Evidence } from "./components/Evidence";
+import { Hero } from "./components/Hero";
 import { Markets } from "./components/Markets";
 import { Payrolls } from "./components/Payrolls";
 import { TamperPanel } from "./components/TamperPanel";
 import { Timeline } from "./components/Timeline";
+import { TryIt } from "./components/TryIt";
 import { Ext, Hash, utc } from "./components/ui";
 
 const KIND_NAMES: Record<Deployment["kind"], string> = {
@@ -66,30 +68,11 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
 
   return (
     <>
-      <header className="top">
-        <div className="wrap">
-          <p className="eyebrow brand">
-            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={40} height={40} />
-            First Print
-          </p>
-          <h1>When reality gets revised, which version should your smart contract believe?</h1>
-          <p className="lede">
-            The US Commerce Department posts the SHA-256 of each GDP release on Stellar mainnet (account{" "}
-            <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>
-              <Hash value={COMMERCE_ACCOUNT} chars={6} />
-            </Ext>
-            ). First Print checks each PDF against that hash, keeps every revision on a Soroban oracle, and lets each market
-            choose up front which version settles it.
-          </p>
-          <nav aria-label="Sections">
-            <a href="#timeline">Timeline</a>
-            <a href="#markets">Markets</a>
-            <a href="#payrolls">Payrolls (attested-only)</a>
-            <a href="#tamper">Tamper panel</a>
-            {deployment?.demo_steps?.length ? <a href="#run">Demo run</a> : null}
-            <a href="#config">Configuration</a>
-          </nav>
-          {deployments.length > 0 && (
+      <Hero deployments={deployments} showRun={Boolean(deployment?.demo_steps?.length)} />
+      <main className="wrap">
+        {deployments.length > 0 && (
+          <div className="source">
+            <span className="muted small">Reading from</span>
             <div className="picker" role="radiogroup" aria-label="Deployment">
               {deployments.map((d) => (
                 <button
@@ -98,16 +81,17 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
                   role="radio"
                   aria-checked={d.file === file}
                   className={d.file === file ? "active" : ""}
+                  title={`deployments/${d.file}`}
                   onClick={() => setFile(d.file)}
                 >
-                  {KIND_NAMES[d.kind]} <span className="muted">{d.file}</span>
+                  {KIND_NAMES[d.kind]}
                 </button>
               ))}
             </div>
-          )}
-        </div>
-      </header>
-      <main className="wrap">
+          </div>
+        )}
+        <TryIt deployment={deployment} />
+        <Evidence />
         <Timeline deployment={deployment} now={now} />
         <Markets deployment={deployment} />
         <Payrolls deployment={deployment} now={now} />

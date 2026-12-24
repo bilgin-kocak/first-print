@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market } from "@first-print/bindings/market";
-import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
+import type { PeriodState, Resolution, Vintage } from "@first-print/bindings/oracle";
 import { App } from "../src/App";
 import { versionRows, type Deployment } from "../src/data";
 import { VersionCard } from "../src/components/VersionCard";
@@ -11,6 +11,7 @@ import { fixturePdf, mockFetch, posting, postingRoutes } from "./helpers";
 const chain = vi.hoisted(() => ({
   readPeriod: vi.fn<(...args: unknown[]) => Promise<PeriodState>>(),
   readMarket: vi.fn<() => Promise<Market>>(),
+  readResolution: vi.fn(async (): Promise<Resolution> => ({ tag: "Pending", values: undefined })),
 }));
 vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<object>()), ...chain }));
 

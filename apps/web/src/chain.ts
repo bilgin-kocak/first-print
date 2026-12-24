@@ -1,6 +1,6 @@
 /** Read-only contract calls (simulation only: no wallet, no signatures, no fees). */
 import { Client as MarketClient, type Market } from "@first-print/bindings/market";
-import { Client as OracleClient, type PeriodState, type Vintage } from "@first-print/bindings/oracle";
+import { Client as OracleClient, type PeriodState, type Policy, type Resolution, type Vintage } from "@first-print/bindings/oracle";
 import { effectiveStatus, type Status } from "@first-print/core";
 import { rpcUrl } from "./config";
 import type { Deployment } from "./data";
@@ -26,6 +26,14 @@ export async function readPeriod(d: Deployment, series: string, period: number):
   if (!id) throw new Error(`${d.file} has no oracle`);
   const tx = await new OracleClient(options(d, id)).period({ series, period });
   return unwrap(`oracle.period(${series}, ${period})`, tx.result as ResultLike<PeriodState>);
+}
+
+/** `oracle.resolve`: the same call a market makes when it settles. */
+export async function readResolution(d: Deployment, series: string, period: number, policy: Policy): Promise<Resolution> {
+  const id = d.contracts?.oracle?.id;
+  if (!id) throw new Error(`${d.file} has no oracle`);
+  const tx = await new OracleClient(options(d, id)).resolve({ series, period, policy });
+  return unwrap(`oracle.resolve(${series}, ${period}, ${policy.tag})`, tx.result as ResultLike<Resolution>);
 }
 
 export async function readMarket(d: Deployment, marketId: number): Promise<Market> {

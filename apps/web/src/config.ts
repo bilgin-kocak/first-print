@@ -1,6 +1,8 @@
 import { DEFAULT_HORIZON, EXPLORER } from "@first-print/core";
 import type { Deployment } from "./data";
 
+export const REPO_URL = "https://github.com/bilgin-kocak/first-print";
+
 export const HORIZON_URL = (import.meta.env.VITE_HORIZON_URL ?? DEFAULT_HORIZON.pubnet).replace(/\/$/, "");
 
 export function rpcUrl(d: Deployment): string {
