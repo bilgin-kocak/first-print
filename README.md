@@ -6,6 +6,10 @@
 
 > *When reality gets revised, which version should your smart contract believe?*
 
+[![One question, two official answers: the first print of 3.4% settles NO, the second estimate of 4.3% settles YES](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
+
+**[Try it live](https://bilgin-kocak.github.io/first-print/#try)** on Stellar testnet. No wallet needed.
+
 ## The problem
 
 **Two smart contracts asked the same question. One paid NO, the other paid YES, and both were right.**
@@ -223,13 +227,15 @@ It ends with a table of explorer links. It takes about six minutes and writes `d
 
 Without a network: `pnpm verify:fixtures` (hash and extract all 16 BEA PDFs) and `pnpm test`. With Docker instead of testnet: `pnpm demo:local`.
 
-The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, built from `main` by `.github/workflows/web.yml`, and runs locally with `pnpm web`. **[Try it](https://bilgin-kocak.github.io/first-print/#try)** without a wallet: pick a quarter, a threshold and a settlement rule, and the page asks the live oracle's `resolve`, the same call a market makes. Then **[open that market for real](https://bilgin-kocak.github.io/first-print/#open)** on testnet: your browser makes two throwaway accounts, bets both sides, and the contract settles and pays in about a minute, with a link to every transaction. The explorer also shows the version timeline, "Verify in your browser" (SHA-256 of the PDF with `crypto.subtle` against the memo from mainnet Horizon), the markets, the attested-only payroll versions and a tamper panel.
+The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, built from `main` by `.github/workflows/web.yml`, and runs locally with `pnpm web`. **[Try it](https://bilgin-kocak.github.io/first-print/#try)** without a wallet: pick a quarter, a threshold and a settlement rule, and the page asks the live oracle's `resolve`, the same call a market makes. Then **[open that market for real](https://bilgin-kocak.github.io/first-print/#open)** on testnet: your browser makes two throwaway accounts, bets both sides, and the contract settles and pays in about a minute, with a link to every transaction.
 
-![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)
+| Ask the live oracle under four rules | Open that market from the browser |
+|---|---|
+| [![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)](docs/screenshots/try.png) | [![A market opened, settled and paid from the browser](docs/screenshots/open.png)](docs/screenshots/open.png) |
+| **Check any version yourself.** "Verify in your browser" takes the SHA-256 of BEA's PDF with `crypto.subtle` and compares it with the memo from mainnet Horizon. | **Change one byte.** Each hash is also drawn as a pattern, so a file that isn't the one Commerce posted visibly doesn't line up. |
+| [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](docs/screenshots/timeline.png) | [![The pattern of an edited file printed over the pattern of the memo](docs/screenshots/tamper.png)](docs/screenshots/tamper.png) |
 
-![A market opened, settled and paid from the browser](docs/screenshots/open.png)
-
-![Q3 2026 versions in the web explorer](docs/screenshots/timeline.png)
+Further down, the page has the markets, the attested-only payroll versions, and the code a contract needs to ask the oracle.
 
 ## Deployed contracts and transactions
 
