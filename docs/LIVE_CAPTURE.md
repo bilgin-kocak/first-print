@@ -25,6 +25,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261224T182516Z-watch-51643357548-shift-1.log`](../ops/live/logs/20261224T182516Z-watch-51643357548-shift-1.log) | watch shift 1 | 2026-12-24T18:25:17 | 2026-12-24T19:35:53 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T193736Z-watch-51654212183-shift-1.log`](../ops/live/logs/20261224T193736Z-watch-51654212183-shift-1.log) | watch shift 1 | 2026-12-24T19:37:38 | 2026-12-24T20:07:50 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T201238Z-feed-51659185256.log`](../ops/live/logs/20261224T201238Z-feed-51659185256.log) | feed | 2026-12-24T20:12:44 | 2026-12-24T20:12:50 | feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: deployed in f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151 |
+| [`20261224T201411Z-watch-51659508854-shift-1.log`](../ops/live/logs/20261224T201411Z-watch-51659508854-shift-1.log) | watch shift 1 | 2026-12-24T20:14:12 | 2026-12-24T20:44:20 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T204133Z-labor-51663494319.log`](../ops/live/logs/20261224T204133Z-labor-51663494319.log) | labor | 2026-12-24T20:41:34 | 2026-12-24T20:41:55 | proposed US_PAYEMS_CHG 202506 BENCH: 33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d |
 
 ## Timeline
@@ -120,6 +121,8 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-24T19:37:38  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 3 more until 2026-12-24T20:07:50)
 2026-12-24T20:12:44  feed wasm b9039ebfcbad6203702f8ba3475b5ec25246bece1f9f27038ce139650d3b69d6: uploaded in 4e6fbd55727da65eb0f68cdf6a1dd6ad31e3e6a55c4827df43226c28fbdd839c
 2026-12-24T20:12:50  feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: deployed in f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151
+2026-12-24T20:14:12  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T01:49:11Z
+2026-12-24T20:14:12  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 3 more until 2026-12-24T20:44:20)
 2026-12-24T20:41:34  US_PAYEMS_CHG 202506 FIRST = 147K (attested-only, ALFRED vintage 2025-07-03)
 2026-12-24T20:41:34  attested US_PAYEMS_CHG 202506 FIRST attempt 0: message 03bcc2d9785bde15e6a2c10194cac9a9a4d737724174b676fb3d1d03db3c4ff8, 3 signatures
 2026-12-24T20:41:42  proposed US_PAYEMS_CHG 202506 FIRST: 725fbac4cafd0229b37d7d67738338bc2ba7072d8318e725861c3f73322b63e3
