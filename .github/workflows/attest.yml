@@ -1,0 +1,52 @@
+# Builds the contracts from this commit and has GitHub sign the hash of each
+# wasm. Anyone can then tie the code of a contract on testnet to the source
+# here: README, "Check that a contract runs this code".
+name: contract build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - contracts/**
+      - crates/**
+      - examples/**
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - .github/workflows/attest.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  STELLAR_CLI_VERSION: 30.0.1
+  STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+  CARGO_TERM_COLOR: always
+
+jobs:
+  attest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust and the Stellar CLI
+        run: |
+          rustup toolchain install
+          curl -sSfL -o /tmp/stellar.tgz \
+            "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${STELLAR_CLI_SHA256}  /tmp/stellar.tgz" | sha256sum -c -
+          sudo tar xzf /tmp/stellar.tgz -C /usr/local/bin stellar
+          stellar --version
+      # The command behind `pnpm build:contracts`. No npm package runs in this job.
+      - name: Build the contracts
+        run: |
+          stellar contract build --out-dir target/wasm
+          sha256sum target/wasm/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest@v4
+        with:
+          subject-path: target/wasm/*.wasm
