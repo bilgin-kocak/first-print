@@ -22,6 +22,8 @@ const inputs: Inputs = {
   labor: read<{ entries: Inputs["labor"] }>("fixtures/labor/index.json")?.entries ?? [],
   demo: read<Deployment>(DEMO_PATH),
   live: read<Deployment>(LIVE_PATH),
+  markets: read<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json")!,
+  example: readFileSync(resolve(root, "examples/coupon/src/lib.rs"), "utf8"),
   costs: read<NonNullable<Inputs["costs"]>>("docs/costs.json"),
 };
 

@@ -9,6 +9,7 @@ import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod, SERIES, 
 
 export { xlm };
 import type { LaborIndexEntry } from "./labor-fixtures";
+import type { MarketEvidence } from "./market-evidence";
 
 export interface FixtureEntry {
   file: string;
@@ -37,6 +38,10 @@ export interface Inputs {
   demo?: Deployment;
   /** deployments/testnet-live.json, written by `pnpm live bootstrap` and the watcher. */
   live?: Deployment;
+  /** fixtures/markets/gdp-q3-2026.json, written by `pnpm fetch:markets`. */
+  markets: MarketEvidence;
+  /** examples/coupon/src/lib.rs, compiled and tested by `pnpm test:rust`. */
+  example: string;
   /** docs/costs.json, written by `pnpm cost-report`. */
   costs?: { source: string; transactions: TxCost[] };
 }
@@ -346,9 +351,47 @@ export function costsBlock(i: Inputs): { text: string; stale: boolean } {
   };
 }
 
+const thousands = (n: string) => Math.floor(Number(n)).toLocaleString("en-US");
+
+export function evidenceBlock(i: Inputs): string {
+  const { kalshi: k, polymarket: p, retrieved_at } = i.markets;
+  const file = "fixtures/markets/gdp-q3-2026.json";
+  return [
+    table(
+      ["Market", "Question", "What its rules say", "Settled", "Volume"],
+      [
+        [
+          `Kalshi [\`${k.ticker}\`](${k.source_url})`,
+          k.question,
+          `“${k.rule}”`,
+          `**${k.result.toUpperCase()}** at ${k.expiration_value}, ${isoUtc(k.settled_at)}`,
+          `${thousands(k.volume_contracts)} contracts`,
+        ],
+        [
+          `[Polymarket](${p.page_url})`,
+          p.question,
+          `“${p.rule}” “${p.fallback_rule}”`,
+          `“${p.outcome}” **YES**, ${isoUtc(p.closed_at)}`,
+          `$${thousands(p.volume_usd)}`,
+        ],
+      ],
+    ),
+    `Quoted from both venues' public APIs on ${isoUtc(retrieved_at)} by \`pnpm fetch:markets\` ([\`${file}\`](${file})).`,
+  ].join("\n\n");
+}
+
+/** The part of the example contract between its readme markers. */
+export function integrationBlock(i: Inputs): string {
+  const code = /^\/\/ BEGIN readme\n([\s\S]*?)^\/\/ END readme$/m.exec(i.example)?.[1];
+  if (!code) throw new Error("examples/coupon/src/lib.rs has no readme markers");
+  return ["```rust", code.trimEnd(), "```"].join("\n");
+}
+
 export function renderBlocks(i: Inputs): Record<string, string> {
   return {
     problem: problemBlock(i),
+    evidence: evidenceBlock(i),
+    integration: integrationBlock(i),
     documents: documentsBlock(i),
     labor: laborBlock(i),
     demo: demoBlock(i),

@@ -23,6 +23,8 @@ const fixtures = json<{ entries: Inputs["fixtures"] }>("fixtures/bea/index.json"
 const labor = json<{ entries: Inputs["labor"] }>("fixtures/labor/index.json").entries;
 const demo = json<Deployment>("deployments/testnet.json");
 const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
+const markets = json<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json");
+const example = readFileSync(resolve(root, "examples/coupon/src/lib.rs"), "utf8");
 
 const market = (state: string, ans: string): MarketRecord => ({
   name: "m",
@@ -85,7 +87,7 @@ describe("splice", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const inputs: Inputs = { fixtures, labor, demo, costs };
+  const inputs: Inputs = { fixtures, labor, demo, costs, markets, example };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
 
@@ -118,7 +120,21 @@ describe("blocks from the committed files", () => {
   });
 
   it("says plainly when there is no live deployment", () => {
-    expect(liveBlock({ fixtures, labor })).toMatch(/doesn't exist yet/);
+    expect(liveBlock({ fixtures, labor, markets, example })).toMatch(/doesn't exist yet/);
+  });
+
+  it("quotes how public markets settled the same quarter, with their sources", () => {
+    expect(blocks.evidence).toContain("Will real GDP increase by more than 4.0% in Q3 2026?");
+    expect(blocks.evidence).toContain("**NO** at 3.4%");
+    expect(blocks.evidence).toContain(markets.kalshi.source_url);
+    expect(blocks.evidence).toContain(markets.polymarket.fallback_rule);
+  });
+
+  it("quotes the example contract from the tested file", () => {
+    expect(blocks.integration).toMatch(/^```rust\nuse fp_types::/);
+    expect(blocks.integration).toContain("Resolution::Pending => Err(Error::NotFinalYet)");
+    expect(blocks.integration).not.toContain("readme");
+    expect(() => renderBlocks({ ...inputs, example: "fn main() {}" })).toThrow(/no readme markers/);
   });
 
   it("notices a cost report from another run", () => {
