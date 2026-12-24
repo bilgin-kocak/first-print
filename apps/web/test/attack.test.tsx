@@ -1,0 +1,163 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { AttestorSig, VintageInput } from "@first-print/bindings/oracle";
+import { ContractCallError } from "@first-print/chain/tx";
+import { BEA_GDP_EXTRACTOR_ID, ed25519PublicKey, hexToBytes, sha256, signMessage, utf8, verifyMessage } from "@first-print/core";
+import original from "../../../fixtures/live/propose-2026q3-adv.json";
+import { ATTACKS, BAD_SIGNATURE, attack, attackChain, nextQuarter, signaturesIn, targetOf, type AttackChain } from "../src/attack";
+import { Attack } from "../src/components/Attack";
+import { DEPLOYMENTS } from "../src/data";
+import { posting } from "./helpers";
+
+const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
+const target = targetOf(live)!;
+const { message } = attackChain(live);
+
+afterEach(cleanup);
+
+const adv: VintageInput = {
+  label: "ADV",
+  value: 34n,
+  released_at: 1_793_277_000n,
+  doc_sha256: new Uint8Array(32).fill(1),
+  extractor: new Uint8Array(32).fill(2),
+  anchor: { tier: { tag: "GovAnchored", values: undefined }, tx_hash: new Uint8Array(32).fill(3), ledger: 9, posted_at: 1_793_289_063n },
+};
+const SEEDS = [1, 2, 3].map((n) => new Uint8Array(32).fill(n));
+const sign = (period: number, v: VintageInput): AttestorSig[] =>
+  SEEDS.slice(0, 2).map((seed, index) => ({ index, sig: signMessage(seed, message(period, v)) }));
+
+/** The oracle's and the market's checks, in the contracts' order, for attestors whose keys the test holds. */
+function contracts(over: Partial<AttackChain> = {}) {
+  const proposals: Array<{ period: number; v: VintageInput; sigs: AttestorSig[] }> = [];
+  const refuse = (code: string) => Promise.reject(new ContractCallError("call", code));
+  const chain: AttackChain = {
+    stored: async () => adv,
+    now: () => 1_798_000_000n,
+    signatures: async () => sign(target.period, adv),
+    message,
+    propose: async (period, v, sigs) => {
+      proposals.push({ period, v, sigs });
+      if (period === target.period) return refuse("LabelExists");
+      if (v.anchor.posted_at < v.released_at) return refuse("AnchorBeforeRelease");
+      if (sigs.length < 2) return refuse("ThresholdNotMet");
+      for (const s of sigs) {
+        if (!verifyMessage(ed25519PublicKey(SEEDS[s.index]!), message(period, v), s.sig)) throw new Error("HostError: Error(Crypto, InvalidInput)");
+      }
+    },
+    throwOut: () => refuse("NotDisputed"),
+    bet: () => refuse("BettingClosed"),
+    ...over,
+  };
+  return { chain, proposals };
+}
+
+describe("attack", () => {
+  it("aims at the newest first print on record and the quarter after it", () => {
+    expect(target).toMatchObject({ period: 20263, value: 34n, next: 20264, attestors: { threshold: 2, count: 3 }, market: { id: 0, closesAt: 1798032540 } });
+    expect(nextQuarter(20264)).toBe(20271);
+    expect(targetOf({ ...live, vintages: [] })).toBeUndefined();
+  });
+
+  it("reports what the contracts answer to every try", async () => {
+    const { chain } = contracts();
+    const said = await Promise.all(ATTACKS.map((id) => attack(chain, target, id, 50n)));
+    expect(said).toEqual(
+      ["LabelExists", "NotDisputed", "ThresholdNotMet", BAD_SIGNATURE, BAD_SIGNATURE, "BettingClosed"].map((code) => ({ state: "refused", code })),
+    );
+  });
+
+  it("asks for the visitor's figure, and for nothing the contract would refuse on another ground", async () => {
+    const { chain, proposals } = contracts();
+    await attack(chain, target, "overwrite", 50n);
+    await attack(chain, target, "forge", 50n);
+    expect(proposals[0]).toEqual({ period: 20263, v: { ...adv, value: 50n }, sigs: [] });
+    expect(proposals[1]).toMatchObject({ period: 20264, v: { label: "ADV", value: 50n } });
+    expect(proposals[1]!.v.doc_sha256).not.toEqual(adv.doc_sha256);
+    expect(proposals[1]!.sigs.map((s) => [s.index, s.sig.length])).toEqual([[0, 64], [1, 64]]);
+  });
+
+  it("calls an accepted try accepted: enough real keys would get a figure in", async () => {
+    const { chain, proposals } = contracts();
+    await attack(chain, target, "invent", 50n);
+    chain.signatures = async () => sign(20264, proposals[0]!.v);
+    expect(await attack(chain, target, "borrow", 50n)).toEqual({ state: "accepted" });
+  });
+
+  it("never turns a network failure into a refusal", async () => {
+    const { chain } = contracts({ stored: () => Promise.reject(new Error("rpc down")) });
+    expect(await attack(chain, target, "overwrite", 50n)).toEqual({ state: "unread", error: "rpc down" });
+  });
+
+  it("reads the attestors' real signatures, which fit the figure they signed and no other", async () => {
+    const sigs = signaturesIn(original.envelope_xdr, live.network_passphrase);
+    expect(original.hash).toBe(target.proposeTx);
+    expect(sigs.map((s) => s.index)).toEqual([0, 1, 2]);
+    const stored = live.vintages.find((v) => v.propose_tx === target.proposeTx)!;
+    const memo = posting(stored.commerce_tx!);
+    const signed: VintageInput = {
+      label: stored.label,
+      value: BigInt(stored.value),
+      released_at: BigInt(stored.released_at),
+      doc_sha256: hexToBytes(stored.doc_sha256),
+      extractor: sha256(utf8(BEA_GDP_EXTRACTOR_ID)),
+      anchor: { tier: { tag: "GovAnchored", values: undefined }, tx_hash: hexToBytes(memo.tx_hash), ledger: memo.ledger, posted_at: BigInt(Date.parse(memo.posted_at) / 1000) },
+    };
+    for (const { index, sig } of sigs) {
+      const key = hexToBytes(live.attestors!.public_keys_hex[index]!);
+      expect(verifyMessage(key, message(target.period, signed), sig)).toBe(true);
+      expect(verifyMessage(key, message(target.period, { ...signed, value: 50n }), sig)).toBe(false);
+    }
+  });
+});
+
+describe("Attack", () => {
+  const row = (name: string) => within(screen.getByRole("listitem", { name }));
+
+  it("tries all six and explains each refusal", async () => {
+    render(<Attack deployment={live} chainFor={() => contracts().chain} />);
+    expect(screen.getAllByText("Not tried yet")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "Try all 6" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("All 6 refused."));
+    expect(row("Change the first print").getByText("LabelExists")).toBeTruthy();
+    expect(row("Change the first print").getByText(/no call that changes or deletes one/)).toBeTruthy();
+    expect(row("Use the admin’s key").getByText("NotDisputed")).toBeTruthy();
+    expect(row("Publish a figure yourself").getByText(/signatures from 2 of the 3 attestors/)).toBeTruthy();
+    expect(row("Bet after the close").getByText(/Betting closed on Dec 23, 2026, 13:29 UTC/)).toBeTruthy();
+    expect(screen.getByText(/2 of the 3 attestor keys can publish a new figure, and the admin’s key can name new attestors/)).toBeTruthy();
+  });
+
+  it("puts the visitor's figure into the tries and forgets the answers for another one", async () => {
+    render(<Attack deployment={live} chainFor={() => contracts().chain} />);
+    fireEvent.click(row("Change the first print").getByRole("button"));
+    await waitFor(() => expect(row("Change the first print").getByText("Refused")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText(/The figure you want/), { target: { value: "-1.5" } });
+    expect(row("Change the first print").getByText("Record -1.5% for Q3 2026 instead of 3.4%.")).toBeTruthy();
+    expect(screen.getAllByText("Not tried yet")).toHaveLength(6);
+    fireEvent.change(screen.getByLabelText(/The figure you want/), { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "Try all 6" })).toHaveProperty("disabled", true);
+  });
+
+  it("shows an accepted call and a missing answer as what they are", async () => {
+    const chain = contracts({ throwOut: async () => undefined, bet: () => Promise.reject(new Error("rpc down")) }).chain;
+    render(<Attack deployment={live} chainFor={() => chain} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try all 6" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("4 of 6 refused."));
+    expect(row("Use the admin’s key").getByText("Accepted")).toBeTruthy();
+    expect(row("Bet after the close").getByText("No answer")).toBeTruthy();
+    expect(row("Bet after the close").queryByText("Refused")).toBeNull();
+  });
+
+  it("gives another answer than the expected one without the wrong reason", async () => {
+    const chain = contracts({ throwOut: () => Promise.reject(new ContractCallError("call", "VintageNotFound")) }).chain;
+    render(<Attack deployment={live} chainFor={() => chain} />);
+    fireEvent.click(row("Use the admin’s key").getByRole("button"));
+    await waitFor(() => expect(row("Use the admin’s key").getByText("VintageNotFound")).toBeTruthy());
+    expect(row("Use the admin’s key").queryByText(/challenged in time/)).toBeNull();
+  });
+
+  it("isn't there without an oracle", () => {
+    const { container } = render(<Attack />);
+    expect(container.innerHTML).toBe("");
+  });
+});

@@ -95,13 +95,19 @@ const unwrapped = <T>(what: string, r: unknown): T => {
   return v as T;
 };
 
-/** The market contract of `d`. Refuses any network but testnet and local. */
+/** The network of `d`. Refuses any but testnet and local. */
+export function netOf(d: Deployment): Net {
+  const net: Net = { ...writeNetwork({ WRITE_NETWORK: d.network }), rpcUrl: rpcUrl(d) };
+  if (net.passphrase !== d.network_passphrase) throw new Error(`${d.file} is not on ${net.name}`);
+  return net;
+}
+
+/** The market contract of `d`. */
 export function marketChain(d: Deployment): MarketChain {
   const oracle = d.contracts?.oracle?.id;
   const contractId = d.contracts?.market?.id;
   if (!oracle || !contractId) throw new Error(`${d.file} has no market contract`);
-  const net: Net = { ...writeNetwork({ WRITE_NETWORK: d.network }), rpcUrl: rpcUrl(d) };
-  if (net.passphrase !== d.network_passphrase) throw new Error(`${d.file} is not on ${net.name}`);
+  const net = netOf(d);
   const client = (kp?: Keypair) => marketClient(net, contractId, kp);
   return {
     oracle,

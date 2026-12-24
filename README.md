@@ -369,13 +369,17 @@ Without a network: `pnpm verify:fixtures` (hash and extract all 16 BEA PDFs) and
 
 The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, built from `main` by `.github/workflows/web.yml`, and runs locally with `pnpm web`. **[Try it](https://bilgin-kocak.github.io/first-print/#try)** without a wallet: pick a GDP quarter or the June 2025 jobs figures, a threshold and a settlement rule, and the page asks the live oracle's `resolve`, the same call a market makes. Then **[open that market for real](https://bilgin-kocak.github.io/first-print/#open)** on testnet: your browser makes two throwaway accounts, bets both sides, and the contract settles and pays in about a minute, with a link to every transaction.
 
+Then **[try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)**. Name a figure you would rather see on record, and the page runs six attempts against the deployed contracts: overwrite the first print, throw it out with a stolen admin key, publish your figure without signatures, with your own, or with real ones taken from another figure, and bet after the close. Each row shows what the contract answers. The calls are simulated, so nothing is stored.
+
 | Ask the live oracle under four rules | Open that market from the browser |
 |---|---|
 | [![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)](docs/screenshots/try.png) | [![A market opened, settled and paid from the browser](docs/screenshots/open.png)](docs/screenshots/open.png) |
 | **Check any version yourself.** "Verify in your browser" takes the SHA-256 of BEA's PDF with `crypto.subtle` and compares it with the memo from mainnet Horizon. | **Change one byte.** Each hash is also drawn as a pattern, so a file that isn't the one Commerce posted visibly doesn't line up. |
 | [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](docs/screenshots/timeline.png) | [![The pattern of an edited file printed over the pattern of the memo](docs/screenshots/tamper.png)](docs/screenshots/tamper.png) |
+| **Attack the live contracts.** Six attempts and the error the contract gives for each. | **Not only GDP.** One month of US jobs, published four times. No government hash exists for these, so they are attested-only. |
+| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](docs/screenshots/attack.png) | [![June 2025 US jobs: +147K, +14K, −13K and −20K, all attested-only](docs/screenshots/payrolls.png)](docs/screenshots/payrolls.png) |
 
-Further down, the page has the markets, the attested-only payroll versions, and the code a contract needs to ask the oracle.
+Further down, the page has the markets and the code a contract needs to ask the oracle.
 
 ## Deployed contracts and transactions
 

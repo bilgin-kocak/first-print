@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DEPLOYMENTS, type Deployment } from "./data";
+import { Attack } from "./components/Attack";
 import { Build } from "./components/Build";
 import { Evidence } from "./components/Evidence";
 import { Feed } from "./components/Feed";
@@ -65,6 +66,7 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         <Notes deployments={deployments} />
         <Timeline deployment={deployment} now={now} />
         <TamperPanel />
+        <Attack deployment={deployment} />
         <Feed />
         <Build deployment={deployment} />
         <Outside deployments={deployments} />

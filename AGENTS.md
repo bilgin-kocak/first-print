@@ -61,8 +61,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the quoted evidence and the web app (jsdom).
 
 ```
- Test Files  32 passed (32)
-      Tests  717 passed (717)
+ Test Files  33 passed (33)
+      Tests  728 passed (728)
 ```
 
 ### `pnpm test:rust`
@@ -169,7 +169,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 |---|---|
 | `pnpm fp markets` | Lists the live deployment's market with its state read from chain. `--deployment deployments/testnet.json` lists your `pnpm demo` run's five. |
 | `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim on your own `pnpm demo` run (`deployments/testnet.json`), signing with its keys in `.keys/`. The demo already settles and claims its markets, so a repeat call is refused by the contract. |
-| `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes and markets are simulated reads of the contracts; only "Open the market" sends transactions, on testnet, from accounts the browser makes for that run (PLAN C19). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
+| `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the cheating attempts are simulated calls of the contracts; only "Open the market" sends transactions, on testnet, from accounts the browser makes for that run (PLAN C19). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
 | `pnpm fetch:evidence [markets\|rules\|feeds\|contracts]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP, and Kalshi US jobs (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), and every round of Chainlink's US GDP feed (`fixtures/feeds/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). It refuses a source that no longer says what is quoted. Then run `pnpm readme`. |

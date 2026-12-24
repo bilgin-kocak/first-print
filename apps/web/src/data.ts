@@ -158,6 +158,7 @@ export interface Deployment {
   created_at: string;
   updated_at: string;
   accounts: Record<string, string>;
+  attestors?: { threshold: number; public_keys_hex: string[] };
   contracts?: {
     oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
     market?: { id: string; deploy_tx: string };
