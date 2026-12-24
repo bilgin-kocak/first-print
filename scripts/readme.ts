@@ -27,6 +27,7 @@ const inputs: Inputs = {
   totals: read<Inputs["totals"]>("fixtures/markets/kalshi-totals.json")!,
   treasury: read<Inputs["treasury"]>("fixtures/rules/us-tips.json")!,
   indices: read<Inputs["indices"]>("fixtures/rules/inflation-swaps.json")!,
+  hedge: read<Inputs["hedge"]>("fixtures/third-party/stellar-hedge/source.json")!,
   feed: read<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json")!,
   court: read<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json")!,
   examples: {

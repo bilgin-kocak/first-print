@@ -6,9 +6,11 @@ import {
   type Inputs,
   answer,
   askBlock,
+  codeBlock,
   costsBlock,
   duration,
   formatValue,
+  hedgeBlock,
   laborBlock,
   liveBlock,
   noteBlock,
@@ -32,6 +34,7 @@ const totals = json<Inputs["totals"]>("fixtures/markets/kalshi-totals.json");
 const treasury = json<Inputs["treasury"]>("fixtures/rules/us-tips.json");
 const indices = json<Inputs["indices"]>("fixtures/rules/inflation-swaps.json");
 const feed = json<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json");
+const hedge = json<Inputs["hedge"]>("fixtures/third-party/stellar-hedge/source.json");
 const court = json<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json");
 const examples = {
   note: readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8"),
@@ -110,7 +113,7 @@ describe("fixtures/cases/argentina-gdp-2013.json", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const evidence = { markets, cancelled, totals, treasury, indices, feed, court };
+  const evidence = { markets, cancelled, totals, treasury, indices, feed, hedge, court };
   const inputs: Inputs = { fixtures, labor, demo, costs, ...evidence, examples };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
@@ -207,6 +210,25 @@ describe("blocks from the committed files", () => {
     const swap = demo.swaps![0]!;
     const wrong = { ...demo, swaps: [{ ...swap, settle: { ...swap.settle!, amount: "80000000" } }] };
     expect(() => swapBlock({ ...inputs, demo: wrong })).toThrow(/don't add up/);
+  });
+
+  it("shows the other author's market settling both ways, on the code its author published", () => {
+    const [first, second] = blocks.hedge!.split("\n").filter((l) => l.startsWith("| Is "));
+    expect(first).toMatch(/^\| Is `20263_FIRST_PRINT` above 4\.0\? \| 3\.4 \| \*\*NO\*\* in \[`[0-9a-f]{10}…`\]\(.* \| 100 XLM in \[`[0-9a-f]{10}…`\]\(/);
+    expect(second).toMatch(/^\| Is `20263_SECOND` above 4\.0\? \| 4\.3 \| \*\*YES\*\* in \[`[0-9a-f]{10}…`\]\(.* \| 100 XLM in \[`[0-9a-f]{10}…`\]\(/);
+    for (const c of hedge.contracts) expect(blocks.hedge).toContain(`https://stellar.expert/explorer/testnet/contract/${c.testnet_id}`);
+    expect(hedgeBlock({ ...inputs, demo: { ...demo, hedge: undefined } })).toBe("No market yet: run `pnpm demo`.");
+    const changed = { ...hedge, contracts: hedge.contracts.map((c) => ({ ...c, sha256: "0".repeat(64) })) };
+    expect(() => hedgeBlock({ ...inputs, hedge: changed })).toThrow(/another market\.wasm than the one Stellar Hedge published/);
+  });
+
+  it("leads from the live oracle's code to the build GitHub signed", () => {
+    const live = json<Deployment>("deployments/testnet-live.json");
+    const code = codeBlock({ ...inputs, live });
+    expect(code).toContain(`stellar contract fetch --network testnet --id ${live.contracts!.oracle!.id} --out-file oracle.wasm`);
+    expect(code).toContain("gh attestation verify oracle.wasm --repo bilgin-kocak/first-print");
+    expect(code).toContain(live.wasm!.oracle!.sha256);
+    expect(codeBlock({ ...inputs, live: undefined })).toBe("No live oracle yet.");
   });
 
   it("asks the live oracle from a terminal, with the versions it holds", () => {
