@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-24T20:12:50.055Z",
+  "updated_at": "2026-12-24T20:41:55.426Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -156,6 +156,54 @@
       "commerce_tx": "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3",
       "source_url": "https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf",
       "propose_tx": "f99658e49769ba019716c42a5e067a21c59ccacf936c9351062fe32e01e593e4"
+    },
+    {
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "FIRST",
+      "attempt": 0,
+      "value": "147",
+      "released_at": 1751545800,
+      "doc_sha256": "4e01e9dbf0b1e3d5ec835f20b28791a437063177b3d24bb1ce70b390a5593e53",
+      "tier": "AttestedOnly",
+      "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03&cosd=2025-05-01",
+      "propose_tx": "725fbac4cafd0229b37d7d67738338bc2ba7072d8318e725861c3f73322b63e3"
+    },
+    {
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "REV1",
+      "attempt": 0,
+      "value": "14",
+      "released_at": 1754051400,
+      "doc_sha256": "a894c6edfb5c944e11da7fe9813393eff23128203173b5ea0c5cae388a5cf0db",
+      "tier": "AttestedOnly",
+      "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-08-01&cosd=2025-05-01",
+      "propose_tx": "ce0e4a425e446a0b86e615ffe0864b13d1a1f65733987fbcff4a659e7dabf1d6"
+    },
+    {
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "REV2",
+      "attempt": 0,
+      "value": "-13",
+      "released_at": 1757075400,
+      "doc_sha256": "a9924bdc1ca47d12cc033ffa752bb12f6b1f21c2550c528f554b64a11c838863",
+      "tier": "AttestedOnly",
+      "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-09-05&cosd=2025-05-01",
+      "propose_tx": "12e1cc85c4444ea77d1c816042d6edec3d54ef623b10ce7199d65dd1eddcacff"
+    },
+    {
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "label": "BENCH",
+      "attempt": 0,
+      "value": "-20",
+      "released_at": 1770816600,
+      "doc_sha256": "29d5f2ba51fc8bc342b1afc14c5881c9232ed08218d5d971246b1711280e4eb7",
+      "tier": "AttestedOnly",
+      "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-02-11&cosd=2025-05-01",
+      "propose_tx": "33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d"
     }
   ],
   "markets": [
@@ -342,6 +390,34 @@
       "ledger": 6423902,
       "at": "2026-12-24T20:12:50.054Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151"
+    },
+    {
+      "label": "propose US_PAYEMS_CHG 202506 FIRST",
+      "hash": "725fbac4cafd0229b37d7d67738338bc2ba7072d8318e725861c3f73322b63e3",
+      "ledger": 6424248,
+      "at": "2026-12-24T20:41:42.791Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/725fbac4cafd0229b37d7d67738338bc2ba7072d8318e725861c3f73322b63e3"
+    },
+    {
+      "label": "propose US_PAYEMS_CHG 202506 REV1",
+      "hash": "ce0e4a425e446a0b86e615ffe0864b13d1a1f65733987fbcff4a659e7dabf1d6",
+      "ledger": 6424249,
+      "at": "2026-12-24T20:41:45.482Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ce0e4a425e446a0b86e615ffe0864b13d1a1f65733987fbcff4a659e7dabf1d6"
+    },
+    {
+      "label": "propose US_PAYEMS_CHG 202506 REV2",
+      "hash": "12e1cc85c4444ea77d1c816042d6edec3d54ef623b10ce7199d65dd1eddcacff",
+      "ledger": 6424250,
+      "at": "2026-12-24T20:41:50.484Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/12e1cc85c4444ea77d1c816042d6edec3d54ef623b10ce7199d65dd1eddcacff"
+    },
+    {
+      "label": "propose US_PAYEMS_CHG 202506 BENCH",
+      "hash": "33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d",
+      "ledger": 6424251,
+      "at": "2026-12-24T20:41:55.426Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d"
     }
   ],
   "wasm": {
