@@ -13,13 +13,20 @@ export function marketClosed(m: MarketRecord): boolean {
   return owed.every((b) => m.claims.some((c) => c.role === b.role));
 }
 
-/** When each contract that is still open can be settled without the awaited record, in epoch milliseconds. */
-export function openDeadlines(d: Deployment): number[] {
-  return d.markets.filter((m) => !marketClosed(m)).map((m) => m.resolve_by * 1000);
+/** The markets a watch that ends at `until` has to see through. Those with a later deadline belong to due.yml. */
+export function watchedMarkets(d: Deployment, until: number): MarketRecord[] {
+  return d.markets.filter((m) => m.resolve_by * 1000 <= until);
 }
 
-/** True when a watch run would have nothing to do: every contract is closed, and the record is on chain or its window is over. */
+/** When each watched market that is still open can be settled without the awaited record, in epoch milliseconds. */
+export function openDeadlines(d: Deployment, until: number): number[] {
+  return watchedMarkets(d, until)
+    .filter((m) => !marketClosed(m))
+    .map((m) => m.resolve_by * 1000);
+}
+
+/** True when a watch run would have nothing to do: every watched market is closed, and the record is on chain or its window is over. */
 export function watchIsDone(d: Deployment, until: number, now: number): boolean {
   const recorded = d.vintages.some((v) => v.series === AWAITED.series && v.period === AWAITED.period && v.label === AWAITED.label);
-  return (recorded || now >= until) && d.markets.every(marketClosed);
+  return (recorded || now >= until) && watchedMarkets(d, until).every(marketClosed);
 }

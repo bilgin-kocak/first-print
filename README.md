@@ -583,7 +583,7 @@ Versions on the live oracle:
 
 Markets on the live oracle:
 
-| # | Question | Policy | Rule | Pools (XLM) | Betting closes | Oracle answer | Outcome | Settled in |
+| # | Question | Policy | Rule | Our stakes (XLM) | Betting closes | Oracle answer | Outcome | Settled in |
 |---|---|---|---|---|---|---|---|---|
 | 0 | Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%? | Label(THIRD) | value ≥ 4.3% | YES 120 / NO 80 | 2026-12-23 13:29 UTC | — | not settled | — |
 

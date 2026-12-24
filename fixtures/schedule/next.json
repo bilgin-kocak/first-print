@@ -1,0 +1,12 @@
+{
+  "description": "The next official figures that the live markets wait for, with their release times from the US government's schedule of principal economic indicators for 2027. BEA and BLS publish at 08:30 ET. Tables quoted: The Employment Situation, JAN 8, FEB 5 (data are for the previous month); Gross Domestic Product, JAN 28 4Q'26, FEB 25 4Q'26.",
+  "source_url": "https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf",
+  "sha256": "20482c7a2c35871c387c0d86d77d2f63a9e1dcc53ec301b32d331845414bde20",
+  "retrieved_at": "2026-12-24T23:05:14Z",
+  "releases": [
+    { "series": "US_PAYEMS_CHG", "period": 202612, "label": "FIRST", "released_at": "2027-01-08T13:30:00Z" },
+    { "series": "US_PAYEMS_CHG", "period": 202612, "label": "REV1", "released_at": "2027-02-05T13:30:00Z" },
+    { "series": "US_REAL_GDP_SAAR", "period": 20264, "label": "ADV", "released_at": "2027-01-28T13:30:00Z" },
+    { "series": "US_REAL_GDP_SAAR", "period": 20264, "label": "SECOND", "released_at": "2027-02-25T13:30:00Z" }
+  ]
+}

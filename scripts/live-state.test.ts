@@ -1,6 +1,6 @@
 import type { Deployment, MarketRecord } from "@first-print/chain";
 import { describe, expect, it } from "vitest";
-import { marketClosed, openDeadlines, watchIsDone } from "./live-state";
+import { marketClosed, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
 
 const market = (over: Partial<MarketRecord> = {}): MarketRecord =>
   ({
@@ -30,8 +30,8 @@ describe("the live deployment's state", () => {
   });
 
   it("lists the deadlines of open contracts only", () => {
-    expect(openDeadlines(deployment(market()))).toEqual([Date.parse("2026-12-28T12:00:00Z")]);
-    expect(openDeadlines(deployment(market({ settle: YES, claims: [claim("bettor-yes")] })))).toEqual([]);
+    expect(openDeadlines(deployment(market()), UNTIL)).toEqual([Date.parse("2026-12-28T12:00:00Z")]);
+    expect(openDeadlines(deployment(market({ settle: YES, claims: [claim("bettor-yes")] })), UNTIL)).toEqual([]);
   });
 
   it("keeps the watch going after a refund, until the record is on chain or the window closes", () => {
@@ -40,5 +40,14 @@ describe("the live deployment's state", () => {
     expect(watchIsDone(deployment(refunded, [THIRD]), UNTIL, UNTIL - 1)).toBe(true);
     expect(watchIsDone(deployment(refunded), UNTIL, UNTIL)).toBe(true);
     expect(watchIsDone(deployment(market(), [THIRD]), UNTIL, UNTIL)).toBe(false);
+  });
+
+  it("leaves markets with a deadline after the watch window to the hourly job", () => {
+    const next = market({ name: "next", resolve_by: UNTIL / 1000 + 1 });
+    const refunded = market({ settle: VOID, claims: [claim("bettor-yes"), claim("bettor-no")] });
+    const both = { markets: [refunded, next], vintages: [] } as unknown as Deployment;
+    expect(watchedMarkets(both, UNTIL)).toEqual([refunded]);
+    expect(openDeadlines(both, UNTIL)).toEqual([]);
+    expect(watchIsDone(both, UNTIL, UNTIL)).toBe(true);
   });
 });

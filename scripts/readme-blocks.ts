@@ -197,7 +197,8 @@ export function policy(p: string): string {
   return asOf ? `AsOf(${unixUtc(Number(asOf[1]))})` : p;
 }
 
-const pools = (m: MarketRecord) =>
+/** The recorded bets, all ours. A pool can hold more: anyone may bet. */
+const stakes = (m: MarketRecord) =>
   (["Yes", "No"] as const)
     .map((side) => `${side.toUpperCase()} ${xlm(m.bets.filter((b) => b.side === side).reduce((t, b) => t + BigInt(b.amount), 0n))}`)
     .join(" / ");
@@ -256,13 +257,13 @@ function vintagesTable(d: Deployment, vintages: VintageRecord[]): string {
 
 function marketsTable(d: Deployment, markets: MarketRecord[]): string {
   return table(
-    ["#", "Question", "Policy", "Rule", "Pools (XLM)", "Betting closes", "Oracle answer", "Outcome", "Settled in"],
+    ["#", "Question", "Policy", "Rule", "Our stakes (XLM)", "Betting closes", "Oracle answer", "Outcome", "Settled in"],
     markets.map((m) => [
       String(m.id),
       m.question,
       policy(m.policy),
       `value ${{ Gt: ">", Gte: "≥", Lt: "<", Lte: "≤" }[m.cmp] ?? m.cmp} ${formatValue(m.series, m.threshold)}`,
-      pools(m),
+      stakes(m),
       unixUtc(m.betting_closes_at),
       answer(m),
       outcome(m),

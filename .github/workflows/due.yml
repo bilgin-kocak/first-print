@@ -1,0 +1,76 @@
+# Records the next official figures on the live oracle and settles the markets
+# that wait for them (PLAN C33). Each hour in the week after a release in
+# fixtures/schedule/next.json it makes one pass of `pnpm live due`: it does
+# nothing when no figure is due, and leaves one that isn't there yet, or that
+# doesn't check out, for the next pass. A market whose figure never comes
+# refunds everyone at its deadline, and anyone can settle it, with or without
+# this job.
+name: due
+
+on:
+  schedule:
+    - cron: "40 * 8-15 1 *"
+    - cron: "40 * 28-31 1 *"
+    - cron: "40 * 1-12 2 *"
+    - cron: "40 * 25-28 2 *"
+    - cron: "40 * 1-4 3 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # to publish the site with the result
+
+# One run at a time, together with live.yml: both sign with the same accounts.
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  due:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: One pass
+        env:
+          FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
+        run: |
+          mkdir -p ops/live/logs
+          log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-due-${{ github.run_id }}.log"
+          set -o pipefail
+          pnpm -s live due 2>&1 | tee "$log"
+
+      # Only a pass that sent a transaction leaves a trace in the repository.
+      - name: Commit results
+        if: always()
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- deployments; then exit 0; fi
+          git config user.name "first-print-live[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pnpm -s readme || echo "README tables not regenerated"
+          git add ops/live deployments README.md docs/LIVE_CAPTURE.md
+          git commit -m "chore(live): record due run ${{ github.run_id }}"
+          for i in 1 2 3 4; do
+            if git pull --rebase origin "$BRANCH" && git push origin "HEAD:$BRANCH"; then
+              # A push with this token starts no workflow, so ask for the site's update.
+              gh workflow run web.yml --ref "$BRANCH" || echo "site update not started"
+              exit 0
+            fi
+            sleep $((i * 5))
+          done
+          exit 1
