@@ -58,11 +58,11 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 
 ### `pnpm test`
 
-Vitest, offline, a few seconds. It covers the extractor on every committed PDF, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the market quotes and the web app (jsdom).
+Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the market quotes and the web app (jsdom).
 
 ```
- Test Files  20 passed (20)
-      Tests  610 passed (610)
+ Test Files  22 passed (22)
+      Tests  634 passed (634)
 ```
 
 ### `pnpm test:rust`
@@ -71,7 +71,7 @@ Vitest, offline, a few seconds. It covers the extractor on every committed PDF, 
 
 ### `pnpm verify:fixtures`
 
-Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the four attested-only payroll vintages in `fixtures/labor/` (hash and extracted change). One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: BEA replaced that file after Commerce posted its hash. Last line, exit code 0:
+Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the four attested-only payroll vintages in `fixtures/labor/` (hash and extracted change), and that BEA's web page for each of the 16 releases (`fixtures/bea-html/`) gives the same figures as its PDF. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: BEA replaced that file after Commerce posted its hash. Last line, exit code 0:
 
 ```
 16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 4 attested-only payroll vintages, 0 unexpected result(s). pdfjs-dist 6.5.438.
@@ -164,6 +164,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim on your own `pnpm demo` run (`deployments/testnet.json`), signing with its keys in `.keys/`. The demo already settles and claims its markets, so a repeat call is refused by the contract. |
 | `pnpm web` | The explorer at http://localhost:5173. Every value is a simulated read; only "Open the market" sends transactions, on testnet, from accounts the browser makes for that run (PLAN C19). `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
+| `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
 | `pnpm fetch:markets` | Refetch how Kalshi and Polymarket settled Q3 2026 GDP from their public APIs and rewrite `fixtures/markets/gdp-q3-2026.json`, which the README and the explorer quote. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
