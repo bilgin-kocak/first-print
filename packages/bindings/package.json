@@ -6,7 +6,8 @@
   "description": "TypeScript clients generated from the contract wasm by `pnpm gen:bindings` (do not edit)",
   "exports": {
     "./oracle": "./src/oracle/index.ts",
-    "./market": "./src/market/index.ts"
+    "./market": "./src/market/index.ts",
+    "./note": "./src/note/index.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

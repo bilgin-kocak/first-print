@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bytesToHex, sha256 } from "@first-print/core";
 
-export const CONTRACTS = ["oracle", "market"] as const;
+export const CONTRACTS = ["oracle", "market", "note"] as const;
 export type ContractName = (typeof CONTRACTS)[number];
 
 /** The wasm hash the committed bindings were generated from (their header comment). */

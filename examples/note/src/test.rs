@@ -1,0 +1,254 @@
+//! Note tests: every error, every oracle answer, who gets paid what, and a
+//! property over random terms.
+extern crate std;
+
+use super::*;
+use proptest::prelude::*;
+use soroban_sdk::{
+    contract, contractimpl, symbol_short,
+    testutils::{Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _},
+    token::{StellarAssetClient, TokenClient},
+    BytesN, ContractExecutable, Event, IntoVal,
+};
+
+const FALLBACK: u64 = 1_800_000_000;
+const PRINCIPAL: i128 = 10_000_000_000; // 1,000 XLM
+const FUNDS: i128 = 100 * PRINCIPAL;
+
+/// Answers like the live oracle did for Q3 2026: 3.4% first, 4.3% second.
+#[contract]
+struct MockOracle;
+
+#[contractimpl]
+impl MockOracle {
+    pub fn resolve(env: Env, series: Symbol, period: u32, policy: Policy) -> Resolution {
+        assert_eq!(series, Symbol::new(&env, "US_REAL_GDP_SAAR"));
+        match (period, policy) {
+            (_, Policy::Label(l)) if l == symbol_short!("FOURTH") => panic!("label not allowed"),
+            (20263, Policy::FirstPrint) => Resolution::Ready(34, symbol_short!("ADV"), 1),
+            (20263, Policy::Label(l)) if l == symbol_short!("SECOND") => {
+                Resolution::Ready(43, l, 2)
+            }
+            (20254, _) => Resolution::Unavailable,
+            (20202, _) => Resolution::Ready(-329, symbol_short!("ADV"), 1),
+            (20203, _) => Resolution::Ready(382, symbol_short!("ADV"), 1),
+            _ => Resolution::Pending,
+        }
+    }
+}
+
+struct Setup {
+    env: Env,
+    oracle: Address,
+    token: Address,
+    issuer: Address,
+    holder: Address,
+}
+
+fn setup() -> Setup {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(FALLBACK - 1);
+    let token = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+    let issuer = Address::generate(&env);
+    StellarAssetClient::new(&env, &token).mint(&issuer, &FUNDS);
+    Setup {
+        oracle: env.register(MockOracle, ()),
+        holder: Address::generate(&env),
+        env,
+        token,
+        issuer,
+    }
+}
+
+impl Setup {
+    fn terms(&self, period: u32, policy: Policy) -> Terms {
+        Terms {
+            oracle: self.oracle.clone(),
+            period,
+            policy,
+            base_bps: 100,
+            cap_bps: 1_000,
+            principal: PRINCIPAL,
+            token: self.token.clone(),
+            issuer: self.issuer.clone(),
+            holder: self.holder.clone(),
+            fallback_at: FALLBACK,
+        }
+    }
+
+    fn issue(&self, terms: Terms) -> NoteContractClient<'_> {
+        NoteContractClient::new(&self.env, &self.env.register(NoteContract, (terms,)))
+    }
+
+    fn balance(&self, a: &Address) -> i128 {
+        TokenClient::new(&self.env, &self.token).balance(a)
+    }
+}
+
+fn second() -> Policy {
+    Policy::Label(symbol_short!("SECOND"))
+}
+
+#[test]
+fn the_policy_fixed_at_issue_decides_the_coupon() {
+    let s = setup();
+    let first = s.issue(s.terms(20263, Policy::FirstPrint));
+    let revised = s.issue(s.terms(20263, second()));
+    assert_eq!(first.coupon_bps(), 440);
+    assert_eq!(revised.coupon_bps(), 530);
+    assert_eq!(first.pay(), 440_000_000); // 44 XLM
+    assert_eq!(revised.pay(), 530_000_000); // 53 XLM
+    assert_eq!(s.balance(&s.holder), 970_000_000);
+    assert_eq!(s.balance(&s.issuer), FUNDS - 970_000_000);
+}
+
+#[test]
+fn issue_takes_the_largest_coupon_from_the_issuer() {
+    let s = setup();
+    let terms = s.terms(20263, Policy::FirstPrint);
+    let note = s.issue(terms.clone());
+    assert_eq!(s.balance(&note.address), 1_000_000_000); // 10% of 1,000 XLM
+    assert_eq!(s.balance(&s.issuer), FUNDS - 1_000_000_000);
+    assert_eq!(note.terms(), terms);
+    assert_eq!(note.paid(), None);
+}
+
+/// Deployed through the deployer, because `register` mocks a constructor's authorization.
+#[test]
+fn the_issuer_signs_for_the_money_whoever_deploys() {
+    let s = setup();
+    s.env.mock_all_auths_allowing_non_root_auth();
+    let terms = s.terms(20263, Policy::FirstPrint);
+    let deployer = Address::generate(&s.env);
+    let note = s
+        .env
+        .deployer()
+        .with_address(deployer, BytesN::from_array(&s.env, &[7; 32]))
+        .deploy_contract(
+            ContractExecutable::Wasm(s.env.upload(NoteContract)),
+            (terms.clone(),),
+        );
+    let signed = AuthorizedInvocation {
+        function: AuthorizedFunction::Contract((
+            note.clone(),
+            Symbol::new(&s.env, "__constructor"),
+            (terms,).into_val(&s.env),
+        )),
+        sub_invocations: std::vec![AuthorizedInvocation {
+            function: AuthorizedFunction::Contract((
+                s.token.clone(),
+                symbol_short!("transfer"),
+                (s.issuer.clone(), note, 1_000_000_000i128).into_val(&s.env),
+            )),
+            sub_invocations: std::vec![],
+        }],
+    };
+    assert!(s.env.auths().contains(&(s.issuer.clone(), signed)));
+}
+
+#[test]
+fn pay_runs_once_empties_the_note_and_emits() {
+    let s = setup();
+    let note = s.issue(s.terms(20263, Policy::FirstPrint));
+    s.env.set_auths(&[]); // anyone may call it
+    note.pay();
+    let ev = Paid {
+        holder: s.holder.clone(),
+        coupon_bps: 440,
+        amount: 440_000_000,
+    };
+    assert_eq!(
+        s.env.events().all().filter_by_contract(&note.address),
+        std::vec![ev.to_xdr(&s.env, &note.address)]
+    );
+    assert_eq!(s.balance(&note.address), 0);
+    assert_eq!(note.paid(), Some(440_000_000));
+    assert_eq!(note.try_pay(), Err(Ok(Error::AlreadyPaid)));
+    assert_eq!(s.balance(&s.holder), 440_000_000);
+}
+
+#[test]
+fn a_contraction_pays_nothing_and_a_boom_pays_the_cap() {
+    let s = setup();
+    assert_eq!(s.issue(s.terms(20202, Policy::FirstPrint)).pay(), 0);
+    assert_eq!(s.balance(&s.issuer), FUNDS);
+    let boom = s.issue(s.terms(20203, Policy::FirstPrint));
+    assert_eq!(boom.coupon_bps(), 1_000);
+    assert_eq!(boom.pay(), 1_000_000_000);
+    assert_eq!(s.balance(&boom.address), 0);
+}
+
+#[test]
+fn a_missing_estimate_waits_and_then_pays_the_base_coupon() {
+    let s = setup();
+    let note = s.issue(s.terms(20263, Policy::Label(symbol_short!("THIRD"))));
+    assert_eq!(note.try_coupon_bps(), Err(Ok(Error::NotFinalYet)));
+    assert_eq!(note.try_pay(), Err(Ok(Error::NotFinalYet)));
+    s.env.ledger().set_timestamp(FALLBACK);
+    assert_eq!(note.pay(), 100_000_000);
+}
+
+#[test]
+fn a_cancelled_estimate_pays_the_base_coupon_at_once() {
+    let s = setup();
+    assert_eq!(
+        s.issue(s.terms(20254, Policy::FirstPrint)).pay(),
+        100_000_000
+    );
+}
+
+#[test]
+#[should_panic(expected = "label not allowed")]
+fn a_policy_the_oracle_rejects_cannot_be_issued() {
+    let s = setup();
+    s.issue(s.terms(20263, Policy::Label(symbol_short!("FOURTH"))));
+}
+
+#[test]
+fn invalid_terms_cannot_be_issued() {
+    let broken: [fn(&mut Terms); 4] = [
+        |t| t.principal = 0,
+        |t| t.base_bps = -1,
+        |t| t.cap_bps = t.base_bps - 1,
+        |t| t.cap_bps = 10_001,
+    ];
+    for change in broken {
+        let r = std::panic::catch_unwind(|| {
+            let s = setup();
+            let mut t = s.terms(20263, Policy::FirstPrint);
+            change(&mut t);
+            s.issue(t);
+        });
+        let msg = *r.unwrap_err().downcast::<std::string::String>().unwrap();
+        assert!(msg.contains("Error(Contract, #1)"), "{msg}");
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
+    /// Whatever the terms, the holder and the issuer together get back exactly what the issuer paid in.
+    #[test]
+    fn nothing_is_created_or_stuck(
+        principal in 1i128..=FUNDS,
+        cap_bps in 0i128..=10_000,
+        base in 0i128..=10_000,
+        period in prop::sample::select(std::vec![20263u32, 20254, 20202, 20203]),
+    ) {
+        let s = setup();
+        let mut t = s.terms(period, Policy::FirstPrint);
+        t.principal = principal;
+        t.cap_bps = cap_bps;
+        t.base_bps = base.min(cap_bps);
+        let note = s.issue(t);
+        let reserve = s.balance(&note.address);
+        let paid = note.pay();
+        prop_assert!((0..=reserve).contains(&paid));
+        prop_assert_eq!(s.balance(&note.address), 0);
+        prop_assert_eq!(s.balance(&s.holder), paid);
+        prop_assert_eq!(s.balance(&s.issuer), FUNDS - paid);
+    }
+}

@@ -1,5 +1,5 @@
 /**
- * Regenerates packages/bindings/src/{oracle,market} from target/wasm/*.wasm
+ * Regenerates packages/bindings/src/{oracle,market,note} from target/wasm/*.wasm
  * with the pinned SDK's `stellar-js generate`. Run `pnpm build:contracts` first.
  */
 import { execFileSync } from "node:child_process";
@@ -38,6 +38,7 @@ function markTypeImports(body: string, generatedTypes: string): string {
 const contracts = [
   { name: "oracle", wasm: "target/wasm/fp_oracle.wasm" },
   { name: "market", wasm: "target/wasm/fp_market.wasm" },
+  { name: "note", wasm: "target/wasm/fp_note.wasm" },
 ];
 
 for (const c of contracts) {

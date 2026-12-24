@@ -817,14 +817,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40404c3f5f511ec4da6fe866ddf6a717c309fdbb69fbbad7b0f3edab8f2e835f"
 
 [[package]]
-name = "example-coupon"
-version = "0.1.0"
-dependencies = [
- "fp-types",
- "soroban-sdk",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -873,6 +865,15 @@ dependencies = [
  "fp-types",
  "proptest",
  "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "fp-note"
+version = "0.1.0"
+dependencies = [
+ "fp-types",
+ "proptest",
  "soroban-sdk",
 ]
 

@@ -1,14 +1,13 @@
 [package]
-name = "example-coupon"
-description = "Example First Print consumer: a GDP-linked coupon that names its estimate up front"
+name = "fp-note"
+description = "First Print example consumer: a GDP-linked note whose coupon is set by the estimate it named at issue"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# rlib only: `stellar contract build` builds cdylibs, and this example isn't deployed.
 [lib]
-crate-type = ["rlib"]
+crate-type = ["cdylib", "rlib"]
 doctest = false
 
 [dependencies]
@@ -17,3 +16,4 @@ fp-types = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+proptest = { workspace = true }
