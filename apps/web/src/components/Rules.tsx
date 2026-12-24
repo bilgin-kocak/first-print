@@ -4,6 +4,7 @@ import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import current from "../../../../fixtures/markets/gdp-q3-2026.json";
 import june from "../../../../fixtures/markets/jobs-june-2025.json";
 import kalshiTotals from "../../../../fixtures/markets/kalshi-totals.json";
+import guide from "../../../../fixtures/rules/bls-price-adjustment.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
 import { BONDS, KALSHI_CONTRACTS, POLYMARKET } from "../demand";
@@ -26,6 +27,17 @@ function rules(): Rule[] {
   const pair = swapIndices.both.find((p) => p.revised.code === "EUR-EXT-R-CPI") ?? swapIndices.both[0]!;
   const index = (name: string) => name.split(": ").at(-1);
   return [
+    {
+      size: "Trillions of dollars",
+      who: "over the lifetimes of agreements tied to the US producer price index, by the estimate of the agency that publishes it",
+      words: `The agency’s advice to contract writers: “${guide.version}”`,
+      source: { href: guide.source_url, name: "Bureau of Labor Statistics guide" },
+      policy: (
+        <>
+          <code>AsOf(date)</code>, or else <code>FirstPrint</code> or a later <code>Label</code>
+        </>
+      ),
+    },
     {
       size: BONDS,
       who: "in US Treasury inflation-protected bonds",

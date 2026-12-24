@@ -1,3 +1,4 @@
+import guide from "../../../../fixtures/rules/bls-price-adjustment.json";
 import { commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
 import { BOND_FUND, BONDS, KALSHI_CONTRACTS, POLYMARKET, THROWN_OFF_DAYS } from "../demand";
@@ -81,8 +82,9 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
       <div className="hero-more">
         <p className="hero-uses">
           <strong>{BONDS}</strong> of US inflation-protected bonds, <strong>{KALSHI_CONTRACTS.both}</strong> Kalshi contracts and{" "}
-          <strong>{POLYMARKET.volume}</strong> traded on Polymarket already depend on a choice like this. There, the rule is{" "}
-          <a href="#rules">only a sentence</a>. A contract on Ethereum had no rule for it, and{" "}
+          <strong>{POLYMARKET.volume}</strong> traded on Polymarket already depend on a choice like this, written as{" "}
+          <a href="#rules">a sentence</a>. The US Bureau of Labor Statistics <Ext href={guide.source_url}>tells contract writers</Ext> to make
+          it before they sign. A contract on Ethereum had no rule for it, and{" "}
           <a href="#revision">a revision threw it off</a> for {THROWN_OFF_DAYS} days. On Stellar, a fund that tracks those bonds is already{" "}
           <Ext href={BOND_FUND}>a token</Ext>.
         </p>
