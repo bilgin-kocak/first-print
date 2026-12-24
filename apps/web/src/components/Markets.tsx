@@ -41,6 +41,34 @@ function outcome(m: MarketRecord, chain: ChainMarket): { word: string; is?: Answ
   return { word: chain.state === "loading" ? "…" : "?", text: chain.state === "loading" ? "Reading the contract" : "" };
 }
 
+/** What each side staked, and every transaction of the market. */
+export function MarketSide({ yes, no, txs }: { yes: bigint; no: bigint; txs: ReadonlyArray<{ href?: string; text: string }> }) {
+  const total = yes + no;
+  const pct = total > 0n ? Number((yes * 1000n) / total) / 10 : 50;
+  return (
+    <div className="market-side">
+      <div className="pools" aria-hidden="true">
+        <span className="pool-yes" style={{ width: `${pct}%` }} />
+        <span className="pool-no" />
+      </div>
+      <p className="pool-labels">
+        <span>YES {xlm(yes)} XLM</span>
+        <span>NO {xlm(no)} XLM</span>
+      </p>
+      <details>
+        <summary>{txs.length} transactions</summary>
+        <ul>
+          {txs.map((t, i) => (
+            <li key={i}>
+              <Ext href={t.href}>{t.text}</Ext>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 function MarketRow({ m, deployment }: { m: MarketRecord; deployment: Deployment }) {
   const [chain, setChain] = useState<ChainMarket>({ state: "loading" });
   const ex = explorer(deployment);
@@ -58,11 +86,8 @@ function MarketRow({ m, deployment }: { m: MarketRecord; deployment: Deployment 
   const sum = (side: "Yes" | "No") => m.bets.filter((b) => b.side === side).reduce((t, b) => t + BigInt(b.amount), 0n);
   const yes = chain.state === "ok" ? chain.market.yes_pool : sum("Yes");
   const no = chain.state === "ok" ? chain.market.no_pool : sum("No");
-  const total = yes + no;
-  const pct = total > 0n ? Number((yes * 1000n) / total) / 10 : 50;
   const o = outcome(m, chain);
   const refunded = o.is === "void";
-  const count = 1 + m.bets.length + (m.settle?.tx ? 1 : 0) + m.claims.length;
 
   return (
     <article className="market" aria-label={`${deployment.kind === "live" ? "live " : ""}market ${m.id}`}>
@@ -80,43 +105,16 @@ function MarketRow({ m, deployment }: { m: MarketRecord; deployment: Deployment 
           </p>
         )}
       </div>
-      <div className="market-side">
-        <div className="pools" aria-hidden="true">
-          <span className="pool-yes" style={{ width: `${pct}%` }} />
-          <span className="pool-no" />
-        </div>
-        <p className="pool-labels">
-          <span>YES {xlm(yes)} XLM</span>
-          <span>NO {xlm(no)} XLM</span>
-        </p>
-        <details>
-          <summary>{count} transactions</summary>
-          <ul>
-            <li>
-              <Ext href={ex.tx(m.create_tx)}>created</Ext>
-            </li>
-            {m.bets.map((b) => (
-              <li key={b.tx}>
-                <Ext href={ex.tx(b.tx)}>
-                  {b.role} bet {xlm(b.amount)} XLM {b.side.toUpperCase()}
-                </Ext>
-              </li>
-            ))}
-            {m.settle?.tx && (
-              <li>
-                <Ext href={ex.tx(m.settle.tx)}>settled</Ext>
-              </li>
-            )}
-            {m.claims.map((c) => (
-              <li key={c.tx}>
-                <Ext href={ex.tx(c.tx)}>
-                  {c.role} {refunded ? "refunded" : "claimed"} {xlm(c.amount)} XLM
-                </Ext>
-              </li>
-            ))}
-          </ul>
-        </details>
-      </div>
+      <MarketSide
+        yes={yes}
+        no={no}
+        txs={[
+          { href: ex.tx(m.create_tx), text: "created" },
+          ...m.bets.map((b) => ({ href: ex.tx(b.tx), text: `${b.role} bet ${xlm(b.amount)} XLM ${b.side.toUpperCase()}` })),
+          ...(m.settle?.tx ? [{ href: ex.tx(m.settle.tx), text: "settled" }] : []),
+          ...m.claims.map((c) => ({ href: ex.tx(c.tx), text: `${c.role} ${refunded ? "refunded" : "claimed"} ${xlm(c.amount)} XLM` })),
+        ]}
+      />
     </article>
   );
 }

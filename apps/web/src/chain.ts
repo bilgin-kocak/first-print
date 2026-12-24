@@ -1,4 +1,5 @@
 /** Read-only contract calls (simulation only: no signatures, no fees). open-market.ts is the only code that writes. */
+import { Client as FeedClient } from "@first-print/bindings/feed";
 import { Client as MarketClient, type Market } from "@first-print/bindings/market";
 import { Client as NoteClient } from "@first-print/bindings/note";
 import { Client as OracleClient, type PeriodState, type Policy, type Resolution, type Vintage } from "@first-print/bindings/oracle";
@@ -42,6 +43,14 @@ export async function readMarket(d: Deployment, marketId: number): Promise<Marke
   if (!id) throw new Error(`${d.file} has no market contract`);
   const tx = await new MarketClient(options(d, id)).market({ id: BigInt(marketId) });
   return unwrap(`market.market(${marketId})`, tx.result as ResultLike<Market>);
+}
+
+/** `lastprice` on the SEP-40 feed, in its 14 decimals: the call another contract makes for a price. */
+export async function readFeed(d: Deployment, name: string): Promise<bigint | undefined> {
+  const id = d.contracts?.feed?.id;
+  if (!id) throw new Error(`${d.file} has no price feed`);
+  const tx = await new FeedClient(options(d, id)).lastprice({ asset: { tag: "Other", values: [name] } });
+  return tx.result?.price;
 }
 
 /** A note's coupon as its contract computes it now, and what it has paid its holder. */

@@ -82,6 +82,16 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
                       </dd>
                     </>
                   )}
+                  {d.contracts?.feed && (
+                    <>
+                      <dt>Price feed</dt>
+                      <dd>
+                        <Ext href={ex.contract(d.contracts.feed.id)}>
+                          <code>{d.contracts.feed.id}</code>
+                        </Ext>
+                      </dd>
+                    </>
+                  )}
                   {d.contracts?.swap && (
                     <>
                       <dt>Swap</dt>

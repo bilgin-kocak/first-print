@@ -9,6 +9,7 @@ import { Hero } from "./components/Hero";
 import { Markets } from "./components/Markets";
 import { Notes } from "./components/Notes";
 import { OnChain } from "./components/OnChain";
+import { Outside } from "./components/Outside";
 import { Payrolls } from "./components/Payrolls";
 import { Rules } from "./components/Rules";
 import { TamperPanel } from "./components/TamperPanel";
@@ -66,6 +67,7 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         <TamperPanel />
         <Feed />
         <Build deployment={deployment} />
+        <Outside deployments={deployments} />
         <Markets deployments={deployments} />
         <Payrolls deployments={deployments} now={now} />
         <OnChain deployments={deployments} />

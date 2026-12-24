@@ -123,6 +123,23 @@ export interface SwapRecord {
   };
 }
 
+/** Markets that `pnpm demo` opens in another author's contracts, which read GDP from the feed. */
+export interface HedgeRecord {
+  guard: { id: string; deploy_tx: string };
+  market: { id: string; deploy_tx: string };
+  /** YES wins above it. 14 decimals, like the feed. */
+  threshold: string;
+  markets: Array<{
+    id: number;
+    /** The feed's name for the figure, such as `20263_SECOND`. */
+    asset: string;
+    create_tx: string;
+    stakes: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
+    resolve?: { status: string; price: string; tx: string };
+    claims: Array<{ role: string; amount: string; tx: string }>;
+  }>;
+}
+
 export interface DemoStep {
   step: string;
   what: string;
@@ -144,6 +161,8 @@ export interface Deployment {
   contracts?: {
     oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
     market?: { id: string; deploy_tx: string };
+    /** One series of the oracle as a SEP-40 price feed. */
+    feed?: { id: string; deploy_tx: string; series: string };
     swap?: { id: string; deploy_tx: string };
   };
   series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
@@ -151,6 +170,7 @@ export interface Deployment {
   markets: MarketRecord[];
   notes?: NoteRecord[];
   swaps?: SwapRecord[];
+  hedge?: HedgeRecord;
   demo_steps?: DemoStep[];
 }
 
