@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { COMMERCE_ACCOUNT, DEFAULT_HORIZON, SERIES, bytesToHex, networkId, sha256, sha256Hex, utf8 } from "@first-print/core";
+import { COMMERCE_ACCOUNT, DEFAULT_HORIZON, SERIES, networkId, sha256, sha256Hex, utf8 } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   ContractCallError,
@@ -42,7 +42,7 @@ import {
   toContractInput,
   type OpsContext,
 } from "@first-print/watcher";
-import { renderResult, verifyPosting, type OracleRecordView } from "@first-print/cli";
+import { recordView, renderResult, verifyPosting, type OracleRecordView } from "@first-print/cli";
 import { loadLaborIndex } from "./labor-fixtures";
 
 const root = repoRoot();
@@ -290,19 +290,7 @@ async function main() {
   section("8", "fp verify against this demo oracle");
   const readPeriod = async (series: string, period: number): Promise<OracleRecordView[]> => {
     const s = await read("period", oracleClient(net, oracleId).period({ series, period }));
-    return s.vintages.map((x) => ({
-      label: x.input.label,
-      attempt: x.attempt,
-      value: x.input.value,
-      releasedAt: x.input.released_at,
-      docSha256: bytesToHex(x.input.doc_sha256),
-      tier: x.input.anchor.tier.tag,
-      anchorTx: bytesToHex(x.input.anchor.tx_hash),
-      anchorLedger: x.input.anchor.ledger,
-      anchorPostedAt: x.input.anchor.posted_at,
-      status: x.status.tag,
-      finalizesAt: x.finalizes_at,
-    }));
+    return s.vintages.map(recordView);
   };
   for (const v of file.data.vintages.filter((x) => x.period === 20263)) {
     const r = await verifyPosting(v.commerce_tx!, { root, horizon, readPeriod, oracleName: `${net.name} demo oracle` });

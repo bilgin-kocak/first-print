@@ -6,7 +6,8 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { classifyTransaction, formatPeriod, sha256Hex, type OfficialPosting } from "@first-print/core";
+import type { Vintage } from "@first-print/bindings/oracle";
+import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, sha256Hex, type OfficialPosting } from "@first-print/core";
 import { extractGdpFromPdf, type GdpExtraction } from "@first-print/core/extract";
 import {
   HttpError,
@@ -31,8 +32,28 @@ export interface OracleRecordView {
   anchorTx: string;
   anchorLedger: number;
   anchorPostedAt: bigint;
+  /** sha256 of the extractor ID that the attestors signed. */
+  extractor: string;
   status: string;
   finalizesAt: bigint;
+}
+
+/** The parts of a contract record that `verifyPosting` compares and prints. */
+export function recordView(v: Vintage): OracleRecordView {
+  return {
+    label: v.input.label,
+    attempt: v.attempt,
+    value: v.input.value,
+    releasedAt: v.input.released_at,
+    docSha256: bytesToHex(v.input.doc_sha256),
+    tier: v.input.anchor.tier.tag,
+    anchorTx: bytesToHex(v.input.anchor.tx_hash),
+    anchorLedger: v.input.anchor.ledger,
+    anchorPostedAt: v.input.anchor.posted_at,
+    extractor: bytesToHex(v.input.extractor),
+    status: v.status.tag,
+    finalizesAt: v.finalizes_at,
+  };
 }
 
 export interface VerifyOptions {
@@ -215,6 +236,15 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
     ok: rec.value === ex.value && rec.label === ex.label && rec.releasedAt === BigInt(ex.releasedAt),
     check: "Oracle value",
     detail: `stored ${rec.label} ${pct(rec.value)} released ${new Date(Number(rec.releasedAt) * 1000).toISOString()}; extracted ${ex.label} ${pct(ex.value)}`,
+  });
+  const extractor = bytesToHex(extractorHash(ex.extractor));
+  rows.push({
+    ok: rec.extractor === extractor,
+    check: "Oracle extractor",
+    detail:
+      rec.extractor === extractor
+        ? `stored ${ex.extractor} (sha256 ${extractor})`
+        : `stored sha256 ${rec.extractor}, which is not ${ex.extractor} (sha256 ${extractor})`,
   });
   rows.push({
     ok: rec.tier === "GovAnchored" && rec.anchorTx === posting.tx_hash && rec.anchorLedger === posting.ledger && rec.anchorPostedAt === postedAt,

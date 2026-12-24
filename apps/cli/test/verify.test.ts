@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { sha256Hex } from "@first-print/core";
 import { repoRoot } from "@first-print/watcher";
-import { postingsOnDate, renderResult, verifyPosting, type OracleRecordView } from "../src/index";
+import { postingsOnDate, recordView, renderResult, verifyPosting, type OracleRecordView } from "../src/index";
 
 const root = repoRoot();
 const SECOND_TX = "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3";
@@ -16,6 +17,7 @@ const record: OracleRecordView = {
   anchorTx: SECOND_TX,
   anchorLedger: 65667926,
   anchorPostedAt: BigInt(Date.parse("2026-11-25T16:54:50Z") / 1000),
+  extractor: sha256Hex(new TextEncoder().encode("bea-gdp-headline/1")),
   status: "Final",
   finalizesAt: 0n,
 };
@@ -37,6 +39,7 @@ describe("fp verify (offline)", () => {
       ["Extraction", true],
       ["Oracle record", true],
       ["Oracle value", true],
+      ["Oracle extractor", true],
       ["Oracle anchor", true],
     ]);
     expect(r.ok).toBe(true);
@@ -48,6 +51,32 @@ describe("fp verify (offline)", () => {
     expect(r.rows.find((x) => x.check === "Oracle value")?.ok).toBe(false);
     expect(r.ok).toBe(false);
     expect(renderResult(r)).toContain("❌ Oracle value");
+  });
+
+  it("fails on a record signed for another extractor", async () => {
+    const r = await verifyPosting(SECOND_TX, offline([{ ...record, extractor: "ab".repeat(32) }]));
+    expect(r.rows.find((x) => x.check === "Oracle extractor")).toMatchObject({ ok: false, detail: expect.stringContaining("ab".repeat(32)) });
+    expect(r.ok).toBe(false);
+  });
+
+  it("reads every compared field from the contract's own record", async () => {
+    const hash = (hex: string) => Buffer.from(hex, "hex");
+    const view = recordView({
+      attempt: 0,
+      challenger: null,
+      proposed_at: 0n,
+      finalizes_at: 0n,
+      status: { tag: "Final", values: undefined },
+      input: {
+        label: "SECOND",
+        value: 43n,
+        released_at: record.releasedAt,
+        doc_sha256: hash(SECOND_MEMO),
+        extractor: hash(record.extractor),
+        anchor: { tier: { tag: "GovAnchored", values: undefined }, tx_hash: hash(SECOND_TX), ledger: 65667926, posted_at: record.anchorPostedAt },
+      },
+    });
+    expect(view).toEqual(record);
   });
 
   it("fails on an anchor that names another transaction", async () => {

@@ -7,7 +7,7 @@
  */
 import { resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, bytesToHex, xlm } from "@first-print/core";
+import { DEFAULT_HORIZON, xlm } from "@first-print/core";
 import {
   DeploymentFile,
   Keys,
@@ -18,7 +18,7 @@ import {
   writeNetwork,
 } from "@first-print/chain";
 import { SDF_ARCHIVE, repoRoot, runScan } from "@first-print/watcher";
-import { postingsOnDate, renderResult, verifyPosting, type OracleRecordView } from "./verify";
+import { postingsOnDate, recordView, renderResult, verifyPosting, type OracleRecordView } from "./verify";
 
 const root = repoRoot();
 const LIVE_DEPLOYMENT = "deployments/testnet-live.json";
@@ -58,19 +58,7 @@ function oracleReader(d: DeploymentFile) {
         if ((e as Error).message.includes("SeriesUnknown")) return { vintages: [], skipped: [] };
         throw e;
       });
-      return state.vintages.map((v) => ({
-        label: v.input.label,
-        attempt: v.attempt,
-        value: v.input.value,
-        releasedAt: v.input.released_at,
-        docSha256: bytesToHex(v.input.doc_sha256),
-        tier: v.input.anchor.tier.tag,
-        anchorTx: bytesToHex(v.input.anchor.tx_hash),
-        anchorLedger: v.input.anchor.ledger,
-        anchorPostedAt: v.input.anchor.posted_at,
-        status: v.status.tag,
-        finalizesAt: v.finalizes_at,
-      }));
+      return state.vintages.map(recordView);
     },
   };
 }
