@@ -616,17 +616,22 @@ export function askBlock(i: Inputs): string {
   );
   if (!i.live || !oracle || !adv || !second) return "The live oracle doesn't hold both estimates yet.";
   const reply = (v: VintageRecord) => `\`{"Ready":["${v.value}","${v.label}",${v.released_at}]}\` (${formatValue(v.series, v.value)})`;
-  return [
-    [
-      "```bash",
-      "stellar contract invoke --network testnet --send=no \\",
-      `  --id ${oracle} \\`,
-      `  --source-account ${i.live.accounts.admin} \\`,
-      `  -- resolve --series ${ASKED.series} --period ${ASKED.period} --policy '"FirstPrint"'`,
-      "```",
-    ].join("\n"),
+  const source = i.live.accounts.admin;
+  const invoke = (id: string, call: string) =>
+    ["```bash", "stellar contract invoke --network testnet --send=no \\", `  --id ${id} \\`, `  --source-account ${source} \\`, `  -- ${call}`, "```"].join("\n");
+  const parts = [
+    invoke(oracle, `resolve --series ${ASKED.series} --period ${ASKED.period} --policy '"FirstPrint"'`),
     `It answers ${reply(adv)}. With \`--policy '{"Label":"SECOND"}'\` the same question answers ${reply(second)}.`,
-  ].join("\n\n");
+  ];
+  const feed = i.live.contracts?.feed?.id;
+  if (feed) {
+    parts.push(
+      "The live oracle has a price feed too. A contract that reads SEP-40 prices asks it for the second estimate like this:",
+      invoke(feed, `lastprice --asset '{"Other":"${ASKED.period}_SECOND"}'`),
+      `The \`price\` it answers is \`${BigInt(second.value) * 10n ** 13n}\`: ${formatValue(second.series, second.value)}, in 14 decimals.`,
+    );
+  }
+  return parts.join("\n\n");
 }
 
 /** The way back from the live oracle's code on testnet to the build GitHub attested. */

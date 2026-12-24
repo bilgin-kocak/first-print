@@ -292,11 +292,11 @@ fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
 
 <!-- END generated:integration -->
 
-A contract that already reads a SEP-40 price oracle needs no new code: point it at [the feed](#a-market-built-for-token-prices).
-
 Add the shared types (`OracleClient`, `Policy`, `Resolution`) next to `soroban-sdk = "=30.0.0"` with `fp-types = { git = "https://github.com/bilgin-kocak/first-print" }`, build with `stellar contract build`, and pass the oracle's contract ID from the [live deployment](#live-deployment-testnet).
 
-You can also ask the live oracle from a terminal. This needs the Stellar CLI and nothing from this repo; `--send=no` only simulates the call:
+A contract that already reads a SEP-40 price oracle needs no new code: point it at the live oracle's price feed below ([how it was tested](#a-market-built-for-token-prices)).
+
+You can also ask from a terminal. This needs the Stellar CLI and nothing from this repo; `--send=no` only simulates the call:
 
 <!-- BEGIN generated:ask -->
 
@@ -308,6 +308,17 @@ stellar contract invoke --network testnet --send=no \
 ```
 
 It answers `{"Ready":["34","ADV",1793277000]}` (3.4%). With `--policy '{"Label":"SECOND"}'` the same question answers `{"Ready":["43","SECOND",1795613400]}` (4.3%).
+
+The live oracle has a price feed too. A contract that reads SEP-40 prices asks it for the second estimate like this:
+
+```bash
+stellar contract invoke --network testnet --send=no \
+  --id CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ \
+  --source-account GBBLB7QPLJVIL6XH2JS4VNQWRDJERJ264WPM6JRWAM6JWJJVUHHCJ4MK \
+  -- lastprice --asset '{"Other":"20263_SECOND"}'
+```
+
+The `price` it answers is `430000000000000`: 4.3%, in 14 decimals.
 
 <!-- END generated:ask -->
 

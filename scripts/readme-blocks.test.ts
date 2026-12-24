@@ -238,6 +238,9 @@ describe("blocks from the committed files", () => {
     expect(ask).toContain(`--series US_REAL_GDP_SAAR --period 20263 --policy '"FirstPrint"'\n`);
     expect(ask).toContain('`{"Ready":["34","ADV",1793277000]}` (3.4%)');
     expect(ask).toContain('`{"Ready":["43","SECOND",1795613400]}` (4.3%)');
+    expect(ask).toContain(`--id ${live.contracts!.feed!.id} \\\n`);
+    expect(ask).toContain(`-- lastprice --asset '{"Other":"20263_SECOND"}'\n`);
+    expect(ask).toContain("`430000000000000`: 4.3%, in 14 decimals");
     expect(askBlock({ ...inputs, live: undefined })).toBe("The live oracle doesn't hold both estimates yet.");
   });
 
