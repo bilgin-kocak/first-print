@@ -34,6 +34,12 @@ jobs:
           FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
         run: |
           git pull --rebase origin "${{ github.ref_name }}"
+          # Settled and paid out (a void market pays every bet back): nothing is left to watch.
+          if jq -e '[.markets[] | .settle and (.claims | length) >= (if .settle.state | contains("Void") then .bets | length else 1 end)] | length > 0 and all' \
+            deployments/testnet-live.json > /dev/null; then
+            echo "the market is settled and paid out"
+            exit 0
+          fi
           mkdir -p ops/live/logs
           log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-watch-${{ github.run_id }}-shift-${{ inputs.shift }}.log"
           echo "log=$log" >> "$GITHUB_OUTPUT"
@@ -47,15 +53,29 @@ jobs:
 
       - name: Commit results
         if: always()
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "first-print-live[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          pnpm -s readme || echo "README tables not regenerated"
-          git add ops/live README.md docs/LIVE_CAPTURE.md
-          if [ -d deployments ]; then git add deployments; fi
+          git add ops/live deployments
           git commit -m "chore(live): watch run ${{ github.run_id }} shift ${{ inputs.shift }} (${{ steps.watch.outcome }})" || exit 0
           for i in 1 2 3 4; do
-            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && exit 0
+            if git pull --rebase origin "$BRANCH"; then
+              # Generated on top of what the branch holds now, so these files never conflict.
+              if pnpm -s readme; then
+                git add README.md docs/LIVE_CAPTURE.md
+                git commit -q --amend --no-edit
+              else
+                git checkout -q -- .
+              fi
+              if git push origin "HEAD:$BRANCH"; then
+                # A push with this token starts no workflow, so ask for the site's update.
+                git diff --quiet HEAD~1 -- deployments || gh workflow run web.yml --ref "$BRANCH" || echo "site update not started"
+                exit 0
+              fi
+            fi
             sleep $((i * 5))
           done
           exit 1

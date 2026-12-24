@@ -6,7 +6,7 @@
 # Actions: probe (records whether the secret is set and checks the network),
 # bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
 # safe to rerun), status (reads the chain), settle (settles and claims once
-# the answer is final). The Dec 23–24 watch has its own workflow, watch.yml.
+# the answer is final). The live watch has its own workflow, watch.yml.
 name: live
 
 on:

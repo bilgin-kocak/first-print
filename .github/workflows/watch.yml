@@ -1,7 +1,7 @@
-# The Dec 23–24 live watch (PLAN §5, SPEC §9 "Dec 23 live session"). A push
-# that changes ops/live/watch.json starts a chain of shifts; each runs up to
-# ~5h40m, so ten cover about 56 hours. A shift that finds the work done or the
-# window closed exits within a minute or two. A new push cancels the chain.
+# The live watch (PLAN §5 and C23, SPEC §9 "Dec 23 live session"). A push that
+# changes ops/live/watch.json starts a chain of shifts; each runs up to
+# ~5h36m, so 24 cover about 134 hours. A shift that finds the market settled
+# exits within a minute and commits nothing. A new push cancels the chain.
 name: watch
 
 on:
@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # watch-shift.yml asks web.yml to publish the result
 
 concurrency:
   group: watch
@@ -93,4 +94,116 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 10
+    secrets: inherit
+
+  shift-11:
+    needs: shift-10
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 11
+    secrets: inherit
+
+  shift-12:
+    needs: shift-11
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 12
+    secrets: inherit
+
+  shift-13:
+    needs: shift-12
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 13
+    secrets: inherit
+
+  shift-14:
+    needs: shift-13
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 14
+    secrets: inherit
+
+  shift-15:
+    needs: shift-14
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 15
+    secrets: inherit
+
+  shift-16:
+    needs: shift-15
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 16
+    secrets: inherit
+
+  shift-17:
+    needs: shift-16
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 17
+    secrets: inherit
+
+  shift-18:
+    needs: shift-17
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 18
+    secrets: inherit
+
+  shift-19:
+    needs: shift-18
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 19
+    secrets: inherit
+
+  shift-20:
+    needs: shift-19
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 20
+    secrets: inherit
+
+  shift-21:
+    needs: shift-20
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 21
+    secrets: inherit
+
+  shift-22:
+    needs: shift-21
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 22
+    secrets: inherit
+
+  shift-23:
+    needs: shift-22
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 23
+    secrets: inherit
+
+  shift-24:
+    needs: shift-23
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/watch-shift.yml
+    with:
+      shift: 24
     secrets: inherit

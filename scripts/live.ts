@@ -89,8 +89,11 @@ const log = (msg: string) => console.log(`[${new Date().toISOString()}] ${msg}`)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 
-/** The watch window (SPEC §3.3: Commerce has posted 0.5–28.5 h after a release). */
-const WATCH = { since: "2026-12-23T00:00:00Z", from: "2026-12-23T13:25:00Z", until: "2026-12-24T20:30:00Z" };
+/**
+ * The watch window. Commerce has posted 0.5–28.5 h after a release (SPEC §3.3), but US federal
+ * offices closed on Dec 24, 2026 and reopen on Monday, Dec 28 (PLAN C23).
+ */
+const WATCH = { since: "2026-12-23T00:00:00Z", from: "2026-12-23T13:25:00Z", until: "2026-12-29T18:30:00Z" };
 
 function context(o: Opts) {
   const net = writeNetwork();

@@ -372,7 +372,7 @@ When done, report: what changed, test results, commands to reproduce, deviations
 Run the watcher in watch mode against the Commerce account from 13:30 UTC. When an official posting appears:
 match it to BEA's Q3 2026 third-estimate PDF, verify the hash, extract, attest, and propose to the testnet oracle.
 After the challenge window, settle the live THIRD market and claim. Log every step with timestamps and explorer links
-into docs/LIVE_CAPTURE.md. If the posting doesn't appear by Dec 24, 20:30 UTC, record that honestly and stop.
+into docs/LIVE_CAPTURE.md. If the posting doesn't appear by Dec 29, 18:30 UTC, record that honestly and stop.
 ```
 
 ---
