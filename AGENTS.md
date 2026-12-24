@@ -61,8 +61,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the quoted evidence and the web app (jsdom).
 
 ```
- Test Files  34 passed (34)
-      Tests  738 passed (738)
+ Test Files  36 passed (36)
+      Tests  757 passed (757)
 ```
 
 ### `pnpm test:rust`
@@ -172,7 +172,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the cheating attempts are simulated calls of the contracts; only "Open the market" sends transactions, on testnet, from accounts the browser makes for that run (PLAN C19). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
-| `pnpm fetch:evidence [markets\|rules\|feeds\|contracts]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
+| `pnpm fetch:evidence [markets\|answers\|rules\|feeds\|contracts]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |

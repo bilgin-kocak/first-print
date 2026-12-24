@@ -126,7 +126,7 @@ const namesOwnReport = (m: KalshiMarket) =>
 const plain = (title: string) => title.replace(/\*\*/g, "");
 
 /** Kalshi writes a volume as a decimal string: "107642.94". */
-function volume(markets: readonly KalshiMarket[]): string {
+export function volume(markets: readonly KalshiMarket[]): string {
   const cents = markets.map((m) => {
     if (!/^\d+\.\d\d$/.test(m.volume_fp)) throw new Error(`Kalshi ${m.ticker} has volume "${m.volume_fp}"`);
     return BigInt(m.volume_fp.replace(".", ""));

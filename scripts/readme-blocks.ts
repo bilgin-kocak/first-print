@@ -12,6 +12,7 @@ import type { RevisionCase } from "./ampleforth";
 import type { FeedHistory, FeedRound } from "./feed-history";
 import type { LaborIndexEntry } from "./labor-fixtures";
 import type { CancelledEstimate, JobsReport, KalshiTotals, MarketEvidence, PolymarketTotals } from "./market-evidence";
+import type { RevisedAnswers, SeriesAnswers, Tally } from "./revised-answers";
 import type { SwapIndices } from "./swap-indices";
 import type { TreasuryRule } from "./treasury-rule";
 
@@ -75,8 +76,10 @@ export interface Inputs {
   demo?: Deployment;
   /** deployments/testnet-live.json, written by `pnpm live bootstrap` and the watcher. */
   live?: Deployment;
-  /** fixtures/markets/gdp-q3-2026.json. This and the next nine are written by `pnpm fetch:evidence`. */
+  /** fixtures/markets/gdp-q3-2026.json. This and the next ten are written by `pnpm fetch:evidence`. */
   markets: MarketEvidence;
+  /** fixtures/markets/revised-answers.json */
+  answers: RevisedAnswers;
   /** fixtures/markets/gdp-q3-2025.json */
   cancelled: CancelledEstimate;
   /** fixtures/markets/jobs-june-2025.json */
@@ -506,13 +509,37 @@ export function revisionBlock(i: Inputs): string {
 
 const millions = (n: number) => `${(n / 1e6).toFixed(1)} million`;
 
-/** The size of what already depends on a named version, in one paragraph for the top of the page. */
+const of = ({ changed, followed }: SeriesAnswers, what: "reports" | "questions") => `${changed[what]} of ${followed[what]}`;
+
+/** How often the version decides, and how much already depends on it, in one paragraph for the top of the page. */
 export function usesBlock(i: Inputs): string {
-  const { outstanding, on_stellar: fund } = i.treasury;
+  const { jobs, growth } = i.answers;
   const { gdp, payrolls } = i.totals;
   const contracts = millions(Number(gdp.advance_estimate.volume_contracts) + Number(payrolls.own_report.volume_contracts));
-  const { volume_usd } = i.onChain.us_gdp;
-  return `${trillions(outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} Kalshi contracts and $${millions(Number(volume_usd))} traded on Polymarket already depend on a choice like this, written as [a sentence](#the-rule-is-usually-a-sentence). The US Bureau of Labor Statistics [tells contract writers](${i.guide.source_url}) to make it before they sign. A contract on Ethereum had no rule for it, and [a revision threw it off](#in-2023-a-revision-threw-off-a-live-contract) for ${i.revision.wrong.runs} days. A fund that tracks those bonds is already [a token on Stellar mainnet](${EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}). None of them use First Print.`;
+  return `This isn't rare. After [${of(jobs, "reports")} US jobs reports](#a-revision-often-changes-an-answer-that-was-already-paid) and ${of(growth, "reports")} quarters of GDP growth, a later estimate changed an answer that Kalshi had already paid. ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} Kalshi contracts and $${millions(Number(i.onChain.us_gdp.volume_usd))} traded on Polymarket depend on a choice of version, written as [a sentence](#the-rule-is-usually-a-sentence). None of them use First Print.`;
+}
+
+/** Every question Kalshi has settled on US jobs and growth, against the two estimates that followed the figure it paid on. */
+export function answersBlock(i: Inputs): string {
+  const { jobs, growth, retrieved_at } = i.answers;
+  const name = (period: string) => formatPeriod(Number(period.replace(/-Q?/, "")));
+  const traded = (t: Tally) => (Number(t.contracts) / 1e6).toFixed(1);
+  const row = (what: string, each: string, s: SeriesAnswers) => {
+    const counted = s.reports.filter((r) => r.later.length > 0);
+    return [
+      `${what}, ${name(counted[0]!.period)} to ${name(counted.at(-1)!.period)}`,
+      `**${of(s, "reports")}** ${each}`,
+      of(s, "questions"),
+      `${traded(s.changed)} of ${traded(s.followed)} million`,
+    ];
+  };
+  return [
+    table(
+      ["Kalshi's settled questions on", "Where a later estimate changed an answer", "Answers that changed", "Contracts traded on those"],
+      [row("Jobs added in a month", "reports", jobs), row("Real GDP growth in a quarter", "quarters", growth)],
+    ),
+    `_${fetched(retrieved_at, ["fixtures/markets/revised-answers.json"])} The file holds every question with what Kalshi paid, and the figures from ALFRED, the St. Louis Fed's archive of past versions. A report counts once a later estimate has followed it._`,
+  ].join("\n\n");
 }
 
 /** Part of a stored sentence, in quotes. Throws if the sentence doesn't have those words. */
@@ -747,6 +774,7 @@ export function renderBlocks(i: Inputs): Record<string, string> {
   return {
     uses: usesBlock(i),
     problem: problemBlock(i),
+    answers: answersBlock(i),
     revision: revisionBlock(i),
     cancelled: cancelledBlock(i),
     rules: rulesBlock(i),

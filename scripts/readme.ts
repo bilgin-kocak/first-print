@@ -23,6 +23,7 @@ const inputs: Inputs = {
   demo: read<Deployment>(DEMO_PATH),
   live: read<Deployment>(LIVE_PATH),
   markets: read<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json")!,
+  answers: read<Inputs["answers"]>("fixtures/markets/revised-answers.json")!,
   cancelled: read<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json")!,
   jobs: read<Inputs["jobs"]>("fixtures/markets/jobs-june-2025.json")!,
   totals: read<Inputs["totals"]>("fixtures/markets/kalshi-totals.json")!,

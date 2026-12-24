@@ -29,6 +29,7 @@ const labor = json<{ entries: Inputs["labor"] }>("fixtures/labor/index.json").en
 const demo = json<Deployment>("deployments/testnet.json");
 const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
 const markets = json<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json");
+const answers = json<Inputs["answers"]>("fixtures/markets/revised-answers.json");
 const cancelled = json<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json");
 const jobs = json<Inputs["jobs"]>("fixtures/markets/jobs-june-2025.json");
 const totals = json<Inputs["totals"]>("fixtures/markets/kalshi-totals.json");
@@ -117,7 +118,7 @@ describe("fixtures/cases/argentina-gdp-2013.json", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const evidence = { markets, cancelled, jobs, totals, onChain, treasury, indices, guide, feed, revision, hedge, court };
+  const evidence = { markets, answers, cancelled, jobs, totals, onChain, treasury, indices, guide, feed, revision, hedge, court };
   const inputs: Inputs = { fixtures, labor, demo, costs, ...evidence, examples };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
@@ -188,14 +189,21 @@ describe("blocks from the committed files", () => {
     expect(() => renderBlocks({ ...inputs, revision: { ...revision, runs: revision.runs.slice(5) } })).toThrow(/days around BEA's change/);
   });
 
-  it("opens with how much already depends on such a rule", () => {
+  it("opens with how often the version decides and how much already depends on it", () => {
+    expect(blocks.uses).toContain("After [30 of 44 US jobs reports](#a-revision-often-changes-an-answer-that-was-already-paid) and 11 of 22 quarters of GDP growth, a later estimate changed an answer that Kalshi had already paid.");
     expect(blocks.uses).toMatch(
-      /^\$2\.19 trillion of US inflation-protected bonds, 34\.8 million Kalshi contracts and \$8\.6 million traded on Polymarket already depend on a choice like this, written as \[a sentence\]\(#the-rule-is-usually-a-sentence\)\./,
+      /\$2\.19 trillion of US inflation-protected bonds, 34\.8 million Kalshi contracts and \$8\.6 million traded on Polymarket depend on a choice of version, written as \[a sentence\]\(#the-rule-is-usually-a-sentence\)\. None of them use First Print\.$/,
     );
-    expect(blocks.uses).toContain("[a revision threw it off](#in-2023-a-revision-threw-off-a-live-contract) for 11 days.");
-    expect(blocks.uses).toContain(`The US Bureau of Labor Statistics [tells contract writers](${guide.source_url}) to make it before they sign.`);
-    expect(blocks.uses).toContain(`https://stellar.expert/explorer/public/asset/${treasury.on_stellar.asset_code}-${treasury.on_stellar.asset_issuer}`);
-    expect(blocks.uses).toContain("None of them use First Print.");
+  });
+
+  it("counts the paid answers that a later estimate changed, and dates the count", () => {
+    const rows = blocks.answers!.split("\n").filter((l) => l.startsWith("| "));
+    expect(rows.slice(1)).toEqual([
+      "| Jobs added in a month, Mar 2023 to Oct 2026 | **30 of 44** reports | 56 of 409 | 3.6 of 19.8 million |",
+      "| Real GDP growth in a quarter, Q2 2021 to Q3 2026 | **11 of 22** quarters | 18 of 192 | 2.3 of 14.9 million |",
+    ]);
+    expect(blocks.answers).toContain(`read on ${answers.retrieved_at.slice(0, 10)}`);
+    expect(blocks.answers).toContain("(fixtures/markets/revised-answers.json)");
   });
 
   it("quotes the rules that money already follows, with their sources", () => {
