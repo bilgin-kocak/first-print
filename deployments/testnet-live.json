@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-24T23:17:36.592Z",
+  "updated_at": "2026-12-24T23:40:01.358Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -347,6 +347,30 @@
       "commerce_tx": "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3",
       "source_url": "https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf",
       "propose_tx": "5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89"
+    },
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "label": "UPDATE",
+      "attempt": 0,
+      "value": "920",
+      "released_at": 1445642700,
+      "doc_sha256": "3ac806ed7ab8a2cda4fa521de295eb7f4e5b29cacf43ec660b3fceb90e4f4eee",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt",
+      "propose_tx": "825599bfc78f3c7fe001742ac1e63ce40a07a7d8fcd039f22a528a3dfc59bb08"
+    },
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "label": "REPORT",
+      "attempt": 0,
+      "value": "932",
+      "released_at": 1454630399,
+      "doc_sha256": "0c59b72c5af445946d6a60a32ffed776f31e0792827f76480fe241215a20523b",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
+      "propose_tx": "fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628"
     }
   ],
   "markets": [
@@ -841,6 +865,27 @@
       "ledger": 6426119,
       "at": "2026-12-24T23:17:36.592Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958"
+    },
+    {
+      "label": "register NHC_LANDFALL_MB",
+      "hash": "eee496d64f208aa7754e4eea2aa708d3a4a0968f574cac38c3ede473c6eda03a",
+      "ledger": 6426386,
+      "at": "2026-12-24T23:39:49.699Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/eee496d64f208aa7754e4eea2aa708d3a4a0968f574cac38c3ede473c6eda03a"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2015220 UPDATE",
+      "hash": "825599bfc78f3c7fe001742ac1e63ce40a07a7d8fcd039f22a528a3dfc59bb08",
+      "ledger": 6426387,
+      "at": "2026-12-24T23:39:54.834Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/825599bfc78f3c7fe001742ac1e63ce40a07a7d8fcd039f22a528a3dfc59bb08"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2015220 REPORT",
+      "hash": "fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628",
+      "ledger": 6426388,
+      "at": "2026-12-24T23:40:01.357Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628"
     }
   ],
   "wasm": {
@@ -918,6 +963,16 @@
         "THIRD"
       ],
       "tx": "6ade16e348ea22fcee725fdc814eec7f3941b1cdbfe9887cbd3feadbc3c8ca71"
+    },
+    {
+      "id": "NHC_LANDFALL_MB",
+      "unit": "mb",
+      "scale": 0,
+      "labels": [
+        "UPDATE",
+        "REPORT"
+      ],
+      "tx": "eee496d64f208aa7754e4eea2aa708d3a4a0968f574cac38c3ede473c6eda03a"
     }
   ]
 }
