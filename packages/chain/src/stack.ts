@@ -1,14 +1,15 @@
 /**
  * Deploys and configures a First Print stack: wasm uploads, the oracle and
- * market contracts, the series registry and markets. Every step checks the
+ * market contracts, the series registry, markets and notes. Every step checks the
  * deployment file (and, where it can, the chain) first, so a rerun after a
  * failure continues where the last run stopped instead of deploying twice.
  */
 import { bytesToHex, sha256, SERIES } from "@first-print/core";
 import type { Policy, Side, Terms } from "@first-print/bindings/market";
+import type { Terms as NoteTerms } from "@first-print/bindings/note";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { MarketClient, OracleClient, marketClient, oracleClient } from "./clients";
-import type { DeploymentFile, MarketRecord } from "./deployments";
+import { MarketClient, NoteClient, OracleClient, marketClient, noteClient, oracleClient } from "./clients";
+import type { DeploymentFile, MarketRecord, NoteRecord } from "./deployments";
 import { ATTESTOR_THRESHOLD, type Keys } from "./keys";
 import type { Net } from "./network";
 import { clientOptions, ContractCallError, ensureNativeSac, fund, nativeSac, read, send, uploadWasm } from "./tx";
@@ -37,6 +38,26 @@ export async function fundAccounts(net: Net, keys: Keys, roles: readonly string[
   return out;
 }
 
+/** Uploads a contract's code unless the deployment file already has it; returns its hash. */
+async function uploadOnce(opts: { net: Net; kp: Keypair; file: DeploymentFile; name: string; code: Uint8Array; log: Log }): Promise<string> {
+  const { net, kp, file, name, code, log } = opts;
+  const wasm = (file.data.wasm ??= {});
+  const hash = bytesToHex(sha256(code));
+  const known = wasm[name];
+  if (known) {
+    if (known.sha256 !== hash) {
+      throw new Error(`${file.path} was deployed from ${name} wasm ${known.sha256}, but the build is ${hash}; refusing to mix`);
+    }
+    log(`${name} wasm ${hash}: already uploaded`);
+    return hash;
+  }
+  const { wasmHash, record } = await uploadWasm(net, kp, code, `upload ${name} wasm`);
+  wasm[name] = { sha256: wasmHash, upload_tx: record.hash };
+  file.record(record);
+  log(`${name} wasm ${wasmHash}: uploaded in ${record.hash}`);
+  return wasmHash;
+}
+
 export async function deployStack(opts: {
   net: Net;
   keys: Keys;
@@ -48,26 +69,10 @@ export async function deployStack(opts: {
   const { net, keys, file, params, log } = opts;
   const admin = keys.keypair("admin");
   const d = file.data;
-  d.wasm ??= {};
-
-  const hashes: Record<string, string> = {};
-  for (const name of ["oracle", "market"] as const) {
-    const code = opts.wasm[name];
-    const hash = bytesToHex(sha256(code));
-    const known = d.wasm[name];
-    if (known) {
-      if (known.sha256 !== hash) {
-        throw new Error(`${file.path} was deployed from ${name} wasm ${known.sha256}, but the build is ${hash}; refusing to mix`);
-      }
-      log(`${name} wasm ${hash}: already uploaded`);
-    } else {
-      const { wasmHash, record } = await uploadWasm(net, admin, code, `upload ${name} wasm`);
-      d.wasm[name] = { sha256: wasmHash, upload_tx: record.hash };
-      file.record(record);
-      log(`${name} wasm ${wasmHash}: uploaded in ${record.hash}`);
-    }
-    hashes[name] = hash;
-  }
+  const hashes = {
+    oracle: await uploadOnce({ net, kp: admin, file, name: "oracle", code: opts.wasm.oracle, log }),
+    market: await uploadOnce({ net, kp: admin, file, name: "market", code: opts.wasm.market, log }),
+  };
 
   d.contracts ??= {};
   const sac = await ensureNativeSac(net, admin);
@@ -91,7 +96,7 @@ export async function deployStack(opts: {
           bond_amount: params.bondAmount,
           as_of_grace: params.asOfGrace,
         },
-        { ...clientOptions(net, admin), wasmHash: hashes.oracle!, format: "hex" },
+        { ...clientOptions(net, admin), wasmHash: hashes.oracle, format: "hex" },
       ),
     );
     d.attestors = { threshold: ATTESTOR_THRESHOLD, public_keys_hex: attestors.map(bytesToHex) };
@@ -114,7 +119,7 @@ export async function deployStack(opts: {
       "deploy market",
       MarketClient.deploy(
         { oracle: d.contracts.oracle.id, token: d.native_sac },
-        { ...clientOptions(net, admin), wasmHash: hashes.market!, format: "hex" },
+        { ...clientOptions(net, admin), wasmHash: hashes.market, format: "hex" },
       ),
     );
     d.contracts.market = { id: result.options.contractId, deploy_tx: record.hash };
@@ -263,4 +268,91 @@ function unwrapId(r: unknown): bigint {
   const v = r && typeof r === "object" && "unwrap" in r ? (r as { unwrap(): unknown }).unwrap() : r;
   if (typeof v !== "bigint") throw new Error(`market id was not returned (${String(v)})`);
   return v;
+}
+
+export interface NoteSpec {
+  name: string;
+  period: number;
+  policy: Policy;
+  baseBps: bigint;
+  capBps: bigint;
+  principal: bigint;
+  fallbackAt: bigint;
+}
+
+/** Deploys a GDP-linked note (once). Its constructor takes the largest coupon from the `issuer` account. */
+export async function issueNote(opts: {
+  net: Net;
+  keys: Keys;
+  file: DeploymentFile;
+  wasm: Uint8Array;
+  spec: NoteSpec;
+  log: Log;
+}): Promise<NoteRecord> {
+  const { net, keys, file, spec, log } = opts;
+  const notes = (file.data.notes ??= []);
+  const known = notes.find((n) => n.name === spec.name);
+  if (known) {
+    log(`note ${spec.name}: already issued as ${known.id}`);
+    return known;
+  }
+  const issuer = keys.keypair("issuer");
+  const wasmHash = await uploadOnce({ net, kp: issuer, file, name: "note", code: opts.wasm, log });
+  const terms: NoteTerms = {
+    oracle: file.require("contracts").oracle!.id,
+    period: spec.period,
+    policy: spec.policy,
+    base_bps: spec.baseBps,
+    cap_bps: spec.capBps,
+    principal: spec.principal,
+    token: file.data.native_sac ?? nativeSac(net),
+    issuer: issuer.publicKey(),
+    holder: keys.publicKey("holder"),
+    fallback_at: spec.fallbackAt,
+  };
+  const { record, result } = await send(
+    net,
+    `issue note ${spec.name}`,
+    NoteClient.deploy({ terms }, { ...clientOptions(net, issuer), wasmHash, format: "hex" }),
+  );
+  const note: NoteRecord = {
+    name: spec.name,
+    id: result.options.contractId,
+    series: SERIES.US_REAL_GDP_SAAR.id,
+    period: spec.period,
+    policy: policyText(spec.policy),
+    base_bps: Number(spec.baseBps),
+    cap_bps: Number(spec.capBps),
+    principal: spec.principal.toString(),
+    fallback_at: Number(spec.fallbackAt),
+    issue_tx: record.hash,
+  };
+  notes.push(note);
+  file.record(record);
+  log(`note ${spec.name}: issued as ${note.id} in ${record.hash}`);
+  return note;
+}
+
+/** Pays a note's coupon (once) and records the oracle's answer behind it. Anyone may send it; here the admin does. */
+export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile; note: NoteRecord; policy: Policy; log: Log }): Promise<NoteRecord> {
+  const { net, keys, file, note, policy, log } = opts;
+  if (note.pay) return note;
+  const admin = keys.keypair("admin");
+  const oracle = oracleClient(net, file.require("contracts").oracle!.id, admin);
+  const client = noteClient(net, note.id, admin);
+  const answer = await read("resolve", oracle.resolve({ series: note.series, period: note.period, policy }));
+  if (answer.tag !== "Ready") throw new Error(`note ${note.name}: the oracle answers ${answer.tag}`);
+  const couponBps = await read("coupon_bps", client.coupon_bps());
+  const { record } = await send(net, `pay note ${note.name}`, client.pay());
+  const amount = await read("paid", client.paid());
+  if (typeof amount !== "bigint") throw new Error(`note ${note.name}: paid() is empty after pay()`);
+  note.pay = {
+    answer: { label: answer.values[1], value: answer.values[0].toString() },
+    coupon_bps: Number(couponBps),
+    amount: amount.toString(),
+    tx: record.hash,
+  };
+  file.record(record);
+  log(`note ${note.name}: paid ${amount} stroops in ${record.hash}`);
+  return note;
 }

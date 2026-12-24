@@ -61,13 +61,13 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractor on every committed PDF, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the market quotes and the web app (jsdom).
 
 ```
- Test Files  19 passed (19)
-      Tests  605 passed (605)
+ Test Files  20 passed (20)
+      Tests  610 passed (610)
 ```
 
 ### `pnpm test:rust`
 
-`cargo test --workspace`: the oracle (63 tests), the market (19) and the example coupon contract (3). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market. Expect `test result: ok.` four times; `fp-types` has no tests of its own. The first run compiles the workspace, so it takes about two minutes.
+`cargo test --workspace`: the oracle (63 tests), the market (19) and the example GDP-linked note (10). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market and the note. Expect `test result: ok.` four times; `fp-types` has no tests of its own. The first run compiles the workspace, so it takes about two minutes.
 
 ### `pnpm verify:fixtures`
 
@@ -82,11 +82,12 @@ Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and c
 Needs Rust, the Stellar CLI and network access to Soroban testnet, Horizon mainnet and bea.gov. It takes about six minutes and needs no keys or accounts.
 
 What it does:
-1. Builds both contracts and refuses to continue if their wasm hashes differ from the ones `packages/bindings` was generated from.
+1. Builds the three contracts and refuses to continue if their wasm hashes differ from the ones `packages/bindings` was generated from.
 2. Creates random testnet keys in `.keys/` (gitignored, reused on the next run) and funds them through friendbot.
 3. Deploys a fresh oracle and market and runs the story in SPEC §2:
    - scans the Commerce account and separates official postings from spam;
    - opens three markets;
+   - issues two GDP-linked notes whose terms differ only in the settlement policy;
    - rejects an edited PDF;
    - proposes Q2 2026 ADV, Q3 2026 ADV and SECOND, and Q1 2026 ADV, SECOND and THIRD, each hash-checked against Commerce's memo on mainnet;
    - is rejected with `LabelExists` when it re-proposes ADV;
@@ -94,6 +95,7 @@ What it does:
    - proposes the four June 2025 payroll versions (+147K, +14K, −13K, −20K) as attested-only and resolves "Did June 2025 payrolls grow?" under each policy;
    - challenges a value, so its market voids and refunds;
    - settles market A as NO and market B as YES, and pays out;
+   - pays both notes: 44 XLM on the first print, 53 XLM on the second estimate;
    - runs `fp verify` twice.
 
 It ends with a `9. Summary` table, one line per step with an explorer link, and writes every contract ID and transaction hash to `deployments/testnet.json`. Then:
@@ -195,7 +197,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 
 - **Layout:**
   - `contracts/oracle` and `contracts/market` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder.
-  - `examples/coupon` is a small consumer contract. The README quotes the part between its `readme` markers, so run `pnpm readme` after changing it.
+  - `examples/note` is a consumer contract, a GDP-linked note that `pnpm demo` issues twice. The README quotes the part between its `readme` markers, so run `pnpm readme` after changing it.
   - `packages/core` is the TypeScript mirror: constants, claim encoding, policy, extractor and the Commerce filter.
   - `packages/chain` handles network, keys, transactions and deployment files; `packages/bindings` holds the generated clients.
   - `apps/watcher`, `apps/cli` (`fp`) and `apps/web` are the applications; `scripts/` holds the entry points behind `pnpm …`.

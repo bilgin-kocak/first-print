@@ -24,7 +24,7 @@ const inputs: Inputs = {
   live: read<Deployment>(LIVE_PATH),
   markets: read<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json")!,
   court: read<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json")!,
-  example: readFileSync(resolve(root, "examples/coupon/src/lib.rs"), "utf8"),
+  example: readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8"),
   costs: read<NonNullable<Inputs["costs"]>>("docs/costs.json"),
 };
 

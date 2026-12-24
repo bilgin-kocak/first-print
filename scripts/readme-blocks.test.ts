@@ -10,6 +10,7 @@ import {
   formatValue,
   laborBlock,
   liveBlock,
+  noteBlock,
   outcome,
   policy,
   renderBlocks,
@@ -25,7 +26,7 @@ const demo = json<Deployment>("deployments/testnet.json");
 const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
 const markets = json<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json");
 const court = json<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json");
-const example = readFileSync(resolve(root, "examples/coupon/src/lib.rs"), "utf8");
+const example = readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8");
 
 const market = (state: string, ans: string): MarketRecord => ({
   name: "m",
@@ -152,9 +153,17 @@ describe("blocks from the committed files", () => {
     expect(() => renderBlocks({ ...inputs, court: { ...court, judgments: [] } })).toThrow(/both judgments/);
   });
 
+  it("shows what each note paid, and what the same rates mean on $1,000,000", () => {
+    const [first, second] = blocks.note!.split("\n").filter((l) => /`(FirstPrint|Label\(SECOND\))`/.test(l));
+    expect(first).toMatch(/\| ADV 3\.4% \| 1\.00% \+ growth = \*\*4\.40%\*\* \| 44 XLM in \[`[0-9a-f]{10}…`\]\(.*\*\*\$44,000\*\* \|$/);
+    expect(second).toMatch(/\| SECOND 4\.3% \| 1\.00% \+ growth = \*\*5\.30%\*\* \| 53 XLM in \[`[0-9a-f]{10}…`\]\(.*\*\*\$53,000\*\* \|$/);
+    expect(noteBlock({ ...inputs, demo: { ...demo, notes: undefined } })).toBe("No notes yet: run `pnpm demo`.");
+  });
+
   it("quotes the example contract from the tested file", () => {
-    expect(blocks.integration).toMatch(/^```rust\nuse fp_types::/);
+    expect(blocks.integration).toMatch(/^```rust\n\/\/\/ Base rate plus GDP growth/);
     expect(blocks.integration).toContain("Resolution::Pending => Err(Error::NotFinalYet)");
+    expect(blocks.integration!.split("\n").length).toBeLessThan(20);
     expect(blocks.integration).not.toContain("readme");
     expect(() => renderBlocks({ ...inputs, example: "fn main() {}" })).toThrow(/no readme markers/);
   });

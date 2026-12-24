@@ -39,6 +39,22 @@ export interface MarketRecord {
   claims: Array<{ role: string; amount: string; tx: string }>;
 }
 
+/** A GDP-linked note (examples/note): its own contract, funded by the issuer, paid once. */
+export interface NoteRecord {
+  name: string;
+  id: string;
+  series: string;
+  period: number;
+  policy: string;
+  base_bps: number;
+  cap_bps: number;
+  principal: string;
+  fallback_at: number;
+  issue_tx: string;
+  /** The oracle's answer, the coupon it gave and what the holder received. */
+  pay?: { answer: { label: string; value: string }; coupon_bps: number; amount: string; tx: string };
+}
+
 export interface Deployment {
   kind: "live" | "demo" | "rehearsal";
   network: string;
@@ -58,6 +74,7 @@ export interface Deployment {
   series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
   vintages: VintageRecord[];
   markets: MarketRecord[];
+  notes?: NoteRecord[];
   txs: TxRecord[];
   /** `pnpm demo`: one line per step of the SPEC §2 story. */
   demo_steps?: DemoStep[];

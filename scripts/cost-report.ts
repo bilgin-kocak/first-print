@@ -34,7 +34,7 @@ interface TxCost {
 function operation(label: string): string {
   const words = label.split(" ");
   if (words[0] === "upload") return label;
-  if (words[0] === "deploy") return words.slice(0, 2).join(" ");
+  if (words[0] === "deploy" || words[1] === "note") return words.slice(0, 2).join(" ");
   if (label.startsWith("create market")) return "create market";
   if (label.startsWith("resolve dispute")) return "resolve dispute";
   if (words[0] === "register") return "register series";
@@ -102,7 +102,7 @@ ${rows.join("\n")}
 Notes:
 - \`propose\` verifies every attestor signature it is given (three in the demo; the threshold is two) over the canonical claim and writes the period record; its cost grows with the number of records already stored for the period.
 - \`settle\` calls the oracle's \`resolve\` across contracts. \`bet\`, \`claim\`, \`challenge\` and \`resolve dispute\` move XLM through the native asset contract.
-- Rent comes from the TTL policy (PLAN C11): writes extend entries to 120 days.
+- Rent comes from the TTL policy (PLAN C11): writes extend entries to 120 days. A contract's code is an entry too, and the first transaction that extends it pays for every later one: that is most of the fee when \`issue note\` runs with code the network hasn't seen.
 - Per-transaction numbers are in [\`costs.json\`](costs.json).
 `;
   writeFileSync(join(root, "docs/COSTS.md"), md);

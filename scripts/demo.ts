@@ -15,15 +15,19 @@ import {
   Keys,
   deployStack,
   fundAccounts,
+  issueNote,
   loadBuiltWasm,
   nativeSac,
+  noteClient,
   openMarket,
   oracleClient,
+  payNote,
   read,
   send,
   writeNetwork,
   type DemoStep,
   type MarketSpec,
+  type NoteSpec,
   type TxRecord,
 } from "@first-print/chain";
 import {
@@ -46,6 +50,7 @@ const horizon = process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet;
 const net = writeNetwork();
 const keys = Keys.fromEnv({ root }, { ...process.env, FP_MASTER_SEED: "" });
 const path = resolve(root, process.env.FP_DEPLOYMENT ?? `deployments/${net.name}.json`);
+const ROLES = [...ACCOUNT_ROLES, "issuer", "holder"];
 const XLM = 10_000_000n;
 const GDP = SERIES.US_REAL_GDP_SAAR.id;
 const PAYEMS = SERIES.US_PAYEMS_CHG.id;
@@ -56,6 +61,7 @@ const log = (msg: string) => console.log(`  ${t()} ${msg}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const now = () => Math.floor(Date.now() / 1000);
 const pct = (v: bigint) => `${v < 0n ? "-" : ""}${(v < 0n ? -v : v) / 10n}.${(v < 0n ? -v : v) % 10n}%`;
+const bpsPct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 const pdf = (name: string) => new Uint8Array(readFileSync(join(root, "fixtures/bea", name)));
 
 const steps: DemoStep[] = [];
@@ -100,7 +106,7 @@ async function main() {
     network_passphrase: net.passphrase,
     rpc_url: net.rpcUrl,
     key_source: keys.source,
-    accounts: Object.fromEntries(ACCOUNT_ROLES.map((r) => [r, keys.publicKey(r)])),
+    accounts: Object.fromEntries(ROLES.map((r) => [r, keys.publicKey(r)])),
     native_sac: nativeSac(net),
   });
   const ctx: OpsContext = { file, net, keys, horizon, root, log };
@@ -116,7 +122,7 @@ async function main() {
   log(`official postings in fixtures/commerce/postings.json: ${postings.postings.length} (rescan with \`pnpm fp scan\`)`);
 
   section("2", "A fresh demo deployment (30 s challenge window)");
-  await fundAccounts(net, keys, ACCOUNT_ROLES, log);
+  await fundAccounts(net, keys, ROLES, log);
   const wasm = loadBuiltWasm(root);
   const { oracle: oracleId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, log });
   const c = file.require("contracts");
@@ -151,6 +157,19 @@ async function main() {
     const m = await openMarket({ net, keys, file, spec: s, log });
     step("3", `Market #${m.id} "${s.question}" [${s.name}]`, `opened; YES ${s.bets[0]!.amount / XLM} XLM, NO ${s.bets[1]!.amount / XLM} XLM`, m.create_tx);
   }
+
+  section("3b", "Two notes with the same terms except the policy; each holds its issuer's money for the largest coupon");
+  const noteBase = { period: 20263, baseBps: 100n, capBps: 1000n, principal: 1000n * XLM, fallbackAt: BigInt(t0 + 3600) };
+  const noteSpecs: NoteSpec[] = [
+    { ...noteBase, name: "first-print", policy: { tag: "FirstPrint", values: undefined } },
+    { ...noteBase, name: "second-estimate", policy: { tag: "Label", values: ["SECOND"] } },
+  ];
+  for (const spec of noteSpecs) {
+    const n = await issueNote({ net, keys, file, wasm: wasm.note, spec, log });
+    step("3b", `GDP-linked note on ${n.policy}: ${spec.principal / XLM} XLM, coupon ${bpsPct(n.base_bps)} + Q3 2026 growth`, `issued; ${(spec.principal * spec.capBps) / 10_000n / XLM} XLM paid in by the issuer`, n.issue_tx);
+  }
+  const early = await rejected("coupon before the release", noteClient(net, file.data.notes![0]!.id).coupon_bps());
+  step("3b", "Ask the first note for its coupon before any estimate is on chain", `refused by the contract: ${early}`);
 
   section("4a", "Tamper: an edited PDF");
   const second = pdf("gdp3q26-2nd.pdf");
@@ -229,6 +248,13 @@ async function main() {
     const v = answer.values?.[0]?.values;
     step("6", `Market #${m.id} [${m.name}]`, `${m.settle!.state.includes("Yes") ? "YES" : m.settle!.state.includes("No") ? "NO" : m.settle!.state} on ${v ? `${v[1]} ${pct(BigInt(v[0]))}` : "?"}`, m.settle!.tx);
     for (const cl of m.claims) step("6", `  ${cl.role} claims market #${m.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
+  }
+
+  section("6b", "The two notes pay their coupons");
+  for (const spec of noteSpecs) {
+    const n = await payNote({ net, keys, file, note: file.data.notes!.find((x) => x.name === spec.name)!, policy: spec.policy, log });
+    const p = n.pay!;
+    step("6b", `Note on ${n.policy} pays its holder`, `${bpsPct(p.coupon_bps)} on ${p.answer.label} ${pct(BigInt(p.answer.value))}: ${BigInt(p.amount) / XLM} XLM`, p.tx);
   }
 
   section("7", "Bonus: one question, three government-anchored versions");
