@@ -1,0 +1,106 @@
+{
+  "retrieved_at": "2026-12-24T14:27:29Z",
+  "case": "Palladian Partners LP & Ors v The Republic of Argentina & Anor",
+  "note": "In the quotes, INDEC is Argentina's statistics agency and YOBP is the Year of Base Prices.",
+  "judgments": [
+    {
+      "citation": "[2023] EWHC 711 (Comm)",
+      "court": "High Court, Commercial Court",
+      "date": "2023-04-05",
+      "url": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/2023/711"
+    },
+    {
+      "citation": "[2024] EWCA Civ 641",
+      "court": "Court of Appeal, Civil Division",
+      "date": "2024-06-12",
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641"
+    }
+  ],
+  "figures": {
+    "growth": {
+      "value": "2.93%",
+      "citation": "[2023] EWHC 711 (Comm)",
+      "paragraph": 98,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/2023/711#para_98",
+      "quote": "According to this data, GDP growth in 2013 in 2004 prices was 2.93%."
+    },
+    "growth_revised": {
+      "value": "2.3%",
+      "citation": "[2024] EWCA Civ 641",
+      "paragraph": 43,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641#para_43",
+      "quote": "Further revisions to 2013 GDP in 2004 YOBP were made in 2016 reducing the growth rate to 2.3%."
+    },
+    "target_argentina": {
+      "value": "3.22%",
+      "citation": "[2024] EWCA Civ 641",
+      "paragraph": 43,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641#para_43",
+      "quote": "This gave a Base Case GDP growth rate of 3.22% for 2013, which was greater than the growth rate in Actual Real GDP for the year of 2.93%."
+    },
+    "target_courts": {
+      "value": "1.26%",
+      "citation": "[2023] EWHC 711 (Comm)",
+      "paragraph": 252,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/2023/711#para_252",
+      "quote": "in order to meet the Performance Condition, a growth rate of 1.26% in Actual Real GDP in 2004 YOBP is required"
+    },
+    "payment": {
+      "value": "€1.33 billion",
+      "citation": "[2023] EWHC 711 (Comm)",
+      "paragraph": 256,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/2023/711#para_256",
+      "quote": "the amount due under the Securities in respect of 2013 is €643 million in respect of the Claimants’ holdings, and approximately €1.330 billion in respect of all the Securities"
+    }
+  },
+  "statements": {
+    "clause": {
+      "citation": "[2023] EWHC 711 (Comm)",
+      "paragraph": 1,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/2023/711#para_1",
+      "quote": "This is a case which, as will appear, turns on the construction of a single provision (the so-called ‘Adjustment Provision’) in an admittedly long and complex contractual framework."
+    },
+    "conditions": {
+      "citation": "[2024] EWCA Civ 641",
+      "paragraph": 2,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641#para_2",
+      "quote": "payable if and only if GDP for the calendar year in question exceeded that set out in a table which identified a base case figure for each of the calendar years from 2005 to 2034; and if the growth in GDP from the previous year exceeded the growth in the base case table."
+    },
+    "new_prices": {
+      "citation": "[2024] EWCA Civ 641",
+      "paragraph": 40,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641#para_40",
+      "quote": "On 27 March 2014 INDEC published “preliminary” GDP for the 2013 calendar year in 2004 YOBP, as the new year of rebasing"
+    },
+    "old_prices": {
+      "citation": "[2024] EWCA Civ 641",
+      "paragraph": 44,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641#para_44",
+      "quote": "It did not publish fourth quarter GDP figures for 2013 in 1993 YOBP, although they were available, nor any full year 2013 GDP figures in 1993 YOBP."
+    },
+    "reading_argentina": {
+      "citation": "[2024] EWCA Civ 641",
+      "paragraph": 43,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641#para_43",
+      "quote": "the Republic had adopted a “one-off” adjustment to Base Case GDP"
+    },
+    "reading_courts": {
+      "citation": "[2023] EWHC 711 (Comm)",
+      "paragraph": 306,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/2023/711#para_306",
+      "quote": "A declaration that the Adjustment Provision is to be understood in accordance with the Annual Adjustment Construction."
+    },
+    "interest": {
+      "citation": "[2023] EWHC 711 (Comm)",
+      "paragraph": 306,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/2023/711#para_306",
+      "quote": "plus interest on this amount at a rate of 2% above Euribor from 15 December 2014"
+    },
+    "appeal": {
+      "citation": "[2024] EWCA Civ 641",
+      "paragraph": 113,
+      "url": "https://caselaw.nationalarchives.gov.uk/ewca/civ/2024/641#para_113",
+      "quote": "For these reasons, which in large part reflect those given by the Judge, I would dismiss the appeal."
+    }
+  }
+}

@@ -30,6 +30,21 @@ export interface TxCost {
   fee_charged_stroops: string;
 }
 
+/** A figure from a judgment, with the sentence it stands in and a link to that paragraph. */
+export interface JudgmentFigure {
+  value: string;
+  citation: string;
+  paragraph: number;
+  url: string;
+  quote: string;
+}
+
+export interface CourtCase {
+  retrieved_at: string;
+  judgments: Array<{ citation: string; court: string; date: string; url: string }>;
+  figures: Record<"growth" | "growth_revised" | "target_argentina" | "target_courts" | "payment", JudgmentFigure>;
+}
+
 export interface Inputs {
   fixtures: FixtureEntry[];
   /** fixtures/labor/index.json: ALFRED vintages of PAYEMS, attested-only. */
@@ -40,6 +55,8 @@ export interface Inputs {
   live?: Deployment;
   /** fixtures/markets/gdp-q3-2026.json, written by `pnpm fetch:markets`. */
   markets: MarketEvidence;
+  /** fixtures/cases/argentina-gdp-2013.json: figures quoted from two public judgments. */
+  court: CourtCase;
   /** examples/coupon/src/lib.rs, compiled and tested by `pnpm test:rust`. */
   example: string;
   /** docs/costs.json, written by `pnpm cost-report`. */
@@ -380,6 +397,24 @@ export function evidenceBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+export function courtBlock(i: Inputs): string {
+  const { figures: f, judgments, retrieved_at } = i.court;
+  const [trial, appeal] = judgments;
+  if (!trial || !appeal) throw new Error("the court case needs both judgments");
+  const file = "fixtures/cases/argentina-gdp-2013.json";
+  const cite = (x: JudgmentFigure) => `[${x.value}](${x.url})`;
+  return [
+    table(
+      ["Reading of the clause", "2013 growth had to beat", "Official 2013 growth", "Owed for 2013"],
+      [
+        ["Argentina: adjust the target once", cite(f.target_argentina), cite(f.growth), "nothing"],
+        ["The courts: adjust it for every year", cite(f.target_courts), cite(f.growth), `about ${cite(f.payment)}, plus interest`],
+      ],
+    ),
+    `Palladian Partners v Argentina, [${trial.citation}](${trial.url}), upheld on appeal in [${appeal.citation}](${appeal.url}). The official ${f.growth.value} was itself revised to ${cite(f.growth_revised)} in 2016. Each figure links to its paragraph, and [\`${file}\`](${file}) quotes the sentences, read on ${isoUtc(retrieved_at)}.`,
+  ].join("\n\n");
+}
+
 /** The part of the example contract between its readme markers. */
 export function integrationBlock(i: Inputs): string {
   const code = /^\/\/ BEGIN readme\n([\s\S]*?)^\/\/ END readme$/m.exec(i.example)?.[1];
@@ -391,6 +426,7 @@ export function renderBlocks(i: Inputs): Record<string, string> {
   return {
     problem: problemBlock(i),
     evidence: evidenceBlock(i),
+    court: courtBlock(i),
     integration: integrationBlock(i),
     documents: documentsBlock(i),
     labor: laborBlock(i),

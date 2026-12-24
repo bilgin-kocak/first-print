@@ -1,6 +1,6 @@
 /**
  * pnpm readme [--check] — regenerate the tables in README.md from
- * deployments/*.json, fixtures/bea/ and fixtures/labor/ indexes and docs/costs.json, and
+ * deployments/*.json, the files in fixtures/ and docs/costs.json, and
  * docs/LIVE_CAPTURE.md from the live deployment and ops/live/logs/.
  * --check changes nothing and exits 1 if either file is out of date (CI).
  */
@@ -23,6 +23,7 @@ const inputs: Inputs = {
   demo: read<Deployment>(DEMO_PATH),
   live: read<Deployment>(LIVE_PATH),
   markets: read<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json")!,
+  court: read<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json")!,
   example: readFileSync(resolve(root, "examples/coupon/src/lib.rs"), "utf8"),
   costs: read<NonNullable<Inputs["costs"]>>("docs/costs.json"),
 };

@@ -24,6 +24,7 @@ const labor = json<{ entries: Inputs["labor"] }>("fixtures/labor/index.json").en
 const demo = json<Deployment>("deployments/testnet.json");
 const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
 const markets = json<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json");
+const court = json<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json");
 const example = readFileSync(resolve(root, "examples/coupon/src/lib.rs"), "utf8");
 
 const market = (state: string, ans: string): MarketRecord => ({
@@ -86,8 +87,19 @@ describe("splice", () => {
   });
 });
 
+describe("fixtures/cases/argentina-gdp-2013.json", () => {
+  it("has every figure in the sentence quoted for it, and links to that paragraph", () => {
+    for (const f of Object.values(court.figures)) {
+      const numbers = (f.quote.match(/\d+\.\d+/g) ?? []).map(Number);
+      expect(numbers).toContain(Number(/[\d.]+/.exec(f.value)![0]));
+      const judgment = court.judgments.find((j) => j.citation === f.citation);
+      expect(f.url).toBe(`${judgment?.url}#para_${f.paragraph}`);
+    }
+  });
+});
+
 describe("blocks from the committed files", () => {
-  const inputs: Inputs = { fixtures, labor, demo, costs, markets, example };
+  const inputs: Inputs = { fixtures, labor, demo, costs, markets, court, example };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
 
@@ -120,7 +132,7 @@ describe("blocks from the committed files", () => {
   });
 
   it("says plainly when there is no live deployment", () => {
-    expect(liveBlock({ fixtures, labor, markets, example })).toMatch(/doesn't exist yet/);
+    expect(liveBlock({ fixtures, labor, markets, court, example })).toMatch(/doesn't exist yet/);
   });
 
   it("quotes how public markets settled the same quarter, with their sources", () => {
@@ -128,6 +140,16 @@ describe("blocks from the committed files", () => {
     expect(blocks.evidence).toContain("**NO** at 3.4%");
     expect(blocks.evidence).toContain(markets.kalshi.source_url);
     expect(blocks.evidence).toContain(markets.polymarket.fallback_rule);
+  });
+
+  it("shows both readings of the disputed clause, each figure linked to its paragraph", () => {
+    const [argentina, courts] = blocks.court!.split("\n").filter((l) => /^\| (Argentina|The courts):/.test(l));
+    expect(argentina).toContain(`[3.22%](${court.figures.target_argentina.url})`);
+    expect(argentina).toMatch(/\| nothing \|$/);
+    expect(courts).toContain(`[1.26%](${court.figures.target_courts.url})`);
+    expect(courts).toContain(`[€1.33 billion](${court.figures.payment.url}), plus interest`);
+    for (const j of court.judgments) expect(blocks.court).toContain(`[${j.citation}](${j.url})`);
+    expect(() => renderBlocks({ ...inputs, court: { ...court, judgments: [] } })).toThrow(/both judgments/);
   });
 
   it("quotes the example contract from the tested file", () => {
