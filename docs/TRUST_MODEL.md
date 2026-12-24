@@ -64,6 +64,7 @@ The market contract has **no admin**:
   - `Ready` resolves YES or NO, or void if the winning pool is empty;
   - `Unavailable` voids the market;
   - `Pending` returns `NotReady` until `resolve_by`, then voids.
+  - `settle` doesn't run by itself. If the estimate becomes `Final` after `resolve_by` but before anyone calls `settle`, the market resolves on it.
 - `claim` pays `stake × total / winning pool` (rounded down) or refunds a void market, once per user.
 
 Property tests check that payouts never exceed the pool, that refunds are exact and that claims are idempotent.
