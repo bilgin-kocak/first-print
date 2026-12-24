@@ -536,6 +536,10 @@ h1 {
   margin-top: clamp(32px, 5vh, 52px);
 }
 
+.hero-more strong {
+  white-space: nowrap;
+}
+
 /*
  * A figure left of the line answers NO and one right of it YES. The rows are the names, the figures and the answers,
  * so the threshold stands level with the figures.

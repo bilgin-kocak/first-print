@@ -80,9 +80,13 @@ describe("Hero", () => {
     const { container } = render(<Hero deployments={[]} />);
     const uses = container.querySelector(".hero-uses") as HTMLElement;
     expect(uses.textContent).toBe(
-      "$2.19 trillion of US inflation-protected bonds, 34.8 million Kalshi contracts and $8.6 million traded on Polymarket already depend on a choice like this. There, the rule is only a sentence. A contract on Ethereum had no rule for it, and a revision threw it off for 11 days.",
+      "$2.19 trillion of US inflation-protected bonds, 34.8 million Kalshi contracts and $8.6 million traded on Polymarket already depend on a choice like this. There, the rule is only a sentence. A contract on Ethereum had no rule for it, and a revision threw it off for 11 days. On Stellar, a fund that tracks those bonds is already a token.",
     );
-    expect(within(uses).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#rules", "#revision"]);
+    expect(within(uses).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "#rules",
+      "#revision",
+      "https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD",
+    ]);
   });
 
   it("names what else settled, with the amounts the run recorded", () => {

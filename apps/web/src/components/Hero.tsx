@@ -1,6 +1,6 @@
 import { commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
-import { BONDS, KALSHI_CONTRACTS, POLYMARKET } from "../demand";
+import { BOND_FUND, BONDS, KALSHI_CONTRACTS, POLYMARKET, THROWN_OFF_DAYS } from "../demand";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp, day } from "./ui";
@@ -83,7 +83,8 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           <strong>{BONDS}</strong> of US inflation-protected bonds, <strong>{KALSHI_CONTRACTS.both}</strong> Kalshi contracts and{" "}
           <strong>{POLYMARKET.volume}</strong> traded on Polymarket already depend on a choice like this. There, the rule is{" "}
           <a href="#rules">only a sentence</a>. A contract on Ethereum had no rule for it, and{" "}
-          <a href="#revision">a revision threw it off</a> for 11 days.
+          <a href="#revision">a revision threw it off</a> for {THROWN_OFF_DAYS} days. On Stellar, a fund that tracks those bonds is already{" "}
+          <Ext href={BOND_FUND}>a token</Ext>.
         </p>
         <AlsoSettled demo={demo} />
       </div>
