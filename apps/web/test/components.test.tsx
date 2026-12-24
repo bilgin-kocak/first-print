@@ -204,4 +204,17 @@ describe("TamperPanel", () => {
     await screen.findByText("matches");
     expect(screen.getByText("(ADV Q3 2026)")).toBeTruthy();
   });
+
+  it("refuses the BEA file whose hash Commerce never posted, and shows both hashes", async () => {
+    const file = "gdp3q25-updated.pdf";
+    mockFetch((u) => (u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined));
+    render(<TamperPanel />);
+    fireEvent.click(screen.getByRole("button", { name: `Try the BEA file that doesn't match: ${file}` }));
+    await screen.findByText("no match");
+    const p = posting("f9e7e6c0");
+    expect(screen.getByText(p.memo_hex)).toBeTruthy();
+    expect(screen.getByText("d63fc0840287f50502d90431aceb411a8e197b7c0b2e6d44ea0a165f0a06dd10")).toBeTruthy();
+    expect(screen.getByText("posting").getAttribute("href")).toBe(`https://stellar.expert/explorer/public/tx/${p.tx_hash}`);
+    expect(screen.getByText(/BEA's server dates this copy 2026-01-22 16:24 UTC, after the posting/)).toBeTruthy();
+  });
 });

@@ -3,14 +3,21 @@ import type { OfficialPosting } from "@first-print/core";
 import { commerceTx } from "../config";
 import { FIXTURES, POSTINGS, periodName } from "../data";
 import { latestPostings } from "../horizon";
-import { checkDocument, flipOneByte, type TamperResult } from "../tamper";
+import { REFUSED, checkDocument, flipOneByte, type TamperResult } from "../tamper";
 import { Badge, Ext, Hash, utc } from "./ui";
 
 const SAMPLE = FIXTURES.find((f) => f.file === "gdp3q26-2nd.pdf") ?? FIXTURES.at(-1);
+const MISMATCH = REFUSED[0];
+
+/** The server's date for a refused file, when it is later than the posting. */
+function replacedAfter(m: NonNullable<TamperResult["mismatch"]>): string | undefined {
+  const at = Date.parse(m.doc.http?.last_modified ?? "");
+  return at > Date.parse(m.posted_at) ? utc(new Date(at).toISOString()) : undefined;
+}
 
 export function TamperPanel() {
   const [latest, setLatest] = useState<OfficialPosting[]>([]);
-  const [horizonNote, setHorizonNote] = useState("reading the latest postings from Horizon…");
+  const [horizonNote, setHorizonNote] = useState("and the latest ones, still loading from Horizon");
   const [results, setResults] = useState<TamperResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -46,10 +53,9 @@ export function TamperPanel() {
     for (const f of Array.from(files ?? [])) await check(f.name, await f.arrayBuffer());
   }
 
-  async function sample(edit: boolean) {
-    if (!SAMPLE) return;
-    const bytes = new Uint8Array(await (await fetch(`pdf/${SAMPLE.file}`)).arrayBuffer());
-    await check(edit ? `${SAMPLE.file}, one byte changed` : SAMPLE.file, edit ? flipOneByte(bytes) : bytes);
+  async function sample(file: string, edit = false) {
+    const bytes = new Uint8Array(await (await fetch(`pdf/${file}`)).arrayBuffer());
+    await check(edit ? `${file}, one byte changed` : file, edit ? flipOneByte(bytes) : bytes);
   }
 
   function onDrop(e: DragEvent) {
@@ -80,12 +86,17 @@ export function TamperPanel() {
       </label>
       {SAMPLE && (
         <p className="row">
-          <button type="button" onClick={() => void sample(false)} disabled={busy}>
+          <button type="button" onClick={() => void sample(SAMPLE.file)} disabled={busy}>
             Try BEA's {SAMPLE.file}
           </button>
-          <button type="button" onClick={() => void sample(true)} disabled={busy}>
+          <button type="button" onClick={() => void sample(SAMPLE.file, true)} disabled={busy}>
             Try it with one byte changed
           </button>
+          {MISMATCH && (
+            <button type="button" onClick={() => void sample(MISMATCH.file)} disabled={busy}>
+              Try the BEA file that doesn't match: {MISMATCH.file}
+            </button>
+          )}
         </p>
       )}
       <ul className="results">
@@ -114,6 +125,31 @@ export function TamperPanel() {
               <div>
                 <Badge tone="bad">no match</Badge> compared with {r.compared} Commerce memos: the oracle's pipeline would refuse
                 to attest this file
+              </div>
+            )}
+            {r.mismatch && (
+              <div className="mismatch">
+                <p>
+                  Nobody edited this one here: it is the file <Ext href={r.mismatch.doc.url}>bea.gov served</Ext> on{" "}
+                  {r.mismatch.doc.retrieved_at.slice(0, 10)} for its {r.mismatch.doc.extraction.label?.toLowerCase()} estimate of{" "}
+                  {r.mismatch.doc.extraction.period && periodName(r.mismatch.doc.extraction.period)}. Commerce posted a different hash
+                  for that release on {utc(r.mismatch.posted_at)}.
+                  {replacedAfter(r.mismatch) && ` BEA's server dates this copy ${replacedAfter(r.mismatch)}, after the posting.`}
+                </p>
+                <dl>
+                  <dt>File</dt>
+                  <dd>
+                    <code>{r.sha256}</code>
+                  </dd>
+                  <dt>Memo</dt>
+                  <dd>
+                    <code>{r.mismatch.memo_hex}</code>{" "}
+                    <span className="nowrap">
+                      <Ext href={commerceTx(r.mismatch.tx_hash)}>posting</Ext>
+                    </span>
+                  </dd>
+                </dl>
+                <p>So First Print refuses it, although the file comes from the official site and its headline reads normally.</p>
               </div>
             )}
           </li>
