@@ -18,6 +18,7 @@ export function Hero({ deployments, showRun }: { deployments: readonly Deploymen
           </p>
           <nav aria-label="Sections">
             <a href="#try">Try it</a>
+            <a href="#open">Open a market</a>
             <a href="#timeline">Timeline</a>
             <a href="#markets">Markets</a>
             <a href="#tamper">Tamper panel</a>

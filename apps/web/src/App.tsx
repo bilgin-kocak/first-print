@@ -129,7 +129,8 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
             <dd>{HORIZON_URL}</dd>
           </dl>
           <p className="muted small">
-            Read-only: this page simulates contract reads and never signs anything. Set <code>VITE_RPC_URL</code> and{" "}
+            Every value on this page is a simulated contract read. Only “Open the market” sends transactions, on testnet, from
+            test accounts your browser makes for that run. Set <code>VITE_RPC_URL</code> and{" "}
             <code>VITE_HORIZON_URL</code> at build time to use other endpoints.
           </p>
         </section>

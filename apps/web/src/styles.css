@@ -509,6 +509,100 @@ button.rule[aria-checked="true"]:hover {
   overflow-wrap: anywhere;
 }
 
+.open {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.open h3 {
+  font-size: 1.2rem;
+}
+
+.open > p {
+  max-width: 78ch;
+  margin: 6px 0 12px;
+}
+
+.open-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 0 0 10px;
+}
+
+button.primary {
+  background: var(--seal);
+  border-color: var(--seal);
+  color: var(--navy);
+  font-weight: 650;
+  padding: 10px 18px;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #ffc654;
+  border-color: #ffc654;
+}
+
+.run {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f1f3f7;
+}
+
+.run-title {
+  margin: 0 0 8px;
+}
+
+.run-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.run-steps li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.run-steps .mark {
+  flex: none;
+  width: 1.4em;
+  text-align: center;
+}
+
+.step-todo {
+  color: var(--muted);
+}
+
+.step-doing {
+  font-weight: 600;
+}
+
+.step-doing .mark {
+  animation: turn 1.2s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-doing .mark {
+    animation: none;
+  }
+}
+
+.run-result {
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+
 :focus-visible {
   outline: 3px solid var(--seal);
   outline-offset: 2px;

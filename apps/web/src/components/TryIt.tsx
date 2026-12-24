@@ -15,6 +15,7 @@ import {
   type KnownValue,
   type Verdict,
 } from "../question";
+import { OpenMarket } from "./OpenMarket";
 import { Ext, utc } from "./ui";
 
 type Answer = { state: "loading" } | { state: "ok"; resolution: Resolution } | { state: "error"; error: string };
@@ -258,6 +259,19 @@ export function TryIt({ deployment }: { deployment?: Deployment }) {
             <Ext href={`${REPO_URL}#use-it-in-your-contract`}>Use this call in your contract</Ext>
           </span>
         </div>
+
+        <OpenMarket
+          key={deployment.file}
+          deployment={deployment}
+          ask={{
+            period,
+            cmp,
+            threshold: BigInt(threshold),
+            policy: current.policy,
+            rule: current.key === "AsOf" ? `As of ${day}` : current.name,
+          }}
+          expected={current.v}
+        />
       </div>
     </section>
   );

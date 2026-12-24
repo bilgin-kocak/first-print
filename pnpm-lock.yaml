@@ -95,6 +95,9 @@ importers:
       '@first-print/bindings':
         specifier: workspace:*
         version: link:../../packages/bindings
+      '@first-print/chain':
+        specifier: workspace:*
+        version: link:../../packages/chain
       '@first-print/core':
         specifier: workspace:*
         version: link:../../packages/core

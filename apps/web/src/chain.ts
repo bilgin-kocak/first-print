@@ -1,4 +1,4 @@
-/** Read-only contract calls (simulation only: no wallet, no signatures, no fees). */
+/** Read-only contract calls (simulation only: no signatures, no fees). open-market.ts is the only code that writes. */
 import { Client as MarketClient, type Market } from "@first-print/bindings/market";
 import { Client as OracleClient, type PeriodState, type Policy, type Resolution, type Vintage } from "@first-print/bindings/oracle";
 import { effectiveStatus, type Status } from "@first-print/core";

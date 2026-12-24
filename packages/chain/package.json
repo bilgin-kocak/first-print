@@ -5,7 +5,10 @@
   "type": "module",
   "description": "Testnet plumbing: network config, role keys, transaction submission, contract clients",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./clients": "./src/clients.ts",
+    "./network": "./src/network.ts",
+    "./tx": "./src/tx.ts"
   },
   "dependencies": {
     "@first-print/bindings": "workspace:*",
