@@ -189,6 +189,25 @@ describe("App", () => {
     expect(screen.getByText("No deployment file in this build.")).toBeTruthy();
     expect(screen.getAllByText("no oracle selected").length).toBeGreaterThan(0);
   });
+
+  it("goes to the section that the address names", () => {
+    const visited: string[] = [];
+    // jsdom has no scrollIntoView.
+    Element.prototype.scrollIntoView = function (this: Element) {
+      visited.push(this.id);
+    };
+    try {
+      for (const hash of ["#tamper", "#no-such-section", ""]) {
+        window.location.hash = hash;
+        render(<App deployments={[deployment]} />);
+        cleanup();
+      }
+    } finally {
+      window.location.hash = "";
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+    expect(visited).toEqual(["tamper"]);
+  });
 });
 
 describe("TamperPanel", () => {

@@ -30,8 +30,8 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
     <section id="timeline" aria-labelledby="timeline-h">
       <h2 id="timeline-h">Series timeline</h2>
       <p className="lede">
-        {GDP.description}. Every estimate is a separate version: the oracle keeps them all, in release order, and a
-        market picks one by its policy.
+        {GDP.description}. The advance, second and third estimates are separate versions. The oracle keeps each one, in
+        release order, and a market picks one by its policy.
       </p>
       <div className="tabs" role="tablist" aria-label="Quarter">
         {periods.map((p) => (

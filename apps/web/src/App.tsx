@@ -26,6 +26,11 @@ function useNow(): bigint {
   return now;
 }
 
+/** The browser looks for #section before React has rendered it, so a link to one would stay at the top. */
+function useLinkedSection(): void {
+  useEffect(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView(), []);
+}
+
 function DemoSteps({ d }: { d: Deployment }) {
   const ex = explorer(d);
   if (!d.demo_steps?.length) return null;
@@ -66,6 +71,7 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
   const deployment = deployments.find((d) => d.file === file);
   const now = useNow();
   const ex = explorer(deployment);
+  useLinkedSection();
 
   return (
     <>
