@@ -5,8 +5,10 @@
 #
 # Actions: probe (records whether the secret is set and checks the network),
 # bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
-# safe to rerun), status (reads the chain), settle (settles and claims once
-# the answer is final). The live watch has its own workflow, watch.yml.
+# safe to rerun), feed (deploys the price feed on the live oracle, once), status
+# (reads the chain), settle (settles and claims once the answer is final). The
+# live watch has its own workflow, watch.yml. It keeps its own copy of the
+# deployment file, so restart it after an action that changes that file.
 name: live
 
 on:
@@ -39,7 +41,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|status|settle) ;;
+            probe|bootstrap|feed|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"
@@ -76,7 +78,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Rust and the Stellar CLI
-        if: steps.req.outputs.action == 'bootstrap'
+        if: contains(fromJSON('["bootstrap", "feed"]'), steps.req.outputs.action)
         run: |
           rustup toolchain install
           rustc --version
@@ -87,7 +89,7 @@ jobs:
           stellar --version
 
       - name: Build the contracts
-        if: steps.req.outputs.action == 'bootstrap'
+        if: contains(fromJSON('["bootstrap", "feed"]'), steps.req.outputs.action)
         run: |
           pnpm build:contracts
           sha256sum target/wasm/*.wasm

@@ -14,6 +14,7 @@ import {
   DeploymentFile,
   Keys,
   LIVE_PARAMS,
+  deployFeed,
   deployStack,
   fundAccounts,
   loadBuiltWasm,
@@ -140,6 +141,14 @@ async function cmdDeploy(o: Opts) {
   const { file, net, keys } = loadOrCreate(o, true);
   await fundAccounts(net, keys, ["admin"], log);
   await deployStack({ net, keys, file, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, series: [SERIES.US_REAL_GDP_SAAR, SERIES.US_PAYEMS_CHG], log });
+}
+
+/** The live oracle's GDP series as a SEP-40 price feed, for contracts that read prices. */
+async function cmdFeed(o: Opts) {
+  const { file, net, keys } = loadOrCreate(o);
+  const series = SERIES.US_REAL_GDP_SAAR.id;
+  const firstPeriod = Math.min(...file.data.vintages.filter((v) => v.series === series).map((v) => v.period));
+  await deployFeed({ net, keys, file, wasm: loadBuiltWasm(root).feed, series, firstPeriod, log });
 }
 
 async function cmdPropose(o: Opts, pdfs: string[]) {
@@ -283,6 +292,7 @@ program
   .description("hash, match, verify on Horizon, extract, attest and propose BEA PDFs")
   .argument("[pdfs...]", "PDF paths", LIVE_PDFS)
   .action(async (pdfs: string[]) => cmdPropose(program.opts<Opts>(), pdfs));
+program.command("feed").description("deploy the price feed that shows the oracle's GDP series").action(run(cmdFeed));
 program.command("open-market").description("create the THIRD market and place the two bets").action(run(cmdOpenMarket));
 program
   .command("bootstrap")
