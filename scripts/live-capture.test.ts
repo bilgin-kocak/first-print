@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Deployment } from "@first-print/chain";
-import { MAX_TIMELINE, renderLiveCapture, runs } from "./live-capture";
+import { MAX_TIMELINE, fold, renderLiveCapture, runs } from "./live-capture";
 
 const demo = JSON.parse(readFileSync(resolve(__dirname, "../deployments/testnet.json"), "utf8")) as Deployment;
 
@@ -39,6 +39,23 @@ describe("live capture", () => {
     expect(md).toContain("MATCH: posting \\| memo |");
     expect(md).toContain("2026-12-23T16:40:12  MATCH: posting | memo");
     expect(md).toContain("7 later lines are in the log files above.");
+  });
+
+  it("folds repeated messages and leaves everything else as it was", () => {
+    const beat = "watching: 0 posting(s) handled";
+    expect(
+      fold([
+        ["2026-12-23T14:00:00", beat],
+        ["2026-12-23T14:10:00", beat],
+        ["2026-12-23T14:20:00", beat],
+        ["2026-12-23T14:21:00", "MATCH: posting"],
+        ["2026-12-23T14:30:00", beat],
+      ]),
+    ).toEqual([
+      ["2026-12-23T14:00:00", `${beat} (and 2 more until 2026-12-23T14:20:00)`],
+      ["2026-12-23T14:21:00", "MATCH: posting"],
+      ["2026-12-23T14:30:00", beat],
+    ]);
   });
 
   it("reports a THIRD record and its market from the deployment file", () => {

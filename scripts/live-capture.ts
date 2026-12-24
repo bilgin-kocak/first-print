@@ -56,6 +56,21 @@ export function runs(logs: LogFile[]): Array<Run & { lines: Array<[string, strin
     });
 }
 
+/** Consecutive lines with the same message (the watcher's heartbeats) become one line that counts them. */
+export function fold(lines: ReadonlyArray<readonly [string, string]>): Array<[string, string]> {
+  const out: Array<{ first: string; last: string; msg: string; more: number }> = [];
+  for (const [t, msg] of lines) {
+    const prev = out.at(-1);
+    if (prev?.msg === msg) {
+      prev.last = t;
+      prev.more++;
+    } else {
+      out.push({ first: t, last: t, msg, more: 0 });
+    }
+  }
+  return out.map((l) => [l.first, l.more === 0 ? l.msg : `${l.msg} (and ${l.more} more until ${l.last})`]);
+}
+
 export function renderLiveCapture(live: Deployment | undefined, logs: LogFile[]): string {
   const out = [
     "# Live capture: Q3 2026 third estimate",
@@ -103,8 +118,8 @@ export function renderLiveCapture(live: Deployment | undefined, logs: LogFile[])
       const msg = (r.lastLine ?? "—").replace(/\|/g, "\\|");
       out.push(`| [\`${r.file}\`](../ops/live/logs/${r.file}) | ${r.action}${r.shift ? ` shift ${r.shift}` : ""} | ${r.first ?? "—"} | ${r.last ?? "—"} | ${msg} |`);
     }
-    const lines = rs.flatMap((r) => r.lines);
-    out.push("", "## Timeline", "", "Every timestamped line of those runs, in order (UTC):", "", "```");
+    const lines = rs.flatMap((r) => fold(r.lines));
+    out.push("", "## Timeline", "", "The timestamped lines of those runs, in order (UTC). A message that a run repeats without a break is shown once, with a count.", "", "```");
     for (const [t, m] of lines.slice(0, MAX_TIMELINE)) out.push(`${t}  ${m}`);
     out.push("```");
     if (lines.length > MAX_TIMELINE) out.push("", `${lines.length - MAX_TIMELINE} later lines are in the log files above.`);
