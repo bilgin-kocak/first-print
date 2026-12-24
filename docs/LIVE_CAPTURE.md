@@ -19,6 +19,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261223T141707Z-watch-51289132007-shift-2.log`](../ops/live/logs/20261223T141707Z-watch-51289132007-shift-2.log) | watch shift 2 | 2026-12-23T14:17:08 | 2026-12-23T19:52:46 | this run's deadline reached; the next run continues |
 | [`20261223T195305Z-watch-51289132007-shift-3.log`](../ops/live/logs/20261223T195305Z-watch-51289132007-shift-3.log) | watch shift 3 | 2026-12-23T19:53:06 | 2026-12-24T01:28:28 | this run's deadline reached; the next run continues |
 | [`20261224T012854Z-watch-51289132007-shift-4.log`](../ops/live/logs/20261224T012854Z-watch-51289132007-shift-4.log) | watch shift 4 | 2026-12-24T01:28:55 | 2026-12-24T07:04:30 | this run's deadline reached; the next run continues |
+| [`20261224T070447Z-watch-51289132007-shift-5.log`](../ops/live/logs/20261224T070447Z-watch-51289132007-shift-5.log) | watch shift 5 | 2026-12-24T07:04:49 | 2026-12-24T12:40:46 | this run's deadline reached; the next run continues |
 
 ## Timeline
 
@@ -212,4 +213,40 @@ Every timestamped line of those runs, in order (UTC):
 2026-12-24T06:52:23  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
 2026-12-24T07:02:29  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
 2026-12-24T07:04:30  this run's deadline reached; the next run continues
+2026-12-24T07:04:49  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-24T20:30:00Z, this run stops by 2026-12-24T12:39:47Z
+2026-12-24T07:04:49  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T07:14:55  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T07:25:00  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T07:35:05  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T07:45:10  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T07:55:16  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T08:05:21  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T08:15:26  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T08:25:32  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T08:35:37  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T08:45:43  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T08:55:48  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T09:05:53  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T09:15:59  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T09:26:04  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T09:36:09  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T09:46:15  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T09:56:20  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T10:06:25  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T10:16:30  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T10:26:35  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T10:36:41  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T10:46:46  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T10:56:52  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T11:06:57  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T11:17:02  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T11:27:08  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T11:37:13  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T11:47:19  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T11:57:24  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T12:07:29  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T12:17:35  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T12:27:40  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T12:37:45  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+2026-12-24T12:40:46  this run's deadline reached; the next run continues
 ```
