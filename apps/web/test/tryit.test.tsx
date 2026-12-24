@@ -144,6 +144,6 @@ describe("Evidence", () => {
     const courts = side(/^The courts' reading/);
     expect(courts.textContent).toMatch(/1\.26%YESAbout €1\.33 billion, plus interest/);
     expect(within(courts).getByRole("link").getAttribute("href")).toMatch(/ewhc\/comm\/2023\/711#para_252$/);
-    expect(card.getAllByRole("link").map((a) => a.textContent)).toContain("[2023] EWHC 711 (Comm) ↗");
+    expect(card.getByRole("link", { name: "[2023] EWHC 711 (Comm)" })).toBeTruthy();
   });
 });

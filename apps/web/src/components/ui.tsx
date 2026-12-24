@@ -6,7 +6,7 @@ export function Ext({ href, children }: { href: string | undefined; children: Re
   return (
     <a href={href} target="_blank" rel="noreferrer">
       {children}
-      <span aria-hidden="true"> ↗</span>
+      <span aria-hidden="true">{"\u00a0↗"}</span>
     </a>
   );
 }
