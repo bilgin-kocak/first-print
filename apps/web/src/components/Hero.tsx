@@ -1,5 +1,6 @@
 import { commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
+import { BONDS, KALSHI_CONTRACTS } from "../demand";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp, day } from "./ui";
@@ -76,7 +77,13 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           </div>
         </div>
       )}
-      <AlsoSettled demo={demo} />
+      <div className="hero-more">
+        <p className="hero-uses">
+          <strong>{BONDS}</strong> of US inflation-protected bonds and <strong>{KALSHI_CONTRACTS}</strong> Kalshi contracts on GDP
+          already depend on a choice like this. There, the rule is <a href="#rules">only a sentence</a>.
+        </p>
+        <AlsoSettled demo={demo} />
+      </div>
     </section>
   );
 }

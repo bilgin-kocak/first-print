@@ -442,6 +442,13 @@ export function cancelledBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/** The size of what already depends on a named version, in one paragraph for the top of the page. */
+export function usesBlock(i: Inputs): string {
+  const { outstanding, on_stellar: fund } = i.treasury;
+  const contracts = `${(Number(i.totals.gdp.advance_estimate.volume_contracts) / 1e6).toFixed(1)} million`;
+  return `${trillions(outstanding.usd_millions)} of US inflation-protected bonds and ${contracts} Kalshi contracts on GDP already depend on a choice like this. There, the rule is [only a sentence](#the-rule-is-usually-a-sentence). A fund that tracks those bonds is already [a token on Stellar mainnet](${EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}). None of them use First Print.`;
+}
+
 /** Rules that money already follows, in their own words, and the policy that says the same on First Print. */
 export function rulesBlock(i: Inputs): string {
   const { kalshi: k, polymarket: p } = i.markets;
@@ -652,6 +659,7 @@ export function codeBlock(i: Inputs): string {
 
 export function renderBlocks(i: Inputs): Record<string, string> {
   return {
+    uses: usesBlock(i),
     problem: problemBlock(i),
     cancelled: cancelledBlock(i),
     rules: rulesBlock(i),

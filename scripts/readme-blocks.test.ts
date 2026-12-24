@@ -165,6 +165,13 @@ describe("blocks from the committed files", () => {
     expect(() => renderBlocks({ ...inputs, feed: { ...feed, rounds: [] } })).toThrow(/incomplete/);
   });
 
+  it("opens with how much already depends on such a rule", () => {
+    expect(blocks.uses).toMatch(/^\$2\.19 trillion of US inflation-protected bonds and 14\.6 million Kalshi contracts on GDP already depend on a choice like this\./);
+    expect(blocks.uses).toContain("[only a sentence](#the-rule-is-usually-a-sentence)");
+    expect(blocks.uses).toContain(`https://stellar.expert/explorer/public/asset/${treasury.on_stellar.asset_code}-${treasury.on_stellar.asset_issuer}`);
+    expect(blocks.uses).toContain("None of them use First Print.");
+  });
+
   it("quotes the rules that money already follows, with their sources", () => {
     expect(blocks.rules).toContain("$2.19 trillion");
     for (const quote of [treasury.regulation.revised, treasury.regulation.kept, markets.kalshi.rule, markets.polymarket.fallback_rule, indices.missing_month.quote]) {

@@ -490,7 +490,8 @@ h1 {
 }
 
 .hero-say,
-.fork {
+.fork,
+.hero-more {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--right);
   column-gap: var(--gap);
@@ -526,10 +527,9 @@ h1 {
   text-wrap: balance;
 }
 
-.hero-also {
-  max-width: 62em;
+.hero-more {
+  row-gap: 16px;
   margin-top: clamp(32px, 5vh, 52px);
-  text-wrap: balance;
 }
 
 /*
@@ -2298,7 +2298,8 @@ td:last-child {
   }
 
   .hero-say,
-  .fork {
+  .fork,
+  .hero-more {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 18px;
   }

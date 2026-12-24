@@ -6,6 +6,7 @@ import current from "../../../../fixtures/markets/gdp-q3-2026.json";
 import kalshiTotals from "../../../../fixtures/markets/kalshi-totals.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
+import { BONDS, KALSHI_CONTRACTS } from "../demand";
 import { Ext, Stamp } from "./ui";
 
 interface Rule {
@@ -20,14 +21,13 @@ interface Rule {
 
 /** Who already follows an official figure, what depends on it, and the sentence that says which one counts. */
 function rules(): Rule[] {
-  const { regulation, outstanding, on_stellar: fund } = tips;
+  const { regulation, on_stellar: fund } = tips;
   const { indices, name_a_version, source_url } = swapIndices.list;
   const pair = swapIndices.both.find((p) => p.revised.code === "EUR-EXT-R-CPI") ?? swapIndices.both[0]!;
   const index = (name: string) => name.split(": ").at(-1);
-  const advance = kalshiTotals.gdp.advance_estimate;
   return [
     {
-      size: `$${(Number(outstanding.usd_millions) / 1e6).toFixed(2)} trillion`,
+      size: BONDS,
       who: "in US Treasury inflation-protected bonds",
       onStellar: (
         <>
@@ -52,8 +52,8 @@ function rules(): Rule[] {
       ),
     },
     {
-      size: `${(Number(advance.volume_contracts) / 1e6).toFixed(1)} million`,
-      who: `contracts on ${advance.markets} Kalshi GDP markets`,
+      size: KALSHI_CONTRACTS,
+      who: `contracts on ${kalshiTotals.gdp.advance_estimate.markets} Kalshi GDP markets`,
       words: `“${current.kalshi.rule}”`,
       source: { href: current.kalshi.source_url, name: "Kalshi API record" },
       policy: <code>Label(ADV)</code>,

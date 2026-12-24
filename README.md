@@ -13,6 +13,12 @@
 - [two GDP-linked notes](#a-gdp-linked-note-as-a-contract) that paid 44 and 53 XLM, and [a swap](#a-swap-on-the-revision) that paid the 9 XLM between them;
 - [another author's market](#a-market-built-for-token-prices), built for token prices and settled on GDP without a change to its code.
 
+<!-- BEGIN generated:uses -->
+
+$2.19 trillion of US inflation-protected bonds and 14.6 million Kalshi contracts on GDP already depend on a choice like this. There, the rule is [only a sentence](#the-rule-is-usually-a-sentence). A fund that tracks those bonds is already [a token on Stellar mainnet](https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD). None of them use First Print.
+
+<!-- END generated:uses -->
+
 ## The problem
 
 **Two smart contracts asked the same question. One paid NO, the other paid YES, and both were right.**

@@ -69,6 +69,15 @@ describe("Hero", () => {
     expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual(["3.4%", "4.3%"]);
   });
 
+  it("says how much already depends on such a rule, from the committed evidence", () => {
+    const { container } = render(<Hero deployments={[]} />);
+    const uses = container.querySelector(".hero-uses") as HTMLElement;
+    expect(uses.textContent).toBe(
+      "$2.19 trillion of US inflation-protected bonds and 14.6 million Kalshi contracts on GDP already depend on a choice like this. There, the rule is only a sentence.",
+    );
+    expect(within(uses).getByRole("link").getAttribute("href")).toBe("#rules");
+  });
+
   it("names what else settled, with the amounts the run recorded", () => {
     const { container } = render(<Hero deployments={DEPLOYMENTS} />);
     const also = container.querySelector(".hero-also")!;
