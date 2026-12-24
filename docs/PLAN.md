@@ -101,6 +101,7 @@ These fill gaps or fix contradictions found in the design review. They change ty
 | C16 | Deployments | `deployments/testnet-live.json` (written once by `deploy --live`) and `deployments/testnet.json` (written by each demo run). The README tables are generated from both. |
 | C17 | Live oracle window | Live oracle challenge window = **1 h** (production default stays 24 h, documented). Demo window = 30 s, as testnet ledgers close about every 5 s. |
 | C18 | Payroll documents | The attested-only payroll versions use ALFRED's CSV vintages of PAYEMS (one per release date, starting May 2025), not FRASER PDFs: each vintage is exactly what was published that day, and the change is `level(June) − level(May)` in that file (extractor `alfred-payems-change/1`). The vintage dates confirm the labels: 2025-07-03 FIRST, 08-01 REV1, 09-05 REV2, 2026-02-11 BENCH; the vintages in between keep −13K. `released_at` is 08:30 New York time on the vintage date. Only `pnpm demo` proposes them; the live oracle does not. |
+| C19 | Web writes (§6.4) | Decided Dec 24 by the repo owner: the explorer may send transactions, on testnet only. "Open the market" makes two throwaway accounts in the visitor's browser, funds them through friendbot, and runs create, bet, settle and claim on the selected deployment's market contract. Keys are never stored or shown. There is still no wallet, and `marketChain` refuses any network but testnet and local. |
 
 ---
 
@@ -118,7 +119,7 @@ Every milestone follows the same loop: write failing tests for each error path �
 
 **M4 — demo.** `pnpm demo`: fresh demo deployment; propose Q3 ADV/SECOND (and Q1 2026 for the bonus); Markets A (FirstPrint, Gt 40 → NO) and B (Label SECOND → YES); tamper cases (edited PDF hash ≠ memo, re-proposing ADV → `LabelExists`, one signature → `ThresholdNotMet`, challenge → Market C on Q2 2026 ADV voids and refunds); a summary table of explorer links written to `deployments/testnet.json`. `pnpm demo:local` runs the same on `stellar container start local`.
 
-**M5 — web.** Vite + React, read-only. Series timeline, version cards with "Verify in your browser" (fixture PDF → `crypto.subtle` vs. the Horizon memo), markets, tamper panel. Static deploy.
+**M5 — web.** Vite + React, read-only apart from C19. Series timeline, version cards with "Verify in your browser" (fixture PDF → `crypto.subtle` vs. the Horizon memo), markets, tamper panel. Static deploy.
 
 **M6 — hardening.** proptest for payouts and policy invariants, a cargo-fuzz target (nightly, non-blocking), CI (fmt, clippy, cargo test, `stellar contract build`, lint, test, `verify:fixtures`; optional local-network e2e), a cost report from simulation resources, and the US_PAYEMS_CHG attested-only series (ALFRED vintages, C18).
 

@@ -61,8 +61,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractor on every committed PDF, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the market quotes and the web app (jsdom).
 
 ```
- Test Files  17 passed (17)
-      Tests  587 passed (587)
+ Test Files  19 passed (19)
+      Tests  602 passed (602)
 ```
 
 ### `pnpm test:rust`
@@ -160,7 +160,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 |---|---|
 | `pnpm fp markets` | Lists the live deployment's market with its state read from chain. `--deployment deployments/testnet.json` lists your `pnpm demo` run's three. |
 | `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim on your own `pnpm demo` run (`deployments/testnet.json`), signing with its keys in `.keys/`. The demo already settles and claims its markets, so a repeat call is refused by the contract. |
-| `pnpm web` | The read-only explorer at http://localhost:5173. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
+| `pnpm web` | The explorer at http://localhost:5173. Every value is a simulated read; only "Open the market" sends transactions, on testnet, from accounts the browser makes for that run (PLAN C19). `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:markets` | Refetch how Kalshi and Polymarket settled Q3 2026 GDP from their public APIs and rewrite `fixtures/markets/gdp-q3-2026.json`, which the README and the explorer quote. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
