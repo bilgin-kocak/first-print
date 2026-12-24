@@ -23,6 +23,7 @@ export const DEFAULT_RPC = {
 export const EXPLORER = {
   pubnetTx: (hash: string) => `https://stellar.expert/explorer/public/tx/${hash}`,
   pubnetAccount: (id: string) => `https://stellar.expert/explorer/public/account/${id}`,
+  pubnetAsset: (code: string, issuer: string) => `https://stellar.expert/explorer/public/asset/${code}-${issuer}`,
   testnetTx: (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`,
   testnetContract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`,
 } as const;

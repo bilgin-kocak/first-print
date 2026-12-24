@@ -77,6 +77,9 @@ describe("Rules", () => {
     const rows = within(document.querySelector(".sentences") as HTMLElement).getAllByRole("listitem").map((li) => li.textContent);
     expect(rows).toHaveLength(4);
     expect(rows[0]).toMatch(/^\$2\.19 trillion.*continue to use the previously reported \(unrevised\) CPI.*FirstPrint$/);
+    expect(rows[0]).toContain("A fund that tracks them is already a token on Stellar mainnet: WisdomTree TIPS Digital Fund, with 285 approved accounts.");
+    const fund = screen.getByRole("link", { name: "WisdomTree TIPS Digital Fund" });
+    expect(fund.getAttribute("href")).toBe("https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD");
     expect(rows[1]).toMatch(/^67 of 73index names.*Non-revised Consumer Price Index” is one index.*-Revised Consumer Price Index” is another/);
     expect(rows[2]).toMatch(/^14\.6 millioncontracts on 206 Kalshi GDP markets.*Advance Estimate.*Label\(ADV\)$/);
     expect(rows[3]).toMatch(/^\$764,541.*named only the advance estimate.*“If the advance estimate is not released/);

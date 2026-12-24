@@ -174,6 +174,10 @@ describe("blocks from the committed files", () => {
       expect(blocks.rules).toContain(url);
     }
     expect(blocks.rules).toContain("67 of the 73 index names");
+    const { name, asset_code, asset_issuer, accounts, toml_url } = treasury.on_stellar;
+    expect(blocks.rules).toContain(`[${name}](https://stellar.expert/explorer/public/asset/${asset_code}-${asset_issuer})`);
+    expect(blocks.rules).toContain(`[its issuer's file](${toml_url})`);
+    expect(blocks.rules).toContain(`${accounts} approved accounts`);
     expect(blocks.rules).toContain("“EUR - Excluding Tobacco-Non-revised Consumer Price Index” is one index, “EUR - Excluding Tobacco-Revised Consumer Price Index” is another");
     expect(blocks.rules).toContain("None of them use First Print.");
     expect(() => renderBlocks({ ...inputs, indices: { ...indices, both: [] } })).toThrow(/no revised and non-revised/);

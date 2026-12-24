@@ -1185,6 +1185,10 @@ h1 {
   letter-spacing: -0.045em;
 }
 
+.sentence-stellar {
+  margin-top: 12px;
+}
+
 .sentences .quiet {
   margin-top: 6px;
 }

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import current from "../../../../fixtures/markets/gdp-q3-2026.json";
@@ -10,6 +11,8 @@ import { Ext, Stamp } from "./ui";
 interface Rule {
   size: string;
   who: string;
+  /** Where money that follows this rule already is on Stellar. */
+  onStellar?: ReactNode;
   words: string;
   source: { href: string; name: string };
   policy: ReactNode;
@@ -17,7 +20,7 @@ interface Rule {
 
 /** Who already follows an official figure, what depends on it, and the sentence that says which one counts. */
 function rules(): Rule[] {
-  const { regulation, outstanding } = tips;
+  const { regulation, outstanding, on_stellar: fund } = tips;
   const { indices, name_a_version, source_url } = swapIndices.list;
   const pair = swapIndices.both.find((p) => p.revised.code === "EUR-EXT-R-CPI") ?? swapIndices.both[0]!;
   const index = (name: string) => name.split(": ").at(-1);
@@ -26,6 +29,13 @@ function rules(): Rule[] {
     {
       size: `$${(Number(outstanding.usd_millions) / 1e6).toFixed(2)} trillion`,
       who: "in US Treasury inflation-protected bonds",
+      onStellar: (
+        <>
+          A fund that tracks them is already a token on Stellar mainnet:{" "}
+          <Ext href={EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}>{fund.name}</Ext>, with {fund.accounts} approved
+          accounts.
+        </>
+      ),
       words: `“${regulation.revised}”`,
       source: { href: regulation.source_url, name: "31 CFR Part 356" },
       policy: <code>FirstPrint</code>,
@@ -137,6 +147,7 @@ export function Rules() {
               <div>
                 <p className="sentence-size">{r.size}</p>
                 <p>{r.who}</p>
+                {r.onStellar && <p className="sentence-stellar">{r.onStellar}</p>}
               </div>
               <div>
                 <p>{r.words}</p>

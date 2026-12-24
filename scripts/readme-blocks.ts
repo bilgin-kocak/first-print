@@ -446,7 +446,7 @@ export function cancelledBlock(i: Inputs): string {
 export function rulesBlock(i: Inputs): string {
   const { kalshi: k, polymarket: p } = i.markets;
   const { advance_estimate: advance } = i.totals.gdp;
-  const { regulation: r, outstanding, retrieved_at } = i.treasury;
+  const { regulation: r, outstanding, on_stellar: fund, retrieved_at } = i.treasury;
   const { list, both, missing_month } = i.indices;
   const euro = both.find((x) => x.non_revised.code === "EUR-EXT-CPI");
   if (!euro) throw new Error("the list has no revised and non-revised euro area index");
@@ -455,7 +455,11 @@ export function rulesBlock(i: Inputs): string {
     table(
       ["Who follows it", "The rule, in their words", "On First Print"],
       [
-        [`US Treasury, on ${trillions(outstanding.usd_millions)} of inflation-protected bonds ([31 CFR 356](${r.source_url}))`, `“${r.revised}”`, "`FirstPrint`"],
+        [
+          `US Treasury, on ${trillions(outstanding.usd_millions)} of inflation-protected bonds ([31 CFR 356](${r.source_url})). A fund that tracks them is already a token on Stellar mainnet: ${link(fund.name, EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer))}, with ${fund.accounts} approved accounts ([its issuer's file](${fund.toml_url}))`,
+          `“${r.revised}”`,
+          "`FirstPrint`",
+        ],
         ["The same bonds, when a figure is missing", `“${r.missing}” “${r.kept}”`, "A fallback fixed at issue, like `fallback_at` in the note below"],
         [
           `Inflation swaps: ${list.name_a_version} of the ${list.indices} index names in [FpML's list](${list.source_url}) say which figure they follow`,
