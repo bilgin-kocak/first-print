@@ -1,9 +1,9 @@
 {
-  "retrieved_at": "2026-12-24T18:51:40Z",
+  "retrieved_at": "2026-12-24T21:36:39Z",
   "source": "https://ethereum-rpc.publicnode.com",
   "proxy": "0x1e9cb00c0AC8d2a171f44E63bE7532AD7224F6D1",
   "description": "Real GDP — Percent Change (Annual Rate)",
-  "read_at_block": 26702135,
+  "read_at_block": 26702956,
   "rounds": [
     {
       "round": 1,

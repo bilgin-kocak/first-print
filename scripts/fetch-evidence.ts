@@ -16,27 +16,56 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { type ThirdPartySource, rpcServer, writeNetwork } from "@first-print/chain";
 import { pdfToPages } from "@first-print/core/extract";
 import { type BeaIndexFile, paths, readJson, repoRoot, writeJson } from "@first-print/watcher";
+import { EVENTS, type Log, toRevisionCase } from "./ampleforth";
 import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, words } from "./feed-history";
 import { loadLaborIndex } from "./labor-fixtures";
-import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals } from "./market-evidence";
+import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toPolymarketTotals } from "./market-evidence";
 import { toSwapIndices } from "./swap-indices";
 import { type TreasurySources, toTreasuryRule } from "./treasury-rule";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com/events?slug=";
+/** Polymarket's events on US GDP have at least one of these tags. */
+const POLYMARKET_TAGS = ["gdp", "macro-indicators"].map((tag) => `https://gamma-api.polymarket.com/events?tag_slug=${tag}`);
 const FISCAL_DATA = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1";
 const TIPS = { code: "TIPS", issuer: "GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD" };
 const ETHEREUM = "https://ethereum-rpc.publicnode.com";
 const FEED = "0x1e9cb00c0AC8d2a171f44E63bE7532AD7224F6D1";
+/** Ampleforth on Ethereum mainnet: its contracts, proposal 23, and the blocks of its daily runs from September 28 to October 17, 2023. */
+const AMPLEFORTH = {
+  /** Serves logs that old, which the node above doesn't. */
+  source: "https://cloudflare-eth.com",
+  batch: 10,
+  policy: "0x1B228a749077b8e307C5856cE62Ef35d96Dca2ea",
+  token: "0xD46bA6D942050d489DBd938a2C909A5d5039A161",
+  governor: "0x8a994C6F55Be1fD2B4d0dc3B8f8F7D4E3a2dA8F1",
+  created: 18293416,
+  executed: 18340541,
+  runs: [
+    18231130, 18238261, 18245402, 18252561, 18259722, 18266889, 18274035, 18281189, 18288370, 18295489, 18302647, 18309792, 18316936, 18324088, 18331219,
+    18338362, 18345504, 18352656, 18359834, 18366977,
+  ],
+};
+/** The release in which BEA moved its price indexes to another base year. */
+const NEW_BASE_YEAR = {
+  url: "https://www.bea.gov/sites/default/files/2023-09/gdp2q23_3rd.pdf",
+  date: "2023-09-28",
+  quote: "The reference year for chain-type quantity and price indexes and for the chain-dollar estimates is updated to 2017 from 2012.",
+};
 
 function curl(url: string, body?: unknown): Buffer {
   const post = body === undefined ? [] : ["-H", "content-type: application/json", "--data-binary", "@-"];
-  return execFileSync("curl", ["-sS", "--fail", "--max-time", "60", "--retry", "3", ...post, url], {
+  return execFileSync("curl", ["-sS", "--fail", "--compressed", "--max-time", "60", "--retry", "3", ...post, url], {
     input: body === undefined ? undefined : JSON.stringify(body),
     maxBuffer: 1 << 26,
   });
 }
 const json = <T>(url: string, body?: unknown) => JSON.parse(curl(url, body).toString("utf8")) as T;
+/** A PDF's hash and its text. */
+async function document(url: string): Promise<{ url: string; sha256: string; text: string }> {
+  const pdf = curl(url);
+  return { url, sha256: createHash("sha256").update(pdf).digest("hex"), text: (await pdfToPages(new Uint8Array(pdf))).join(" ") };
+}
 const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
 function write(path: string, value: object): void {
@@ -70,6 +99,18 @@ async function kalshiSeries(series: string): Promise<{ url: string; series: stri
   return { url: `${KALSHI}/historical/markets?series_ticker=${series}`, series, markets: [...markets.values()] };
 }
 
+/** Every Polymarket event with one of the tags, closed or open. */
+function polymarketTagged(): PolymarketEvent[] {
+  const events: PolymarketEvent[] = [];
+  for (const url of POLYMARKET_TAGS.flatMap((tag) => [`${tag}&closed=true`, `${tag}&closed=false`])) {
+    for (let page: PolymarketEvent[] = [], offset = 0; offset === 0 || page.length === 100; offset += 100) {
+      page = json<PolymarketEvent[]>(`${url}&limit=100&offset=${offset}&order=id&ascending=true`);
+      events.push(...page);
+    }
+  }
+  return events;
+}
+
 const releases: Release[] = readJson<BeaIndexFile>(paths().beaIndex).entries.flatMap(({ file, extraction: x }) =>
   x.ok ? [{ file, period: x.period, label: x.label, figure: (Number(x.value) / 10).toFixed(1), released_at: x.released_at }] : [],
 );
@@ -100,14 +141,17 @@ async function markets(): Promise<void> {
   );
   const revisions = [await kalshiSeries("KXJOBREVISION"), await kalshiSeries("KXJOBREVISIONS"), await kalshiSeries("KXPAYROLLSREV")];
   const totals = toKalshiTotals({ gdp, payrolls, revisions }, now());
+  const onChain = toPolymarketTotals({ urls: POLYMARKET_TAGS, events: polymarketTagged() }, now());
   write("markets/gdp-q3-2026.json", settled);
   write("markets/gdp-q3-2025.json", cancelled);
   write("markets/jobs-june-2025.json", jobs);
   write("markets/kalshi-totals.json", totals);
+  write("markets/polymarket-totals.json", onChain);
   console.log(`Kalshi ${settled.kalshi.ticker}: ${settled.kalshi.result} at ${settled.kalshi.expiration_value}`);
   console.log(`Kalshi ${cancelled.kalshi.event}: ${cancelled.kalshi.markets} markets settled at ${cancelled.kalshi.settled_on}, ${cancelled.kalshi.settled_at}`);
   console.log(`Kalshi ${jobs.event}: ${jobs.markets} markets settled at ${jobs.settled_on}, ${jobs.settled_at}`);
   for (const s of [totals.gdp, totals.payrolls]) console.log(`Kalshi ${s.series}: ${s.markets} markets, ${s.volume_contracts} contracts`);
+  console.log(`Polymarket: ${onChain.us_gdp.events} events on the advance estimate of US GDP, $${onChain.us_gdp.volume_usd}`);
 }
 
 async function rules(): Promise<void> {
@@ -119,10 +163,6 @@ async function rules(): Promise<void> {
   const swaps = {
     list: "https://www.fpml.org/coding-scheme/inflation-index-description",
     note: "https://www.isda.org/a/RARgE/CPI-U_Fixing_Market_Practice_Notice_25-11-2025.pdf",
-  };
-  const document = async (url: string) => {
-    const pdf = curl(url);
-    return { url, sha256: createHash("sha256").update(pdf).digest("hex"), text: (await pdfToPages(new Uint8Array(pdf))).join(" ") };
   };
   const { records } = json<{ _embedded: { records: TreasurySources["asset"]["records"] } }>(asset)._embedded;
   const rule = toTreasuryRule(
@@ -142,16 +182,54 @@ async function rules(): Promise<void> {
   console.log(`FpML: ${indices.list.name_a_version} of ${indices.list.indices} inflation indices name a version, ${indices.both.length} exist under both names`);
 }
 
-function feeds(): void {
+type Request = { method: string; params: unknown[] };
+/** JSON-RPC calls, in batches as small as the node wants them. A call without a result stops the script. */
+function rpc<T>(url: string, requests: readonly Request[], size = requests.length): T[] {
+  if (requests.length > size) return [...rpc<T>(url, requests.slice(0, size), size), ...rpc<T>(url, requests.slice(size), size)];
+  const replies = json<Array<{ id: number; result?: T; error?: unknown }>>(url, requests.map((r, id) => ({ jsonrpc: "2.0", id, ...r })));
+  if (!Array.isArray(replies)) throw new Error(`${url} refused the batch: ${JSON.stringify(replies)}`);
+  return requests.map((r, id) => {
+    const reply = replies.find((x) => x.id === id);
+    if (reply?.result === undefined || reply.result === null) throw new Error(`${r.method}: ${JSON.stringify(reply?.error)}`);
+    return reply.result;
+  });
+}
+
+async function feeds(): Promise<void> {
+  chainlink();
+  await ampleforth();
+}
+
+/** How BEA's new base year reached a live contract, from that contract's own event logs. */
+async function ampleforth(): Promise<void> {
+  const { url, date, quote } = NEW_BASE_YEAR;
+  const { sha256, text } = await document(url);
+  if (!text.replace(/\s+/g, " ").includes(quote)) throw new Error(`${url} doesn't say “${quote}”`);
+  const { source, batch, policy, token, governor, created, executed, runs } = AMPLEFORTH;
+  const hex = (n: number) => `0x${n.toString(16)}`;
+  const at = (block: number, address: string[], topics: string[]): Request => ({
+    method: "eth_getLogs",
+    params: [{ address, topics: [topics], fromBlock: hex(block), toBlock: hex(block) }],
+  });
+  const [made, done, ...daily] = rpc<Log[]>(source, [
+    at(created, [governor], [EVENTS.created]),
+    at(executed, [governor], [EVENTS.executed]),
+    ...runs.map((b) => at(b, [policy, token], [EVENTS.run, EVENTS.corrected, EVENTS.supply])),
+  ], batch);
+  if (made?.length !== 1 || done?.length !== 1) throw new Error("the proposal's logs aren't in the blocks they were in");
+  const numbers = [created, executed, ...runs].map(hex);
+  const blocks = rpc<{ timestamp: string }>(source, numbers.map((n) => ({ method: "eth_getBlockByNumber", params: [n, false] })), batch);
+  const times = new Map(numbers.map((n, i) => [n, new Date(Number(blocks[i]!.timestamp) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z")]));
+  const timeOf = (block: string) => times.get(hex(Number(block))) ?? "";
+  const on = { source, policy, token, governor, bea: { url, sha256, date, quote } };
+  const found = toRevisionCase(on, { created: made[0]!, executed: done[0]!, runs: daily.flat() }, timeOf, now());
+  write("feeds/ampleforth-bea-revision.json", found);
+  console.log(`Ampleforth: ${found.wrong.runs} runs aimed at $${found.wrong.target} instead of $${found.wrong.corrected}, ${found.needless.runs} of them added ${found.needless.ampl} AMPL`);
+}
+
+function chainlink(): void {
   const call = (data: string) => ({ method: "eth_call", params: [{ to: FEED, data }, "latest"] });
-  const ask = (requests: Array<{ method: string; params: unknown[] }>): string[] => {
-    const replies = json<Array<{ id: number; result?: string; error?: unknown }>>(ETHEREUM, requests.map((r, id) => ({ jsonrpc: "2.0", id, ...r })));
-    return requests.map((r, id) => {
-      const reply = replies.find((x) => x.id === id);
-      if (reply?.result === undefined) throw new Error(`${r.method}: ${JSON.stringify(reply?.error)}`);
-      return reply.result;
-    });
-  };
+  const ask = (requests: Request[]) => rpc<string>(ETHEREUM, requests);
   // description(), decimals(), latestRoundData()
   const [chain, block, description, decimals, latest] = ask([
     { method: "eth_chainId", params: [] },

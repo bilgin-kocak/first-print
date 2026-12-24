@@ -1,0 +1,11 @@
+{
+  "retrieved_at": "2026-12-24T21:31:18Z",
+  "source_urls": [
+    "https://gamma-api.polymarket.com/events?tag_slug=gdp",
+    "https://gamma-api.polymarket.com/events?tag_slug=macro-indicators"
+  ],
+  "us_gdp": {
+    "events": 18,
+    "volume_usd": "8590376.41"
+  }
+}

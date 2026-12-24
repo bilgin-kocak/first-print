@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Release } from "./feed-history";
-import { type KalshiMarket, type PolymarketEvent, sentence, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals } from "./market-evidence";
+import { type KalshiMarket, type PolymarketEvent, sentence, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toPolymarketTotals } from "./market-evidence";
 
 const kalshi: KalshiMarket = {
   ticker: "KX-T4.0",
@@ -172,5 +172,29 @@ describe("toKalshiTotals", () => {
     expect(t.payrolls).toEqual({ source_url: "p", series: "JOBS", markets: 3, volume_contracts: "21.05", own_report: { markets: 2, volume_contracts: "21.00" } });
     expect(t.revisions).toEqual([{ source_url: "r", series: "REV", markets: 1, volume_contracts: "0.05" }]);
     expect(() => toKalshiTotals({ gdp: { ...gdp, markets: [] }, payrolls, revisions: [] }, at)).toThrow(/no markets for GDP/);
+  });
+});
+
+describe("toPolymarketTotals", () => {
+  const rule = 'This market will resolve according to the "Advance Estimate" release. Any revisions published later will not be considered.';
+  const event = (slug: string, title: string, volume: number, description = rule): PolymarketEvent => ({ ...polymarket, slug, title, volume, description });
+  const total = (events: PolymarketEvent[]) => toPolymarketTotals({ urls: ["a", "b"], events }, at).us_gdp;
+
+  it("adds up the events on US growth, each once however many tags it has", () => {
+    const quarter = event("q", "US GDP growth in Q3 2026?", 10.5);
+    const year = event("y", "GDP growth in 2025", 0.25);
+    expect(toPolymarketTotals({ urls: ["a", "b"], events: [quarter, year, quarter] }, at)).toEqual({
+      retrieved_at: at,
+      source_urls: ["a", "b"],
+      us_gdp: { events: 2, volume_usd: "10.75" },
+    });
+  });
+
+  it("leaves out other questions, and rules that don't rule out what BEA changes later", () => {
+    const counted = event("q", "Negative GDP growth in Q1 2025?", 1);
+    expect(total([counted, event("c", "China GDP growth in Q3 2026?", 100)])).toEqual({ events: 1, volume_usd: "1.00" });
+    expect(total([counted, event("r", "GDP growth in 2024", 100, 'This market will resolve according to the "Advance Estimate" release.')]).events).toBe(1);
+    expect(total([counted, event("l", "GDP growth in 2024", 100, "Later revisions will not be considered.")]).events).toBe(1);
+    expect(() => total([event("c", "China GDP growth in Q3 2026?", 100)])).toThrow(/lists no events/);
   });
 });

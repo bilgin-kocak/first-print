@@ -1,0 +1,242 @@
+{
+  "retrieved_at": "2026-12-24T21:36:44Z",
+  "source": "https://cloudflare-eth.com",
+  "policy": "0x1B228a749077b8e307C5856cE62Ef35d96Dca2ea",
+  "token": "0xD46bA6D942050d489DBd938a2C909A5d5039A161",
+  "governor": "0x8a994C6F55Be1fD2B4d0dc3B8f8F7D4E3a2dA8F1",
+  "bea": {
+    "url": "https://www.bea.gov/sites/default/files/2023-09/gdp2q23_3rd.pdf",
+    "sha256": "85535cec5d49613396170506e3ee2e18b8f9f69bc48d44f7795d90f85c048573",
+    "date": "2023-09-28",
+    "quote": "The reference year for chain-type quantity and price indexes and for the chain-dollar estimates is updated to 2017 from 2012."
+  },
+  "proposal": {
+    "id": 23,
+    "title": "Generalize CPI Oracle & Correct for BEA data revision",
+    "created_at": "2023-10-06T19:02:23Z",
+    "created_tx": "0x2bbd2a0f0e1b5263d8e10d7977d7577275edfd7ba9cfef35369cfea36ffc1920",
+    "executed_at": "2023-10-13T09:20:59Z",
+    "executed_tx": "0x3bfa4d91d2186dc55d5a0f038ab41e361fe9ac5f34ac134e35cf3091afcbb915",
+    "quotes": {
+      "wrong": "the protocol is calculating a price target of (120.550 / 109.195) = $1.10",
+      "right": "rather than the more correct (120.550 / 103.422) = $1.16",
+      "next": "Continue exploring alternative data sources which do not revise past data."
+    }
+  },
+  "base": {
+    "before": "109.195",
+    "after": "103.422"
+  },
+  "wrong": {
+    "runs": 11,
+    "from": "2023-10-03T02:00:11Z",
+    "to": "2023-10-13T02:00:11Z",
+    "target": "1.1040",
+    "corrected": "1.1656",
+    "index_before": "127.178",
+    "index": "120.551"
+  },
+  "needless": {
+    "runs": 6,
+    "percent": 2,
+    "ampl": "898851"
+  },
+  "runs": [
+    {
+      "epoch": 1551,
+      "at": "2023-09-28T02:00:11Z",
+      "tx": "0x59bcae771dfd08f2bab968f61bf6300222b5857fe8cf9b280831a9fe768a4b27",
+      "price": "1.2635",
+      "index": "127.178",
+      "target": "1.1647",
+      "supply_change": "208071",
+      "supply": "24282843"
+    },
+    {
+      "epoch": 1552,
+      "at": "2023-09-29T02:00:11Z",
+      "tx": "0x9a241fcd423b4952039a31eee9da9ee5aba9b4aefe8c8aebfa8859745ce1651b",
+      "price": "1.2517",
+      "index": "127.178",
+      "target": "1.1647",
+      "supply_change": "183743",
+      "supply": "24466587"
+    },
+    {
+      "epoch": 1553,
+      "at": "2023-09-30T02:00:11Z",
+      "tx": "0x111bb0466cebd0be362fc390a6f13fe26cb163fc2524ab75299a4fbd83142a3d",
+      "price": "1.2865",
+      "index": "127.178",
+      "target": "1.1647",
+      "supply_change": "263952",
+      "supply": "24730539"
+    },
+    {
+      "epoch": 1554,
+      "at": "2023-10-01T02:00:11Z",
+      "tx": "0x30ca11844acbf38afa40eacb4bfd06db03ff7662653307c3ff17998a8c732a5f",
+      "price": "1.3015",
+      "index": "127.178",
+      "target": "1.1647",
+      "supply_change": "293240",
+      "supply": "25023779"
+    },
+    {
+      "epoch": 1555,
+      "at": "2023-10-02T02:00:11Z",
+      "tx": "0x5d3bf976684cd95e661e6e5e9ae8fb9eb4ab8eb169da854d4d26b656a3ede918",
+      "price": "1.2805",
+      "index": "127.178",
+      "target": "1.1647",
+      "supply_change": "243146",
+      "supply": "25266926"
+    },
+    {
+      "epoch": 1556,
+      "at": "2023-10-03T02:00:11Z",
+      "tx": "0x0173929b50f1e5e56158b4310d8a57b776c444aff5a55b341c3166f11b30ca04",
+      "price": "1.2478",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "326545",
+      "supply": "25593472"
+    },
+    {
+      "epoch": 1557,
+      "at": "2023-10-04T02:00:11Z",
+      "tx": "0x4a94ce01b31c931c29ee143eeb87fcd13a6aa5863d2d9aa3d6f1a6e2612abf16",
+      "price": "1.1744",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "166079",
+      "supply": "25759551"
+    },
+    {
+      "epoch": 1558,
+      "at": "2023-10-05T02:00:11Z",
+      "tx": "0xea09f159b881b3c80f9bf6451928fdc7ce9f06a02bdbbff541fce883d174a095",
+      "price": "1.1640",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "139357",
+      "supply": "25898908"
+    },
+    {
+      "epoch": 1559,
+      "at": "2023-10-06T02:06:35Z",
+      "tx": "0x9d52b091a7963ea2be7ba92db640c762a1787dc7d913111669817e7465b24dcc",
+      "price": "1.1836",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "168061",
+      "supply": "26066969"
+    },
+    {
+      "epoch": 1560,
+      "at": "2023-10-07T02:00:11Z",
+      "tx": "0xe78b2ac11f681c8b831976f3f58cd3a358924c827878b402dada85e749f008ba",
+      "price": "1.1631",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "141020",
+      "supply": "26207990"
+    },
+    {
+      "epoch": 1561,
+      "at": "2023-10-08T02:00:11Z",
+      "tx": "0x73b0a268c0ee66841787b17f21d8ea65fafac95bd74f74dbf8138436e951eb24",
+      "price": "1.1623",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "141783",
+      "supply": "26349773"
+    },
+    {
+      "epoch": 1562,
+      "at": "2023-10-09T02:00:11Z",
+      "tx": "0xf29cc7b799563a48a85149a1df655d83ac3f3fef97e114d7303f28e37041c9ae",
+      "price": "1.1645",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "142550",
+      "supply": "26492323"
+    },
+    {
+      "epoch": 1563,
+      "at": "2023-10-10T02:00:11Z",
+      "tx": "0x1ddcb468c3118044c3c951b2200651acec42fd409f385bd969a36d90a67271a9",
+      "price": "1.1356",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "0",
+      "supply": "26492323"
+    },
+    {
+      "epoch": 1564,
+      "at": "2023-10-11T02:00:11Z",
+      "tx": "0xdda5a1cee8349bf9eaf61f751f5f01c92bd63cc83e651a8c719ee4b223f25516",
+      "price": "1.0988",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "0",
+      "supply": "26492323"
+    },
+    {
+      "epoch": 1565,
+      "at": "2023-10-12T02:00:11Z",
+      "tx": "0xb6bb7a9ed9cecc97553f8666f343f3c16cbe66a2f06ca00fa7dfdd287c314e0e",
+      "price": "1.0769",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "0",
+      "supply": "26492323"
+    },
+    {
+      "epoch": 1566,
+      "at": "2023-10-13T02:00:11Z",
+      "tx": "0xf8070a4efcec0d2a7e9b869da6230b8c4b19e59f6562b72cf83dc9f16b55876f",
+      "price": "1.0648",
+      "index": "120.551",
+      "target": "1.1040",
+      "supply_change": "0",
+      "supply": "26492323"
+    },
+    {
+      "epoch": 1567,
+      "at": "2023-10-14T02:00:11Z",
+      "tx": "0x6ccb4b00e8af09b50d3cdd676753bc148cfc4559c845ca38974d6fa391db20bd",
+      "price": "1.0624",
+      "target": "1.1656",
+      "supply_change": "-228965",
+      "supply": "26263357"
+    },
+    {
+      "epoch": 1568,
+      "at": "2023-10-15T02:00:11Z",
+      "tx": "0x69cca2e3c27a0dd76b4c887387c44d97cdc54966a80748bd31dec766902d46a7",
+      "price": "1.0789",
+      "target": "1.1656",
+      "supply_change": "-198729",
+      "supply": "26064628"
+    },
+    {
+      "epoch": 1569,
+      "at": "2023-10-16T02:05:11Z",
+      "tx": "0x0eb73d829d923b3e31f0e6aea1358e0562787900de97f977ce63cec0e3444deb",
+      "price": "1.0981",
+      "target": "1.1656",
+      "supply_change": "-141007",
+      "supply": "25923620"
+    },
+    {
+      "epoch": 1570,
+      "at": "2023-10-17T02:00:11Z",
+      "tx": "0x07029e2dc4ce44bae3c9e77dc88804fdf829f04828631a7ed89698b2bf5809cc",
+      "price": "1.1243",
+      "target": "1.1656",
+      "supply_change": "0",
+      "supply": "25923620"
+    }
+  ]
+}

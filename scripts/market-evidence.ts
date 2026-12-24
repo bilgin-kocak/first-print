@@ -30,6 +30,13 @@ export interface PolymarketEvent {
   markets: Array<{ question: string; outcomes: string; outcomePrices: string }>;
 }
 
+export interface PolymarketTotals {
+  retrieved_at: string;
+  source_urls: string[];
+  /** Events on US growth whose rule names BEA's advance estimate and rules out what BEA changes later. The volume is Polymarket's own count. */
+  us_gdp: { events: number; volume_usd: string };
+}
+
 export interface MarketEvidence {
   retrieved_at: string;
   kalshi: {
@@ -299,5 +306,21 @@ export function toKalshiTotals(s: { gdp: KalshiSeries; payrolls: KalshiSeries; r
     gdp: { ...total(s.gdp), advance_estimate: only(s.gdp.markets.filter(namesAdvance)) },
     payrolls: { ...total(s.payrolls), own_report: only(s.payrolls.markets.filter(namesOwnReport)) },
     revisions: s.revisions.map(total),
+  };
+}
+
+/** Events on US growth in a quarter or a year, by the titles Polymarket gives them. The tags also hold other countries and other questions. */
+const US_GDP = /^(US GDP growth in Q[1-4] 20\d\d\?|GDP growth in 20\d\d|Negative GDP growth in (Q[1-4] )?20\d\d\?|\d+% GDP contraction in Q[1-4] 20\d\d\?)$/;
+
+const firstOnly = (rule: string) => /advance estimate/i.test(rule) && /\brevisions\b[^.]*\bwill not be considered\b/.test(rule);
+
+export function toPolymarketTotals(p: { urls: readonly string[]; events: readonly PolymarketEvent[] }, retrievedAt: string): PolymarketTotals {
+  const bySlug = new Map(p.events.map((e) => [e.slug, e]));
+  const events = [...bySlug.values()].filter((e) => US_GDP.test(e.title.trim()) && firstOnly(e.description));
+  if (events.length === 0) throw new Error("Polymarket lists no events on the advance estimate of US GDP");
+  return {
+    retrieved_at: retrievedAt,
+    source_urls: [...p.urls],
+    us_gdp: { events: events.length, volume_usd: events.reduce((sum, e) => sum + Number(e.volume ?? 0), 0).toFixed(2) },
   };
 }
