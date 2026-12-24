@@ -13,7 +13,7 @@ import {
   utf8,
   type OfficialPosting,
 } from "@first-print/core";
-import type { GdpExtraction, ReleaseFigure } from "@first-print/core/extract";
+import { extractLandfall, type GdpExtraction, type ReleaseFigure } from "@first-print/core/extract";
 import {
   ContractCallError,
   marketClient,
@@ -25,7 +25,7 @@ import {
   type Net,
   type TxRecord,
 } from "@first-print/chain";
-import { gdpVintage, payemsVintage } from "./attest";
+import { type AttestedFigure, attestedOnlyVintage, gdpVintage } from "./attest";
 import { repoRoot } from "./fixtures";
 import { prepareGdp } from "./pipeline";
 import { proposeVintage, type ProposeOutcome } from "./propose";
@@ -96,53 +96,68 @@ export async function proposeDocument(
   return { outcome, extraction: ex, docSha256: prep.docSha256, posting: prep.posting };
 }
 
-/**
- * Attested-only: extract the June-style payroll change from one ALFRED
- * vintage, attest and propose it to US_PAYEMS_CHG, and record it. Refuses
- * (throws) if the CSV doesn't extract or the label doesn't fit the vintage.
- */
-export async function proposePayems(
-  ctx: OpsContext,
-  doc: { label: string; period: number; csv: string; releasedAt: number; sourceUrl: string },
-): Promise<{ outcome: ProposeOutcome; value: bigint; docSha256: string }> {
+/** Attests a figure that no government hash backs, proposes it and records it. */
+async function proposeAttestedOnly(ctx: OpsContext, figure: AttestedFigure, sourceUrl: string): Promise<ProposeOutcome> {
   const { file, net, keys, log } = ctx;
   const oracleId = file.require("contracts").oracle?.id;
   if (!oracleId) throw new Error("deploy first");
-  const ex = extractPayemsChange(doc.csv, doc.period);
-  if (!ex.ok) throw new Error(`refusing ${doc.sourceUrl}: ${ex.reason}`);
-  const misfit = checkPayemsLabel(doc.label, ex.monthsAfter);
-  if (misfit) throw new Error(`refusing ${doc.sourceUrl}: ${misfit}`);
-  const docSha256 = sha256Hex(utf8(doc.csv));
-  const v = payemsVintage(ex, doc.label, doc.releasedAt, docSha256);
-  const series = SERIES.US_PAYEMS_CHG.id;
-  log(`${series} ${doc.period} ${doc.label} = ${ex.value}K (attested-only, ALFRED vintage ${ex.vintage})`);
+  const { series, period, label, value, releasedAt, docSha256 } = figure;
   const outcome = await proposeVintage({
     net,
     oracleId,
     submitter: keys.keypair("admin"),
     attestorSeeds: keys.attestorSeeds(),
     series,
-    period: doc.period,
-    vintage: v,
+    period,
+    vintage: attestedOnlyVintage(figure),
     log,
   });
   if (outcome.status === "proposed") {
     file.record(outcome.record);
     file.data.vintages.push({
       series,
-      period: doc.period,
-      label: doc.label,
+      period,
+      label,
       attempt: outcome.attempt,
-      value: ex.value.toString(),
-      released_at: doc.releasedAt,
+      value: value.toString(),
+      released_at: releasedAt,
       doc_sha256: docSha256,
       tier: "AttestedOnly",
-      source_url: doc.sourceUrl,
+      source_url: sourceUrl,
       propose_tx: outcome.record.hash,
     });
     file.save();
   }
+  return outcome;
+}
+
+/**
+ * The payroll change of one month from one ALFRED vintage, for US_PAYEMS_CHG.
+ * Refuses (throws) if the CSV doesn't extract or the label doesn't fit the vintage.
+ */
+export async function proposePayems(
+  ctx: OpsContext,
+  doc: { label: string; period: number; csv: string; releasedAt: number; sourceUrl: string },
+): Promise<{ outcome: ProposeOutcome; value: bigint; docSha256: string }> {
+  const ex = extractPayemsChange(doc.csv, doc.period);
+  if (!ex.ok) throw new Error(`refusing ${doc.sourceUrl}: ${ex.reason}`);
+  const misfit = checkPayemsLabel(doc.label, ex.monthsAfter);
+  if (misfit) throw new Error(`refusing ${doc.sourceUrl}: ${misfit}`);
+  const docSha256 = sha256Hex(utf8(doc.csv));
+  const series = SERIES.US_PAYEMS_CHG.id;
+  const { label, period, releasedAt } = doc;
+  ctx.log(`${series} ${period} ${label} = ${ex.value}K (attested-only, ALFRED vintage ${ex.vintage})`);
+  const outcome = await proposeAttestedOnly(ctx, { series, period, label, value: ex.value, releasedAt, docSha256, extractor: ex.extractor }, doc.sourceUrl);
   return { outcome, value: ex.value, docSha256 };
+}
+
+/** A hurricane's pressure at landfall from one of the National Hurricane Center's documents, for NHC_LANDFALL_MB. */
+export async function proposeLandfall(ctx: OpsContext, bytes: Uint8Array, sourceUrl: string): Promise<ProposeOutcome> {
+  const ex = await extractLandfall(bytes);
+  if (!ex.ok) throw new Error(`refusing ${sourceUrl}: ${ex.reason}`);
+  const series = SERIES.NHC_LANDFALL_MB.id;
+  ctx.log(`${series} ${ex.storm} ${ex.label} = ${ex.value} mb (attested-only)`);
+  return proposeAttestedOnly(ctx, { ...ex, series, docSha256: sha256Hex(bytes) }, sourceUrl);
 }
 
 /**

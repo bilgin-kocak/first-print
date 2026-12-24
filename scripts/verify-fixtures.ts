@@ -7,18 +7,21 @@
  *  4. every official posting is accounted for by a fixture;
  *  5. each labor CSV (fixtures/labor/, attested-only: no government hash exists) still hashes to its
  *     recorded SHA-256 and extracts to its expected payroll change, with a label that fits the vintage;
- *  6. BEA's web page for each release (fixtures/bea-html/) gives the same figures as its PDF.
+ *  6. the hurricane center's two documents on one landfall (fixtures/storms/, attested-only too) still hash and
+ *     extract as recorded;
+ *  7. BEA's web page for each release (fixtures/bea-html/) gives the same figures as its PDF.
  * Prints a table and exits 1 on any unexpected result.
  *
  *   pnpm verify:fixtures
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkPayemsLabel, extractPayemsChange, formatQuarterPeriod, sha256Hex } from "@first-print/core";
-import { extractReleaseFromPdf, type ReleaseFigures } from "@first-print/core/extract";
+import { checkPayemsLabel, extractPayemsChange, formatPeriod, formatQuarterPeriod, sha256Hex } from "@first-print/core";
+import { extractLandfall, extractReleaseFromPdf, type ReleaseFigures } from "@first-print/core/extract";
 import { paths, readJson, repoRoot, type BeaIndexFile, type BeaSource, type PostingsFile } from "@first-print/watcher";
 import { loadLaborIndex } from "./labor-fixtures";
 import { checkReleasePages } from "./release-pages";
+import { loadStormIndex } from "./storm-fixtures";
 
 const p = paths();
 const index = readJson<BeaIndexFile>(p.beaIndex);
@@ -137,6 +140,21 @@ for (const u of uncovered) {
   });
 }
 
+/** A figure that no government hash backs: only its own hash and extraction can be checked. */
+function attestedOnly(row: Pick<Row, "release" | "label" | "value" | "released">, problems: readonly string[]) {
+  const ok = problems.length === 0;
+  if (!ok) failures++;
+  rows.push({
+    ...row,
+    prices: "—",
+    released: short(row.released),
+    posted: "—",
+    hash: "no gov. hash",
+    result: ok ? "verified: attested-only" : `FAIL: ${problems.join("; ")}`,
+    ok,
+  });
+}
+
 const labor = loadLaborIndex(repoRoot());
 for (const entry of labor.entries) {
   const problems: string[] = [];
@@ -151,20 +169,24 @@ for (const entry of labor.entries) {
     const misfit = checkPayemsLabel(entry.label, ex.monthsAfter);
     if (misfit) problems.push(misfit);
   }
-  const ok = problems.length === 0;
-  if (!ok) failures++;
-  const month = `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(entry.period % 100) - 1]} ${Math.floor(entry.period / 100)}`;
-  rows.push({
-    release: `${month} ${entry.file}`,
-    label: entry.label,
-    value: ex.ok ? `${ex.value > 0n ? "+" : ""}${ex.value}K` : "—",
-    prices: "—",
-    released: short(entry.released_at),
-    posted: "—",
-    hash: "no gov. hash",
-    result: ok ? "verified: attested-only" : `FAIL: ${problems.join("; ")}`,
-    ok,
-  });
+  const value = ex.ok ? `${ex.value > 0n ? "+" : ""}${ex.value}K` : "—";
+  attestedOnly({ release: `${formatPeriod(entry.period)} ${entry.file}`, label: entry.label, value, released: entry.released_at }, problems);
+}
+
+const storms = loadStormIndex(repoRoot());
+for (const entry of storms.entries) {
+  const problems: string[] = [];
+  const bytes = new Uint8Array(readFileSync(join(repoRoot(), "fixtures/storms", entry.file)));
+  const sha = sha256Hex(bytes);
+  if (sha !== entry.sha256) problems.push(`file hash ${sha.slice(0, 12)}… != index ${entry.sha256.slice(0, 12)}…`);
+  const x = await extractLandfall(bytes);
+  if (!x.ok) problems.push(`extractor refused: ${x.reason}`);
+  else {
+    const read = `${x.period} ${x.label} ${x.value} ${x.releasedAt}`;
+    const recorded = `${entry.period} ${entry.label} ${entry.value} ${Date.parse(entry.released_at) / 1000}`;
+    if (read !== recorded) problems.push(`reads ${read}, the index says ${recorded}`);
+  }
+  attestedOnly({ release: `${entry.storm} ${entry.file}`, label: entry.label, value: x.ok ? `${x.value} mb` : "—", released: entry.released_at }, problems);
 }
 
 const headers = ["", "Release", "Label", "Value", "PCE prices", "Released (UTC)", "Commerce posting (UTC)", "SHA-256", "Result"];
@@ -185,6 +207,7 @@ const anchored = rows.filter((r) => r.result === "verified: government-anchored"
 console.log(
   `${index.entries.length} PDFs, ${postings.postings.length} official postings (${postings.account}), ` +
     `${anchored} government-anchored matches, ${labor.entries.length} attested-only payroll vintages, ` +
+    `${storms.entries.length} attested-only storm documents, ` +
     `${failures} unexpected result(s). pdfjs-dist ${index.pdfjs_dist}.`,
 );
 if (failures > 0) process.exit(1);

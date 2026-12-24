@@ -1,12 +1,12 @@
 /**
  * Fetch the public records that the README and the web app quote on which
- * version of a figure counts, and write them to fixtures/markets/, rules/ and
- * feeds/. `contracts` fetches the published code of the other author's market
+ * version of a figure counts, and write them to fixtures/markets/, rules/,
+ * cases/ and feeds/. `contracts` fetches the published code of the other author's market
  * that the demo settles on GDP, into fixtures/third-party/. Needs network
  * access; needs no account. Any record that doesn't read as expected is
  * refused, and its file stays as it was.
  *
- *   pnpm fetch:evidence [markets|answers|rules|feeds|contracts|open]
+ *   pnpm fetch:evidence [markets|answers|rules|storm|feeds|contracts|open]
  */
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -22,6 +22,7 @@ import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, wo
 import { loadLaborIndex } from "./labor-fixtures";
 import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toOpenQuestions, toPolymarketTotals } from "./market-evidence";
 import { type RevisedAnswers, type Vintage, checkReleases, jobsAdded, monthOf, parseVintages, quarterOf, toReports, toSeriesAnswers } from "./revised-answers";
+import { toStormBond } from "./storm-bond";
 import { toSwapIndices } from "./swap-indices";
 import { type TreasurySources, toTreasuryRule } from "./treasury-rule";
 
@@ -260,6 +261,26 @@ async function rules(): Promise<void> {
   console.log(`FpML: ${indices.list.name_a_version} of ${indices.list.indices} inflation indices name a version, ${indices.both.length} exist under both names`);
 }
 
+/** A bond that paid by a hurricane's pressure, a figure given twice. */
+async function storm(): Promise<void> {
+  const artemis = (path: string) => {
+    const url = `https://www.artemis.bm/news/${path}/`;
+    return { url, html: curl(url).toString("utf8") };
+  };
+  const bond = toStormBond(
+    {
+      after: artemis("multicat-mexico-cat-bond-faces-hurricane-patricia-loss-but-how-much"),
+      outcome: artemis("multicat-mexico-2012-class-c-cat-bond-notes-officially-a-50-loss"),
+      market: artemis("annual-catastrophe-bond-issuance-record-broken-at-25-9bn"),
+      report: await document("https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf"),
+      worldBank: await document("https://documents1.worldbank.org/curated/en/799241548872273775/insuring-the-philippines-against-natural-disasters-case-study.pdf"),
+    },
+    now(),
+  );
+  write("cases/mexico-storm-bond-2015.json", bond);
+  console.log(`${bond.bond}: ${bond.usd_millions_paid} of ${bond.usd_millions} million USD paid`);
+}
+
 type Request = { method: string; params: unknown[] };
 /** JSON-RPC calls, in batches as small as the node wants them. A call without a result stops the script. */
 function rpc<T>(url: string, requests: readonly Request[], size = requests.length): T[] {
@@ -352,7 +373,7 @@ async function contracts(): Promise<void> {
 }
 
 /** `open` comes last: once its markets have closed it refuses, and by then the others are written. */
-const all = { markets, answers, rules, feeds, contracts, open };
+const all = { markets, answers, rules, storm, feeds, contracts, open };
 const asked = process.argv.slice(2);
 for (const name of asked.length ? asked : Object.keys(all)) {
   if (!(name in all)) throw new Error(`unknown evidence "${name}": use ${Object.keys(all).join(", ")}`);

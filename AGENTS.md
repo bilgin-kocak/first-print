@@ -61,8 +61,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the quoted evidence and the web app (jsdom).
 
 ```
- Test Files  38 passed (38)
-      Tests  819 passed (819)
+ Test Files  40 passed (40)
+      Tests  846 passed (846)
 ```
 
 ### `pnpm test:rust`
@@ -71,10 +71,10 @@ Vitest, offline, a few seconds. It covers the extractors on every committed PDF 
 
 ### `pnpm verify:fixtures`
 
-Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the four attested-only payroll vintages in `fixtures/labor/` (hash and extracted change), and that BEA's web page for each of the 16 releases (`fixtures/bea-html/`) gives the same two figures as its PDF, real GDP growth and the change in PCE prices. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: the file BEA serves doesn't match the hash Commerce posted, and BEA's server dates it two hours after the posting. Last line, exit code 0:
+Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the attested-only files, four payroll vintages in `fixtures/labor/` and two hurricane documents in `fixtures/storms/` (hash and extracted figure), and that BEA's web page for each of the 16 releases (`fixtures/bea-html/`) gives the same two figures as its PDF, real GDP growth and the change in PCE prices. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: the file BEA serves doesn't match the hash Commerce posted, and BEA's server dates it two hours after the posting. Last line, exit code 0:
 
 ```
-16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 4 attested-only payroll vintages, 0 unexpected result(s). pdfjs-dist 6.5.438.
+16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 4 attested-only payroll vintages, 2 attested-only storm documents, 0 unexpected result(s). pdfjs-dist 6.5.438.
 ```
 
 ### `pnpm demo` (testnet)
@@ -141,7 +141,7 @@ The independent check. It needs no keys.
 
 The oracle comes from `deployments/testnet-live.json` if that exists, else `deployments/testnet.json`. Choose another with `--deployment`, skip the oracle with `--no-oracle`, or use only committed files with `--offline`.
 
-The live oracle holds GDP growth and PCE prices from Q4 2025 on, and the four June 2025 jobs figures. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
+The live oracle holds GDP growth and PCE prices from Q4 2025 on, the four June 2025 jobs figures, and Hurricane Patricia's two landfall pressures. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
 
 ```bash
 pnpm fp verify 2026-11-25
@@ -173,7 +173,8 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the cheating attempts are simulated calls of the contracts; only "Open the market" and the bets on the next figures send transactions, on testnet, from accounts the browser makes (PLAN C19, C33). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
-| `pnpm fetch:evidence [markets\|answers\|rules\|feeds\|contracts\|open]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). `open` reads Kalshi's markets on the questions ours ask about the next figures, and works until those close in January 2027. It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
+| `pnpm fetch:labor`, `pnpm fetch:storms` | Download the attested-only documents: June 2025's payroll figure from the St. Louis Fed's archive (`fixtures/labor/`) and Hurricane Patricia's from the National Hurricane Center (`fixtures/storms/`). Files already there are kept unless you add `--refresh`. |
+| `pnpm fetch:evidence [markets\|answers\|rules\|storm\|feeds\|contracts\|open]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `storm` reads the terms of a bond that paid Mexico by a hurricane's pressure, and what it paid (`fixtures/cases/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). `open` reads Kalshi's markets on the questions ours ask about the next figures, and works until those close in January 2027. It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |

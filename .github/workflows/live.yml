@@ -7,11 +7,13 @@
 # bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
 # safe to rerun), feed (deploys the price feed on the live oracle, once), prices
 # (registers PCE prices and proposes them from the same BEA PDFs), labor (proposes
-# the four versions of June 2025's jobs figure, attested-only), next (opens the
-# markets on the next official figures), status (reads the chain), settle (settles
-# and claims once the answer is final). The live watch has its own workflow,
-# watch.yml. It keeps its own copy of the deployment file, so restart it after an
-# action that changes that file. due.yml records the next figures when they are out.
+# the four versions of June 2025's jobs figure, attested-only), storm (registers
+# the hurricane series and proposes both versions of one landfall, attested-only),
+# next (opens the markets on the next official figures), status (reads the chain),
+# settle (settles and claims once the answer is final). The live watch has its own
+# workflow, watch.yml. It keeps its own copy of the deployment file, so restart it
+# after an action that changes that file. due.yml records the next figures when
+# they are out.
 name: live
 
 on:
@@ -44,7 +46,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|prices|labor|next|status|settle) ;;
+            probe|bootstrap|feed|prices|labor|storm|next|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"

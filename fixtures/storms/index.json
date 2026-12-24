@@ -1,0 +1,45 @@
+{
+  "description": "US National Hurricane Center documents that give a hurricane's central pressure at landfall, byte for byte. Attested-only: the center posts no hash of them. The bulletin gives its own time. The report gives a date without an hour, so released_at is the end of that day, UTC.",
+  "generated_by": "scripts/fetch-storms.ts",
+  "extractor": "nhc-landfall-pressure/1",
+  "entries": [
+    {
+      "file": "TCUEP5.201510232328.txt",
+      "url": "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt",
+      "retrieved_at": "2026-12-24T23:37:04Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=UTF-8",
+        "last_modified": "Fri, 23 Oct 2015 23:28:33 GMT"
+      },
+      "size": 921,
+      "sha256": "3ac806ed7ab8a2cda4fa521de295eb7f4e5b29cacf43ec660b3fceb90e4f4eee",
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "label": "UPDATE",
+      "storm": "EP202015",
+      "name": "PATRICIA",
+      "value": "920",
+      "released_at": "2015-10-23T23:25:00Z"
+    },
+    {
+      "file": "EP202015_Patricia.pdf",
+      "url": "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
+      "retrieved_at": "2026-12-24T23:37:04Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/pdf",
+        "last_modified": "Thu, 04 Feb 2016 18:22:37 GMT"
+      },
+      "size": 2313288,
+      "sha256": "0c59b72c5af445946d6a60a32ffed776f31e0792827f76480fe241215a20523b",
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "label": "REPORT",
+      "storm": "EP202015",
+      "name": "PATRICIA",
+      "value": "932",
+      "released_at": "2016-02-04T23:59:59Z"
+    }
+  ]
+}

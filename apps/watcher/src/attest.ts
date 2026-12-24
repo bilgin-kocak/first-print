@@ -11,7 +11,6 @@ import {
   hexToBytes,
   signMessage,
   type ClaimContext,
-  type PayemsExtraction,
   type VintageInput,
 } from "@first-print/core";
 import type { GdpExtraction } from "@first-print/core/extract";
@@ -47,20 +46,26 @@ export function gdpVintage(ex: GdpExtraction, docSha256Hex: string, posting: Anc
   };
 }
 
-/** An attested-only payroll vintage: no government hash exists, so the anchor is all zeros (PLAN C10). */
-export function payemsVintage(
-  ex: Extract<PayemsExtraction, { ok: true }>,
-  label: string,
-  releasedAt: number,
-  docSha256Hex: string,
-): VintageInput {
+/** A figure that no government hash backs, so its anchor is all zeros (PLAN C10). */
+export interface AttestedFigure {
+  series: string;
+  period: number;
+  label: string;
+  value: bigint;
+  /** Unix seconds */
+  releasedAt: number;
+  docSha256: string;
+  extractor: string;
+}
+
+export function attestedOnlyVintage(f: AttestedFigure): VintageInput {
   return {
-    label,
-    value: ex.value,
-    releasedAt: BigInt(releasedAt),
-    docSha256: hexToBytes(docSha256Hex),
+    label: f.label,
+    value: f.value,
+    releasedAt: BigInt(f.releasedAt),
+    docSha256: hexToBytes(f.docSha256),
     anchor: attestedOnlyAnchor(),
-    extractor: extractorHash(ex.extractor),
+    extractor: extractorHash(f.extractor),
   };
 }
 

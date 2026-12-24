@@ -116,11 +116,12 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 - **Testnet only.** Stakes are testnet XLM through the native asset contract. Commerce postings are read from mainnet and never written.
 - **Challenge windows are short.** The demo uses 30 s and the live oracle 1 h (C17). The production default would be 24 h.
 - **Labor data is attested-only.** No government hash exists for BLS releases. `pnpm demo` proposes the four June 2025 payroll versions (`US_PAYEMS_CHG`: FIRST +147K, REV1 +14K, REV2 −13K, BENCH −20K) as `AttestedOnly` with an all-zero anchor, and the live oracle holds the same four. The documents are ALFRED vintages of PAYEMS, committed in `fixtures/labor/` with their source URLs; `pnpm verify:fixtures` rehashes and re-extracts them. Nothing but the attestors' signatures says those files are what BLS published, and the web app and README label them that way.
+- **Storm data is attested-only too.** The US National Hurricane Center posts no hash of its documents. The live oracle holds two versions of Hurricane Patricia's pressure at landfall (`NHC_LANDFALL_MB`: UPDATE 920 mb, REPORT 932 mb), read from the documents in `fixtures/storms/`. The report's cover gives a date without an hour, so its release time is set to the end of that day (UTC), never earlier than the report itself.
 - **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week.
 
 ## Roadmap
 
 - **Independent attestors**, staked, each running the open extractor; the threshold then means something.
 - **A dispute council** (a multisig or a vote) instead of one admin, with the ruling recorded on chain.
-- **zkTLS proofs** for agencies that don't post hashes: prove that a document came from bls.gov over TLS, which would upgrade attested-only data.
+- **zkTLS proofs** for agencies that don't post hashes: prove that a document came from bls.gov or nhc.noaa.gov over TLS, which would upgrade attested-only data.
 - **More series** as agencies post hashes, and a production challenge window of 24 h.

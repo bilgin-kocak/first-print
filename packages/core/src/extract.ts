@@ -23,6 +23,7 @@ import {
   type BEA_GDP_HTML_EXTRACTOR_ID,
   type BEA_PCE_HTML_EXTRACTOR_ID,
 } from "./constants";
+import { type LandfallExtraction, extractLandfallReport, extractLandfallUpdate } from "./nhc";
 
 /** One figure from a GDP release. */
 export interface GdpExtraction {
@@ -262,7 +263,7 @@ export function joinTextItems(items: readonly TextItemLike[]): string {
 export async function pdfToPages(bytes: Uint8Array): Promise<string[]> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({
-    data: bytes.slice(),
+    data: new Uint8Array(bytes),
     disableFontFace: true,
     useSystemFonts: false,
     verbosity: 0,
@@ -294,3 +295,9 @@ export async function extractReleaseFromPdf(bytes: Uint8Array): Promise<ReleaseF
 }
 
 export const extractGdpFromPdf = async (bytes: Uint8Array): Promise<ExtractResult> => (await extractReleaseFromPdf(bytes)).growth;
+
+/** A storm document as downloaded: the report is a PDF, the bulletin plain text. */
+export async function extractLandfall(file: Uint8Array): Promise<LandfallExtraction> {
+  const isPdf = new TextDecoder("latin1").decode(file.subarray(0, 5)) === "%PDF-";
+  return isPdf ? extractLandfallReport(await pdfToPages(file)) : extractLandfallUpdate(new TextDecoder().decode(file));
+}

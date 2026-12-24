@@ -86,6 +86,15 @@ export const SERIES = {
     maxTier: "AttestedOnly",
     description: "US total nonfarm payroll change, thousands (BLS); attested-only, no government hash exists",
   },
+  NHC_LANDFALL_MB: {
+    id: "NHC_LANDFALL_MB",
+    name: "Hurricane pressure",
+    unit: "mb",
+    scale: 0,
+    labels: ["UPDATE", "REPORT"],
+    maxTier: "AttestedOnly",
+    description: "Central pressure of a hurricane at landfall, millibars (US National Hurricane Center); attested-only, no government hash exists",
+  },
 } as const satisfies Record<string, SeriesDefinition>;
 
 /** The series that takes a BEA estimate with this label. */
@@ -122,14 +131,31 @@ export function monthPeriod(year: number, month: number): number {
   return year * 100 + month;
 }
 
+/** The ocean basins in the National Hurricane Center's storm numbers: Atlantic, eastern and central Pacific. */
+const BASINS = ["AL", "EP", "CP"];
+
+/** Storms are encoded as YYYYBNN, with B for the basin and NN for the storm's number that year (EP202015 = 2015220). */
+export function stormPeriod(storm: string): number {
+  const m = /^([A-Z]{2})(\d{2})(\d{4})$/.exec(storm);
+  const basin = m ? BASINS.indexOf(m[1]!) + 1 : 0;
+  if (!m || basin === 0 || m[2] === "00") throw new Error(`bad storm number ${storm}`);
+  return Number(m[3]) * 1000 + basin * 100 + Number(m[2]);
+}
+
 export function formatQuarterPeriod(period: number): string {
   return `Q${period % 10} ${Math.floor(period / 10)}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** A period of either encoding: YYYYQ (five digits) → "Q3 2026", YYYYMM (six digits) → "Jun 2025". */
+/** A period of any encoding: YYYYQ (five digits) → "Q3 2026", YYYYMM (six) → "Jun 2025", YYYYBNN (seven) → "EP202015". */
 export function formatPeriod(period: number): string {
+  if (period >= 1_000_000 && period <= 9_999_999) {
+    const basin = BASINS[(Math.floor(period / 100) % 10) - 1];
+    const number = period % 100;
+    if (!basin || number === 0) throw new Error(`bad storm period ${period}`);
+    return `${basin}${String(number).padStart(2, "0")}${Math.floor(period / 1000)}`;
+  }
   if (period >= 100_000 && period <= 999_999) {
     const month = MONTHS[(period % 100) - 1];
     if (!month) throw new Error(`bad monthly period ${period}`);

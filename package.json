@@ -32,6 +32,7 @@
     "cost-report": "tsx scripts/cost-report.ts",
     "readme": "tsx scripts/readme.ts",
     "fetch:labor": "tsx scripts/fetch-labor.ts",
+    "fetch:storms": "tsx scripts/fetch-storms.ts",
     "fetch:evidence": "tsx scripts/fetch-evidence.ts"
   },
   "devDependencies": {

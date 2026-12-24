@@ -4,14 +4,9 @@
  * access. Existing CSVs are kept, with their recorded HTTP metadata, unless
  * --refresh is given, so rerunning never silently swaps a fixture.
  *
- * Downloads go through the curl binary as it is: ALFRED resets the
- * connection for Node's fetch.
- *
  *   pnpm fetch:labor [--refresh]
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   PAYEMS_EXTRACTOR_ID,
@@ -23,6 +18,7 @@ import {
   utf8,
 } from "@first-print/core";
 import { repoRoot } from "@first-print/watcher";
+import { download } from "./download";
 import type { LaborIndexEntry, LaborIndexFile, LaborSources } from "./labor-fixtures";
 
 const refresh = process.argv.includes("--refresh");
@@ -30,15 +26,6 @@ const dir = join(repoRoot(), "fixtures/labor");
 const src = JSON.parse(readFileSync(join(dir, "sources.json"), "utf8")) as LaborSources;
 const indexPath = join(dir, "index.json");
 const previous = existsSync(indexPath) ? (JSON.parse(readFileSync(indexPath, "utf8")) as LaborIndexFile).entries : [];
-
-function curl(url: string) {
-  const tmp = mkdtempSync(join(tmpdir(), "fp-labor-"));
-  execFileSync("curl", ["-sS", "--fail-with-body", "--max-time", "60", "--retry", "3", "-D", join(tmp, "h"), "-o", join(tmp, "b"), url]);
-  const head = readFileSync(join(tmp, "h"), "utf8").split(/\r?\n\r?\n/).filter(Boolean).at(-1) ?? "";
-  const status = Number(/^HTTP\/[\d.]+ (\d{3})/.exec(head)?.[1] ?? 0);
-  const header = (name: string) => new RegExp(`^${name}: *(.*)$`, "im").exec(head)?.[1]?.trim() ?? null;
-  return { status, header, body: readFileSync(join(tmp, "b"), "utf8") };
-}
 
 const entries: LaborIndexEntry[] = [];
 let bad = 0;
@@ -52,14 +39,10 @@ for (const s of src.sources) {
     text = readFileSync(join(dir, file), "utf8");
     meta = { retrieved_at: prev.retrieved_at, http: prev.http };
   } else {
-    const res = curl(url);
-    if (res.status !== 200) throw new Error(`HTTP ${res.status} for ${url}`);
-    text = res.body;
+    const got = download(url);
+    text = got.bytes.toString("utf8");
     writeFileSync(join(dir, file), text);
-    meta = {
-      retrieved_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-      http: { status: res.status, content_type: res.header("content-type"), last_modified: res.header("last-modified") },
-    };
+    meta = got.meta;
   }
   const ex = extractPayemsChange(text, src.period);
   const problems: string[] = [];

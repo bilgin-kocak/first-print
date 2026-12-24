@@ -1,0 +1,53 @@
+{
+  "retrieved_at": "2026-12-24T23:37:42Z",
+  "bond": "MultiCat Mexico Ltd. (Series 2012-1) Class C",
+  "usd_millions": 100,
+  "all_up_to_mb": 920,
+  "half_up_to_mb": 932,
+  "usd_millions_paid": 50,
+  "terms": {
+    "all": {
+      "source_url": "https://www.artemis.bm/news/multicat-mexico-cat-bond-faces-hurricane-patricia-loss-but-how-much/",
+      "date": "2015-10-24",
+      "quote": "The parametric trigger for the $100m of MultiCat Mexico Class C tranche of notes states that if a storm travels into the defined parametric zone with a minimum central pressure of less than or equal to 920mb, then the $100m tranche would be a total loss."
+    },
+    "half": {
+      "source_url": "https://www.artemis.bm/news/multicat-mexico-cat-bond-faces-hurricane-patricia-loss-but-how-much/",
+      "date": "2015-10-24",
+      "quote": "A storm with pressure greater than 920mb, but less than or equal to 932mb would cause a 50% loss of principal to the tranche, so $50m."
+    },
+    "version": {
+      "source_url": "https://www.artemis.bm/news/multicat-mexico-cat-bond-faces-hurricane-patricia-loss-but-how-much/",
+      "date": "2015-10-24",
+      "quote": "The cat bond calculation agreement for the MultiCat Mexico 2012 Class C notes specifies that the final assessment, of whether the cat bond notes are triggered, will be based on the data released by the NHC in its post event tropical cyclone reports using the ‘best track’ data analysis it provides."
+    },
+    "fallback": {
+      "source_url": "https://www.artemis.bm/news/multicat-mexico-2012-class-c-cat-bond-notes-officially-a-50-loss/",
+      "date": "2016-02-09",
+      "quote": "Apparently there was a time limit on this and that time period was not far off its end point, after which the original reported NHC data from hurricane Patricia at the time of landfall would have been the fall back."
+    }
+  },
+  "center": {
+    "source_url": "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
+    "sha256": "0c59b72c5af445946d6a60a32ffed776f31e0792827f76480fe241215a20523b",
+    "quote": "Operationally, Patricia was assessed to have been of category 5 intensity with a landfall pressure of 920 mb, but a post-analysis of additional data obtained later suggests that the hurricane had weakened more rapidly"
+  },
+  "paid": {
+    "calculated": {
+      "source_url": "https://www.artemis.bm/news/multicat-mexico-2012-class-c-cat-bond-notes-officially-a-50-loss/",
+      "date": "2016-02-09",
+      "quote": "Sources said this morning that AIR’s calculation agent report says that an event payment of $50m is due on the $100m tranche of MultiCat Mexico 2012 Class C notes, resulting in the tranche now having outstanding principal of $50m."
+    },
+    "confirmed": {
+      "source_url": "https://documents1.worldbank.org/curated/en/799241548872273775/insuring-the-philippines-against-natural-disasters-case-study.pdf",
+      "sha256": "2a061189c62f8279154c6f7b8fa87124d55d6d45faff1fc8546b22da4a126214",
+      "quote": "In 2015, when Mexico was hit by Hurricane Patricia, the second-most intense tropical cyclone on record worldwide, it received a US$50 million payout."
+    }
+  },
+  "market": {
+    "source_url": "https://www.artemis.bm/news/annual-catastrophe-bond-issuance-record-broken-at-25-9bn/",
+    "date": "2026-12-17",
+    "quote": "In addition, the outstanding catastrophe bond market size has managed to exceeded $70 billion for the first time, and with the current pipeline of deals scheduled, is set to stay above $70 billion until the end of 2026.",
+    "usd_billions": 70
+  }
+}

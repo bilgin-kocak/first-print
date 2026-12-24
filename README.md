@@ -377,7 +377,7 @@ The `price` it answers is `430000000000000`: 4.3%, in 14 decimals.
 - **The government's hash authenticates the document**, not First Print. A government-anchored version whose document doesn't match Commerce's memo can exist only if the attestors signed a false anchor, and anyone can detect that with `fp verify`.
 - **Extraction is open-source and deterministic.** `pnpm verify:fixtures` reruns it offline on every committed PDF. `pnpm fp verify <commerce-tx>` reruns it against mainnet, BEA and the oracle.
 - **In this version the author runs every attestor key and the admin key.** The admin resolves disputes. The keys are testnet keys.
-- **Labor data is attested-only.** No government hash exists for BLS releases. The June 2025 payroll versions (`US_PAYEMS_CHG`) come from ALFRED vintages and carry only the attestors' signatures; they are labelled attested-only in the oracle, the web app and this README.
+- **Labor data is attested-only.** No government hash exists for BLS releases. The June 2025 payroll versions (`US_PAYEMS_CHG`) come from ALFRED vintages and carry only the attestors' signatures; they are labelled attested-only in the oracle, the web app and this README. Hurricane Patricia's two pressures (`NHC_LANDFALL_MB`) are too: the National Hurricane Center posts no hash either.
 - **Roadmap:**
   - independent attestors;
   - a council instead of one admin for disputes;

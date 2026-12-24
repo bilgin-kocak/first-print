@@ -37,6 +37,7 @@ import {
   expectedGdpPdfUrls,
   officialPostingsSince,
   proposeDocument,
+  proposeLandfall,
   proposePayems,
   repoRoot,
   settleAndClaim,
@@ -45,6 +46,7 @@ import {
 } from "@first-print/watcher";
 import { loadLaborIndex } from "./labor-fixtures";
 import { AWAITED, marketClosed, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
+import { loadStormIndex } from "./storm-fixtures";
 import { SCHEDULE_PATH, dueReleases, loadSchedule, nextMarkets, type Release } from "./next-markets";
 
 const root = repoRoot();
@@ -181,6 +183,14 @@ async function cmdLabor(o: Opts) {
     const csv = readFileSync(join(root, "fixtures/labor", e.file), "utf8");
     await proposePayems(ctx, { label: e.label, period: e.period, csv, releasedAt: e.released_at_unix, sourceUrl: e.url });
   }
+}
+
+/** Hurricane Patricia's pressure at landfall, as given that evening and in the final report. Attested-only: NHC posts no hash either. */
+async function cmdStorm(o: Opts) {
+  const { file, net, keys } = loadOrCreate(o);
+  await registerSeries({ net, admin: keys.keypair("admin"), file, series: [SERIES.NHC_LANDFALL_MB], log });
+  const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
+  for (const e of loadStormIndex(root).entries) await proposeLandfall(ctx, readFileSync(join(root, "fixtures/storms", e.file)), e.url);
 }
 
 async function cmdOpenMarket(o: Opts) {
@@ -377,6 +387,7 @@ program
 program.command("feed").description("deploy the price feed that shows the oracle's GDP series").action(run(cmdFeed));
 program.command("prices").description("register the PCE price series and propose it from the same BEA PDFs; safe to rerun").action(run(cmdPrices));
 program.command("labor").description("propose the committed versions of June 2025's jobs figure, attested-only; safe to rerun").action(run(cmdLabor));
+program.command("storm").description("register the hurricane series and propose the committed versions, attested-only; safe to rerun").action(run(cmdStorm));
 program.command("open-market").description("create the THIRD market and place the two bets").action(run(cmdOpenMarket));
 const scheduled = (fn: (o: Opts, schedule: string) => Promise<void>) => async (c: { schedule: string }) => fn(program.opts<Opts>(), c.schedule);
 program
