@@ -8,9 +8,10 @@ import type { Deployment, MarketRecord, ThirdPartySource, TxRecord, VintageRecor
 import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod, SERIES, xlm } from "@first-print/core";
 
 export { xlm };
+import type { RevisionCase } from "./ampleforth";
 import type { FeedHistory, FeedRound } from "./feed-history";
 import type { LaborIndexEntry } from "./labor-fixtures";
-import type { CancelledEstimate, JobsReport, KalshiTotals, MarketEvidence } from "./market-evidence";
+import type { CancelledEstimate, JobsReport, KalshiTotals, MarketEvidence, PolymarketTotals } from "./market-evidence";
 import type { SwapIndices } from "./swap-indices";
 import type { TreasuryRule } from "./treasury-rule";
 
@@ -56,7 +57,7 @@ export interface Inputs {
   demo?: Deployment;
   /** deployments/testnet-live.json, written by `pnpm live bootstrap` and the watcher. */
   live?: Deployment;
-  /** fixtures/markets/gdp-q3-2026.json. This and the next seven are written by `pnpm fetch:evidence`. */
+  /** fixtures/markets/gdp-q3-2026.json. This and the next nine are written by `pnpm fetch:evidence`. */
   markets: MarketEvidence;
   /** fixtures/markets/gdp-q3-2025.json */
   cancelled: CancelledEstimate;
@@ -64,12 +65,16 @@ export interface Inputs {
   jobs: JobsReport;
   /** fixtures/markets/kalshi-totals.json */
   totals: KalshiTotals;
+  /** fixtures/markets/polymarket-totals.json */
+  onChain: PolymarketTotals;
   /** fixtures/rules/us-tips.json */
   treasury: TreasuryRule;
   /** fixtures/rules/inflation-swaps.json */
   indices: SwapIndices;
   /** fixtures/feeds/chainlink-us-gdp.json */
   feed: FeedHistory;
+  /** fixtures/feeds/ampleforth-bea-revision.json */
+  revision: RevisionCase;
   /** fixtures/third-party/stellar-hedge/source.json: whose contracts the demo settles on two estimates. */
   hedge: ThirdPartySource;
   /** fixtures/cases/argentina-gdp-2013.json: figures quoted from two public judgments. */
@@ -455,12 +460,39 @@ export function cancelledBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/** The live contract that BEA's new base year threw off: what it divided, the target it got, and what that led to. */
+export function revisionBlock(i: Inputs): string {
+  const { base, needless, policy: contract, proposal, runs, wrong, bea, source, retrieved_at } = i.revision;
+  const run = (text: string, tx: string) => `[${text}](https://etherscan.io/tx/${tx})`;
+  const date = (at: string) => at.slice(0, 10);
+  const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
+  const first = runs.find((r) => r.at === wrong.from);
+  const before = runs[runs.findIndex((r) => r === first) - 1];
+  const after = runs.find((r) => !r.index);
+  if (!first || !before || !after) throw new Error("the runs don't show the days around BEA's change");
+  return [
+    table(
+      ["Daily runs", "BEA's index ÷ July 2019", "Dollar target", "Scale"],
+      [
+        [`until ${run(date(before.at), before.tx)}`, `${wrong.index_before} ÷ ${base.before}`, target(before.target), "both 2012"],
+        [`**${wrong.runs} runs** from ${run(date(first.at), first.tx)}`, `${wrong.index} ÷ ${base.before}`, `**${target(wrong.target)}**`, "**2017 over 2012**"],
+        [`from ${run(date(after.at), after.tx)}`, `${wrong.index} ÷ ${base.after}`, target(after.target), "both 2017"],
+      ],
+    ),
+    `In ${needless.runs} of the ${wrong.runs} runs the price was already within ${needless.percent}% of the right target, and the contract still added ${thousands(needless.ampl)} AMPL to holders' balances. It took a token vote, ${run(`proposal ${proposal.id}`, proposal.created_tx)}, and ${run("a new version of the contract", proposal.executed_tx)}.`,
+    `_${fetched(retrieved_at, ["fixtures/feeds/ampleforth-bea-revision.json"])} The runs are event logs of [its contract](https://etherscan.io/address/${contract}), read from ${source}. BEA on the base year: [“${bea.quote}”](${bea.url})_`,
+  ].join("\n\n");
+}
+
+const millions = (n: number) => `${(n / 1e6).toFixed(1)} million`;
+
 /** The size of what already depends on a named version, in one paragraph for the top of the page. */
 export function usesBlock(i: Inputs): string {
   const { outstanding, on_stellar: fund } = i.treasury;
   const { gdp, payrolls } = i.totals;
-  const contracts = `${((Number(gdp.advance_estimate.volume_contracts) + Number(payrolls.own_report.volume_contracts)) / 1e6).toFixed(1)} million`;
-  return `${trillions(outstanding.usd_millions)} of US inflation-protected bonds and ${contracts} Kalshi contracts on GDP and jobs already depend on a choice like this. There, the rule is [only a sentence](#the-rule-is-usually-a-sentence). A fund that tracks those bonds is already [a token on Stellar mainnet](${EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}). None of them use First Print.`;
+  const contracts = millions(Number(gdp.advance_estimate.volume_contracts) + Number(payrolls.own_report.volume_contracts));
+  const { volume_usd } = i.onChain.us_gdp;
+  return `${trillions(outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} Kalshi contracts and $${millions(Number(volume_usd))} traded on Polymarket already depend on a choice like this. There, the rule is [only a sentence](#the-rule-is-usually-a-sentence). A contract on Ethereum had no rule for it, and [a revision threw it off](#in-2023-a-revision-threw-off-a-live-contract) for ${i.revision.wrong.runs} days. A fund that tracks those bonds is already [a token on Stellar mainnet](${EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}). None of them use First Print.`;
 }
 
 /** Rules that money already follows, in their own words, and the policy that says the same on First Print. */
@@ -469,6 +501,7 @@ export function rulesBlock(i: Inputs): string {
   const { advance_estimate: advance } = i.totals.gdp;
   const { own_report: jobs } = i.totals.payrolls;
   const june = i.jobs.growth;
+  const onChain = i.onChain.us_gdp;
   const { regulation: r, outstanding, on_stellar: fund, retrieved_at } = i.treasury;
   const { list, both, missing_month } = i.indices;
   const euro = both.find((x) => x.non_revised.code === "EUR-EXT-CPI");
@@ -491,11 +524,15 @@ export function rulesBlock(i: Inputs): string {
         ],
         [`Kalshi, on ${advance.markets} US GDP markets with ${thousands(advance.volume_contracts)} contracts, such as [\`${k.ticker}\`](${k.source_url})`, `“${k.rule}”`, "`Label(ADV)`"],
         [`Kalshi, on ${jobs.markets} US jobs markets with ${thousands(jobs.volume_contracts)} contracts, such as [\`${june.ticker}\`](${june.source_url})`, `“${june.rule}”`, "`FirstPrint`"],
-        [`[Polymarket](${p.page_url}), on Q3 2026 growth, $${thousands(p.volume_usd)}`, `“${p.fallback_rule}”`, "`FirstPrint`"],
+        [
+          `Polymarket, on ${onChain.events} events on US growth with $${thousands(onChain.volume_usd)} traded, such as [Q3 2026](${p.page_url}). They pay out on chain, and every rule leaves out later revisions`,
+          `“${p.fallback_rule}”`,
+          "`FirstPrint`",
+        ],
       ],
     ),
     `BLS never published a consumer price index for October 2025. ISDA [wrote](${missing_month.source_url}) about the swaps that needed one: “${missing_month.quote}”`,
-    `_${fetched(retrieved_at, ["fixtures/rules/us-tips.json", "fixtures/rules/inflation-swaps.json", "fixtures/markets/kalshi-totals.json", "fixtures/markets/gdp-q3-2026.json", "fixtures/markets/jobs-june-2025.json"])} None of them use First Print._`,
+    `_${fetched(retrieved_at, ["fixtures/rules/us-tips.json", "fixtures/rules/inflation-swaps.json", "fixtures/markets/kalshi-totals.json", "fixtures/markets/polymarket-totals.json", "fixtures/markets/gdp-q3-2026.json", "fixtures/markets/jobs-june-2025.json"])} None of them use First Print._`,
   ].join("\n\n");
 }
 
@@ -678,6 +715,7 @@ export function renderBlocks(i: Inputs): Record<string, string> {
   return {
     uses: usesBlock(i),
     problem: problemBlock(i),
+    revision: revisionBlock(i),
     cancelled: cancelledBlock(i),
     rules: rulesBlock(i),
     feed: feedBlock(i),

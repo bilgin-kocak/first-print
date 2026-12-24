@@ -32,9 +32,11 @@ const markets = json<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json");
 const cancelled = json<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json");
 const jobs = json<Inputs["jobs"]>("fixtures/markets/jobs-june-2025.json");
 const totals = json<Inputs["totals"]>("fixtures/markets/kalshi-totals.json");
+const onChain = json<Inputs["onChain"]>("fixtures/markets/polymarket-totals.json");
 const treasury = json<Inputs["treasury"]>("fixtures/rules/us-tips.json");
 const indices = json<Inputs["indices"]>("fixtures/rules/inflation-swaps.json");
 const feed = json<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json");
+const revision = json<Inputs["revision"]>("fixtures/feeds/ampleforth-bea-revision.json");
 const hedge = json<Inputs["hedge"]>("fixtures/third-party/stellar-hedge/source.json");
 const court = json<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json");
 const examples = {
@@ -114,7 +116,7 @@ describe("fixtures/cases/argentina-gdp-2013.json", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const evidence = { markets, cancelled, jobs, totals, treasury, indices, feed, hedge, court };
+  const evidence = { markets, cancelled, jobs, totals, onChain, treasury, indices, feed, revision, hedge, court };
   const inputs: Inputs = { fixtures, labor, demo, costs, ...evidence, examples };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
@@ -173,8 +175,23 @@ describe("blocks from the committed files", () => {
     expect(() => renderBlocks({ ...inputs, feed: { ...feed, rounds: [] } })).toThrow(/incomplete/);
   });
 
+  it("shows what a live contract divided before and after BEA moved its base year", () => {
+    const rows = blocks.revision!.split("\n").filter((l) => l.startsWith("| "));
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toMatch(/^\| until \[2023-10-02\]\(.*\) \| 127\.178 ÷ 109\.195 \| \$1\.165 \| both 2012 \|$/);
+    expect(rows[2]).toMatch(/^\| \*\*11 runs\*\* from \[2023-10-03\]\(.*\) \| 120\.551 ÷ 109\.195 \| \*\*\$1\.104\*\* \| \*\*2017 over 2012\*\* \|$/);
+    expect(rows[3]).toMatch(/^\| from \[2023-10-14\]\(.*\) \| 120\.551 ÷ 103\.422 \| \$1\.166 \| both 2017 \|$/);
+    expect(blocks.revision).toContain("In 6 of the 11 runs the price was already within 2% of the right target, and the contract still added 898,851 AMPL to holders' balances.");
+    for (const tx of [revision.proposal.created_tx, revision.proposal.executed_tx]) expect(blocks.revision).toContain(`https://etherscan.io/tx/${tx}`);
+    expect(blocks.revision).toContain(`[“${revision.bea.quote}”](${revision.bea.url})`);
+    expect(() => renderBlocks({ ...inputs, revision: { ...revision, runs: revision.runs.slice(5) } })).toThrow(/days around BEA's change/);
+  });
+
   it("opens with how much already depends on such a rule", () => {
-    expect(blocks.uses).toMatch(/^\$2\.19 trillion of US inflation-protected bonds and 34\.8 million Kalshi contracts on GDP and jobs already depend on a choice like this\./);
+    expect(blocks.uses).toMatch(
+      /^\$2\.19 trillion of US inflation-protected bonds, 34\.8 million Kalshi contracts and \$8\.6 million traded on Polymarket already depend on a choice like this\./,
+    );
+    expect(blocks.uses).toContain("[a revision threw it off](#in-2023-a-revision-threw-off-a-live-contract) for 11 days.");
     expect(blocks.uses).toContain("[only a sentence](#the-rule-is-usually-a-sentence)");
     expect(blocks.uses).toContain(`https://stellar.expert/explorer/public/asset/${treasury.on_stellar.asset_code}-${treasury.on_stellar.asset_issuer}`);
     expect(blocks.uses).toContain("None of them use First Print.");
@@ -191,6 +208,7 @@ describe("blocks from the committed files", () => {
     expect(blocks.rules).toContain("67 of the 73 index names");
     expect(blocks.rules).toMatch(/Kalshi, on 206 US GDP markets with 14,603,540 contracts.*`Label\(ADV\)`/);
     expect(blocks.rules).toMatch(/Kalshi, on 441 US jobs markets with 20,237,676 contracts.*`FirstPrint`/);
+    expect(blocks.rules).toMatch(/Polymarket, on 18 events on US growth with \$8,590,376 traded.*every rule leaves out later revisions.*`FirstPrint`/);
     const { name, asset_code, asset_issuer, accounts, toml_url } = treasury.on_stellar;
     expect(blocks.rules).toContain(`[${name}](https://stellar.expert/explorer/public/asset/${asset_code}-${asset_issuer})`);
     expect(blocks.rules).toContain(`[its issuer's file](${toml_url})`);

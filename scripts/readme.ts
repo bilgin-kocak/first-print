@@ -26,10 +26,12 @@ const inputs: Inputs = {
   cancelled: read<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json")!,
   jobs: read<Inputs["jobs"]>("fixtures/markets/jobs-june-2025.json")!,
   totals: read<Inputs["totals"]>("fixtures/markets/kalshi-totals.json")!,
+  onChain: read<Inputs["onChain"]>("fixtures/markets/polymarket-totals.json")!,
   treasury: read<Inputs["treasury"]>("fixtures/rules/us-tips.json")!,
   indices: read<Inputs["indices"]>("fixtures/rules/inflation-swaps.json")!,
   hedge: read<Inputs["hedge"]>("fixtures/third-party/stellar-hedge/source.json")!,
   feed: read<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json")!,
+  revision: read<Inputs["revision"]>("fixtures/feeds/ampleforth-bea-revision.json")!,
   court: read<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json")!,
   examples: {
     note: readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8"),
