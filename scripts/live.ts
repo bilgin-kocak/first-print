@@ -33,11 +33,13 @@ import {
   expectedGdpPdfUrls,
   officialPostingsSince,
   proposeDocument,
+  proposePayems,
   repoRoot,
   settleAndClaim,
   watchLoop,
   type OpsContext,
 } from "@first-print/watcher";
+import { loadLaborIndex } from "./labor-fixtures";
 import { AWAITED, openDeadlines, watchIsDone } from "./live-state";
 
 const root = repoRoot();
@@ -156,6 +158,16 @@ async function cmdPropose(o: Opts, pdfs: string[]) {
   for (const p of pdfs) {
     const pdf = new Uint8Array(readFileSync(resolve(root, p)));
     await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, pdf, { name: basename(p) });
+  }
+}
+
+/** The four versions of June 2025's jobs figure. Attested-only: BLS posts no hash that could back them. */
+async function cmdLabor(o: Opts) {
+  const { file, net, keys } = loadOrCreate(o);
+  const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
+  for (const e of loadLaborIndex(root).entries) {
+    const csv = readFileSync(join(root, "fixtures/labor", e.file), "utf8");
+    await proposePayems(ctx, { label: e.label, period: e.period, csv, releasedAt: e.released_at_unix, sourceUrl: e.url });
   }
 }
 
@@ -293,6 +305,7 @@ program
   .argument("[pdfs...]", "PDF paths", LIVE_PDFS)
   .action(async (pdfs: string[]) => cmdPropose(program.opts<Opts>(), pdfs));
 program.command("feed").description("deploy the price feed that shows the oracle's GDP series").action(run(cmdFeed));
+program.command("labor").description("propose the committed versions of June 2025's jobs figure, attested-only; safe to rerun").action(run(cmdLabor));
 program.command("open-market").description("create the THIRD market and place the two bets").action(run(cmdOpenMarket));
 program
   .command("bootstrap")
