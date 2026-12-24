@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-24T20:41:55.426Z",
+  "updated_at": "2026-12-24T22:57:00.994Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -204,6 +204,149 @@
       "tier": "AttestedOnly",
       "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-02-11&cosd=2025-05-01",
       "propose_tx": "33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20254,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "29",
+      "released_at": 1771594200,
+      "doc_sha256": "e5bb9b27a08960b020d71aa4eb0259f6f21ba0da10cb765f899a2873a401f94a",
+      "tier": "GovAnchored",
+      "commerce_tx": "e6d0c6e055df447e25791b5fb0813b6790798487a1448c6fdbc69c7075239c41",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-02/gdp4q25-adv.pdf",
+      "propose_tx": "803c5346903faeb8e23304ccfe983543cdd1215e5c0fa73230f2a30ac9d12642"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20254,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "29",
+      "released_at": 1773405000,
+      "doc_sha256": "dfbbe0786d9af4be2a8307767b8777882f84c28de6e4ba881fbd9c2550ff7ae2",
+      "tier": "GovAnchored",
+      "commerce_tx": "fcbcf678fa9d6f8919089c50323966b6b97d56046ff56de3df56b3a28f71eafa",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-03/gdp4q25-2nd.pdf",
+      "propose_tx": "5c209f5f42734b8bbf4a0b3cf38146c9fb49b8d12b7c545bd3476da07a94d892"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20254,
+      "label": "THIRD",
+      "attempt": 0,
+      "value": "29",
+      "released_at": 1775737800,
+      "doc_sha256": "7ce8530e0e7e9c6c5ec370615e9cf7dcafe9cddb5b9f30f418b37f5306480a09",
+      "tier": "GovAnchored",
+      "commerce_tx": "265c6df0b1a875707c18c718b5df73dc4f5056c15fc788e5ddbc1e5e5f58cff7",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-04/gdp4q25-3rd.pdf",
+      "propose_tx": "bb33e39ffee4af0522b4970605eb50991b6613173731ff83e2d7c66f4312ce45"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20261,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "45",
+      "released_at": 1777552200,
+      "doc_sha256": "9df591a02f8586bab46834d0812276b89fe928eab80cdc4195a64064c63ebdad",
+      "tier": "GovAnchored",
+      "commerce_tx": "c0b1b66543849a910af252e34c78dfcb526b2bc6a6b009c935918aa5371ccde2",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-04/gdp1q26-adv.pdf",
+      "propose_tx": "24b6ea202c699c2593dfc0f8512254300d797f418e8c618d05c579ed681e1b2f"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20261,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "45",
+      "released_at": 1779971400,
+      "doc_sha256": "1ddc4ece3dd487408ee7fe21929ea67b9c4a4b98939a1c599dfc892edfd4d879",
+      "tier": "GovAnchored",
+      "commerce_tx": "6054157dfb749385c3ef13cfbe844ab90eef0941681934b71b657f241b7fd86d",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-05/gdp1q26-2nd.pdf",
+      "propose_tx": "39e8152ad7ab855458c107600ebb84e15693f76006e670800d0e782e282d9d50"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20261,
+      "label": "THIRD",
+      "attempt": 0,
+      "value": "46",
+      "released_at": 1782390600,
+      "doc_sha256": "24194657c9036e5e1ed056f2ff3c523db1273a2dd789ec1b53b1d84164bc199e",
+      "tier": "GovAnchored",
+      "commerce_tx": "d3a00003c86ad4d665c6329458af832d2c028081c1b3dbd9ab43fdf79e567b76",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-06/gdp1q26-3rd.pdf",
+      "propose_tx": "4953a570d79f4f063d3f8e67da5c973218023726efd33925cf24975c48accf2a"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20262,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "51",
+      "released_at": 1785414600,
+      "doc_sha256": "f2938d344ed8b658cb4bd349016db8ef8b8c85c7b69708f68a14fce713c098fd",
+      "tier": "GovAnchored",
+      "commerce_tx": "4ba11e4b3e24600f38e5f295686fd3b4b53ea864093379b53816afdb2591bb25",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-07/gdp2q26-adv.pdf",
+      "propose_tx": "fc1b3e55ee38f2b62ae65f0877b573cd5bacf16b7e7b95c7d6c71dfa1ea2fbeb"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20262,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "53",
+      "released_at": 1787747400,
+      "doc_sha256": "f2c083bb3d68f307808dfc8b4b7f4a298f119315a8efb6a0ea6902b9655b23fe",
+      "tier": "GovAnchored",
+      "commerce_tx": "475375c3d9976027c03c1b9c25f5bd42874fa52dcd3d86c7a00907dccdf23db1",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-08/gdp2q26-2nd.pdf",
+      "propose_tx": "485830c652c46bf8b4171a8757a6b88fa4988d918bee711424c169bb8bb42ecc"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20262,
+      "label": "THIRD",
+      "attempt": 0,
+      "value": "50",
+      "released_at": 1790771400,
+      "doc_sha256": "2f07c1f39a3f79329e8d7f81fa58580426791c7ce7bd49307f0fc8c79c79192d",
+      "tier": "GovAnchored",
+      "commerce_tx": "70932cb472b1b291bf19363763916322609f58bfae66d85261a79ff930316d6a",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-09/gdp2q26-3rd.pdf",
+      "propose_tx": "5f494be674fa678b878630f7fd2512aade521f2213d0562fc4ab1cfa37365763"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20263,
+      "label": "ADV",
+      "attempt": 0,
+      "value": "21",
+      "released_at": 1793277000,
+      "doc_sha256": "8e62214df875053d3a167b11affdcac2edd2113ce585dea136c1fdd524889574",
+      "tier": "GovAnchored",
+      "commerce_tx": "43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-10/gdp3q26-adv.pdf",
+      "propose_tx": "4918edb91e6211661c7c9d275da9377bade33ee7f4d38d3309594898fad00315"
+    },
+    {
+      "series": "US_PCE_PRICES_SAAR",
+      "period": 20263,
+      "label": "SECOND",
+      "attempt": 0,
+      "value": "21",
+      "released_at": 1795613400,
+      "doc_sha256": "b7531a27785dab20a2632d1a029e25dc9b75c5e0ea5472ee16fa52a22ce9c4bf",
+      "tier": "GovAnchored",
+      "commerce_tx": "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3",
+      "source_url": "https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf",
+      "propose_tx": "5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89"
     }
   ],
   "markets": [
@@ -418,6 +561,90 @@
       "ledger": 6424251,
       "at": "2026-12-24T20:41:55.426Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d"
+    },
+    {
+      "label": "register US_PCE_PRICES_SAAR",
+      "hash": "6ade16e348ea22fcee725fdc814eec7f3941b1cdbfe9887cbd3feadbc3c8ca71",
+      "ledger": 6425861,
+      "at": "2026-12-24T22:56:05.244Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6ade16e348ea22fcee725fdc814eec7f3941b1cdbfe9887cbd3feadbc3c8ca71"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20254 ADV",
+      "hash": "803c5346903faeb8e23304ccfe983543cdd1215e5c0fa73230f2a30ac9d12642",
+      "ledger": 6425862,
+      "at": "2026-12-24T22:56:10.331Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/803c5346903faeb8e23304ccfe983543cdd1215e5c0fa73230f2a30ac9d12642"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20254 SECOND",
+      "hash": "5c209f5f42734b8bbf4a0b3cf38146c9fb49b8d12b7c545bd3476da07a94d892",
+      "ledger": 6425863,
+      "at": "2026-12-24T22:56:16.606Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5c209f5f42734b8bbf4a0b3cf38146c9fb49b8d12b7c545bd3476da07a94d892"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20254 THIRD",
+      "hash": "bb33e39ffee4af0522b4970605eb50991b6613173731ff83e2d7c66f4312ce45",
+      "ledger": 6425864,
+      "at": "2026-12-24T22:56:20.349Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bb33e39ffee4af0522b4970605eb50991b6613173731ff83e2d7c66f4312ce45"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20261 ADV",
+      "hash": "24b6ea202c699c2593dfc0f8512254300d797f418e8c618d05c579ed681e1b2f",
+      "ledger": 6425865,
+      "at": "2026-12-24T22:56:26.222Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/24b6ea202c699c2593dfc0f8512254300d797f418e8c618d05c579ed681e1b2f"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20261 SECOND",
+      "hash": "39e8152ad7ab855458c107600ebb84e15693f76006e670800d0e782e282d9d50",
+      "ledger": 6425866,
+      "at": "2026-12-24T22:56:29.898Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/39e8152ad7ab855458c107600ebb84e15693f76006e670800d0e782e282d9d50"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20261 THIRD",
+      "hash": "4953a570d79f4f063d3f8e67da5c973218023726efd33925cf24975c48accf2a",
+      "ledger": 6425867,
+      "at": "2026-12-24T22:56:35.790Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4953a570d79f4f063d3f8e67da5c973218023726efd33925cf24975c48accf2a"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20262 ADV",
+      "hash": "fc1b3e55ee38f2b62ae65f0877b573cd5bacf16b7e7b95c7d6c71dfa1ea2fbeb",
+      "ledger": 6425868,
+      "at": "2026-12-24T22:56:41.840Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fc1b3e55ee38f2b62ae65f0877b573cd5bacf16b7e7b95c7d6c71dfa1ea2fbeb"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20262 SECOND",
+      "hash": "485830c652c46bf8b4171a8757a6b88fa4988d918bee711424c169bb8bb42ecc",
+      "ledger": 6425869,
+      "at": "2026-12-24T22:56:45.465Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/485830c652c46bf8b4171a8757a6b88fa4988d918bee711424c169bb8bb42ecc"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20262 THIRD",
+      "hash": "5f494be674fa678b878630f7fd2512aade521f2213d0562fc4ab1cfa37365763",
+      "ledger": 6425870,
+      "at": "2026-12-24T22:56:51.387Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5f494be674fa678b878630f7fd2512aade521f2213d0562fc4ab1cfa37365763"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20263 ADV",
+      "hash": "4918edb91e6211661c7c9d275da9377bade33ee7f4d38d3309594898fad00315",
+      "ledger": 6425871,
+      "at": "2026-12-24T22:56:55.056Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4918edb91e6211661c7c9d275da9377bade33ee7f4d38d3309594898fad00315"
+    },
+    {
+      "label": "propose US_PCE_PRICES_SAAR 20263 SECOND",
+      "hash": "5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89",
+      "ledger": 6425872,
+      "at": "2026-12-24T22:57:00.993Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89"
     }
   ],
   "wasm": {
@@ -484,6 +711,17 @@
         "BENCH"
       ],
       "tx": "388260fb068cbff05b64c2a99966c8e212f997911385ad6023129bb2a3de98ed"
+    },
+    {
+      "id": "US_PCE_PRICES_SAAR",
+      "unit": "pct",
+      "scale": 1,
+      "labels": [
+        "ADV",
+        "SECOND",
+        "THIRD"
+      ],
+      "tx": "6ade16e348ea22fcee725fdc814eec7f3941b1cdbfe9887cbd3feadbc3c8ca71"
     }
   ]
 }
