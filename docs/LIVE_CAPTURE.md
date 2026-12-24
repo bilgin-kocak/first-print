@@ -31,6 +31,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261224T225600Z-prices-51682046453.log`](../ops/live/logs/20261224T225600Z-prices-51682046453.log) | prices | 2026-12-24T22:56:05 | 2026-12-24T22:57:00 | explorer: https://stellar.expert/explorer/testnet/tx/5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89 |
 | [`20261224T230245Z-watch-51682886762-shift-1.log`](../ops/live/logs/20261224T230245Z-watch-51682886762-shift-1.log) | watch shift 1 | 2026-12-24T23:02:46 | 2026-12-24T23:12:49 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T231653Z-next-51684848865.log`](../ops/live/logs/20261224T231653Z-next-51684848865.log) | next | 2026-12-24T23:16:53 | 2026-12-24T23:17:36 | bet bettor-no No 500000000 stroops: 1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958 |
+| [`20261224T231842Z-watch-51685041232-shift-1.log`](../ops/live/logs/20261224T231842Z-watch-51685041232-shift-1.log) | watch shift 1 | 2026-12-24T23:18:43 | 2026-12-24T23:38:52 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T233943Z-storm-51687820810.log`](../ops/live/logs/20261224T233943Z-storm-51687820810.log) | storm | 2026-12-24T23:39:49 | 2026-12-24T23:40:01 | proposed NHC_LANDFALL_MB 2015220 REPORT: fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628 |
 
 ## Timeline
@@ -203,6 +204,8 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-24T23:17:31  market us-gdp-2026q4-gt-1.5-revised: created as #16 in a70e0202dad35001dc43c0e21b0b1c353d40803e83829242bced96d6b07c3475
 2026-12-24T23:17:36  bet bettor-yes Yes 500000000 stroops: a58a98684943c6d5d81ec58c5ffe9005a6c0217d41bd8f619a33bc29ea2ee751
 2026-12-24T23:17:36  bet bettor-no No 500000000 stroops: 1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958
+2026-12-24T23:18:43  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T04:53:42Z
+2026-12-24T23:18:44  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 2 more until 2026-12-24T23:38:52)
 2026-12-24T23:39:49  series NHC_LANDFALL_MB: registered in eee496d64f208aa7754e4eea2aa708d3a4a0968f574cac38c3ede473c6eda03a
 2026-12-24T23:39:49  NHC_LANDFALL_MB EP202015 UPDATE = 920 mb (attested-only)
 2026-12-24T23:39:49  attested NHC_LANDFALL_MB 2015220 UPDATE attempt 0: message 6a97d903098ec7811cef27468a5ea6ee9ae8c36a4da67c4c569d6423e6a78486, 3 signatures
