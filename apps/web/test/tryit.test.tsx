@@ -129,6 +129,21 @@ describe("Evidence", () => {
     const kalshi = screen.getByRole("article", { name: "Kalshi" });
     expect(within(kalshi).getByText("Settled NO")).toBeTruthy();
     expect(within(kalshi).getByText(/Kalshi API record/).getAttribute("href")).toContain("KXGDP-26OCT30-T4.0");
+    expect(within(kalshi).getByText(/BEA revised the figure to 4\.3% on 2026-11-25/)).toBeTruthy();
     expect(within(screen.getByRole("article", { name: "Polymarket" })).getByText(/If the advance estimate is not released/)).toBeTruthy();
+  });
+
+  it("shows both readings of the bond clause, each linked to its paragraph in the judgment", () => {
+    render(<Evidence />);
+    const card = within(screen.getByRole("article", { name: "Argentina's GDP-linked bonds" }));
+    expect(card.getByRole("heading").textContent).toContain("2.93%");
+    const side = (name: RegExp) => card.getByText(name).closest(".side") as HTMLElement;
+    const argentina = side(/^Argentina's reading/);
+    expect(argentina.textContent).toMatch(/3\.22%NONothing owed/);
+    expect(within(argentina).getByRole("link").getAttribute("href")).toMatch(/ewca\/civ\/2024\/641#para_43$/);
+    const courts = side(/^The courts' reading/);
+    expect(courts.textContent).toMatch(/1\.26%YESAbout €1\.33 billion, plus interest/);
+    expect(within(courts).getByRole("link").getAttribute("href")).toMatch(/ewhc\/comm\/2023\/711#para_252$/);
+    expect(card.getAllByRole("link").map((a) => a.textContent)).toContain("[2023] EWHC 711 (Comm) ↗");
   });
 });
