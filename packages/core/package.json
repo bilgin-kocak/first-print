@@ -6,7 +6,8 @@
   "description": "Shared types, constants, canonical claim encoding, policy mirror and the BEA extractor",
   "exports": {
     ".": "./src/index.ts",
-    "./extract": "./src/extract.ts"
+    "./extract": "./src/extract.ts",
+    "./extract-html": "./src/extract-html.ts"
   },
   "dependencies": {
     "@noble/curves": "2.5.1",

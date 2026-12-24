@@ -69,6 +69,8 @@ export const BEA_TITLE_LABELS: Readonly<Record<string, string>> = {
 
 /** Extractor identifier; its sha256 is the `extractor` field of a signed claim. */
 export const BEA_GDP_EXTRACTOR_ID = "bea-gdp-headline/1";
+/** The same rules applied to BEA's web page for the release. */
+export const BEA_GDP_HTML_EXTRACTOR_ID = "bea-gdp-headline-html/1";
 
 /** Quarterly periods are encoded as YYYYQ (Q3 2026 = 20263). */
 export function quarterPeriod(year: number, quarter: number): number {
