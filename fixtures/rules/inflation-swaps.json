@@ -1,0 +1,58 @@
+{
+  "retrieved_at": "2026-12-24T19:03:45Z",
+  "list": {
+    "source_url": "https://www.fpml.org/coding-scheme/inflation-index-description",
+    "version": "2-4",
+    "based_on": "The specification of the Index Descriptions based on Annex A to the 2008 ISDA Inflation Derivatives Definitions",
+    "indices": 73,
+    "name_a_version": 67
+  },
+  "both": [
+    {
+      "non_revised": {
+        "code": "ESP-CPI",
+        "name": "Spain: ESP - National-Non-revised Consumer Price Index (CPI)"
+      },
+      "revised": {
+        "code": "ESP-R-CPI",
+        "name": "Spain: ESP - National-Revised Consumer Price Index (CPI)"
+      }
+    },
+    {
+      "non_revised": {
+        "code": "ESP-HICP",
+        "name": "Spain: ESP - Harmonised-Non-revised Consumer Price Index (HICP)"
+      },
+      "revised": {
+        "code": "ESP-R-HICP",
+        "name": "Spain: ESP - Harmonised-Revised Consumer Price Index (HICP)"
+      }
+    },
+    {
+      "non_revised": {
+        "code": "EUR-AI-CPI",
+        "name": "European Union: EUR - All Items-Non-revised Consumer Price Index"
+      },
+      "revised": {
+        "code": "EUR-AI-R-CPI",
+        "name": "European Union: EUR - All Items-Revised Consumer Price Index"
+      }
+    },
+    {
+      "non_revised": {
+        "code": "EUR-EXT-CPI",
+        "name": "European Union: EUR - Excluding Tobacco-Non-revised Consumer Price Index"
+      },
+      "revised": {
+        "code": "EUR-EXT-R-CPI",
+        "name": "European Union: EUR - Excluding Tobacco-Revised Consumer Price Index"
+      }
+    }
+  ],
+  "missing_month": {
+    "source_url": "https://www.isda.org/a/RARgE/CPI-U_Fixing_Market_Practice_Notice_25-11-2025.pdf",
+    "sha256": "ca9d88a022253bf71390d6eeb0cdb6dd953377a0ecbaa0cfeb7635bed8d78183",
+    "date": "2025-11-25",
+    "quote": "ISDA members have expressed uncertainty as to what methodology to apply to determine an alternative to the October Level for the purposes of calculating the Initial Reference Index for New Trades, given that the October Level will not be published by BLS."
+  }
+}

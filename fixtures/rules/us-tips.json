@@ -1,0 +1,36 @@
+{
+  "retrieved_at": "2026-12-24T19:03:43Z",
+  "regulation": {
+    "citation": "31 CFR Part 356, Appendix B, Section I, Paragraph B.4",
+    "source_url": "https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol2/xml/CFR-2025-title31-vol2-part356-appB.xml",
+    "revised": "If a previously reported CPI is revised, we will continue to use the previously reported (unrevised) CPI in calculating the principal value and interest payments.",
+    "missing": "If the CPI for a particular month is not reported by the last day of the following month, we will announce an index number based on the last available twelve-month change in the CPI.",
+    "kept": "We will not replace it with the actual CPI when it is reported, except for use in the above formulas."
+  },
+  "notice": {
+    "source_url": "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2025/SPL_20251126_1.pdf",
+    "sha256": "7f101bd77ac307fa7a5ec39d36d167cd578ecdc96b3585854642819c1334db2a",
+    "date": "2025-11-26",
+    "index_number": "325.604",
+    "index": "Based on the calculations described in the UOC, the index number for October 2025 is 325.604.",
+    "kept": "For the purposes of such calculations, Treasury will not replace this index number even if BLS subsequently reports actual CPI for October 2025."
+  },
+  "used": {
+    "source_url": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/tips_cpi_data_detail?fields=index_date,ref_cpi&filter=index_date:eq:2026-01-01&page%5Bsize%5D=1",
+    "index_date": "2026-01-01",
+    "ref_cpi": "325.60400"
+  },
+  "outstanding": {
+    "source_url": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/debt/mspd/mspd_table_1?fields=record_date,security_class_desc,total_mil_amt&sort=-record_date&page%5Bsize%5D=20",
+    "record_date": "2026-11-30",
+    "usd_millions": "2190536.25830594"
+  },
+  "on_stellar": {
+    "source_url": "https://horizon.stellar.org/assets?asset_code=TIPS&asset_issuer=GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD",
+    "toml_url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+    "asset_code": "TIPS",
+    "asset_issuer": "GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD",
+    "name": "WisdomTree TIPS Digital Fund",
+    "accounts": 285
+  }
+}

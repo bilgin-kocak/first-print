@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-12-24T15:25:15Z",
+  "retrieved_at": "2026-12-24T18:53:49Z",
   "kalshi": {
     "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets/KXGDP-26OCT30-T4.0",
     "ticker": "KXGDP-26OCT30-T4.0",
@@ -16,9 +16,9 @@
     "slug": "us-gdp-growth-in-q3-2026-20260730144539767",
     "question": "US GDP growth in Q3 2026?",
     "rule": "This market will resolve according to the seasonally adjusted and annualized GDP \"Advance Estimate\" release for Q3 of 2026, scheduled for October 29, 2026.",
-    "fallback_rule": "If the advance estimate is not released, this market will resolve based on the first officially published figure for real GDP for the specified quarter (e.g., the ‘second’ or ‘third’ estimate, etc.), as reported by the BEA.",
     "outcome": "Will US GDP growth in Q3 2026 be greater than 3.0%?",
     "volume_usd": "99547.26",
-    "closed_at": "2026-10-29T14:33:37Z"
+    "closed_at": "2026-10-29T14:33:37Z",
+    "fallback_rule": "If the advance estimate is not released, this market will resolve based on the first officially published figure for real GDP for the specified quarter (e.g., the ‘second’ or ‘third’ estimate, etc.), as reported by the BEA."
   }
 }

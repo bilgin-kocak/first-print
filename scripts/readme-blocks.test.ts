@@ -16,6 +16,7 @@ import {
   policy,
   renderBlocks,
   splice,
+  swapBlock,
   xlm,
 } from "./readme-blocks";
 
@@ -26,8 +27,16 @@ const labor = json<{ entries: Inputs["labor"] }>("fixtures/labor/index.json").en
 const demo = json<Deployment>("deployments/testnet.json");
 const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
 const markets = json<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json");
+const cancelled = json<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json");
+const totals = json<Inputs["totals"]>("fixtures/markets/kalshi-totals.json");
+const treasury = json<Inputs["treasury"]>("fixtures/rules/us-tips.json");
+const indices = json<Inputs["indices"]>("fixtures/rules/inflation-swaps.json");
+const feed = json<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json");
 const court = json<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json");
-const example = readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8");
+const examples = {
+  note: readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8"),
+  swap: readFileSync(resolve(root, "examples/swap/src/lib.rs"), "utf8"),
+};
 
 const market = (state: string, ans: string): MarketRecord => ({
   name: "m",
@@ -101,7 +110,8 @@ describe("fixtures/cases/argentina-gdp-2013.json", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const inputs: Inputs = { fixtures, labor, demo, costs, markets, court, example };
+  const evidence = { markets, cancelled, totals, treasury, indices, feed, court };
+  const inputs: Inputs = { fixtures, labor, demo, costs, ...evidence, examples };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
 
@@ -134,14 +144,41 @@ describe("blocks from the committed files", () => {
   });
 
   it("says plainly when there is no live deployment", () => {
-    expect(liveBlock({ fixtures, labor, markets, court, example })).toMatch(/doesn't exist yet/);
+    expect(liveBlock({ fixtures, labor, ...evidence, examples })).toMatch(/doesn't exist yet/);
   });
 
-  it("quotes how public markets settled the same quarter, with their sources", () => {
-    expect(blocks.evidence).toContain("Will real GDP increase by more than 4.0% in Q3 2026?");
-    expect(blocks.evidence).toContain("**NO** at 3.4%");
-    expect(blocks.evidence).toContain(markets.kalshi.source_url);
-    expect(blocks.evidence).toContain(markets.polymarket.fallback_rule);
+  it("shows what paid on the quarter whose advance estimate was cancelled", () => {
+    const rows = blocks.cancelled!.split("\n").filter((l) => l.startsWith("| "));
+    expect(rows[0]).toMatch(/^\| “More than 4\.0%” in Q3 2025\?/);
+    expect(rows[1]).toMatch(/round 5 \| updated 2025-10-30 12:34 UTC \| 3\.8% \| NO \|$/);
+    expect(rows[2]).toMatch(/KXGDP-25OCT30-T4\.0.* \| settled 2025-11-24 20:42 UTC \| 3\.8% \| \*\*NO\*\* \|$/);
+    expect(rows[3]).toMatch(/\| released 2025-12-23 13:30 UTC \| \*\*4\.3%\*\* \| \*\*YES\*\* \|$/);
+    expect(rows[4]).toMatch(/First Print, `Label\(ADV\)` \| settled in .* \| none: `Unavailable` \| \*\*VOID\*\*, every stake refunded \|$/);
+    expect(rows[5]).toMatch(/First Print, `FirstPrint` \| settled in .* \| INITIAL 4\.3% \| \*\*YES\*\* \|$/);
+    expect(rows).toHaveLength(6);
+    const wrong = { ...cancelled, kalshi: { ...cancelled.kalshi, settled_on: "3.7" } };
+    expect(() => renderBlocks({ ...inputs, cancelled: wrong })).toThrow(/3\.7% isn't what BEA had published/);
+    expect(() => renderBlocks({ ...inputs, feed: { ...feed, rounds: [] } })).toThrow(/incomplete/);
+  });
+
+  it("quotes the rules that money already follows, with their sources", () => {
+    expect(blocks.rules).toContain("$2.19 trillion");
+    for (const quote of [treasury.regulation.revised, treasury.regulation.kept, markets.kalshi.rule, markets.polymarket.fallback_rule, indices.missing_month.quote]) {
+      expect(blocks.rules).toContain(`“${quote}”`);
+    }
+    for (const url of [treasury.regulation.source_url, markets.kalshi.source_url, markets.polymarket.page_url, indices.list.source_url, indices.missing_month.source_url]) {
+      expect(blocks.rules).toContain(url);
+    }
+    expect(blocks.rules).toContain("67 of the 73 index names");
+    expect(blocks.rules).toContain("“EUR - Excluding Tobacco-Non-revised Consumer Price Index” is one index, “EUR - Excluding Tobacco-Revised Consumer Price Index” is another");
+    expect(blocks.rules).toContain("None of them use First Print.");
+    expect(() => renderBlocks({ ...inputs, indices: { ...indices, both: [] } })).toThrow(/no revised and non-revised/);
+  });
+
+  it("counts the feed's revisions apart from its new quarters", () => {
+    expect(blocks.feed).toContain("**14 times** since 2025-08-23. 5 times BEA had published a new quarter. **9 times");
+    expect(blocks.feed).toMatch(/\| 19 \| 3\.4% \| 2026-10-29 12:33 UTC \| \*\*NO\*\* \| Q3 2026, advance estimate \|\n\| 20 \| 4\.3% \| 2026-11-25 13:32 UTC \| \*\*YES\*\* \| Q3 2026, second estimate \|/);
+    expect(() => renderBlocks({ ...inputs, feed: { ...feed, rounds: feed.rounds.slice(0, 19) } })).toThrow(/two answers/);
   });
 
   it("shows both readings of the disputed clause, each figure linked to its paragraph", () => {
@@ -161,6 +198,16 @@ describe("blocks from the committed files", () => {
     expect(noteBlock({ ...inputs, demo: { ...demo, notes: undefined } })).toBe("No notes yet: run `pnpm demo`.");
   });
 
+  it("shows what the swap on the revision paid, and that it closes the gap between the notes", () => {
+    const row = blocks.swap!.split("\n").find((l) => l.startsWith("| #0 in "));
+    expect(row).toMatch(/\| `FirstPrint`: ADV 3\.4% \| `Label\(SECOND\)`: SECOND 4\.3% \| \*\*\+0\.90%\*\* \| 9 XLM in \[`[0-9a-f]{10}…`\]\(.*\*\*\$9,000\*\* \|$/);
+    expect(blocks.swap).toContain("The note paid 44 XLM and the swap 9 XLM: 53 XLM together, exactly what the second note paid.");
+    expect(swapBlock({ ...inputs, demo: { ...demo, swaps: undefined } })).toBe("No swap yet: run `pnpm demo`.");
+    const swap = demo.swaps![0]!;
+    const wrong = { ...demo, swaps: [{ ...swap, settle: { ...swap.settle!, amount: "80000000" } }] };
+    expect(() => swapBlock({ ...inputs, demo: wrong })).toThrow(/don't add up/);
+  });
+
   it("asks the live oracle from a terminal, with the versions it holds", () => {
     const live = json<Deployment>("deployments/testnet-live.json");
     const ask = askBlock({ ...inputs, live });
@@ -171,12 +218,15 @@ describe("blocks from the committed files", () => {
     expect(askBlock({ ...inputs, live: undefined })).toBe("The live oracle doesn't hold both estimates yet.");
   });
 
-  it("quotes the example contract from the tested file", () => {
+  it("quotes the example contracts from the tested files", () => {
     expect(blocks.integration).toMatch(/^```rust\n\/\/\/ Base rate plus GDP growth/);
     expect(blocks.integration).toContain("Resolution::Pending => Err(Error::NotFinalYet)");
     expect(blocks.integration!.split("\n").length).toBeLessThan(20);
     expect(blocks.integration).not.toContain("readme");
-    expect(() => renderBlocks({ ...inputs, example: "fn main() {}" })).toThrow(/no readme markers/);
+    expect(blocks["swap-code"]).toMatch(/^```rust\n\/\/\/ How far GDP growth moved/);
+    expect(blocks["swap-code"]).toContain("(ask(&t.from), ask(&t.to))");
+    expect(blocks["swap-code"]!.split("\n").length).toBeLessThan(22);
+    expect(() => renderBlocks({ ...inputs, examples: { ...examples, note: "fn main() {}" } })).toThrow(/note.* has no readme markers/);
   });
 
   it("notices a cost report from another run", () => {

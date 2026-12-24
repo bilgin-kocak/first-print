@@ -32,7 +32,7 @@
     "cost-report": "tsx scripts/cost-report.ts",
     "readme": "tsx scripts/readme.ts",
     "fetch:labor": "tsx scripts/fetch-labor.ts",
-    "fetch:markets": "tsx scripts/fetch-markets.ts"
+    "fetch:evidence": "tsx scripts/fetch-evidence.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

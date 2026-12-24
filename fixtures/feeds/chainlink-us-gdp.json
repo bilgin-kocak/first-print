@@ -1,0 +1,151 @@
+{
+  "retrieved_at": "2026-12-24T18:51:40Z",
+  "source": "https://ethereum-rpc.publicnode.com",
+  "proxy": "0x1e9cb00c0AC8d2a171f44E63bE7532AD7224F6D1",
+  "description": "Real GDP — Percent Change (Annual Rate)",
+  "read_at_block": 26702135,
+  "rounds": [
+    {
+      "round": 1,
+      "answer": "3.0",
+      "updated_at": "2025-08-23T00:13:23Z"
+    },
+    {
+      "round": 2,
+      "answer": "3.0",
+      "updated_at": "2025-08-23T21:56:59Z"
+    },
+    {
+      "round": 3,
+      "answer": "3.3",
+      "updated_at": "2025-08-28T12:32:59Z",
+      "change": "revision",
+      "period": 20252,
+      "label": "SECOND"
+    },
+    {
+      "round": 4,
+      "answer": "3.8",
+      "updated_at": "2025-09-25T12:33:59Z",
+      "change": "revision",
+      "period": 20252,
+      "label": "THIRD"
+    },
+    {
+      "round": 5,
+      "answer": "3.8",
+      "updated_at": "2025-10-30T12:34:23Z"
+    },
+    {
+      "round": 6,
+      "answer": "3.8",
+      "updated_at": "2025-12-04T12:34:35Z"
+    },
+    {
+      "round": 7,
+      "answer": "4.3",
+      "updated_at": "2025-12-23T13:32:47Z",
+      "change": "new quarter",
+      "period": 20253,
+      "label": "INITIAL"
+    },
+    {
+      "round": 8,
+      "answer": "4.4",
+      "updated_at": "2026-01-22T13:33:11Z",
+      "change": "revision",
+      "period": 20253,
+      "label": "UPDATED"
+    },
+    {
+      "round": 9,
+      "answer": "1.4",
+      "updated_at": "2026-02-20T13:33:11Z",
+      "change": "new quarter",
+      "period": 20254,
+      "label": "ADV"
+    },
+    {
+      "round": 10,
+      "answer": "0.7",
+      "updated_at": "2026-03-13T12:32:35Z",
+      "change": "revision",
+      "period": 20254,
+      "label": "SECOND"
+    },
+    {
+      "round": 11,
+      "answer": "0.5",
+      "updated_at": "2026-04-09T12:32:47Z",
+      "change": "revision",
+      "period": 20254,
+      "label": "THIRD"
+    },
+    {
+      "round": 12,
+      "answer": "2.0",
+      "updated_at": "2026-04-30T12:33:23Z",
+      "change": "new quarter",
+      "period": 20261,
+      "label": "ADV"
+    },
+    {
+      "round": 13,
+      "answer": "1.6",
+      "updated_at": "2026-05-28T12:33:11Z",
+      "change": "revision",
+      "period": 20261,
+      "label": "SECOND"
+    },
+    {
+      "round": 14,
+      "answer": "1.6",
+      "updated_at": "2026-06-11T19:00:59Z"
+    },
+    {
+      "round": 15,
+      "answer": "2.1",
+      "updated_at": "2026-06-25T12:32:11Z",
+      "change": "revision",
+      "period": 20261,
+      "label": "THIRD"
+    },
+    {
+      "round": 16,
+      "answer": "1.5",
+      "updated_at": "2026-07-30T12:32:23Z",
+      "change": "new quarter",
+      "period": 20262,
+      "label": "ADV"
+    },
+    {
+      "round": 17,
+      "answer": "1.5",
+      "updated_at": "2026-09-03T12:32:59Z"
+    },
+    {
+      "round": 18,
+      "answer": "2.2",
+      "updated_at": "2026-09-30T12:33:23Z",
+      "change": "revision",
+      "period": 20262,
+      "label": "THIRD"
+    },
+    {
+      "round": 19,
+      "answer": "3.4",
+      "updated_at": "2026-10-29T12:33:11Z",
+      "change": "new quarter",
+      "period": 20263,
+      "label": "ADV"
+    },
+    {
+      "round": 20,
+      "answer": "4.3",
+      "updated_at": "2026-11-25T13:32:23Z",
+      "change": "revision",
+      "period": 20263,
+      "label": "SECOND"
+    }
+  ]
+}

@@ -23,8 +23,16 @@ const inputs: Inputs = {
   demo: read<Deployment>(DEMO_PATH),
   live: read<Deployment>(LIVE_PATH),
   markets: read<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json")!,
+  cancelled: read<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json")!,
+  totals: read<Inputs["totals"]>("fixtures/markets/kalshi-totals.json")!,
+  treasury: read<Inputs["treasury"]>("fixtures/rules/us-tips.json")!,
+  indices: read<Inputs["indices"]>("fixtures/rules/inflation-swaps.json")!,
+  feed: read<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json")!,
   court: read<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json")!,
-  example: readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8"),
+  examples: {
+    note: readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8"),
+    swap: readFileSync(resolve(root, "examples/swap/src/lib.rs"), "utf8"),
+  },
   costs: read<NonNullable<Inputs["costs"]>>("docs/costs.json"),
 };
 

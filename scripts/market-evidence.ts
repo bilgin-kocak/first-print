@@ -1,16 +1,22 @@
 /**
- * What fixtures/markets/gdp-q3-2026.json holds: the fields of two settled
- * public markets that say which GDP estimate counted. Refuses anything that
- * isn't settled or doesn't name the advance estimate, instead of guessing.
+ * What fixtures/markets/ holds: how public prediction markets worded and
+ * settled their GDP questions. Refuses anything that isn't settled or doesn't
+ * read as expected, instead of guessing.
  */
+import type { Release } from "./feed-history";
+
 export interface KalshiMarket {
   ticker: string;
+  event_ticker: string;
   title: string;
   status: string;
   result: string;
+  strike_type: string;
+  floor_strike?: number;
   expiration_value: string;
   rules_primary: string;
   volume_fp: string;
+  close_time: string;
   settlement_ts: string;
 }
 
@@ -36,33 +42,82 @@ export interface MarketEvidence {
     volume_contracts: string;
     settled_at: string;
   };
-  polymarket: {
+  polymarket: PolymarketOutcome & { fallback_rule: string };
+}
+
+interface PolymarketOutcome {
+  source_url: string;
+  page_url: string;
+  slug: string;
+  question: string;
+  rule: string;
+  outcome: string;
+  volume_usd: string;
+  closed_at: string;
+}
+
+/** Markets that named an estimate BEA then cancelled. */
+export interface CancelledEstimate {
+  retrieved_at: string;
+  kalshi: {
     source_url: string;
-    page_url: string;
-    slug: string;
-    question: string;
-    rule: string;
-    fallback_rule: string;
-    outcome: string;
-    volume_usd: string;
+    event: string;
+    markets: number;
+    volume_contracts: string;
     closed_at: string;
+    settled_at: string;
+    settled_on: string;
+    /** The one market whose answer BEA's first figure would have changed. */
+    flipped: { source_url: string; ticker: string; question: string; rule: string; above: string; result: "yes" | "no"; volume_contracts: string };
   };
+  polymarket: PolymarketOutcome;
 }
 
-function sentence(text: string, start: RegExp): string {
-  const s = text.split(/(?<=\.)\s+(?=[A-Z])/).filter((x) => start.test(x));
-  if (s.length !== 1) throw new Error(`expected one sentence matching ${start}, found ${s.length}`);
-  return s[0]!.trim();
+export interface KalshiTotals {
+  retrieved_at: string;
+  gdp: SeriesTotal & { advance_estimate: { markets: number; volume_contracts: string } };
+  /** Series whose markets are on the size of a revision itself. */
+  revisions: SeriesTotal[];
 }
 
-export function toEvidence(
-  k: { url: string; body: KalshiMarket },
-  p: { url: string; body: PolymarketEvent | undefined },
-  retrievedAt: string,
-): MarketEvidence {
-  const m = k.body;
+interface SeriesTotal {
+  source_url: string;
+  series: string;
+  markets: number;
+  volume_contracts: string;
+}
+
+/** The one sentence of a text that begins with `start`. */
+export function sentence(text: string, start: string): string {
+  const flat = text.replace(/\s+/g, " ");
+  const at = flat.indexOf(start);
+  if (at < 0 || flat.indexOf(start, at + 1) >= 0) throw new Error(`expected one sentence that begins with "${start}"`);
+  const rest = flat.slice(at);
+  const end = /\.(?= [A-Z(]| ?$)/.exec(rest);
+  if (!end) throw new Error(`the sentence that begins with "${start}" has no end`);
+  return rest.slice(0, end.index + 1);
+}
+
+const namesAdvance = (m: KalshiMarket) => /Advance Estimate/.test(m.rules_primary);
+const plain = (title: string) => title.replace(/\*\*/g, "");
+
+/** Kalshi writes a volume as a decimal string: "107642.94". */
+function volume(markets: readonly KalshiMarket[]): string {
+  const cents = markets.map((m) => {
+    if (!/^\d+\.\d\d$/.test(m.volume_fp)) throw new Error(`Kalshi ${m.ticker} has volume "${m.volume_fp}"`);
+    return BigInt(m.volume_fp.replace(".", ""));
+  });
+  const digits = cents.reduce((t, c) => t + c, 0n).toString().padStart(3, "0");
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
+function settledResult(m: KalshiMarket): "yes" | "no" {
   if (m.status !== "finalized" || (m.result !== "yes" && m.result !== "no")) throw new Error(`Kalshi ${m.ticker} is not settled`);
-  if (!/Advance Estimate/.test(m.rules_primary)) throw new Error(`Kalshi ${m.ticker} does not name the advance estimate`);
+  if (!namesAdvance(m)) throw new Error(`Kalshi ${m.ticker} does not name the advance estimate`);
+  return m.result;
+}
+
+function settledEvent(p: { url: string; body: PolymarketEvent | undefined }): PolymarketOutcome {
   const e = p.body;
   if (!e?.closed) throw new Error("the Polymarket event is missing or still open");
   const won = e.markets.filter((x) => {
@@ -71,27 +126,113 @@ export function toEvidence(
   });
   if (won.length !== 1) throw new Error(`expected one winning Polymarket bracket, found ${won.length}`);
   return {
+    source_url: p.url,
+    page_url: `https://polymarket.com/event/${e.slug}`,
+    slug: e.slug,
+    question: e.title,
+    rule: sentence(e.description, "This market will resolve according to"),
+    outcome: won[0]!.question,
+    volume_usd: e.volume.toFixed(2),
+    closed_at: e.closedTime,
+  };
+}
+
+const NO_ADVANCE = "If the advance estimate is not released";
+
+export function toEvidence(
+  k: { url: string; body: KalshiMarket },
+  p: { url: string; body: PolymarketEvent | undefined },
+  retrievedAt: string,
+): MarketEvidence {
+  const m = k.body;
+  const result = settledResult(m);
+  return {
     retrieved_at: retrievedAt,
     kalshi: {
       source_url: k.url,
       ticker: m.ticker,
-      question: m.title.replace(/\*\*/g, ""),
+      question: plain(m.title),
       rule: m.rules_primary,
-      result: m.result,
+      result,
       expiration_value: m.expiration_value,
-      volume_contracts: m.volume_fp,
+      volume_contracts: volume([m]),
       settled_at: m.settlement_ts,
     },
-    polymarket: {
-      source_url: p.url,
-      page_url: `https://polymarket.com/event/${e.slug}`,
-      slug: e.slug,
-      question: e.title,
-      rule: sentence(e.description, /^This market will resolve according to/),
-      fallback_rule: sentence(e.description, /^If the advance estimate is not released/),
-      outcome: won[0]!.question,
-      volume_usd: e.volume.toFixed(2),
-      closed_at: e.closedTime,
+    polymarket: { ...settledEvent(p), fallback_rule: sentence(p.body!.description, NO_ADVANCE) },
+  };
+}
+
+/**
+ * `releases` are BEA's estimates of the quarter the markets asked about, oldest first. Refuses the case unless the
+ * advance estimate never came out and Kalshi settled before BEA published any figure for the quarter.
+ */
+export function toCancelledEstimate(
+  k: { url: string; marketUrl: (ticker: string) => string; markets: readonly KalshiMarket[] },
+  p: { url: string; body: PolymarketEvent | undefined },
+  releases: readonly Release[],
+  retrievedAt: string,
+): CancelledEstimate {
+  const [first] = releases;
+  if (!first || releases.some((r) => r.label === "ADV")) throw new Error("BEA published an advance estimate for this quarter");
+  const [any] = k.markets;
+  if (!any) throw new Error("the Kalshi event has no markets");
+  for (const m of k.markets) {
+    settledResult(m);
+    if (m.event_ticker !== any.event_ticker || m.expiration_value !== any.expiration_value || m.settlement_ts !== any.settlement_ts) {
+      throw new Error(`Kalshi ${m.ticker} did not settle with the rest of its event`);
+    }
+  }
+  if (Date.parse(any.settlement_ts) >= Date.parse(first.released_at)) throw new Error("Kalshi settled after BEA's first figure");
+  const above = (value: string, m: KalshiMarket) => {
+    if (m.strike_type !== "greater" || m.floor_strike === undefined || !/^-?\d+\.\d$/.test(value)) {
+      throw new Error(`Kalshi ${m.ticker} is not an "above" market on a one-decimal figure`);
+    }
+    return Number(value) > m.floor_strike;
+  };
+  const flipped = k.markets.filter((m) => {
+    if (above(any.expiration_value, m) !== (m.result === "yes")) throw new Error(`Kalshi ${m.ticker} did not follow its own value`);
+    return above(first.figure, m) !== (m.result === "yes");
+  });
+  if (flipped.length !== 1) throw new Error(`expected one market whose answer changes, found ${flipped.length}`);
+  const [f] = flipped as [KalshiMarket];
+  if (p.body?.description.includes(NO_ADVANCE)) throw new Error("the Polymarket event had a fallback rule");
+  const polymarket = settledEvent(p);
+  if (new Date(polymarket.closed_at) <= new Date(first.released_at)) throw new Error("Polymarket settled before BEA's first figure");
+  return {
+    retrieved_at: retrievedAt,
+    kalshi: {
+      source_url: k.url,
+      event: any.event_ticker,
+      markets: k.markets.length,
+      volume_contracts: volume(k.markets),
+      closed_at: any.close_time,
+      settled_at: any.settlement_ts,
+      settled_on: any.expiration_value,
+      flipped: {
+        source_url: k.marketUrl(f.ticker),
+        ticker: f.ticker,
+        question: plain(f.title),
+        rule: f.rules_primary,
+        above: f.floor_strike!.toFixed(1),
+        result: f.result as "yes" | "no",
+        volume_contracts: volume([f]),
+      },
     },
+    polymarket,
+  };
+}
+
+export function toKalshiTotals(series: ReadonlyArray<{ url: string; series: string; markets: readonly KalshiMarket[] }>, retrievedAt: string): KalshiTotals {
+  const total = (s: (typeof series)[number]): SeriesTotal => {
+    if (s.markets.length === 0) throw new Error(`Kalshi lists no markets for ${s.series}`);
+    return { source_url: s.url, series: s.series, markets: s.markets.length, volume_contracts: volume(s.markets) };
+  };
+  const [gdp, ...revisions] = series;
+  if (!gdp) throw new Error("no Kalshi series");
+  const advance = gdp.markets.filter(namesAdvance);
+  return {
+    retrieved_at: retrievedAt,
+    gdp: { ...total(gdp), advance_estimate: { markets: advance.length, volume_contracts: volume(advance) } },
+    revisions: revisions.map(total),
   };
 }

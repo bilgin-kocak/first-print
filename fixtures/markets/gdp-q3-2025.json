@@ -1,0 +1,31 @@
+{
+  "retrieved_at": "2026-12-24T18:54:02Z",
+  "kalshi": {
+    "source_url": "https://api.elections.kalshi.com/trade-api/v2/events/KXGDP-25OCT30",
+    "event": "KXGDP-25OCT30",
+    "markets": 9,
+    "volume_contracts": "2240243.00",
+    "closed_at": "2025-10-30T12:29:00Z",
+    "settled_at": "2025-11-24T20:42:33.213713Z",
+    "settled_on": "3.8",
+    "flipped": {
+      "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets/KXGDP-25OCT30-T4.0",
+      "ticker": "KXGDP-25OCT30-T4.0",
+      "question": "Will real GDP increase by more than 4.0% in Q3 2025?",
+      "rule": "If real GDP (as measured by the BEA’s seasonally adjusted and annualized Advance Estimate) increases by more than 4.0, then the market resolves to Yes.",
+      "above": "4.0",
+      "result": "no",
+      "volume_contracts": "110639.00"
+    }
+  },
+  "polymarket": {
+    "source_url": "https://gamma-api.polymarket.com/events?slug=us-gdp-growth-in-q3-2025",
+    "page_url": "https://polymarket.com/event/us-gdp-growth-in-q3-2025",
+    "slug": "us-gdp-growth-in-q3-2025",
+    "question": "US GDP growth in Q3 2025?",
+    "rule": "This market will resolve according to the seasonally adjusted and annualized GDP \"Advance Estimate\" release for Q3 of 2025 scheduled for October 30, 2025.",
+    "outcome": "Will US GDP growth in Q3 2025 be greater than 3.5%?",
+    "volume_usd": "764541.08",
+    "closed_at": "2025-12-23T16:40:59Z"
+  }
+}
