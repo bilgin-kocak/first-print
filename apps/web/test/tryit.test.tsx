@@ -199,7 +199,8 @@ describe("TryIt", () => {
     render(<TryIt deployment={live} />);
     fireEvent.click(screen.getByRole("button", { name: "June 2025" }));
     expect(screen.getByTestId("question").textContent).toBe("Was US job growth in June 2025 above 0?");
-    fireEvent.click(screen.getByRole("button", { name: "Q2 2026" }));
+    // The live oracle has growth and inflation for the same quarters.
+    fireEvent.click(within(screen.getByRole("group", { name: "GDP growth" })).getByRole("button", { name: "Q2 2026" }));
     expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 real GDP growth above 4.0%?");
     expect(screen.queryByText(/BLS posts no hash/)).toBeNull();
     await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
