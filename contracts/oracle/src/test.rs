@@ -1305,6 +1305,49 @@ fn as_of_waits_for_grace_and_finality() {
     );
 }
 
+/// BEA's price index for two months, before and after BEA moved its base year
+/// from 2012 to 2017 (ALFRED, series PCEPI). A contract that keeps July 2019 as
+/// a constant divides across the two scales.
+#[test]
+fn two_months_as_of_one_day_are_on_one_scale() {
+    let s = setup();
+    let env = &s.env;
+    let series = sym(env, "US_PCE_PRICE_INDEX");
+    let labels = vec![env, sym(env, "BASE_2012"), sym(env, "BASE_2017")];
+    s.client
+        .register_series(&series, &symbol_short!("index"), &3, &labels);
+    // 08:30 in Washington on 2022-09-30, 2023-08-31 and 2023-09-29.
+    let (sep_2022, aug_2023, sep_2023) = (1_664_541_000, 1_693_485_000, 1_695_990_600);
+    for (i, (period, label, value, released_at)) in [
+        (201907, "BASE_2012", 110_094, sep_2022),
+        (201907, "BASE_2017", 103_608, sep_2023),
+        (202307, "BASE_2012", 127_445, aug_2023),
+        (202307, "BASE_2017", 120_478, sep_2023),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let v = attested(env, label, value, released_at, i as u8 + 1);
+        let sigs = s.sign_attempt(&series, period, 0, &v, &[0, 1]);
+        s.client.propose(&series, &period, &v, &sigs);
+    }
+    s.set_time(T0 + WINDOW);
+    let index = |period: u32, day: u64| match s.client.resolve(&series, &period, &Policy::AsOf(day))
+    {
+        Resolution::Ready(value, _, _) => value,
+        other => panic!("{period} as of {day}: {other:?}"),
+    };
+    let ratio = |now: i128, then: i128| now * 1_000 / then;
+    let before = sep_2023 - 1;
+    assert_eq!(ratio(index(202307, before), index(201907, before)), 1_157);
+    assert_eq!(
+        ratio(index(202307, sep_2023), index(201907, sep_2023)),
+        1_162
+    );
+    // The new index over the old constant.
+    assert_eq!(ratio(index(202307, sep_2023), 110_094), 1_094);
+}
+
 #[test]
 fn as_of_is_pending_while_any_included_vintage_is_disputed() {
     let s = setup();
