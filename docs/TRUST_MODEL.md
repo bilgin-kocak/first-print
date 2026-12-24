@@ -21,6 +21,8 @@ For a government-anchored GDP version, each link can be checked without trusting
 5. **The oracle checks what it can and stores the version append-only.**
 6. **Anyone can recheck links 1–4** with `pnpm fp verify <commerce-tx>`. It refetches the posting from Horizon or the history archive and the PDF from bea.gov, then compares the result with the stored label, value, release time, document hash, extractor ID and anchor.
 
+The contracts' own code can be traced too. GitHub builds them from this repo and signs the hash of each wasm, so the code of the live oracle, fetched from testnet, leads back to the commit it was built from ([README](../README.md#check-that-the-live-oracle-runs-this-code)). That says where the code came from, not that it is free of bugs. It has had no outside audit.
+
 The contract cannot read mainnet, so it cannot check link 2 itself. It relies on the attestors for the anchor. What it does guarantee is that the anchor is signed, stored next to the value, and public, so a false anchor is detectable by anyone and is a reason to challenge.
 
 The tier works the same way. The oracle stores it but doesn't tie it to a series, and `resolve` doesn't return it. A GDP version signed as attested-only would be accepted, and `vintages` would show it as such. The watcher proposes GDP only with a Commerce posting.
@@ -79,6 +81,16 @@ The two example contracts, [`examples/note`](../examples/note/src/lib.rs) and [`
 - `pay` and `settle` are open to anyone and work once.
 - `Unavailable` gives the base coupon, or a revision of zero. So does `Pending` after `fallback_at`, if somebody makes the call before the estimate becomes `Final`.
 - One swap contract holds every swap. `open` needs both sides' signatures over the same terms, and property tests check that a swap never pays out more or less than was paid into it.
+
+## The price feed
+
+[`contracts/feed`](../contracts/feed/src/lib.rs) shows one of the oracle's series through SEP-40, the interface that price consumers on Stellar already read (C27). It adds no one to trust: it has no admin, holds no money and can't be upgraded, and every answer comes from the oracle's `resolve`.
+
+- **A name fixes the version.** `20263_SECOND` is `Label(SECOND)` and `20263_FIRST_PRINT` is `FirstPrint`. A bare `20263` works only with a time, through `price(asset, t)`, and is `AsOf` the last 300 s tick at or before `t`.
+- **No answer rather than a wrong one.** `Pending`, `Unavailable`, an unknown name and a time before the release all give `None`.
+- **The timestamp isn't the release time.** SEP-40 consumers refuse old prices, so a final estimate has the same price at every tick from its release on. `lastprice` returns the current tick.
+- **What gets lost.** SEP-40 returns a number and a time. A consumer can't tell "not out yet" from "cancelled" or "disputed", nor see the trust tier. A contract that needs those should call the oracle.
+- **What the consumer decides.** How long it waits and what it does without a price are its own rules. Commerce has posted 0.5–28.5 h after a release, and the challenge window follows, so a deadline sooner than that ends without an answer. Some consumers also refuse prices of zero or below. GDP growth can be negative.
 
 ## Who must be trusted, for what
 
