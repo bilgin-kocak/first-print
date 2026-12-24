@@ -27,6 +27,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261224T201238Z-feed-51659185256.log`](../ops/live/logs/20261224T201238Z-feed-51659185256.log) | feed | 2026-12-24T20:12:44 | 2026-12-24T20:12:50 | feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: deployed in f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151 |
 | [`20261224T201411Z-watch-51659508854-shift-1.log`](../ops/live/logs/20261224T201411Z-watch-51659508854-shift-1.log) | watch shift 1 | 2026-12-24T20:14:12 | 2026-12-24T20:44:20 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T204133Z-labor-51663494319.log`](../ops/live/logs/20261224T204133Z-labor-51663494319.log) | labor | 2026-12-24T20:41:34 | 2026-12-24T20:41:55 | proposed US_PAYEMS_CHG 202506 BENCH: 33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d |
+| [`20261224T204455Z-watch-51663915797-shift-1.log`](../ops/live/logs/20261224T204455Z-watch-51663915797-shift-1.log) | watch shift 1 | 2026-12-24T20:44:57 | 2026-12-24T22:56:27 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T225600Z-prices-51682046453.log`](../ops/live/logs/20261224T225600Z-prices-51682046453.log) | prices | 2026-12-24T22:56:05 | 2026-12-24T22:57:00 | explorer: https://stellar.expert/explorer/testnet/tx/5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89 |
 
 ## Timeline
@@ -136,6 +137,8 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-24T20:41:50  US_PAYEMS_CHG 202506 BENCH = -20K (attested-only, ALFRED vintage 2026-02-11)
 2026-12-24T20:41:50  attested US_PAYEMS_CHG 202506 BENCH attempt 0: message ddd314a7d69eb85acbb7e2463b75015c03d2e8fb1e583f7132ebf2d5decaef1a, 3 signatures
 2026-12-24T20:41:55  proposed US_PAYEMS_CHG 202506 BENCH: 33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d
+2026-12-24T20:44:57  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T02:19:55Z
+2026-12-24T20:44:57  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 13 more until 2026-12-24T22:56:27)
 2026-12-24T22:56:05  series US_PCE_PRICES_SAAR: registered in 6ade16e348ea22fcee725fdc814eec7f3941b1cdbfe9887cbd3feadbc3c8ca71
 2026-12-24T22:56:06  gdp4q25-adv.pdf: US_PCE_PRICES_SAAR ADV 20254 = 2.9% (GDP (Advance Estimate), 4th Quarter and Year 2025); posting https://stellar.expert/explorer/public/tx/e6d0c6e055df447e25791b5fb0813b6790798487a1448c6fdbc69c7075239c41
 2026-12-24T22:56:07  attested US_PCE_PRICES_SAAR 20254 ADV attempt 0: message cd5a17a19c24d13872bd285c4b11616e9da819ac1d09b8ec517079b5809e00fd, 3 signatures
