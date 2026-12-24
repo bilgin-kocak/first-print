@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import kalshi from "../../../../fixtures/markets/jobs-june-2025.json";
 import { readPeriod } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, PAYEMS, PAYEMS_PERIOD, jobs, monthName, payrollRows, type Deployment, type PayrollRow } from "../data";
@@ -121,6 +122,14 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
               depends on the version.
             </p>
           )}
+          <p className="also">
+            Kalshi asked the same thing, and its rule named that month’s own report. It paid {kalshi.growth.result.toUpperCase()} on{" "}
+            {kalshi.settled_on} the same day, after {Math.floor(Number(kalshi.growth.volume_contracts)).toLocaleString("en-US")}{" "}
+            contracts. <Ext href={kalshi.growth.source_url}>Kalshi API record</Ext>
+          </p>
+          <p className="also">
+            <a href="#try">Ask the oracle about it</a>
+          </p>
           <p className="notice">
             <strong>These versions are attested-only.</strong> BLS posts no hash of its releases, so nothing ties these documents
             to the government. The oracle takes them on the attestors’ signatures alone and stores them as{" "}

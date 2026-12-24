@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { Hero } from "../src/components/Hero";
-import { TryIt } from "../src/components/TryIt";
-import { DEPLOYMENTS } from "../src/data";
+import { TryIt, flags } from "../src/components/TryIt";
+import { DEPLOYMENTS, GDP, PAYEMS } from "../src/data";
+import { JOBS } from "../src/figures";
 import { askablePeriods, endOfDay, headline, holds, knownValues, verdict } from "../src/question";
 
 const chain = vi.hoisted(() => ({
@@ -45,9 +46,15 @@ describe("question", () => {
   });
 
   it("reads quarters and values from the deployment, never from the page", () => {
-    expect(askablePeriods(live)[0]).toBe(20263);
-    expect(knownValues(live, 20261).map((k) => k.value)).toEqual([20, 16, 21]);
-    expect(knownValues({ ...live, vintages: [] }, 20261)).toEqual([]);
+    expect(askablePeriods(live, GDP)[0]).toBe(20263);
+    expect(askablePeriods(live, PAYEMS)).toEqual([202506]);
+    expect(knownValues(live, GDP, 20261).map((k) => k.value)).toEqual([20, 16, 21]);
+    expect(knownValues(live, PAYEMS, 202506).map((k) => k.value)).toEqual([147, 14, -13, -20]);
+    expect(knownValues({ ...live, vintages: [] }, GDP, 20261)).toEqual([]);
+  });
+
+  it("writes a jobs threshold as a number of jobs", () => {
+    expect([0, 100, -50].map(JOBS.threshold)).toEqual(["0", "100,000", "−50,000"]);
   });
 });
 
@@ -73,7 +80,7 @@ describe("Hero", () => {
     const { container } = render(<Hero deployments={[]} />);
     const uses = container.querySelector(".hero-uses") as HTMLElement;
     expect(uses.textContent).toBe(
-      "$2.19 trillion of US inflation-protected bonds and 14.6 million Kalshi contracts on GDP already depend on a choice like this. There, the rule is only a sentence.",
+      "$2.19 trillion of US inflation-protected bonds and 34.8 million Kalshi contracts on GDP and jobs already depend on a choice like this. There, the rule is only a sentence.",
     );
     expect(within(uses).getByRole("link").getAttribute("href")).toBe("#rules");
   });
@@ -97,6 +104,15 @@ describe("Hero", () => {
     render(<Hero deployments={[]} />);
     expect(screen.queryByText(/settled/)).toBeNull();
     expect(screen.getByText("4.3%")).toBeTruthy();
+  });
+});
+
+describe("the labels on the scale", () => {
+  it("stand higher the further left, so no stem crosses a neighbour's label", () => {
+    expect(flags([0.2, 0.25, 0.4, 0.9])).toEqual({ spacing: "crowded", tiers: [2, 1, 0, 0] });
+    expect(flags([0.34, 0.66])).toEqual({ spacing: "close", tiers: [1, 0] });
+    expect(flags([0.1, 0.9])).toEqual({ spacing: "", tiers: [0, 0] });
+    expect(flags([0.5])).toEqual({ spacing: "", tiers: [0] });
   });
 });
 
@@ -128,6 +144,36 @@ describe("TryIt", () => {
     await waitFor(() => expect(rule("Third estimate").textContent).toContain("YES"));
     expect(rule("First print").textContent).toContain("YES");
     expect(rule("Second estimate").textContent).toContain("NO");
+  });
+
+  it("asks about jobs too: the first report and the latest one disagree on whether there was any growth", async () => {
+    const values: Record<string, bigint> = { REV1: 14n, REV2: -13n, BENCH: -20n };
+    chain.readResolution.mockImplementation(async (_d, series, _p, policy) => {
+      if (series !== "US_PAYEMS_CHG") return PENDING;
+      return policy.tag === "Label" ? ready(values[policy.values[0]]!, policy.values[0]) : ready(147n, "FIRST");
+    });
+    render(<TryIt deployment={live} />);
+    fireEvent.click(screen.getByRole("button", { name: "June 2025 jobs above 0" }));
+    expect(screen.getByTestId("question").textContent).toBe("Was US job growth in June 2025 above 0?");
+    await waitFor(() => expect(rule("First print").textContent).toContain("YES"));
+    expect(rule("First print").textContent).toContain("+147K");
+    expect(rule("First revision").textContent).toContain("YES");
+    expect(rule("Second revision").textContent).toContain("NO");
+    expect(rule("Benchmark revision").textContent).toContain("NO");
+    expect(chain.readResolution).toHaveBeenCalledWith(live, "US_PAYEMS_CHG", 202506, { tag: "Label", values: ["BENCH"] });
+    expect(screen.getByText(/BLS posts no hash/).textContent).toContain("Jobs figures are attested-only.");
+    expect(screen.getByText(/147 means \+147K/).textContent).toContain("BLS released it");
+    expect(screen.getByText(/“Was US job growth in June 2025 above 0\?”/)).toBeTruthy();
+  });
+
+  it("goes back to a GDP threshold with a GDP quarter, and drops the attested-only note", async () => {
+    render(<TryIt deployment={live} />);
+    fireEvent.click(screen.getByRole("button", { name: "June 2025" }));
+    expect(screen.getByTestId("question").textContent).toBe("Was US job growth in June 2025 above 0?");
+    fireEvent.click(screen.getByRole("button", { name: "Q2 2026" }));
+    expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 real GDP growth above 4.0%?");
+    expect(screen.queryByText(/BLS posts no hash/)).toBeNull();
+    await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
   });
 
   it("asks again when the as-of date changes", async () => {

@@ -1,6 +1,7 @@
 /** The question a market asks ("was growth above 4.0%?") and how one oracle answer decides it. */
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { DEPLOYMENTS, GDP, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "./data";
+import type { Figure } from "./figures";
 
 export type Cmp = "Gt" | "Gte";
 export const CMP_WORDS: Record<Cmp, string> = { Gt: "above", Gte: "at least" };
@@ -41,24 +42,26 @@ export function endOfDay(day: string): bigint {
   return BigInt(Date.parse(`${day}T23:59:59Z`) / 1000);
 }
 
-/** One version of a quarter that the selected oracle has a record of. */
+type Series = Figure["series"];
+
+/** One version of a figure that the selected oracle has a record of. */
 export interface KnownValue {
   label: string;
   value: number;
   releasedAt: number;
 }
 
-/** GDP values recorded on a deployment for one quarter, in release order. They place the marks on the scale. */
-export function knownValues(d: Deployment, period: number): KnownValue[] {
-  return GDP.labels.flatMap((label) => {
-    const v = d.vintages.filter((x) => x.series === GDP.id && x.period === period && x.label === label).at(-1);
+/** Values recorded on a deployment for one period, in release order. They place the marks on the scale. */
+export function knownValues(d: Deployment, series: Series, period: number): KnownValue[] {
+  return series.labels.flatMap((label) => {
+    const v = d.vintages.filter((x) => x.series === series.id && x.period === period && x.label === label).at(-1);
     return v ? [{ label, value: Number(v.value), releasedAt: v.released_at }] : [];
   });
 }
 
-/** Quarters with at least one version on the deployment's oracle, newest first. */
-export function askablePeriods(d: Deployment): number[] {
-  return [...new Set(d.vintages.filter((v) => v.series === GDP.id).map((v) => v.period))].sort((a, b) => b - a);
+/** Periods of a series with at least one version on the deployment's oracle, newest first. */
+export function askablePeriods(d: Deployment, series: Series): number[] {
+  return [...new Set(d.vintages.filter((v) => v.series === series.id).map((v) => v.period))].sort((a, b) => b - a);
 }
 
 export interface HeadlineSide {

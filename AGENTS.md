@@ -62,7 +62,7 @@ Vitest, offline, a few seconds. It covers the extractors on every committed PDF 
 
 ```
  Test Files  32 passed (32)
-      Tests  709 passed (709)
+      Tests  717 passed (717)
 ```
 
 ### `pnpm test:rust`
@@ -141,7 +141,7 @@ The independent check. It needs no keys.
 
 The oracle comes from `deployments/testnet-live.json` if that exists, else `deployments/testnet.json`. Choose another with `--deployment`, skip the oracle with `--no-oracle`, or use only committed files with `--offline`.
 
-The live oracle holds estimates from Q4 2025 on. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
+The live oracle holds GDP estimates from Q4 2025 on, and the four June 2025 jobs figures. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
 
 ```bash
 pnpm fp verify 2026-11-25
@@ -172,7 +172,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes and markets are simulated reads of the contracts; only "Open the market" sends transactions, on testnet, from accounts the browser makes for that run (PLAN C19). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
-| `pnpm fetch:evidence [markets\|rules\|feeds\|contracts]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), and every round of Chainlink's US GDP feed (`fixtures/feeds/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). It refuses a source that no longer says what is quoted. Then run `pnpm readme`. |
+| `pnpm fetch:evidence [markets\|rules\|feeds\|contracts]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP, and Kalshi US jobs (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), and every round of Chainlink's US GDP feed (`fixtures/feeds/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). It refuses a source that no longer says what is quoted. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { explorer } from "../config";
-import { GDP, scaled, xlm, type Deployment } from "../data";
+import { xlm, type Deployment } from "../data";
 import { STAKE, finished, marketChain, marketQuestion, newRun, runMarket, type MarketAsk, type MarketChain, type Run, type Step, type StepId } from "../open-market";
 import type { Verdict } from "../question";
 import { Ext, Icon, Stamp, type Answer } from "./ui";
@@ -39,7 +39,7 @@ export function resultText(r: Run): { badge: string; is: Answer; text: string } 
   if (state.tag !== "Resolved") return undefined;
   const side = state.values[0].tag;
   const ready = answer.tag === "Answered" && answer.values[0].tag === "Ready" ? answer.values[0].values : undefined;
-  const why = ready ? `The oracle answered ${ready[1]} ${scaled(ready[0], GDP.scale)}%. ` : "";
+  const why = ready ? `The oracle answered ${ready[1]} ${r.ask.figure.value(ready[0])}. ` : "";
   return {
     badge: side.toUpperCase(),
     is: side === "Yes" ? "yes" : "no",

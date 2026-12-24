@@ -222,6 +222,8 @@ describe("App", () => {
     expect(within(bench).getByText("−20K")).toBeTruthy();
     expect(within(bench).getByText("Not on this oracle")).toBeTruthy();
     expect(within(section).getAllByText("attested-only")).toHaveLength(4);
+    expect(section.textContent).toContain("Kalshi asked the same thing, and its rule named that month’s own report. It paid YES on 147,000 the same day, after 151,476 contracts.");
+    expect(within(section).getByRole("link", { name: /Kalshi API record/ }).getAttribute("href")).toMatch(/historical\/markets\/KXPAYROLLS-25JUN-T0$/);
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_PAYEMS_CHG", 202506);
   });
 

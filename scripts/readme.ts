@@ -24,6 +24,7 @@ const inputs: Inputs = {
   live: read<Deployment>(LIVE_PATH),
   markets: read<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json")!,
   cancelled: read<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json")!,
+  jobs: read<Inputs["jobs"]>("fixtures/markets/jobs-june-2025.json")!,
   totals: read<Inputs["totals"]>("fixtures/markets/kalshi-totals.json")!,
   treasury: read<Inputs["treasury"]>("fixtures/rules/us-tips.json")!,
   indices: read<Inputs["indices"]>("fixtures/rules/inflation-swaps.json")!,

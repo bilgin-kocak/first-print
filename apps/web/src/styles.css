@@ -659,9 +659,27 @@ h1 {
   gap: 14px 32px;
 }
 
+.subjects,
+.subject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 32px;
+}
+
+.subject {
+  gap: 8px 12px;
+}
+
+.subject > span {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
 .examples {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 4px 16px;
   font-size: 15px;
 }
@@ -701,7 +719,7 @@ h1 {
   margin-bottom: clamp(32px, 3.6vw, 52px);
 }
 
-/* Labels that would touch stand on steps of 24px. */
+/* Labels that would touch start at their stems, on steps of 24px. */
 .marks {
   position: relative;
   z-index: 1;
@@ -713,15 +731,8 @@ h1 {
   --lifted: 1;
 }
 
-.tier-1 {
-  --lift: calc(var(--lifted, 0) * 24px);
-}
-
-.tier-2 {
-  --lift: calc(var(--lifted, 0) * 48px);
-}
-
 .mark {
+  --lift: calc(var(--lifted, 0) * var(--tier) * 24px);
   position: absolute;
   bottom: 0;
   width: 0;
@@ -762,7 +773,7 @@ h1 {
   font-size: 16px;
   line-height: 1.2;
   white-space: nowrap;
-  transform: translateX(-50%);
+  transform: translateX(calc((var(--lifted, 0) - 1) * 50%));
 }
 
 .scale input {
@@ -865,6 +876,7 @@ h1 {
 
 .rule-hint {
   grid-area: hint;
+  text-wrap: pretty;
   color: var(--ink-2);
   font-size: 15px;
   line-height: 1.4;
@@ -922,7 +934,7 @@ h1 {
   font-size: 15px;
 }
 
-.call .links {
+.call p + p {
   margin-top: 12px;
 }
 
@@ -2006,6 +2018,10 @@ h1 {
   margin-bottom: 20px;
 }
 
+.also {
+  margin-top: 14px;
+}
+
 .notice {
   margin-top: 20px;
   padding: 20px 22px;
@@ -2349,8 +2365,9 @@ td:last-child {
     grid-template: "dot name stamp" auto "dot why stamp" auto "dot hint stamp" auto / 32px minmax(0, 1fr) 82px;
   }
 
-  .rule-why {
-    padding: 0;
+  .rule-why,
+  .rule-hint {
+    padding: 0 12px 0 0;
   }
 
   .close {

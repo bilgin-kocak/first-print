@@ -3,6 +3,7 @@ import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import current from "../../../../fixtures/markets/gdp-q3-2026.json";
+import june from "../../../../fixtures/markets/jobs-june-2025.json";
 import kalshiTotals from "../../../../fixtures/markets/kalshi-totals.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
@@ -52,11 +53,18 @@ function rules(): Rule[] {
       ),
     },
     {
-      size: KALSHI_CONTRACTS,
+      size: KALSHI_CONTRACTS.gdp,
       who: `contracts on ${kalshiTotals.gdp.advance_estimate.markets} Kalshi GDP markets`,
       words: `“${current.kalshi.rule}”`,
       source: { href: current.kalshi.source_url, name: "Kalshi API record" },
       policy: <code>Label(ADV)</code>,
+    },
+    {
+      size: KALSHI_CONTRACTS.jobs,
+      who: `contracts on ${kalshiTotals.payrolls.own_report.markets} Kalshi jobs markets`,
+      words: `“${june.growth.rule}”`,
+      source: { href: june.growth.source_url, name: "Kalshi API record" },
+      policy: <code>FirstPrint</code>,
     },
     {
       size: `$${Math.floor(Number(cancelled.polymarket.volume_usd)).toLocaleString("en-US")}`,

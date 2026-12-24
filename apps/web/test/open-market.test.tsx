@@ -5,10 +5,12 @@ import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx
 import type { Keypair } from "@stellar/stellar-sdk";
 import { OpenMarket, resultText } from "../src/components/OpenMarket";
 import { DEPLOYMENTS, type Deployment } from "../src/data";
+import { GDP_GROWTH, JOBS } from "../src/figures";
 import * as om from "../src/open-market";
 
 const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const ask: om.MarketAsk = {
+  figure: GDP_GROWTH,
   period: 20263,
   cmp: "Gt",
   threshold: 40n,
@@ -86,6 +88,15 @@ describe("runMarket", () => {
     expect(run.paid).toEqual({ you: 2n * om.STAKE, other: 0n });
     expect(resultText(run)).toMatchObject({ badge: "YES", text: expect.stringMatching(/answered SECOND 4\.3%\. You won: you staked 100 XLM and the contract paid you 200\./) });
     expect(reports[0]!.steps[0]!.state).toBe("doing");
+  });
+
+  it("opens a jobs market on the jobs series, at its scale", async () => {
+    const f = fakeChain(ready(-20n, "BENCH"));
+    const policy = { tag: "Label" as const, values: ["BENCH"] as const };
+    const run = await om.runMarket(f.chain, { ...ask, figure: JOBS, period: 202506, threshold: 0n, policy }, () => {});
+    expect(f.terms()).toMatchObject({ series: "US_PAYEMS_CHG", period: 202506, threshold: 0n, scale: 0, policy });
+    expect(f.terms().question).toBe("Was US job growth in June 2025 above 0?");
+    expect(resultText(run)).toMatchObject({ badge: "NO", text: expect.stringMatching(/answered BENCH −20K\. You lost/) });
   });
 
   it("says so when the visitor picked the losing side", async () => {

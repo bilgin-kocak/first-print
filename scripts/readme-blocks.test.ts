@@ -30,6 +30,7 @@ const demo = json<Deployment>("deployments/testnet.json");
 const costs = json<NonNullable<Inputs["costs"]>>("docs/costs.json");
 const markets = json<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json");
 const cancelled = json<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json");
+const jobs = json<Inputs["jobs"]>("fixtures/markets/jobs-june-2025.json");
 const totals = json<Inputs["totals"]>("fixtures/markets/kalshi-totals.json");
 const treasury = json<Inputs["treasury"]>("fixtures/rules/us-tips.json");
 const indices = json<Inputs["indices"]>("fixtures/rules/inflation-swaps.json");
@@ -113,7 +114,7 @@ describe("fixtures/cases/argentina-gdp-2013.json", () => {
 });
 
 describe("blocks from the committed files", () => {
-  const evidence = { markets, cancelled, totals, treasury, indices, feed, hedge, court };
+  const evidence = { markets, cancelled, jobs, totals, treasury, indices, feed, hedge, court };
   const inputs: Inputs = { fixtures, labor, demo, costs, ...evidence, examples };
   const blocks = renderBlocks(inputs);
   const all = Object.values(blocks).join("\n");
@@ -133,6 +134,13 @@ describe("blocks from the committed files", () => {
     expect(blocks.labor?.match(/attested-only, no government hash/g)).toHaveLength(4);
     expect(blocks.labor).toContain("https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03");
     expect(laborBlock({ ...inputs, labor: [] })).toMatch(/pnpm fetch:labor/);
+  });
+
+  it("puts what Kalshi paid on the first jobs report next to the latest figure", () => {
+    expect(blocks.labor).toMatch(/^Kalshi asked the same question, “Will above 0 jobs be added in June 2025\?”/);
+    expect(blocks.labor).toContain(`[it paid YES](${jobs.growth.source_url}) on 147,000, on 2025-07-03, after 151,476 contracts.`);
+    expect(blocks.labor).toContain("The latest official figure is **-20K**, which is a NO.");
+    expect(() => laborBlock({ ...inputs, jobs: { ...jobs, settled_on: "14,000" } })).toThrow(/isn't the first version/);
   });
 
   it("states the Q3 2026 revision and the opposite settlements", () => {
@@ -166,7 +174,7 @@ describe("blocks from the committed files", () => {
   });
 
   it("opens with how much already depends on such a rule", () => {
-    expect(blocks.uses).toMatch(/^\$2\.19 trillion of US inflation-protected bonds and 14\.6 million Kalshi contracts on GDP already depend on a choice like this\./);
+    expect(blocks.uses).toMatch(/^\$2\.19 trillion of US inflation-protected bonds and 34\.8 million Kalshi contracts on GDP and jobs already depend on a choice like this\./);
     expect(blocks.uses).toContain("[only a sentence](#the-rule-is-usually-a-sentence)");
     expect(blocks.uses).toContain(`https://stellar.expert/explorer/public/asset/${treasury.on_stellar.asset_code}-${treasury.on_stellar.asset_issuer}`);
     expect(blocks.uses).toContain("None of them use First Print.");
@@ -174,13 +182,15 @@ describe("blocks from the committed files", () => {
 
   it("quotes the rules that money already follows, with their sources", () => {
     expect(blocks.rules).toContain("$2.19 trillion");
-    for (const quote of [treasury.regulation.revised, treasury.regulation.kept, markets.kalshi.rule, markets.polymarket.fallback_rule, indices.missing_month.quote]) {
+    for (const quote of [treasury.regulation.revised, treasury.regulation.kept, markets.kalshi.rule, jobs.growth.rule, markets.polymarket.fallback_rule, indices.missing_month.quote]) {
       expect(blocks.rules).toContain(`“${quote}”`);
     }
     for (const url of [treasury.regulation.source_url, markets.kalshi.source_url, markets.polymarket.page_url, indices.list.source_url, indices.missing_month.source_url]) {
       expect(blocks.rules).toContain(url);
     }
     expect(blocks.rules).toContain("67 of the 73 index names");
+    expect(blocks.rules).toMatch(/Kalshi, on 206 US GDP markets with 14,603,540 contracts.*`Label\(ADV\)`/);
+    expect(blocks.rules).toMatch(/Kalshi, on 441 US jobs markets with 20,237,676 contracts.*`FirstPrint`/);
     const { name, asset_code, asset_issuer, accounts, toml_url } = treasury.on_stellar;
     expect(blocks.rules).toContain(`[${name}](https://stellar.expert/explorer/public/asset/${asset_code}-${asset_issuer})`);
     expect(blocks.rules).toContain(`[its issuer's file](${toml_url})`);

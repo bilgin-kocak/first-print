@@ -79,7 +79,7 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
       )}
       <div className="hero-more">
         <p className="hero-uses">
-          <strong>{BONDS}</strong> of US inflation-protected bonds and <strong>{KALSHI_CONTRACTS}</strong> Kalshi contracts on GDP
+          <strong>{BONDS}</strong> of US inflation-protected bonds and <strong>{KALSHI_CONTRACTS.both}</strong> Kalshi contracts on GDP and jobs
           already depend on a choice like this. There, the rule is <a href="#rules">only a sentence</a>.
         </p>
         <AlsoSettled demo={demo} />

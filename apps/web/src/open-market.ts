@@ -10,7 +10,8 @@ import { writeNetwork, type Net } from "@first-print/chain/network";
 import { ContractCallError, TransactionFailedError, fund, nativeSac, read, rpcServer, send } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
 import { rpcUrl } from "./config";
-import { GDP, periodName, scaled, type Deployment } from "./data";
+import type { Deployment } from "./data";
+import type { Figure } from "./figures";
 import { CMP_WORDS, type Cmp } from "./question";
 
 /** 100 test XLM on each side. Friendbot gives each account 10,000. */
@@ -25,6 +26,7 @@ const RESOLVE_SECONDS = 15;
 const PATIENCE_SECONDS = 90;
 
 export interface MarketAsk {
+  figure: Figure;
   period: number;
   cmp: Cmp;
   threshold: bigint;
@@ -76,8 +78,8 @@ export interface Run {
 
 const STEPS: readonly StepId[] = ["accounts", "create", "bets", "settle", "pay"];
 
-export function marketQuestion(a: Pick<MarketAsk, "period" | "cmp" | "threshold">): string {
-  return `Was ${periodName(a.period)} real GDP growth ${CMP_WORDS[a.cmp]} ${scaled(a.threshold, GDP.scale)}%?`;
+export function marketQuestion({ figure, period, cmp, threshold }: Pick<MarketAsk, "figure" | "period" | "cmp" | "threshold">): string {
+  return `${figure.ask(period)} ${CMP_WORDS[cmp]} ${figure.threshold(threshold)}?`;
 }
 
 export function newRun(ask: MarketAsk): Run {
@@ -175,12 +177,12 @@ export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: 
           const created = await chain.create(you, {
             oracle: chain.oracle,
             token: chain.token,
-            series: GDP.id,
+            series: ask.figure.series.id,
             period: ask.period,
             policy: ask.policy,
             cmp: { tag: ask.cmp, values: undefined },
             threshold: ask.threshold,
-            scale: GDP.scale,
+            scale: ask.figure.series.scale,
             betting_closes_at: BigInt(closes),
             resolve_by: BigInt(closes + RESOLVE_SECONDS),
             question: run.question,
