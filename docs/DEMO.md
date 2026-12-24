@@ -17,7 +17,8 @@ Then open three tabs:
 | 0:10–0:25 | Terminal: `pnpm fp verify 2026-10-29`, then `pnpm fp verify 2026-11-25` | The Commerce memo, the BEA PDF's SHA-256 and the extraction give two ✅ matches: **3.4%** (advance) and **4.3%** (second). The oracle rows show the same values stored on testnet. Anyone can run this. |
 | 0:25–0:40 | Explorer, **Proof**, Q3 2026: click "Verify in your browser" on both versions | The browser hashes the PDF with `crypto.subtle` and fetches the memo from Horizon mainnet. The file's red pattern lands on the memo's blue one and they merge: same match, no First Print server involved. |
 | 0:40–0:55 | Explorer, **Try it**: *"Was Q3 2026 real GDP growth above 4.0%?"*. Move the threshold, then load the Q1 2026 example. Then **Markets**: Market A (`FirstPrint`) and Market B (`Label(SECOND)`) | The live oracle answers the same question under four rules: **NO** on the first print, **YES** on the second estimate. Q1 2026 flips twice. The two markets settled that way on testnet: click a settle transaction to open StellarExpert. |
-| (optional) | Explorer, **One note, two coupons**: two notes with the same terms except the policy | $44,000 or $53,000 on a $1,000,000 note. The rates come from two contracts that paid 44 and 53 XLM on testnet. |
+| (optional) | Explorer, **In 2025 a market settled before its number existed** | BEA cancelled the advance estimate for Q3 2025. A market that had named it settled anyway, on the figure BEA had last published for the quarter before. BEA's first figure a month later gave the opposite answer. Replayed on testnet, the market that names the cancelled estimate refunds everyone. |
+| (optional) | Explorer, **One note, two coupons**: two notes with the same terms except the policy | $44,000 or $53,000 on a $1,000,000 note. The rates come from two contracts that paid 44 and 53 XLM on testnet. A swap between the same two parties paid the 9 XLM between them. |
 | (optional) | Explorer, **Open this market on testnet**: pick a side and click "Open the market". Start it before recording, because it takes about a minute. | A new market on testnet, opened and settled from the browser with no wallet. Every step links to its transaction. |
 | 0:55–1:10 | Explorer, **Change one byte and nothing lines up**: click "Change one byte". Then the README's demo table, rows 4a–4c. | The two patterns come apart: one changed byte matches no Commerce memo. Re-proposing ADV as 4.1% fails with `LabelExists`; one signature of three fails with `ThresholdNotMet`. Both are rejected by the contract, with the run's output in the table. |
 | 1:10–1:20 | Explorer, **Markets**: Market C, and the README's rows 4d | Q2 2026 ADV was challenged with a bond, so it froze. Market C went **void** and refunded both sides instead of paying on a disputed value. The admin then voided the record and the challenger got the bond back. |
@@ -27,7 +28,7 @@ Then open three tabs:
 ## Without the web app
 
 Every step also works in the terminal:
-- `pnpm fp markets --deployment deployments/testnet.json` shows the demo's three markets and their on-chain state (plain `pnpm fp markets` shows the live THIRD market);
+- `pnpm fp markets --deployment deployments/testnet.json` shows the demo's five markets and their on-chain state (plain `pnpm fp markets` shows the live THIRD market);
 - the `9. Summary` table at the end of `pnpm demo` lists every step with its explorer link;
 - `pnpm verify:fixtures` shows all 16 documents and their hash matches offline.
 
