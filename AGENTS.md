@@ -62,7 +62,7 @@ Vitest, offline, a few seconds. It covers the extractors on every committed PDF 
 
 ```
  Test Files  34 passed (34)
-      Tests  736 passed (736)
+      Tests  737 passed (737)
 ```
 
 ### `pnpm test:rust`

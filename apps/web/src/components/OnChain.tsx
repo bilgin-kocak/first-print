@@ -119,6 +119,12 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
             );
           })}
         </div>
+        <h3>Is it the code on GitHub?</h3>
+        <p className="code-check">
+          Yes, and <Ext href={`${REPO_URL}#check-that-the-live-oracle-runs-this-code`}>two commands check it</Ext>. GitHub built the live
+          contracts from the public source and signed the hash of each one. Every change to the code runs more than 800 tests, three
+          minutes of fuzzing and the whole demo on a local network (<Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>).
+        </p>
         <p className="quiet">Commerce’s postings are read from {HORIZON_URL}, on Stellar mainnet.</p>
         {demo && <DemoRun d={demo} />}
       </div>

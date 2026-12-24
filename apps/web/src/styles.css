@@ -2194,6 +2194,11 @@ h1 {
   margin-block: 4px 18px;
 }
 
+.code-check {
+  max-width: 44em;
+  margin-block: 4px 28px;
+}
+
 /* A contract ID on one line from a small laptop up. */
 .contracts code {
   font-size: 13px;

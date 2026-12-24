@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market } from "@first-print/bindings/market";
@@ -205,6 +207,15 @@ describe("App", () => {
     expect(["CORACLE", "CMARKET", "CSWAP"].map((id) => list.getByText(id).closest("a")?.getAttribute("href"))).toEqual(
       ["CORACLE", "CMARKET", "CSWAP"].map((id) => `https://stellar.expert/explorer/testnet/contract/${id}`),
     );
+  });
+
+  it("says how to check that the live contracts run the code on GitHub", () => {
+    render(<App deployments={[deployment]} />);
+    const check = screen.getByRole("heading", { name: "Is it the code on GitHub?" }).nextElementSibling as HTMLElement;
+    expect(within(check).getByRole("link", { name: "two commands check it" }).getAttribute("href")).toBe(
+      "https://github.com/bilgin-kocak/first-print#check-that-the-live-oracle-runs-this-code",
+    );
+    expect(readFileSync(resolve(__dirname, "../../../README.md"), "utf8")).toContain("\n### Check that the live oracle runs this code\n");
   });
 
   it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
