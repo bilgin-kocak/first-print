@@ -29,6 +29,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261224T204133Z-labor-51663494319.log`](../ops/live/logs/20261224T204133Z-labor-51663494319.log) | labor | 2026-12-24T20:41:34 | 2026-12-24T20:41:55 | proposed US_PAYEMS_CHG 202506 BENCH: 33139e8e3eac9cac70a29a21c4b95265dcf99136b9b543e117f97bc1faf6dc6d |
 | [`20261224T204455Z-watch-51663915797-shift-1.log`](../ops/live/logs/20261224T204455Z-watch-51663915797-shift-1.log) | watch shift 1 | 2026-12-24T20:44:57 | 2026-12-24T22:56:27 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T225600Z-prices-51682046453.log`](../ops/live/logs/20261224T225600Z-prices-51682046453.log) | prices | 2026-12-24T22:56:05 | 2026-12-24T22:57:00 | explorer: https://stellar.expert/explorer/testnet/tx/5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89 |
+| [`20261224T230245Z-watch-51682886762-shift-1.log`](../ops/live/logs/20261224T230245Z-watch-51682886762-shift-1.log) | watch shift 1 | 2026-12-24T23:02:46 | 2026-12-24T23:12:49 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T231653Z-next-51684848865.log`](../ops/live/logs/20261224T231653Z-next-51684848865.log) | next | 2026-12-24T23:16:53 | 2026-12-24T23:17:36 | bet bettor-no No 500000000 stroops: 1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958 |
 
 ## Timeline
@@ -185,6 +186,8 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-24T22:56:55  attested US_PCE_PRICES_SAAR 20263 SECOND attempt 0: message fc64d049ea7174da3714a2ee2ad374e4b52ea2e433c50beb5600a0494f29d118, 3 signatures
 2026-12-24T22:57:00  proposed US_PCE_PRICES_SAAR 20263 SECOND: 5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89
 2026-12-24T22:57:00  explorer: https://stellar.expert/explorer/testnet/tx/5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89
+2026-12-24T23:02:46  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T04:37:45Z
+2026-12-24T23:02:46  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 1 more until 2026-12-24T23:12:49)
 2026-12-24T23:16:53  account bettor-yes GD7WZF5K7QRO2ZP7PMBJG3P4N6RYVZLNNVDURU7INZIYCI6Q3A6FHAPB: exists
 2026-12-24T23:16:54  account bettor-no GA47SINVZZWIOKJWIJLVBLNX2NH7J6O5WTRIPNB253YC6UICTFBKZ23Q: exists
 2026-12-24T23:17:02  market us-jobs-2026-12-gt-75-first: created as #13 in ed39a254195e5182d6d8a4100707d2b22db336a10fe8e9431a1c24f964e4bbfe
