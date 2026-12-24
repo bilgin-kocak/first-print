@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-24T22:57:00.994Z",
+  "updated_at": "2026-12-24T23:17:36.592Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -377,6 +377,118 @@
         }
       ],
       "claims": []
+    },
+    {
+      "name": "us-jobs-2026-12-gt-75-first",
+      "id": 13,
+      "question": "Did the US add more than 75,000 jobs in December 2026?",
+      "series": "US_PAYEMS_CHG",
+      "period": 202612,
+      "policy": "FirstPrint",
+      "cmp": "Gt",
+      "threshold": "75",
+      "betting_closes_at": 1799414940,
+      "resolve_by": 1800019800,
+      "create_tx": "ed39a254195e5182d6d8a4100707d2b22db336a10fe8e9431a1c24f964e4bbfe",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "cc31abc95fdd998df21fd2ba5c0ff290f5a4e63c277c6bb1fc7440d1ad957354"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "c1de2e3d8be05259ec42396de63f6f2f25849cc1fd48b8dfd800dfa88fe678e8"
+        }
+      ],
+      "claims": []
+    },
+    {
+      "name": "us-jobs-2026-12-gt-75-revised",
+      "id": 14,
+      "question": "Did the US add more than 75,000 jobs in December 2026?",
+      "series": "US_PAYEMS_CHG",
+      "period": 202612,
+      "policy": "Label(REV1)",
+      "cmp": "Gt",
+      "threshold": "75",
+      "betting_closes_at": 1799414940,
+      "resolve_by": 1802439000,
+      "create_tx": "70eb9084688d6b8f890d4652fc9661b1c730e75083fb3344ecc7722030da2f4f",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "675f6be5b636586da72a08cbfee8cb066ad84c6899667f7e7b785c8bae9328a5"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "da7d51fecc9b0b345a48685b47cedbb80ff5b6691d75e912fc14432475feb0f5"
+        }
+      ],
+      "claims": []
+    },
+    {
+      "name": "us-gdp-2026q4-gt-1.5-first",
+      "id": 15,
+      "question": "Was Q4 2026 US real GDP growth above 1.5%?",
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20264,
+      "policy": "FirstPrint",
+      "cmp": "Gt",
+      "threshold": "15",
+      "betting_closes_at": 1801142940,
+      "resolve_by": 1801747800,
+      "create_tx": "0d3129c77f8d731932acfccb5e168158e21ccf4921dd22749521a27de36a70bb",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "b11bbbc78c7301bca04a294e4e8dfc3f1dd5e31bf7e1f81d98ab067eefe13c82"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "a8a52173c941e0f37d5a260d1ed05a2b42144dd2bf4830a6e51dc2b2f80d1289"
+        }
+      ],
+      "claims": []
+    },
+    {
+      "name": "us-gdp-2026q4-gt-1.5-revised",
+      "id": 16,
+      "question": "Was Q4 2026 US real GDP growth above 1.5%?",
+      "series": "US_REAL_GDP_SAAR",
+      "period": 20264,
+      "policy": "Label(SECOND)",
+      "cmp": "Gt",
+      "threshold": "15",
+      "betting_closes_at": 1801142940,
+      "resolve_by": 1804167000,
+      "create_tx": "a70e0202dad35001dc43c0e21b0b1c353d40803e83829242bced96d6b07c3475",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "a58a98684943c6d5d81ec58c5ffe9005a6c0217d41bd8f619a33bc29ea2ee751"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958"
+        }
+      ],
+      "claims": []
     }
   ],
   "txs": [
@@ -645,6 +757,90 @@
       "ledger": 6425872,
       "at": "2026-12-24T22:57:00.993Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/5143476909e67d28043558c0d3fbe3ddd56720369a46e0aefc386fbc0d836c89"
+    },
+    {
+      "label": "create market us-jobs-2026-12-gt-75-first",
+      "hash": "ed39a254195e5182d6d8a4100707d2b22db336a10fe8e9431a1c24f964e4bbfe",
+      "ledger": 6426112,
+      "at": "2026-12-24T23:17:02.640Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ed39a254195e5182d6d8a4100707d2b22db336a10fe8e9431a1c24f964e4bbfe"
+    },
+    {
+      "label": "bet bettor-yes Yes on us-jobs-2026-12-gt-75-first",
+      "hash": "cc31abc95fdd998df21fd2ba5c0ff290f5a4e63c277c6bb1fc7440d1ad957354",
+      "ledger": 6426113,
+      "at": "2026-12-24T23:17:05.513Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cc31abc95fdd998df21fd2ba5c0ff290f5a4e63c277c6bb1fc7440d1ad957354"
+    },
+    {
+      "label": "bet bettor-no No on us-jobs-2026-12-gt-75-first",
+      "hash": "c1de2e3d8be05259ec42396de63f6f2f25849cc1fd48b8dfd800dfa88fe678e8",
+      "ledger": 6426113,
+      "at": "2026-12-24T23:17:05.525Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c1de2e3d8be05259ec42396de63f6f2f25849cc1fd48b8dfd800dfa88fe678e8"
+    },
+    {
+      "label": "create market us-jobs-2026-12-gt-75-revised",
+      "hash": "70eb9084688d6b8f890d4652fc9661b1c730e75083fb3344ecc7722030da2f4f",
+      "ledger": 6426114,
+      "at": "2026-12-24T23:17:10.679Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/70eb9084688d6b8f890d4652fc9661b1c730e75083fb3344ecc7722030da2f4f"
+    },
+    {
+      "label": "bet bettor-yes Yes on us-jobs-2026-12-gt-75-revised",
+      "hash": "675f6be5b636586da72a08cbfee8cb066ad84c6899667f7e7b785c8bae9328a5",
+      "ledger": 6426115,
+      "at": "2026-12-24T23:17:15.866Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/675f6be5b636586da72a08cbfee8cb066ad84c6899667f7e7b785c8bae9328a5"
+    },
+    {
+      "label": "bet bettor-no No on us-jobs-2026-12-gt-75-revised",
+      "hash": "da7d51fecc9b0b345a48685b47cedbb80ff5b6691d75e912fc14432475feb0f5",
+      "ledger": 6426115,
+      "at": "2026-12-24T23:17:15.869Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/da7d51fecc9b0b345a48685b47cedbb80ff5b6691d75e912fc14432475feb0f5"
+    },
+    {
+      "label": "create market us-gdp-2026q4-gt-1.5-first",
+      "hash": "0d3129c77f8d731932acfccb5e168158e21ccf4921dd22749521a27de36a70bb",
+      "ledger": 6426116,
+      "at": "2026-12-24T23:17:21.034Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0d3129c77f8d731932acfccb5e168158e21ccf4921dd22749521a27de36a70bb"
+    },
+    {
+      "label": "bet bettor-yes Yes on us-gdp-2026q4-gt-1.5-first",
+      "hash": "b11bbbc78c7301bca04a294e4e8dfc3f1dd5e31bf7e1f81d98ab067eefe13c82",
+      "ledger": 6426117,
+      "at": "2026-12-24T23:17:26.208Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b11bbbc78c7301bca04a294e4e8dfc3f1dd5e31bf7e1f81d98ab067eefe13c82"
+    },
+    {
+      "label": "bet bettor-no No on us-gdp-2026q4-gt-1.5-first",
+      "hash": "a8a52173c941e0f37d5a260d1ed05a2b42144dd2bf4830a6e51dc2b2f80d1289",
+      "ledger": 6426117,
+      "at": "2026-12-24T23:17:26.220Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a8a52173c941e0f37d5a260d1ed05a2b42144dd2bf4830a6e51dc2b2f80d1289"
+    },
+    {
+      "label": "create market us-gdp-2026q4-gt-1.5-revised",
+      "hash": "a70e0202dad35001dc43c0e21b0b1c353d40803e83829242bced96d6b07c3475",
+      "ledger": 6426118,
+      "at": "2026-12-24T23:17:31.376Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a70e0202dad35001dc43c0e21b0b1c353d40803e83829242bced96d6b07c3475"
+    },
+    {
+      "label": "bet bettor-yes Yes on us-gdp-2026q4-gt-1.5-revised",
+      "hash": "a58a98684943c6d5d81ec58c5ffe9005a6c0217d41bd8f619a33bc29ea2ee751",
+      "ledger": 6426119,
+      "at": "2026-12-24T23:17:36.516Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a58a98684943c6d5d81ec58c5ffe9005a6c0217d41bd8f619a33bc29ea2ee751"
+    },
+    {
+      "label": "bet bettor-no No on us-gdp-2026q4-gt-1.5-revised",
+      "hash": "1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958",
+      "ledger": 6426119,
+      "at": "2026-12-24T23:17:36.592Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958"
     }
   ],
   "wasm": {
