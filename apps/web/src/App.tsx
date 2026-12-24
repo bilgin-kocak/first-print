@@ -8,6 +8,7 @@ import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { Markets } from "./components/Markets";
+import { Next } from "./components/Next";
 import { Notes } from "./components/Notes";
 import { Often } from "./components/Often";
 import { OnChain } from "./components/OnChain";
@@ -63,6 +64,7 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
       <main>
         <Hero deployments={deployments} />
         <TryIt deployment={deployment} />
+        <Next deployment={deployment} now={now} />
         <Often />
         <Revision />
         <Evidence deployments={deployments} />

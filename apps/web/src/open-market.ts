@@ -4,7 +4,7 @@
  * run, funded by friendbot and never stored, so there is no wallet and no real
  * money. PLAN C19.
  */
-import type { Market, Policy, Side, Terms } from "@first-print/bindings/market";
+import type { Market, Policy, Position, Side, Terms } from "@first-print/bindings/market";
 import { marketClient } from "@first-print/chain/clients";
 import { writeNetwork, type Net } from "@first-print/chain/network";
 import { ContractCallError, TransactionFailedError, fund, nativeSac, read, rpcServer, send } from "@first-print/chain/tx";
@@ -48,6 +48,8 @@ export interface MarketChain {
   settle(kp: Keypair, id: bigint): Promise<string>;
   claim(kp: Keypair, id: bigint): Promise<{ amount: bigint; tx: string }>;
   market(id: bigint): Promise<Market>;
+  /** What an account has staked on each side, and whether it has been paid. */
+  position(id: bigint, publicKey: string): Promise<Position>;
   sleep(ms: number): Promise<void>;
 }
 
@@ -127,6 +129,7 @@ export function marketChain(d: Deployment): MarketChain {
       return { amount: unwrapped<bigint>("claim", r.result), tx: r.record.hash };
     },
     market: (id) => read<Market>("market", client().market({ id })),
+    position: (id, user) => read<Position>("position", client().position({ id, user })),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   };
 }

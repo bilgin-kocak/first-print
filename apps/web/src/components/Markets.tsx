@@ -3,6 +3,7 @@ import type { Market } from "@first-print/bindings/market";
 import { readMarket } from "../chain";
 import { explorer } from "../config";
 import { GDP, LABEL_NAMES, scaled, xlm, type Deployment, type MarketRecord } from "../data";
+import { isNext } from "../next";
 import { settledAs } from "../question";
 import { Ext, Stamp, Status, utc, type Answer } from "./ui";
 
@@ -120,7 +121,7 @@ function MarketRow({ m, deployment }: { m: MarketRecord; deployment: Deployment 
 }
 
 export function Markets({ deployments }: { deployments: readonly Deployment[] }) {
-  const all = deployments.flatMap((d) => d.markets.map((m) => ({ d, m })));
+  const all = deployments.flatMap((d) => d.markets.filter((m) => !isNext(m)).map((m) => ({ d, m })));
   return (
     <section id="markets" className="band" aria-labelledby="markets-h">
       <div className="wrap">

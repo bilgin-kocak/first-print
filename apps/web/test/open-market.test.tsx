@@ -60,6 +60,7 @@ function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
       return { amount: state.tag === "Void" ? om.STAKE : 2n * om.STAKE, tx: `t-claim-${side}` };
     },
     market: async () => ({ answer, state, terms: terms! }) as Market,
+    position: async () => ({ yes: 0n, no: 0n, claimed: false }),
     sleep: async (ms) => void (now += ms / 1000),
     ...over,
   };
