@@ -8,10 +8,10 @@ For a government-anchored GDP version, each link can be checked without trusting
 
 1. **BEA publishes a PDF.** It is a US government work at a bea.gov URL. `fixtures/bea/index.json` records the URL, retrieval time and HTTP headers of every copy committed here.
 2. **Commerce posts its hash on Stellar mainnet.** Account `GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2` pays itself with `MEMO_HASH` = SHA-256 of the PDF. Only such self-payments count. Everything else on the account is spam from other accounts and is ignored (`packages/core/src/commerce.ts`).
-3. **The headline is extracted deterministically.**
-   - The extractor (`bea-gdp-headline/1`, `packages/core/src/extract.ts`, pinned `pdfjs-dist` 6.5.438) reads the title, the embargo line and the headline sentence.
-   - It refuses on an unknown title, a title quarter that differs from the headline's, or zero or several headline matches (C14).
-   - `bea-gdp-headline-html/1` applies the same rules to BEA's web page for the release. It is ready for January 2027, when the PDF ends. Nothing is attested from it yet (C21).
+3. **The figures are extracted deterministically.**
+   - The extractor (`packages/core/src/extract.ts`, pinned `pdfjs-dist` 6.5.438) reads the title, the embargo line and one sentence for each figure: real GDP growth (`bea-gdp-headline/1`) and the change in PCE prices (`bea-pce-prices/1`). Each figure becomes a signed claim of its own, for a series of its own, with the same document hash and posting.
+   - It refuses on an unknown title, a title quarter that differs from the figure's, or zero or several matches for a sentence (C14, C32).
+   - `bea-gdp-headline-html/1` and `bea-pce-prices-html/1` apply the same rules to BEA's web page for the release. They are ready for January 2027, when the PDF ends. Nothing is attested from them yet (C21).
 4. **Attestors sign a canonical claim** (SPEC §5.3, C13). The claim covers:
    - the network ID and the oracle's address, so a signature can't be replayed on another network or oracle;
    - the series, period, label and the attempt number (C2), so a signature over a voided record can't be reused;

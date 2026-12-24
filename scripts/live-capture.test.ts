@@ -68,7 +68,7 @@ describe("live capture", () => {
       markets: [{ ...market, policy: "Label(THIRD)" }],
     };
     const md = renderLiveCapture(live, []);
-    expect(md).toContain("**Q3 2026 THIRD = 4.3%**");
+    expect(md).toContain("**Q3 2026 THIRD, GDP growth = 4.3%**");
     expect(md).toContain(sample.commerce_tx!.slice(0, 10));
     expect(md).toContain("Outcome: YES");
     expect(md).toContain("bettor-yes claimed 100 XLM");

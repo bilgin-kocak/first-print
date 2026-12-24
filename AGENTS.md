@@ -62,7 +62,7 @@ Vitest, offline, a few seconds. It covers the extractors on every committed PDF 
 
 ```
  Test Files  36 passed (36)
-      Tests  757 passed (757)
+      Tests  785 passed (785)
 ```
 
 ### `pnpm test:rust`
@@ -71,7 +71,7 @@ Vitest, offline, a few seconds. It covers the extractors on every committed PDF 
 
 ### `pnpm verify:fixtures`
 
-Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the four attested-only payroll vintages in `fixtures/labor/` (hash and extracted change), and that BEA's web page for each of the 16 releases (`fixtures/bea-html/`) gives the same figures as its PDF. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: the file BEA serves doesn't match the hash Commerce posted, and BEA's server dates it two hours after the posting. Last line, exit code 0:
+Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the four attested-only payroll vintages in `fixtures/labor/` (hash and extracted change), and that BEA's web page for each of the 16 releases (`fixtures/bea-html/`) gives the same two figures as its PDF, real GDP growth and the change in PCE prices. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: the file BEA serves doesn't match the hash Commerce posted, and BEA's server dates it two hours after the posting. Last line, exit code 0:
 
 ```
 16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 4 attested-only payroll vintages, 0 unexpected result(s). pdfjs-dist 6.5.438.
@@ -137,11 +137,11 @@ The independent check. It needs no keys.
 1. Reads the posting from Horizon mainnet, or from Stellar's history archive when Horizon no longer has it.
 2. Downloads the PDF from bea.gov. If bea.gov is unreachable or now serves different bytes, it uses the committed copy and says so.
 3. Hashes and extracts the PDF.
-4. Compares the estimate, value, release time, extractor ID and Commerce posting with the oracle's stored version.
+4. Compares the estimate, value, release time, extractor ID and Commerce posting with the oracle's stored version. The document's PCE price figure is a series of its own, so it gets a row of its own.
 
 The oracle comes from `deployments/testnet-live.json` if that exists, else `deployments/testnet.json`. Choose another with `--deployment`, skip the oracle with `--no-oracle`, or use only committed files with `--offline`.
 
-The live oracle holds GDP estimates from Q4 2025 on, and the four June 2025 jobs figures. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
+The live oracle holds GDP growth and PCE prices from Q4 2025 on, and the four June 2025 jobs figures. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
 
 ```bash
 pnpm fp verify 2026-11-25
@@ -158,6 +158,7 @@ fp verify 1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3
   ✅ Oracle value      stored SECOND 4.3% released 2026-11-25T13:30:00.000Z; extracted SECOND 4.3%
   ✅ Oracle extractor  stored bea-gdp-headline/1 (sha256 4d27c98f…)
   ✅ Oracle anchor     stored tx 1380dc13…, ledger 65667926, posted 2026-11-25T16:54:50.000Z
+  ✅ PCE prices        2.1% in the same document, bea-pce-prices/1; stored in US_PCE_PRICES_SAAR with the same posting, status Final
   result: verified
 ```
 

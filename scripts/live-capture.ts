@@ -5,7 +5,7 @@
  */
 import type { Deployment } from "@first-print/chain";
 import { EXPLORER } from "@first-print/core";
-import { LIVE_PATH, answer, formatValue, outcome, xlm } from "./readme-blocks";
+import { LIVE_PATH, answer, formatValue, outcome, seriesName, xlm } from "./readme-blocks";
 
 export interface LogFile {
   /** e.g. 20261222T101500Z-bootstrap-123.log or 20261223T132500Z-watch-456-shift-1.log */
@@ -93,7 +93,7 @@ export function renderLiveCapture(live: Deployment | undefined, logs: LogFile[])
     }
     for (const v of third) {
       out.push(
-        `- **Q3 2026 THIRD = ${formatValue(v.series, v.value)}**, released ${new Date(v.released_at * 1000).toISOString()}.`,
+        `- **Q3 2026 THIRD, ${seriesName(v.series)} = ${formatValue(v.series, v.value)}**, released ${new Date(v.released_at * 1000).toISOString()}.`,
         `  - Commerce posting: ${v.commerce_tx ? `[\`${v.commerce_tx.slice(0, 10)}…\`](${EXPLORER.pubnetTx(v.commerce_tx)})` : "none"}`,
         `  - PDF: ${v.source_url ?? "—"}, sha256 \`${v.doc_sha256}\``,
         `  - Proposed to the live oracle in ${tx(v.propose_tx)}`,
