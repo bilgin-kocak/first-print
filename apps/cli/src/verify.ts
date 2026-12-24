@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Vintage } from "@first-print/bindings/oracle";
 import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, sha256Hex, type OfficialPosting } from "@first-print/core";
-import { extractGdpFromPdf, type GdpExtraction } from "@first-print/core/extract";
+import { extractReleaseFromPdf, type ExtractResult, type GdpExtraction } from "@first-print/core/extract";
 import {
   HttpError,
   SDF_ARCHIVE,
@@ -181,6 +181,75 @@ async function readDocument(memo: string, o: VerifyOptions): Promise<{ row: Row;
 
 const pct = (v: bigint) => `${v < 0n ? "-" : ""}${(v < 0n ? -v : v) / 10n}.${(v < 0n ? -v : v) % 10n}%`;
 
+const storedExtractor = (ex: GdpExtraction) => bytesToHex(extractorHash(ex.extractor));
+const sameFigure = (rec: OracleRecordView, ex: GdpExtraction) =>
+  rec.value === ex.value && rec.label === ex.label && rec.releasedAt === BigInt(ex.releasedAt);
+const sameAnchor = (rec: OracleRecordView, posting: OfficialPosting) =>
+  rec.tier === "GovAnchored" &&
+  rec.anchorTx === posting.tx_hash &&
+  rec.anchorLedger === posting.ledger &&
+  rec.anchorPostedAt === BigInt(Date.parse(posting.posted_at) / 1000);
+const recordFor = (records: readonly OracleRecordView[], posting: OfficialPosting) =>
+  records.find((v) => v.docSha256 === posting.memo_hex && v.status !== "Voided");
+
+/** The growth figure against the oracle's record, one row per part. */
+async function growthRows(ex: GdpExtraction, posting: OfficialPosting, o: VerifyOptions): Promise<Row[]> {
+  if (!o.readPeriod) return [{ ok: null, check: "Oracle record", detail: "not checked (--no-oracle or --offline)" }];
+  const records = await o.readPeriod(ex.series, ex.period);
+  const rec = recordFor(records, posting);
+  if (!rec) {
+    const oracle = o.oracleName ?? "the oracle";
+    const detail = records.length
+      ? `${oracle} has no live record for this document in ${ex.series} ${ex.period}`
+      : `${oracle} holds no version of ${ex.series} ${formatPeriod(ex.period)}: it was never proposed there. --no-oracle checks only the posting, the PDF and the extraction`;
+    return [{ ok: false, check: "Oracle record", detail }];
+  }
+  const extractor = storedExtractor(ex);
+  return [
+    {
+      ok: true,
+      check: "Oracle record",
+      detail: `${ex.series} ${ex.period} ${rec.label} attempt ${rec.attempt}, ${rec.tier}, status ${rec.status}${rec.status === "Proposed" ? ` (final from ${new Date(Number(rec.finalizesAt) * 1000).toISOString()})` : ""}, ${o.oracleName ?? "oracle"}`,
+    },
+    {
+      ok: sameFigure(rec, ex),
+      check: "Oracle value",
+      detail: `stored ${rec.label} ${pct(rec.value)} released ${new Date(Number(rec.releasedAt) * 1000).toISOString()}; extracted ${ex.label} ${pct(ex.value)}`,
+    },
+    {
+      ok: rec.extractor === extractor,
+      check: "Oracle extractor",
+      detail:
+        rec.extractor === extractor
+          ? `stored ${ex.extractor} (sha256 ${extractor})`
+          : `stored sha256 ${rec.extractor}, which is not ${ex.extractor} (sha256 ${extractor})`,
+    },
+    {
+      ok: sameAnchor(rec, posting),
+      check: "Oracle anchor",
+      detail: `stored tx ${rec.anchorTx}, ledger ${rec.anchorLedger}, posted ${new Date(Number(rec.anchorPostedAt) * 1000).toISOString()}`,
+    },
+  ];
+}
+
+/** The PCE price index from the same document, and its record where the oracle has one. */
+async function pricesRow(prices: ExtractResult, posting: OfficialPosting, o: VerifyOptions): Promise<Row> {
+  const check = "PCE prices";
+  if (!prices.ok) return { ok: null, check, detail: prices.reason };
+  const ex = prices.extraction;
+  const read = `${ex.valueText}% in the same document, ${ex.extractor}`;
+  if (!o.readPeriod) return { ok: true, check, detail: read };
+  const rec = recordFor(await o.readPeriod(ex.series, ex.period), posting);
+  if (!rec) return { ok: null, check, detail: `${read}; this oracle has no record of it` };
+  const differs = [
+    sameFigure(rec, ex) ? "" : `stored ${rec.label} ${pct(rec.value)}`,
+    rec.extractor === storedExtractor(ex) ? "" : `extractor sha256 ${rec.extractor}`,
+    sameAnchor(rec, posting) ? "" : `anchor ${rec.anchorTx}`,
+  ].filter(Boolean);
+  if (differs.length) return { ok: false, check, detail: `${read}, but the oracle has ${differs.join(", ")}` };
+  return { ok: true, check, detail: `${read}; stored in ${ex.series} with the same posting, status ${rec.status}` };
+}
+
 export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promise<VerifyResult> {
   const txHash = txHashArg.toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(txHash)) throw new Error("expected a 64-hex transaction hash");
@@ -200,57 +269,21 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
   rows.push(doc.row);
   if (!doc.bytes) return done({ posting });
 
-  const r = await extractGdpFromPdf(doc.bytes);
-  if (!r.ok) {
-    rows.push({ ok: false, check: "Extraction", detail: `refused: ${r.reason}` });
+  const { growth, prices } = await extractReleaseFromPdf(doc.bytes);
+  if (!growth.ok) {
+    rows.push({ ok: false, check: "Extraction", detail: `refused: ${growth.reason}` });
     return done({ posting });
   }
-  const ex = r.extraction;
-  const postedAt = BigInt(Date.parse(posting.posted_at) / 1000);
-  rows.push({
-    ok: BigInt(ex.releasedAt) <= postedAt,
-    check: "Extraction",
-    detail: `${ex.label} ${ex.year}Q${ex.quarter} = ${ex.valueText}% (value ${ex.value}), released ${ex.releasedAtIso}, ${ex.extractor}`,
-  });
-
-  if (!o.readPeriod) {
-    rows.push({ ok: null, check: "Oracle record", detail: "not checked (--no-oracle or --offline)" });
-    return done({ posting, extraction: ex });
-  }
-  const records = await o.readPeriod(ex.series, ex.period);
-  const rec = records.find((v) => v.docSha256 === posting.memo_hex && v.status !== "Voided");
-  if (!rec) {
-    const oracle = o.oracleName ?? "the oracle";
-    const detail = records.length
-      ? `${oracle} has no live record for this document in ${ex.series} ${ex.period}`
-      : `${oracle} holds no version of ${ex.series} ${formatPeriod(ex.period)}: it was never proposed there. --no-oracle checks only the posting, the PDF and the extraction`;
-    rows.push({ ok: false, check: "Oracle record", detail });
-    return done({ posting, extraction: ex });
-  }
-  rows.push({
-    ok: true,
-    check: "Oracle record",
-    detail: `${ex.series} ${ex.period} ${rec.label} attempt ${rec.attempt}, ${rec.tier}, status ${rec.status}${rec.status === "Proposed" ? ` (final from ${new Date(Number(rec.finalizesAt) * 1000).toISOString()})` : ""}, ${o.oracleName ?? "oracle"}`,
-  });
-  rows.push({
-    ok: rec.value === ex.value && rec.label === ex.label && rec.releasedAt === BigInt(ex.releasedAt),
-    check: "Oracle value",
-    detail: `stored ${rec.label} ${pct(rec.value)} released ${new Date(Number(rec.releasedAt) * 1000).toISOString()}; extracted ${ex.label} ${pct(ex.value)}`,
-  });
-  const extractor = bytesToHex(extractorHash(ex.extractor));
-  rows.push({
-    ok: rec.extractor === extractor,
-    check: "Oracle extractor",
-    detail:
-      rec.extractor === extractor
-        ? `stored ${ex.extractor} (sha256 ${extractor})`
-        : `stored sha256 ${rec.extractor}, which is not ${ex.extractor} (sha256 ${extractor})`,
-  });
-  rows.push({
-    ok: rec.tier === "GovAnchored" && rec.anchorTx === posting.tx_hash && rec.anchorLedger === posting.ledger && rec.anchorPostedAt === postedAt,
-    check: "Oracle anchor",
-    detail: `stored tx ${rec.anchorTx}, ledger ${rec.anchorLedger}, posted ${new Date(Number(rec.anchorPostedAt) * 1000).toISOString()}`,
-  });
+  const ex = growth.extraction;
+  rows.push(
+    {
+      ok: ex.releasedAt <= Date.parse(posting.posted_at) / 1000,
+      check: "Extraction",
+      detail: `${ex.label} ${ex.year}Q${ex.quarter} = ${ex.valueText}% (value ${ex.value}), released ${ex.releasedAtIso}, ${ex.extractor}`,
+    },
+    ...(await growthRows(ex, posting, o)),
+    await pricesRow(prices, posting, o),
+  );
   return done({ posting, extraction: ex });
 }
 

@@ -22,17 +22,21 @@ const record: OracleRecordView = {
   finalizesAt: 0n,
 };
 
-const offline = (records?: OracleRecordView[]) => ({
+/** The same document's record in the price series. */
+const pricesRecord: OracleRecordView = { ...record, value: 21n, extractor: sha256Hex(new TextEncoder().encode("bea-pce-prices/1")) };
+
+const offline = (records?: OracleRecordView[], prices: OracleRecordView[] = []) => ({
   root,
   horizon: "unused",
   offline: true,
-  readPeriod: records ? async () => records : undefined,
+  readPeriod: records ? async (series: string) => (series === "US_PCE_PRICES_SAAR" ? prices : records) : undefined,
   oracleName: "test oracle",
 });
+const row = (r: { rows: Array<{ check: string; ok: boolean | null; detail: string }> }, check: string) => r.rows.find((x) => x.check === check);
 
 describe("fp verify (offline)", () => {
   it("passes when the posting, the PDF, the extraction and the oracle record agree", async () => {
-    const r = await verifyPosting(SECOND_TX, offline([record]));
+    const r = await verifyPosting(SECOND_TX, offline([record], [pricesRecord]));
     expect(r.rows.map((x) => [x.check, x.ok])).toEqual([
       ["Commerce posting", true],
       ["Document hash", true],
@@ -41,9 +45,30 @@ describe("fp verify (offline)", () => {
       ["Oracle value", true],
       ["Oracle extractor", true],
       ["Oracle anchor", true],
+      ["PCE prices", true],
     ]);
+    expect(row(r, "PCE prices")!.detail).toBe("2.1% in the same document, bea-pce-prices/1; stored in US_PCE_PRICES_SAAR with the same posting, status Final");
     expect(r.ok).toBe(true);
     expect(renderResult(r)).toContain("result: verified");
+  });
+
+  it("fails on a price record that differs, and says how", async () => {
+    const check = async (change: Partial<OracleRecordView>) => {
+      const r = await verifyPosting(SECOND_TX, offline([record], [{ ...pricesRecord, ...change }]));
+      expect(r.ok).toBe(false);
+      return row(r, "PCE prices")!;
+    };
+    expect((await check({ value: 22n })).detail).toContain("but the oracle has stored SECOND 2.2%");
+    expect((await check({ extractor: record.extractor })).detail).toContain(`extractor sha256 ${record.extractor}`);
+    expect((await check({ anchorLedger: 1 })).detail).toContain(`anchor ${SECOND_TX}`);
+  });
+
+  it("doesn't check prices where the oracle has no record of them, or the release has no such label", async () => {
+    const r = await verifyPosting(SECOND_TX, offline([record]));
+    expect(row(r, "PCE prices")).toMatchObject({ ok: null, detail: expect.stringContaining("this oracle has no record of it") });
+    expect(r.ok).toBe(true);
+    const [initial] = postingsOnDate(root, "2025-12-23");
+    expect(row(await verifyPosting(initial!, offline()), "PCE prices")).toMatchObject({ ok: null, detail: "US_PCE_PRICES_SAAR has no INITIAL estimate" });
   });
 
   it("fails on a stored value that differs from the document", async () => {
@@ -86,15 +111,15 @@ describe("fp verify (offline)", () => {
 
   it("ignores voided records and fails when no live one remains", async () => {
     const r = await verifyPosting(SECOND_TX, offline([{ ...record, status: "Voided" }]));
-    expect(r.rows.at(-1)).toMatchObject({ check: "Oracle record", ok: false });
+    expect(row(r, "Oracle record")).toMatchObject({ ok: false });
     expect(r.ok).toBe(false);
   });
 
   it("fails, and says how to check the document alone, when the oracle holds nothing for the period", async () => {
     const r = await verifyPosting(SECOND_TX, offline([]));
-    expect(r.rows.at(-1)).toMatchObject({ check: "Oracle record", ok: false });
-    expect(r.rows.at(-1)?.detail).toContain("holds no version of US_REAL_GDP_SAAR Q3 2026");
-    expect(r.rows.at(-1)?.detail).toContain("--no-oracle");
+    expect(row(r, "Oracle record")).toMatchObject({ ok: false });
+    expect(row(r, "Oracle record")!.detail).toContain("holds no version of US_REAL_GDP_SAAR Q3 2026");
+    expect(row(r, "Oracle record")!.detail).toContain("--no-oracle");
     expect(r.ok).toBe(false);
   });
 
@@ -107,13 +132,15 @@ describe("fp verify (offline)", () => {
     }
     expect(asked).toEqual([
       ["US_REAL_GDP_SAAR", 20263],
+      ["US_PCE_PRICES_SAAR", 20263],
       ["US_GDP_2025Q3", 20253],
     ]);
   });
 
   it("marks the oracle comparison as not checked without a deployment", async () => {
     const r = await verifyPosting(SECOND_TX, offline());
-    expect(r.rows.at(-1)).toMatchObject({ check: "Oracle record", ok: null });
+    expect(row(r, "Oracle record")).toMatchObject({ ok: null });
+    expect(row(r, "PCE prices")).toMatchObject({ ok: true, detail: "2.1% in the same document, bea-pce-prices/1" });
     expect(r.ok).toBe(true);
   });
 
