@@ -4,6 +4,7 @@ import { DEPLOYMENTS, type Deployment } from "./data";
 import { Evidence } from "./components/Evidence";
 import { Hero } from "./components/Hero";
 import { Markets } from "./components/Markets";
+import { Notes } from "./components/Notes";
 import { Payrolls } from "./components/Payrolls";
 import { TamperPanel } from "./components/TamperPanel";
 import { Timeline } from "./components/Timeline";
@@ -92,6 +93,7 @@ export function App({ deployments = DEPLOYMENTS }: { deployments?: readonly Depl
         )}
         <TryIt deployment={deployment} />
         <Evidence />
+        <Notes deployments={deployments} />
         <Timeline deployment={deployment} now={now} />
         <Markets deployment={deployment} />
         <Payrolls deployment={deployment} now={now} />

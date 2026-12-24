@@ -21,6 +21,8 @@ export interface FixtureDoc {
   url: string;
   sha256: string;
   retrieved_at: string;
+  /** What BEA's server said about the file when it was downloaded. */
+  http?: { last_modified: string | null };
   extraction: {
     ok: boolean;
     label?: string;
@@ -81,6 +83,21 @@ export interface MarketRecord {
   claims: Array<{ role: string; amount: string; tx: string }>;
 }
 
+/** A GDP-linked note issued by `pnpm demo` (examples/note). */
+export interface NoteRecord {
+  name: string;
+  id: string;
+  series: string;
+  period: number;
+  policy: string;
+  base_bps: number;
+  cap_bps: number;
+  principal: string;
+  fallback_at: number;
+  issue_tx: string;
+  pay?: { answer: { label: string; value: string }; coupon_bps: number; amount: string; tx: string };
+}
+
 export interface DemoStep {
   step: string;
   what: string;
@@ -106,6 +123,7 @@ export interface Deployment {
   series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
   vintages: VintageRecord[];
   markets: MarketRecord[];
+  notes?: NoteRecord[];
   demo_steps?: DemoStep[];
 }
 

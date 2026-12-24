@@ -270,6 +270,41 @@ h1 {
   margin: 16px 0 0;
 }
 
+.note .fork-sides {
+  margin-top: 14px;
+}
+
+.note .side {
+  background: #eef0f3;
+}
+
+.note .side-value .small {
+  white-space: nowrap;
+}
+
+.note .side-verdict {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-gap {
+  margin: 14px 0 4px;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.note > p:last-child {
+  margin: 0;
+}
+
+.mismatch {
+  max-width: 78ch;
+}
+
+.mismatch p {
+  margin: 8px 0;
+}
+
 .source {
   display: flex;
   align-items: center;
@@ -980,6 +1015,12 @@ table.steps {
 
 footer {
   padding: 30px 20px 40px;
+}
+
+@media (max-width: 480px) {
+  .note .fork-sides {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 820px) {

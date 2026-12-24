@@ -1,5 +1,6 @@
 /** Read-only contract calls (simulation only: no signatures, no fees). open-market.ts is the only code that writes. */
 import { Client as MarketClient, type Market } from "@first-print/bindings/market";
+import { Client as NoteClient } from "@first-print/bindings/note";
 import { Client as OracleClient, type PeriodState, type Policy, type Resolution, type Vintage } from "@first-print/bindings/oracle";
 import { effectiveStatus, type Status } from "@first-print/core";
 import { rpcUrl } from "./config";
@@ -41,6 +42,13 @@ export async function readMarket(d: Deployment, marketId: number): Promise<Marke
   if (!id) throw new Error(`${d.file} has no market contract`);
   const tx = await new MarketClient(options(d, id)).market({ id: BigInt(marketId) });
   return unwrap(`market.market(${marketId})`, tx.result as ResultLike<Market>);
+}
+
+/** A note's coupon as its contract computes it now, and what it has paid its holder. */
+export async function readNote(d: Deployment, id: string): Promise<{ couponBps: bigint; paid?: bigint }> {
+  const note = new NoteClient(options(d, id));
+  const [coupon, paid] = await Promise.all([note.coupon_bps(), note.paid()]);
+  return { couponBps: unwrap("note.coupon_bps()", coupon.result as ResultLike<bigint>), paid: paid.result ?? undefined };
 }
 
 export function chainStatus(v: Vintage, nowSeconds: bigint): Status {
