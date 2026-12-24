@@ -5,7 +5,8 @@ import { chainStatus, hex } from "../chain";
 import { commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, scaled, type Deployment, type VersionRow } from "../data";
 import { verifyInBrowser, type VerifyResult } from "../verify";
-import { Badge, Checks, Ext, Hash, utc, type Tone } from "./ui";
+import { HashPrint } from "./HashPrint";
+import { Checks, Ext, Hash, Status as State, day, utc, type Tone } from "./ui";
 
 const STATUS_TONE: Record<Status, Tone> = { Final: "good", Proposed: "info", Disputed: "warn", Voided: "bad" };
 
@@ -37,18 +38,24 @@ export function versionStatus(o: {
     return {
       text: s,
       tone: STATUS_TONE[s],
-      ...(s === "Proposed" && left > 0n ? { note: `challenge window closes in ${left} s` } : {}),
+      ...(s === "Proposed" && left > 0n ? { note: `Open to challenge for another ${left} s.` } : {}),
     };
   }
-  if (o.chain?.state === "loading" && o.recorded) return { text: "reading oracle…", tone: "neutral" };
-  if (o.chain?.state === "error" && o.recorded) return { text: "recorded (oracle unreachable)", tone: "warn" };
-  if (o.recorded) return { text: "recorded", tone: "neutral" };
-  if (o.released) return { text: o.deployment ? "not on this oracle" : "no oracle selected", tone: "neutral" };
+  if (o.chain?.state === "loading" && o.recorded) return { text: "Reading the oracle", tone: "neutral" };
+  if (o.chain?.state === "error" && o.recorded) return { text: "Recorded, oracle unreachable", tone: "warn" };
+  if (o.recorded) return { text: "Recorded", tone: "neutral" };
+  if (o.released) return { text: o.deployment ? "Not on this oracle" : "No oracle in this build", tone: "neutral" };
   return {
-    text: "no Commerce hash",
+    text: "No Commerce hash yet",
     tone: "neutral",
     note: "No Commerce posting has been matched to this estimate, so the oracle holds no value for it.",
   };
+}
+
+/** A check that couldn't finish, for example with Horizon out of reach, is neither a match nor a mismatch. */
+function verdictText(r: VerifyResult): string {
+  if (r.ok) return "Matches the Commerce Department’s posting";
+  return r.memo ? "Doesn’t match the Commerce Department’s posting" : "Not verified: the check couldn’t finish";
 }
 
 export function VersionCard({
@@ -86,17 +93,39 @@ export function VersionCard({
     }
   }
 
+  const checked = result && result !== "running" && "checks" in result ? result : undefined;
   return (
-    <article className={`card version ${released ? "" : "pending"}`} aria-label={`${row.label} ${row.period}`}>
+    <article className={`version ${released ? "" : "pending"}`} aria-label={`${row.label} ${row.period}`}>
       <header>
-        <h3>
-          {LABEL_NAMES[row.label] ?? row.label} <span className="muted">{row.label}</span>
-        </h3>
-        <Badge tone={status.tone}>{status.text}</Badge>
+        <h3>{LABEL_NAMES[row.label] ?? row.label}</h3>
+        <p className="version-value">{value !== undefined ? `${scaled(value, GDP.scale)}%` : "Not yet"}</p>
+        <p className="version-state">
+          <State tone={status.tone}>{status.text}</State>
+          {releasedAt !== undefined && <span>{day(releasedAt)}</span>}
+        </p>
       </header>
-      <p className="value">{value !== undefined ? `${scaled(value, GDP.scale)}%` : "—"}</p>
-      {status.note && <p className="muted small">{status.note}</p>}
-      <dl>
+
+      <div className="version-proof">
+        <HashPrint memo={checked?.memo ?? fx?.posting?.memo_hex} file={fx?.posting ? (checked?.memo ? checked.fileHash : undefined) : fx?.sha256} />
+        {fx?.posting && (
+          <button type="button" className="button button-line" onClick={() => void verify()} disabled={result === "running"}>
+            {result === "running" ? "Verifying…" : result ? "Verify again" : "Verify in your browser"}
+          </button>
+        )}
+        {fx && !fx.posting && <p className="quiet">Released before Commerce began posting hashes. This is the file’s own pattern.</p>}
+        {status.note && <p className="quiet">{status.note}</p>}
+        <div role="status">
+          {result && result !== "running" && "error" in result && <p className="version-result is-bad">Not verified: {result.error}</p>}
+          {checked && (
+            <>
+              <p className={`version-result ${checked.ok ? "is-good" : "is-bad"}`}>{verdictText(checked)}</p>
+              <Checks checks={checked.checks} />
+            </>
+          )}
+        </div>
+      </div>
+
+      <dl className="facts">
         {releasedAt !== undefined && (
           <>
             <dt>Released</dt>
@@ -105,7 +134,7 @@ export function VersionCard({
         )}
         {fx?.extraction.bea_release && (
           <>
-            <dt>BEA release</dt>
+            <dt>Document</dt>
             <dd>
               <Ext href={fx.url}>{fx.extraction.bea_release}</Ext>
             </dd>
@@ -113,7 +142,7 @@ export function VersionCard({
         )}
         {docHash && (
           <>
-            <dt>Document</dt>
+            <dt>SHA-256</dt>
             <dd>
               <Hash value={docHash} />
             </dd>
@@ -121,9 +150,9 @@ export function VersionCard({
         )}
         {commerce && (
           <>
-            <dt>Commerce</dt>
+            <dt>Posted</dt>
             <dd>
-              <Ext href={commerceTx(commerce)}>posted {fx?.posting ? utc(fx.posting.posted_at) : "on mainnet"}</Ext>
+              <Ext href={commerceTx(commerce)}>{fx?.posting ? utc(fx.posting.posted_at) : "on mainnet"}</Ext>
             </dd>
           </>
         )}
@@ -132,7 +161,7 @@ export function VersionCard({
             <dt>Oracle</dt>
             <dd>
               <Ext href={ex.tx(record.propose_tx)}>
-                proposed, <Hash value={record.propose_tx} chars={6} />
+                <Hash value={record.propose_tx} chars={8} />
               </Ext>
             </dd>
           </>
@@ -140,34 +169,17 @@ export function VersionCard({
         {live && live.input.anchor.tier.tag === "GovAnchored" && hex(live.input.anchor.tx_hash) !== commerce && (
           <>
             <dt>Anchor</dt>
-            <dd className="bad">
+            <dd className="is-bad">
               stored anchor <Hash value={hex(live.input.anchor.tx_hash)} /> differs
             </dd>
           </>
         )}
       </dl>
       {voided.map((v) => (
-        <p key={v.attempt} className="muted small strike">
-          attempt {v.attempt}: {scaled(v.input.value, GDP.scale)}% voided after a challenge
+        <p key={v.attempt} className="quiet">
+          Attempt {v.attempt}: {scaled(v.input.value, GDP.scale)}%, voided after a challenge
         </p>
       ))}
-      {fx?.posting && (
-        <div className="verify">
-          <button type="button" onClick={verify} disabled={result === "running"}>
-            {result === "running" ? "Verifying…" : "Verify in your browser"}
-          </button>
-          {result && result !== "running" && "error" in result && <p className="bad small">{result.error}</p>}
-          {result && result !== "running" && "checks" in result && (
-            <>
-              <p className={result.ok ? "good" : "bad"}>
-                {result.ok ? "Matches the Commerce Department's posting" : "Does not match"}
-              </p>
-              <Checks checks={result.checks} />
-            </>
-          )}
-        </div>
-      )}
-      {fx && !fx.posting && <p className="muted small">Released before Commerce began posting hashes (Aug 2025).</p>}
     </article>
   );
 }

@@ -13,7 +13,7 @@ import {
   xlm,
   type Deployment,
 } from "../src/data";
-import { policyBadge } from "../src/components/Markets";
+import { ruleName } from "../src/components/Markets";
 
 const base = {
   network: "testnet",
@@ -88,11 +88,13 @@ describe("build-time data", () => {
     expect(scaled("147", 0)).toBe("147");
     expect(xlm("1000000000")).toBe("100");
     expect(xlm(15_000_000n)).toBe("1.5");
+    expect(xlm(12_345_678_901_234_567n)).toBe("1,234,567,890.1234567");
   });
 
   it("names the policies the scripts record", () => {
-    expect(policyBadge("FirstPrint").text).toBe("First print");
-    expect(policyBadge("Label(SECOND)").text).toBe("Label: SECOND");
-    expect(policyBadge("AsOf(1797800000)").text).toMatch(/^As of 2026-12-2/);
+    expect(ruleName("FirstPrint")).toBe("First print");
+    expect(ruleName("Label(SECOND)")).toBe("Second estimate");
+    expect(ruleName("AsOf(1797800000)")).toMatch(/^As of Dec 2\d, 2026, \d\d:\d\d UTC$/);
+    expect(ruleName("Something(else)")).toBe("Something(else)");
   });
 });

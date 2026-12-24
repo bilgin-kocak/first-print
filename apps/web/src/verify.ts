@@ -1,7 +1,7 @@
 /**
  * "Verify in your browser": hash the committed copy of BEA's PDF with
  * crypto.subtle and compare it with the memo that Horizon mainnet returns for
- * the Commerce posting. Fails closed: anything unexpected is a ❌.
+ * the Commerce posting. Fails closed: anything unexpected is a failed check.
  */
 import type { FixtureDoc, Posting } from "./data";
 import { postingByTx } from "./data";
@@ -17,6 +17,10 @@ export interface Check {
 export interface VerifyResult {
   ok: boolean;
   checks: Check[];
+  /** SHA-256 of the PDF, as this browser computed it. */
+  fileHash?: string;
+  /** The memo it was compared with. Missing when no memo could be read. */
+  memo?: string;
 }
 
 export async function verifyInBrowser(
@@ -24,7 +28,8 @@ export async function verifyInBrowser(
   opts: { pdfBase?: string; horizon?: string; signal?: AbortSignal } = {},
 ): Promise<VerifyResult> {
   const checks: Check[] = [];
-  const done = () => ({ ok: checks.length > 0 && checks.every((c) => c.ok !== false), checks });
+  const hashes: Pick<VerifyResult, "fileHash" | "memo"> = {};
+  const done = () => ({ ok: checks.length > 0 && checks.every((c) => c.ok !== false), checks, ...hashes });
 
   const res = await fetch(`${opts.pdfBase ?? "pdf/"}${doc.file}`, { signal: opts.signal });
   if (!res.ok) {
@@ -32,11 +37,12 @@ export async function verifyInBrowser(
     return done();
   }
   const hash = await sha256Hex(await res.arrayBuffer());
+  hashes.fileHash = hash;
   checks.push({ ok: true, check: "Document hash", detail: `sha256(${doc.file}) = ${hash}, computed by your browser` });
 
   const txHash = doc.posting?.tx_hash;
   if (!txHash) {
-    checks.push({ ok: false, check: "Commerce posting", detail: "no Commerce posting carries this document's hash" });
+    checks.push({ ok: false, check: "Commerce posting", detail: "no Commerce posting carries this document’s hash" });
     return done();
   }
 
@@ -61,7 +67,7 @@ export async function verifyInBrowser(
         ok: null,
         check: "Commerce posting",
         detail:
-          "Horizon keeps history only from November 2025, so this posting comes from SDF's history archive. " +
+          "Horizon keeps history only from November 2025, so this posting comes from SDF’s history archive. " +
           `The browser compares with the committed memo; run \`pnpm fp verify ${txHash}\` to re-read it from the archive.`,
       });
     } else {
@@ -70,6 +76,7 @@ export async function verifyInBrowser(
     }
   }
 
+  hashes.memo = memo;
   checks.push(
     hash === memo
       ? { ok: true, check: "Hash = memo", detail: `the on-chain memo is ${memo}` }

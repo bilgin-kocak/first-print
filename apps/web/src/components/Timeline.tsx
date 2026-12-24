@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { readPeriod } from "../chain";
+import { commerceAccount } from "../config";
 import { GDP, gdpPeriods, periodName, versionRows, type Deployment } from "../data";
+import { Ext, Status } from "./ui";
 import { VersionCard, type ChainView } from "./VersionCard";
 
 export function Timeline({ deployment, now }: { deployment?: Deployment; now: bigint }) {
@@ -27,40 +30,39 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
   }, [deployment, period]);
 
   return (
-    <section id="timeline" aria-labelledby="timeline-h">
-      <h2 id="timeline-h">Series timeline</h2>
-      <p className="lede">
-        {GDP.description}. The advance, second and third estimates are separate versions. The oracle keeps each one, in
-        release order, and a market picks one by its policy.
-      </p>
-      <div className="tabs" role="tablist" aria-label="Quarter">
-        {periods.map((p) => (
-          <button key={p} role="tab" aria-selected={p === period} className={p === period ? "active" : ""} onClick={() => setPeriod(p)}>
-            {periodName(p)}
-          </button>
-        ))}
-      </div>
-      {chain.state === "error" && deployment && <p className="warn small">Oracle read failed: {chain.error}</p>}
-      <div className="versions">
-        {rows.map((row, i) => (
-          <div className="version-slot" key={row.label}>
-            {i > 0 && (
-              <span className="arrow" aria-hidden="true">
-                →
-              </span>
-            )}
+    <section id="timeline" className="band" aria-labelledby="timeline-h">
+      <div className="wrap">
+        <div className="say">
+          <h2 id="timeline-h">Every version stays, and you can check each one</h2>
+          <p>
+            Since August 2025 the <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has posted the
+            SHA-256 of its GDP releases on Stellar mainnet. Each blue pattern is drawn from the hash it posted. Press verify, and
+            your browser hashes BEA’s PDF and prints that pattern on top in red. Only the same file lines up.
+          </p>
+        </div>
+        <div className="segments" role="tablist" aria-label="Quarter">
+          {periods.map((p) => (
+            <button key={p} type="button" role="tab" aria-selected={p === period} onClick={() => setPeriod(p)}>
+              {periodName(p)}
+            </button>
+          ))}
+        </div>
+        {chain.state === "error" && deployment && (
+          <p className="read-failed">
+            <Status tone="warn">Oracle read failed: {chain.error}</Status>
+          </p>
+        )}
+        <div className="versions">
+          {rows.map((row) => (
             <VersionCard
+              key={`${row.period}-${row.label}`}
               row={row}
               deployment={deployment}
               now={now}
-              chain={
-                deployment
-                  ? { ...chain, records: chain.records?.filter((v) => v.input.label === row.label) }
-                  : undefined
-              }
+              chain={deployment ? { ...chain, records: chain.records?.filter((v) => v.input.label === row.label) } : undefined}
             />
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

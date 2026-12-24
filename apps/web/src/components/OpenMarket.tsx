@@ -3,16 +3,16 @@ import { explorer } from "../config";
 import { GDP, scaled, xlm, type Deployment } from "../data";
 import { STAKE, finished, marketChain, marketQuestion, newRun, runMarket, type MarketAsk, type MarketChain, type Run, type Step, type StepId } from "../open-market";
 import type { Verdict } from "../question";
-import { Badge, Ext } from "./ui";
+import { Ext, Icon, Stamp, type Answer } from "./ui";
 
 const TITLES: Record<StepId, string> = {
-  accounts: "Make two temporary test accounts",
-  create: "Open the market with the rule fixed",
+  accounts: "Make two test accounts",
+  create: "Open the market and fix the rule",
   bets: `Bet ${xlm(STAKE)} test XLM on each side`,
-  settle: "Close betting, then let the contract ask the oracle",
+  settle: "Close betting and ask the oracle",
   pay: "Pay out",
 };
-const MARKS: Record<Step["state"], string> = { todo: "○", doing: "◌", done: "✅", failed: "❌" };
+const MARKS = { todo: "waiting", doing: "running", done: "passed", failed: "failed" } as const satisfies Record<Step["state"], string>;
 
 function useTick(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -25,14 +25,14 @@ function useTick(active: boolean): number {
 }
 
 /** The end of a run in one sentence, from what the contract stored and paid. */
-export function resultText(r: Run): { badge: string; tone: "good" | "bad" | "warn"; text: string } | undefined {
+export function resultText(r: Run): { badge: string; is: Answer; text: string } | undefined {
   if (!r.market || !r.paid) return undefined;
   const { state, answer } = r.market;
   const got = xlm(r.paid.you);
   if (state.tag === "Void") {
     return {
       badge: "VOID",
-      tone: "warn",
+      is: "void",
       text: `The oracle had no final value for this rule by the deadline, so nobody lost: you got your ${got} XLM back, and so did the other side.`,
     };
   }
@@ -42,7 +42,7 @@ export function resultText(r: Run): { badge: string; tone: "good" | "bad" | "war
   const why = ready ? `The oracle answered ${ready[1]} ${scaled(ready[0], GDP.scale)}%. ` : "";
   return {
     badge: side.toUpperCase(),
-    tone: side === "Yes" ? "good" : "bad",
+    is: side === "Yes" ? "yes" : "no",
     text:
       side === r.ask.side
         ? `${why}You won: you staked ${xlm(STAKE)} XLM and the contract paid you ${got}.`
@@ -57,35 +57,31 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
   const result = resultText(run);
   return (
     <article className="run" aria-label={run.marketId === undefined ? "new market" : `your market ${run.marketId}`}>
-      <p className="run-title">
-        <strong>{run.question}</strong> <Badge tone="info">{run.ask.rule}</Badge>{" "}
-        <span className="muted small">you bet {run.ask.side.toUpperCase()}</span>
+      <p>
+        <strong>{run.question}</strong> Rule: {run.ask.rule}. You bet {run.ask.side.toUpperCase()}.
       </p>
       <ol className="run-steps">
         {run.steps.map((s) => (
           <li key={s.id} className={`step-${s.state}`}>
-            <span className="mark" aria-hidden="true">
-              {MARKS[s.state]}
-            </span>
-            <span>
-              {TITLES[s.id]}
-              {s.id === "settle" && s.state === "doing" && (
-                <span className="muted">{left > 0 ? ` (betting closes in ${left} s)` : " (asking the contract)"}</span>
-              )}
+            <Icon mark={MARKS[s.state]} />
+            <span>{TITLES[s.id]}</span>
+            {s.id === "settle" && s.state === "doing" && (
+              <span className="run-note">{left > 0 ? `Betting closes in ${left} s` : "Asking the contract"}</span>
+            )}
+            {s.id === "create" && s.txs.some((t) => t.label.startsWith("try")) && (
+              <span className="run-note">Another market opened at the same moment, so it tried again.</span>
+            )}
+            <span className="run-links">
               {s.id === "accounts" && run.you && run.other && (
-                <span className="small">
-                  {" "}
-                  <Ext href={ex.account(run.you)}>you</Ext> · <Ext href={ex.account(run.other)}>other account</Ext>
-                </span>
-              )}
-              {s.id === "create" && s.txs.some((t) => t.label.startsWith("try")) && (
-                <span className="muted small"> (another market opened at the same moment, so it tried again)</span>
+                <>
+                  <Ext href={ex.account(run.you)}>you</Ext>
+                  <Ext href={ex.account(run.other)}>other account</Ext>
+                </>
               )}
               {s.txs.map((t) => (
-                <span key={t.hash} className="small">
-                  {" "}
-                  <Ext href={ex.tx(t.hash)}>{t.label}</Ext>
-                </span>
+                <Ext key={t.hash} href={ex.tx(t.hash)}>
+                  {t.label}
+                </Ext>
               ))}
             </span>
           </li>
@@ -94,12 +90,13 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
       <div role="status">
         {result && (
           <p className="run-result">
-            <Badge tone={result.tone}>Settled {result.badge}</Badge> {result.text}
+            <Stamp is={result.is}>Settled {result.badge}</Stamp> <span>{result.text}</span>
           </p>
         )}
         {run.error && (
-          <p className="bad">
-            The run stopped: {run.error}. Only test XLM was involved. You can open another market.
+          <p className="run-result">
+            <Icon mark="failed" />{" "}
+            <span>The run stopped: {run.error}. Only test XLM was involved. You can open another market.</span>
           </p>
         )}
       </div>
@@ -133,31 +130,33 @@ export function OpenMarket({
 
   return (
     <div id="open" className="open">
-      <h3>Open this market for real, on {deployment.network}</h3>
-      <p className="muted">
-        “{marketQuestion(ask)}” with the rule <strong>{ask.rule}</strong>. Your browser makes two test accounts, opens the
-        market, bets both sides, and lets the contract settle and pay. It takes about a minute, and every step links to its
-        transaction.
-      </p>
-      <div className="open-row">
-        <span id="side-label">Your side</span>
-        <div className="picker" role="radiogroup" aria-labelledby="side-label">
-          {(["Yes", "No"] as const).map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={side === s} disabled={busy} onClick={() => setSide(s)}>
-              {s.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="primary" disabled={busy} onClick={open}>
-          {busy ? "Market running…" : runs.length ? "Open another market" : "Open the market"}
-        </button>
+      <div>
+        <h3>Open this market on testnet</h3>
+        <p>
+          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Your browser makes two accounts, opens the market,
+          bets both sides, and lets the contract settle and pay. It takes about a minute, and you don’t need a wallet.
+        </p>
       </div>
-      {expected === "WAIT" && !busy && (
-        <p className="warn small">This rule has no final value yet, so the market should void and refund both sides.</p>
-      )}
-      <p className="muted small">
-        Test XLM only, worth nothing. The keys never leave this tab and are gone when you close it.
-      </p>
+      <div>
+        <div className="open-row">
+          <span id="side-label">Your side</span>
+          <div className="segments" role="radiogroup" aria-labelledby="side-label">
+            {(["Yes", "No"] as const).map((s) => (
+              <button key={s} type="button" role="radio" className={`side-${s.toLowerCase()}`} aria-checked={side === s} disabled={busy} onClick={() => setSide(s)}>
+                {s.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="button" disabled={busy} onClick={open}>
+            {busy ? "Market running…" : runs.length ? "Open another market" : "Open the market"}
+          </button>
+        </div>
+        <p className="open-note">
+          {expected === "WAIT" && !busy
+            ? "This rule has no final value yet, so the market should void and refund both sides."
+            : "Test XLM only, worth nothing. The keys never leave this tab and are gone when you close it."}
+        </p>
+      </div>
       {runs.map((r, i) => (
         <RunCard key={runs.length - i} run={r} deployment={deployment} />
       ))}

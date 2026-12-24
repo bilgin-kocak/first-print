@@ -44,20 +44,23 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   // The run recorded what each note paid, so an unreachable RPC doesn't empty the section.
   const rates = notes.map((n, i) => (readings[i]?.state === "ok" ? readings[i].bps : n.pay.coupon_bps));
   const failed = readings.find((r) => r.state === "error");
-  const gap = coupon(principal, Math.max(...rates) - Math.min(...rates));
+  const most = Math.max(...rates);
+  const gap = coupon(principal, most - Math.min(...rates));
   const [first] = notes;
 
   return (
-    <section id="note" aria-labelledby="note-h">
-      <h2 id="note-h">What the choice is worth on a GDP-linked note</h2>
-      <p className="lede">
-        Both notes pay {percent(first!.base_bps)} plus {periodName(first!.period)} GDP growth. They have the same issuer, holder
-        and terms, except which estimate sets the coupon, and that was fixed before any figure was on chain.
-      </p>
-      <div className="card note">
-        <div className="ask-row">
+    <section id="note" className="band" aria-labelledby="note-h">
+      <div className="wrap">
+        <div className="say">
+          <h2 id="note-h">One note, two coupons</h2>
+          <p>
+            Both notes below pay {percent(first!.base_bps)} plus {periodName(first!.period)} GDP growth. Issuer, holder and terms are
+            the same. Only the estimate that sets the coupon differs, and that was fixed before any figure was on chain.
+          </p>
+        </div>
+        <div className="note-size">
           <span id="note-principal">On a note of</span>
-          <div className="picker" role="radiogroup" aria-labelledby="note-principal">
+          <div className="segments" role="radiogroup" aria-labelledby="note-principal">
             {PRINCIPALS.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={p === principal} onClick={() => setPrincipal(p)}>
                 {usd(p)}
@@ -65,36 +68,41 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
             ))}
           </div>
         </div>
-        <div className="fork-sides">
+        <div className="coupons">
           {notes.map((n, i) => (
-            <div key={n.id} className="side" role="group" aria-label={`Note on ${n.policy}`}>
-              <span className="side-name">
-                Settles on the {LABEL_NAMES[n.pay.answer.label]?.toLowerCase() ?? n.pay.answer.label}, <code>{n.policy}</code>
-              </span>
-              <span className="side-value">
-                {percent(rates[i]!)}{" "}
-                <span className="small muted">
-                  = {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%
-                </span>
-              </span>
-              <span className="side-verdict">{usd(coupon(principal, rates[i]!))}</span>
-              <span className="small">
+            <div key={n.id} className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : "coupon-second"}`} role="group" aria-label={`Note on ${n.policy}`}>
+              <p className="coupon-name">
+                <strong>{LABEL_NAMES[n.pay.answer.label] ?? n.pay.answer.label}</strong> <code>{n.policy}</code>
+              </p>
+              <div className="coupon-track">
+                <div className="coupon-bar" style={{ width: `${(rates[i]! / most) * 100}%` }}>
+                  <span className="coupon-base" style={{ width: `${(n.base_bps / rates[i]!) * 100}%` }}>
+                    <span aria-hidden="true">{percent(n.base_bps)} fixed</span>
+                  </span>
+                  <span className="coupon-growth">
+                    <strong>{usd(coupon(principal, rates[i]!))}</strong>
+                  </span>
+                </div>
+                {rates[i]! < most && <span className="coupon-gap" aria-hidden="true">{usd(coupon(principal, most - rates[i]!))} less</span>}
+              </div>
+              <p className="coupon-sum">
+                {percent(rates[i]!)} <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>
+              </p>
+              <p className="quiet links">
                 <Ext href={ex.tx(n.pay.tx)}>
                   Paid {xlm(n.pay.amount)} XLM on a {xlm(n.principal)} XLM note
                 </Ext>
-              </span>
-              <span className="small">
                 <Ext href={ex.contract(n.id)}>Note contract</Ext>
-              </span>
+              </p>
             </div>
           ))}
         </div>
         <p className="note-gap" role="status">
           The choice of estimate alone moves the coupon by {usd(gap)}.
         </p>
-        <p className="muted small">
+        <p className="quiet">
           {failed?.state === "error"
-            ? `The notes couldn't be read just now (${failed.error}); these are the rates the demo run recorded.`
+            ? `The notes couldn’t be read just now (${failed.error}); these are the rates the demo run recorded.`
             : "The rates are read from the two contracts on testnet. The dollar amounts apply them to the note size you pick."}{" "}
           <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Contract source</Ext>
         </p>

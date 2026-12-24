@@ -3,7 +3,7 @@
  * fixtures and Commerce postings, and the deployment files that the scripts
  * write (`deployments/*.json`). Nothing here is typed in by hand.
  */
-import { SERIES, formatQuarterPeriod } from "@first-print/core";
+import { SERIES, formatQuarterPeriod, xlm as plainXlm } from "@first-print/core";
 import beaIndex from "../../../fixtures/bea/index.json";
 import postingsFile from "../../../fixtures/commerce/postings.json";
 import laborIndex from "../../../fixtures/labor/index.json";
@@ -243,4 +243,7 @@ export function scaled(value: string | bigint, scale: number): string {
   return `${neg ? "-" : ""}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
-export { xlm } from "@first-print/core";
+/** An amount in XLM with thousands separators: "1,000" or "44.5". */
+export function xlm(stroops: string | bigint): string {
+  return plainXlm(stroops).replace(/^-?\d+/, (whole) => BigInt(whole).toLocaleString("en-US"));
+}

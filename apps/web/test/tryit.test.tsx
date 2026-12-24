@@ -54,7 +54,7 @@ describe("question", () => {
 
 describe("Hero", () => {
   it("opens with the two official answers and the transactions behind them", () => {
-    render(<Hero deployments={DEPLOYMENTS} showRun={false} />);
+    render(<Hero deployments={DEPLOYMENTS} />);
     const fork = screen.getByRole("group", { name: "One question, two official answers" });
     expect(within(fork).getByText("3.4%").nextElementSibling?.textContent).toBe("NO");
     expect(within(fork).getByText("4.3%").nextElementSibling?.textContent).toBe("YES");
@@ -62,8 +62,20 @@ describe("Hero", () => {
     for (const side of headline()) expect(demo.markets.map((m) => m.settle?.tx)).toContain(side.settleTx);
   });
 
+  it("shows one printing alone when the visitor picks its answer, and both again on a second click", () => {
+    const { container } = render(<Hero deployments={DEPLOYMENTS} />);
+    const number = container.querySelector(".plates")!;
+    const second = screen.getByRole("button", { name: /^Second estimate/ });
+    expect(number.getAttribute("data-alone")).toBeNull();
+    fireEvent.click(second);
+    expect(second.getAttribute("aria-pressed")).toBe("true");
+    expect(number.getAttribute("data-alone")).toBe("second");
+    fireEvent.click(second);
+    expect(number.getAttribute("data-alone")).toBeNull();
+  });
+
   it("claims no settlement when the build has no demo run", () => {
-    render(<Hero deployments={[]} showRun={false} />);
+    render(<Hero deployments={[]} />);
     expect(screen.queryByText(/Market settled/)).toBeNull();
     expect(screen.getByText("4.3%")).toBeTruthy();
   });
@@ -114,7 +126,7 @@ describe("TryIt", () => {
     await waitFor(() => expect(rule("First print").textContent).toContain("Oracle read failed"));
     expect(rule("First print").textContent).not.toMatch(/YES|NO\b/);
     expect(screen.getByText(/rpc down/)).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toMatch(/couldn't be read/);
+    expect(screen.getByRole("status").textContent).toMatch(/couldn’t be read/);
   });
 
   it("says so when the build has no oracle", () => {
@@ -129,19 +141,19 @@ describe("Evidence", () => {
     const kalshi = screen.getByRole("article", { name: "Kalshi" });
     expect(within(kalshi).getByText("Settled NO")).toBeTruthy();
     expect(within(kalshi).getByText(/Kalshi API record/).getAttribute("href")).toContain("KXGDP-26OCT30-T4.0");
-    expect(within(kalshi).getByText(/BEA revised the figure to 4\.3% on 2026-11-25/)).toBeTruthy();
+    expect(within(kalshi).getByText(/BEA revised the figure to 4\.3% on Nov 25, 2026/)).toBeTruthy();
     expect(within(screen.getByRole("article", { name: "Polymarket" })).getByText(/If the advance estimate is not released/)).toBeTruthy();
   });
 
   it("shows both readings of the bond clause, each linked to its paragraph in the judgment", () => {
     render(<Evidence />);
-    const card = within(screen.getByRole("article", { name: "Argentina's GDP-linked bonds" }));
+    const card = within(screen.getByRole("article", { name: "Argentina’s GDP-linked bonds" }));
     expect(card.getByRole("heading").textContent).toContain("2.93%");
     const side = (name: RegExp) => card.getByText(name).closest(".side") as HTMLElement;
-    const argentina = side(/^Argentina's reading/);
+    const argentina = side(/^Argentina’s reading/);
     expect(argentina.textContent).toMatch(/3\.22%NONothing owed/);
     expect(within(argentina).getByRole("link").getAttribute("href")).toMatch(/ewca\/civ\/2024\/641#para_43$/);
-    const courts = side(/^The courts' reading/);
+    const courts = side(/^The courts’ reading/);
     expect(courts.textContent).toMatch(/1\.26%YESAbout €1\.33 billion, plus interest/);
     expect(within(courts).getByRole("link").getAttribute("href")).toMatch(/ewhc\/comm\/2023\/711#para_252$/);
     expect(card.getByRole("link", { name: "[2023] EWHC 711 (Comm)" })).toBeTruthy();

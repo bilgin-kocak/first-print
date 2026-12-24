@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Check } from "../verify";
 
 export function Ext({ href, children }: { href: string | undefined; children: ReactNode }) {
@@ -6,7 +6,6 @@ export function Ext({ href, children }: { href: string | undefined; children: Re
   return (
     <a href={href} target="_blank" rel="noreferrer">
       {children}
-      <span aria-hidden="true">{"\u00a0↗"}</span>
     </a>
   );
 }
@@ -15,7 +14,7 @@ export function Ext({ href, children }: { href: string | undefined; children: Re
 export function Hash({ value, chars = 10 }: { value: string; chars?: number }) {
   const short = value.length > chars * 2 ? `${value.slice(0, chars)}…${value.slice(-4)}` : value;
   return (
-    <code className="hash" title={value}>
+    <code title={value}>
       {short}
     </code>
   );
@@ -23,20 +22,45 @@ export function Hash({ value, chars = 10 }: { value: string; chars?: number }) {
 
 export type Tone = "good" | "bad" | "warn" | "neutral" | "info";
 
-export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
+/** What the oracle or a market says about its state: a coloured mark and the words. */
+export function Status({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={`status status-${tone}`}>{children}</span>;
+}
+
+export type Answer = "yes" | "no" | "wait" | "void";
+
+/** The outcome of a question. The colour always means the same thing: red is NO, blue is YES, yellow has no value yet. */
+export function Stamp({ is, children }: { is?: Answer; children: ReactNode }) {
+  return <span className={`stamp ${is ? `stamp-${is}` : ""}`}>{children}</span>;
+}
+
+type Mark = "passed" | "failed" | "skipped" | "waiting" | "running";
+
+const SHAPES: Partial<Record<Mark, string>> = {
+  passed: "M3.5 8.5 6.7 11.7 12.5 4.8",
+  failed: "M4.2 4.2 11.8 11.8 M11.8 4.2 4.2 11.8",
+  skipped: "M4 8 12 8",
+};
+
+export function Icon({ mark }: { mark: Mark }) {
+  return (
+    <svg className={`icon icon-${mark}`} viewBox="0 0 16 16" role="img" aria-label={mark}>
+      {SHAPES[mark] ? <path d={SHAPES[mark]} /> : <circle cx="8" cy="8" r="5" />}
+    </svg>
+  );
 }
 
 export function Checks({ checks }: { checks: readonly Check[] }) {
   return (
     <ul className="checks">
       {checks.map((c, i) => (
-        <li key={i} className={c.ok === false ? "bad" : c.ok ? "good" : "info"}>
-          <span className="mark" aria-hidden="true">
-            {c.ok === false ? "❌" : c.ok ? "✅" : "➖"}
-          </span>
+        <li key={i}>
+          <Icon mark={c.ok === false ? "failed" : c.ok ? "passed" : "skipped"} />
           <span>
-            <strong>{c.check}</strong> <span className="detail">{c.detail}</span>
+            <strong>{c.check}</strong>{" "}
+            <span className="detail">
+              {c.detail.split(/\b([0-9a-f]{64})\b/).map((part, j) => (j % 2 ? <code key={j}>{part}</code> : part))}
+            </span>
           </span>
         </li>
       ))}
@@ -44,7 +68,37 @@ export function Checks({ checks }: { checks: readonly Check[] }) {
   );
 }
 
+/** Copies `text`. The label answers for two seconds, so the visitor sees that it worked. */
+export function Copy({ text, label }: { text: string; label: string }) {
+  const [said, setSaid] = useState<string>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  async function copy() {
+    let word = "Copied";
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      word = "Couldn’t copy";
+    }
+    setSaid(word);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSaid(undefined), 2000);
+  }
+  return (
+    <button type="button" className="copy" onClick={() => void copy()}>
+      {said ?? label}
+    </button>
+  );
+}
+
+const asDate = (t: string | number | bigint) => (typeof t === "string" ? new Date(t) : new Date(Number(t) * 1000));
+
+/** "Oct 29, 2026, 12:30 UTC" */
 export function utc(t: string | number | bigint): string {
-  const d = typeof t === "string" ? new Date(t) : new Date(Number(t) * 1000);
-  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return `${day(t)}, ${asDate(t).toISOString().slice(11, 16)} UTC`;
+}
+
+/** "Oct 29, 2026", in UTC. */
+export function day(t: string | number | bigint): string {
+  return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }

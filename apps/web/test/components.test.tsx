@@ -6,6 +6,7 @@ import { App } from "../src/App";
 import { versionRows, type Deployment } from "../src/data";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
+import { flipOneByte } from "../src/tamper";
 import { fixturePdf, mockFetch, posting, postingRoutes } from "./helpers";
 
 const chain = vi.hoisted(() => ({
@@ -124,13 +125,34 @@ describe("VersionCard", () => {
     expect(screen.getByText("4.3%")).toBeTruthy();
     expect(screen.getByText("BEA 26–50")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
-    await screen.findByText("Matches the Commerce Department's posting");
-    expect(screen.getAllByText("✅")).toHaveLength(3);
+    await screen.findByText("Matches the Commerce Department’s posting");
+    expect(screen.getAllByRole("img", { name: "passed" })).toHaveLength(3);
+    expect(screen.getAllByText(second.memo_hex)).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Verify again" })).toBeTruthy();
+  });
+
+  it("doesn't call a check that couldn't finish a mismatch", async () => {
+    const file = "gdp3q26-2nd.pdf";
+    mockFetch((u) => (u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined));
+    render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
+    fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
+    await screen.findByText("Not verified: the check couldn’t finish");
+    expect(screen.getByText(/Horizon lookup failed/)).toBeTruthy();
+    expect(screen.queryByText(/match/i)).toBeNull();
+  });
+
+  it("calls a changed file a mismatch", async () => {
+    const file = "gdp3q26-2nd.pdf";
+    mockFetch(...postingRoutes(file, flipOneByte(fixturePdf(file)), second));
+    render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
+    fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
+    await screen.findByText("Doesn’t match the Commerce Department’s posting");
+    expect(screen.getByRole("img", { name: "failed" })).toBeTruthy();
   });
 
   it("says an estimate has no matched Commerce hash, not that BEA hasn't released it", () => {
     render(<VersionCard row={versionRows(20263)[2]!} now={0n} />);
-    expect(screen.getByText("no Commerce hash")).toBeTruthy();
+    expect(screen.getByText("No Commerce hash yet")).toBeTruthy();
     expect(screen.getByText(/No Commerce posting has been matched to this estimate/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -143,13 +165,13 @@ describe("App", () => {
     const secondCard = screen.getByRole("article", { name: "SECOND 20263" });
     await within(advCard).findByText("Final");
     await within(secondCard).findByText("Proposed");
-    expect(within(screen.getByRole("article", { name: "THIRD 20263" })).getByText("no Commerce hash")).toBeTruthy();
+    expect(within(screen.getByRole("article", { name: "THIRD 20263" })).getByText("No Commerce hash yet")).toBeTruthy();
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_REAL_GDP_SAAR", 20263);
 
     const market = screen.getByRole("article", { name: "market 0" });
-    await within(market).findByText("Resolved NO");
+    await within(market).findByText("The oracle answered ADV 3.4%, so NO was paid.");
+    expect(within(market).getByText("NO")).toBeTruthy();
     expect(within(market).getByText("First print")).toBeTruthy();
-    expect(within(market).getByText("oracle answer: ADV 3.4%")).toBeTruthy();
     expect(within(market).getByText("bettor-no claimed 100 XLM").closest("a")?.getAttribute("href")).toBe(
       `https://stellar.expert/explorer/testnet/tx/${"9".repeat(64)}`,
     );
@@ -158,7 +180,7 @@ describe("App", () => {
 
   it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
     render(<App deployments={[deployment]} />);
-    const section = screen.getByRole("region", { name: "Attested-only: June 2025 payrolls" });
+    const section = screen.getByRole("region", { name: "Jobs figures flip too" });
     const first = within(section).getByRole("article", { name: "FIRST 202506" });
     await within(first).findByText("Final");
     expect(within(first).getByText("+147K")).toBeTruthy();
@@ -169,7 +191,7 @@ describe("App", () => {
     );
     const bench = within(section).getByRole("article", { name: "BENCH 202506" });
     expect(within(bench).getByText("−20K")).toBeTruthy();
-    expect(within(bench).getByText("not on this oracle")).toBeTruthy();
+    expect(within(bench).getByText("Not on this oracle")).toBeTruthy();
     expect(within(section).getAllByText("attested-only")).toHaveLength(4);
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_PAYEMS_CHG", 202506);
   });
@@ -187,7 +209,7 @@ describe("App", () => {
     render(<App deployments={[]} />);
     expect(document.querySelector("header.top img")?.getAttribute("src")).toMatch(/logo\.svg$/);
     expect(screen.getByText("No deployment file in this build.")).toBeTruthy();
-    expect(screen.getAllByText("no oracle selected").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No oracle in this build").length).toBeGreaterThan(0);
   });
 
   it("goes to the section that the address names", () => {
@@ -218,22 +240,22 @@ describe("TamperPanel", () => {
     const edited = original.slice();
     edited[100] = edited[100]! ^ 0xff;
     fireEvent.change(input, { target: { files: [new File([edited], "edited.pdf", { type: "application/pdf" })] } });
-    await screen.findByText("no match");
+    await screen.findByText("No match");
     fireEvent.change(input, { target: { files: [new File([original], "gdp3q26-adv.pdf", { type: "application/pdf" })] } });
-    await screen.findByText("matches");
-    expect(screen.getByText("(ADV Q3 2026)")).toBeTruthy();
+    await screen.findByText("Matches");
+    expect(screen.getByText(", BEA’s advance estimate for Q3 2026")).toBeTruthy();
   });
 
   it("refuses the BEA file whose hash Commerce never posted, and shows both hashes", async () => {
     const file = "gdp3q25-updated.pdf";
     mockFetch((u) => (u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined));
     render(<TamperPanel />);
-    fireEvent.click(screen.getByRole("button", { name: `Try the BEA file that doesn't match: ${file}` }));
-    await screen.findByText("no match");
+    fireEvent.click(screen.getByRole("button", { name: "Check a real mismatch" }));
+    await screen.findByText("No match");
     const p = posting("f9e7e6c0");
     expect(screen.getByText(p.memo_hex)).toBeTruthy();
     expect(screen.getByText("d63fc0840287f50502d90431aceb411a8e197b7c0b2e6d44ea0a165f0a06dd10")).toBeTruthy();
     expect(screen.getByText("posting").getAttribute("href")).toBe(`https://stellar.expert/explorer/public/tx/${p.tx_hash}`);
-    expect(screen.getByText(/BEA's server dates this copy 2026-01-22 16:24 UTC, after the posting/)).toBeTruthy();
+    expect(screen.getByText(/BEA’s server dates this copy Jan 22, 2026, 16:24 UTC, after the posting/)).toBeTruthy();
   });
 });

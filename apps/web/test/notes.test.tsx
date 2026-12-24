@@ -65,7 +65,7 @@ describe("Notes", () => {
     expect(within(first).getByText("= 1.00% + 3.4%")).toBeTruthy();
     expect(within(second).getByText("$53,000")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("The choice of estimate alone moves the coupon by $9,000.");
-    expect(within(second).getByText("Paid 53 XLM on a 1000 XLM note").closest("a")?.getAttribute("href")).toBe(
+    expect(within(second).getByText("Paid 53 XLM on a 1,000 XLM note").closest("a")?.getAttribute("href")).toBe(
       `https://stellar.expert/explorer/testnet/tx/${"b".repeat(64)}`,
     );
 
@@ -77,7 +77,7 @@ describe("Notes", () => {
   it("keeps the recorded rates and says so when the network can't be read", async () => {
     chain.readNote.mockRejectedValue(new Error("rpc down"));
     render(<Notes deployments={[deployment]} />);
-    await screen.findByText(/couldn't be read just now \(rpc down\).*rates the demo run recorded/);
+    await screen.findByText(/couldn’t be read just now \(rpc down\).*rates the demo run recorded/);
     expect(screen.getByText("$44,000")).toBeTruthy();
     expect(screen.getByText("$53,000")).toBeTruthy();
   });

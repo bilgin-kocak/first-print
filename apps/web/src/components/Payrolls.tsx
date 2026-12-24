@@ -1,74 +1,95 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { readPeriod } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, PAYEMS, PAYEMS_PERIOD, jobs, monthName, payrollRows, type Deployment, type PayrollRow } from "../data";
 import { versionStatus, type ChainView } from "./VersionCard";
-import { Badge, Ext, Hash, utc } from "./ui";
+import { Ext, Hash, Stamp, Status, day, utc } from "./ui";
 
-function PayrollCard({ row, deployment, chain, now }: { row: PayrollRow; deployment?: Deployment; chain?: ChainView; now: bigint }) {
+interface Row extends PayrollRow {
+  value?: string;
+}
+
+function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low: number; high: number; deployment?: Deployment; chain?: ChainView; now: bigint }) {
   const ex = explorer(deployment);
   const { doc } = row;
   const record = row.records.at(-1);
   const live = chain?.records?.filter((v) => v.status.tag !== "Voided").at(-1);
   const voided = chain?.records?.filter((v) => v.status.tag === "Voided") ?? [];
-  const value = live ? live.input.value.toString() : (record?.value ?? doc?.extraction.value);
+  const value = live ? live.input.value.toString() : row.value;
   const status = versionStatus({ live, chain, recorded: Boolean(record), released: Boolean(doc || record), deployment, now });
   const anchored = live?.input.anchor.tier.tag === "GovAnchored";
+  const n = Number(value ?? 0);
+  const span = high - low;
+  const bar = { "--zero": -low / span, "--size": Math.abs(n) / span } as CSSProperties;
 
   return (
-    <article className="card version" aria-label={`${row.label} ${PAYEMS_PERIOD}`}>
-      <header>
-        <h3>
-          {LABEL_NAMES[row.label] ?? row.label} <span className="muted">{row.label}</span>
-        </h3>
-        <Badge tone={status.tone}>{status.text}</Badge>
-      </header>
-      <p className="value">{value !== undefined ? jobs(value) : "—"}</p>
-      <p>
-        {anchored ? <Badge tone="bad">stored as government-anchored</Badge> : <Badge tone="warn">attested-only</Badge>}
-      </p>
-      {status.note && <p className="muted small">{status.note}</p>}
-      <dl>
-        {doc && (
-          <>
-            <dt>Released</dt>
-            <dd>{utc(doc.released_at)}</dd>
-            <dt>BLS release</dt>
-            <dd>{doc.bls_release}</dd>
-            <dt>Source</dt>
-            <dd>
-              <Ext href={doc.url}>ALFRED vintage {doc.vintage}</Ext>
-            </dd>
-            <dt>Document</dt>
-            <dd>
-              <Hash value={doc.sha256} />
-            </dd>
-          </>
-        )}
-        <dt>Government hash</dt>
-        <dd>none published</dd>
-        {record && (
-          <>
-            <dt>Oracle</dt>
-            <dd>
-              <Ext href={ex.tx(record.propose_tx)}>
-                proposed, <Hash value={record.propose_tx} chars={6} />
-              </Ext>
-            </dd>
-          </>
-        )}
-      </dl>
-      {voided.map((v) => (
-        <p key={v.attempt} className="muted small strike">
-          attempt {v.attempt}: {jobs(v.input.value)} voided after a challenge
+    <article className="payroll" aria-label={`${row.label} ${PAYEMS_PERIOD}`}>
+      <div>
+        <h3>{LABEL_NAMES[row.label] ?? row.label}</h3>
+        <p className="quiet">
+          {doc && <span>{day(doc.released_at)}</span>}{" "}
+          {anchored ? <span className="is-bad">stored as government-anchored</span> : <span>attested-only</span>}
         </p>
-      ))}
+      </div>
+      <div className={`payroll-bar ${n > 0 ? "is-yes" : "is-no"}`} style={bar}>
+        <span aria-hidden="true" />
+        <strong>{value !== undefined ? jobs(value) : "Not yet"}</strong>
+      </div>
+      {value !== undefined && <Stamp is={n > 0 ? "yes" : "no"}>{n > 0 ? "YES" : "NO"}</Stamp>}
+      <details>
+        <summary>Source</summary>
+        <dl className="facts">
+          <dt>Status</dt>
+          <dd>
+            <Status tone={status.tone}>{status.text}</Status>
+          </dd>
+          <dt>Government hash</dt>
+          <dd>none published</dd>
+          {doc && (
+            <>
+              <dt>Released</dt>
+              <dd>{utc(doc.released_at)}</dd>
+              <dt>BLS release</dt>
+              <dd>{doc.bls_release}</dd>
+              <dt>Document</dt>
+              <dd>
+                <Ext href={doc.url}>ALFRED vintage {doc.vintage}</Ext>
+              </dd>
+              <dt>SHA-256</dt>
+              <dd>
+                <Hash value={doc.sha256} />
+              </dd>
+            </>
+          )}
+          {record && (
+            <>
+              <dt>Oracle</dt>
+              <dd>
+                <Ext href={ex.tx(record.propose_tx)}>
+                  <Hash value={record.propose_tx} chars={8} />
+                </Ext>
+              </dd>
+            </>
+          )}
+        </dl>
+        {status.note && <p>{status.note}</p>}
+        {voided.map((v) => (
+          <p key={v.attempt}>
+            Attempt {v.attempt}: {jobs(v.input.value)}, voided after a challenge
+          </p>
+        ))}
+      </details>
     </article>
   );
 }
 
-export function Payrolls({ deployment, now }: { deployment?: Deployment; now: bigint }) {
-  const rows = useMemo(() => payrollRows(deployment), [deployment]);
+/** The payroll versions, from the first deployment that holds them. */
+export function Payrolls({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
+  const deployment = deployments.find((d) => d.vintages.some((v) => v.series === PAYEMS.id)) ?? deployments[0];
+  const rows = useMemo<Row[]>(
+    () => payrollRows(deployment).map((r) => ({ ...r, value: r.records.at(-1)?.value ?? r.doc?.extraction.value })),
+    [deployment],
+  );
   const [chain, setChain] = useState<ChainView>({ state: "loading" });
 
   useEffect(() => {
@@ -84,35 +105,46 @@ export function Payrolls({ deployment, now }: { deployment?: Deployment; now: bi
     };
   }, [deployment]);
 
+  const values = rows.flatMap((r) => (r.value === undefined ? [] : [r.value]));
+  const numbers = values.map(Number);
+  const [first, last] = [values[0], values.at(-1)];
+  const month = monthName(PAYEMS_PERIOD);
+
   return (
-    <section id="payrolls" aria-labelledby="payrolls-h">
-      <h2 id="payrolls-h">Attested-only: {monthName(PAYEMS_PERIOD)} payrolls</h2>
-      <p className="lede">
-        The nonfarm payroll change for {monthName(PAYEMS_PERIOD)}, in thousands of jobs, as BLS first printed it and as it
-        was revised. The documents are ALFRED vintages of PAYEMS (the Federal Reserve Bank of St. Louis's archive of past
-        data versions).
-      </p>
-      <p className="warn small">
-        BLS posts no hash of its releases, so nothing ties these documents to the government. The oracle accepts them on
-        the attestors' signatures alone and stores them with tier <code>AttestedOnly</code>.
-      </p>
-      {chain.state === "error" && deployment && <p className="warn small">Oracle read failed: {chain.error}</p>}
-      <div className="versions">
-        {rows.map((row, i) => (
-          <div className="version-slot" key={row.label}>
-            {i > 0 && (
-              <span className="arrow" aria-hidden="true">
-                →
-              </span>
-            )}
-            <PayrollCard
+    <section id="payrolls" className="band" aria-labelledby="payrolls-h">
+      <div className="wrap payrolls">
+        <div>
+          <h2 id="payrolls-h">Jobs figures flip too</h2>
+          {first !== undefined && last !== undefined && (
+            <p>
+              The first report for {month} was {jobs(first)} jobs. The latest is {jobs(last)}. Did payrolls grow that month? It
+              depends on the version.
+            </p>
+          )}
+          <p className="notice">
+            <strong>These versions are attested-only.</strong> BLS posts no hash of its releases, so nothing ties these documents
+            to the government. The oracle takes them on the attestors’ signatures alone and stores them as{" "}
+            <code>AttestedOnly</code>. The documents come from ALFRED, the St. Louis Fed’s archive of past data versions.
+          </p>
+          {chain.state === "error" && deployment && (
+            <p className="read-failed">
+              <Status tone="warn">Oracle read failed: {chain.error}</Status>
+            </p>
+          )}
+        </div>
+        <div>
+          {rows.map((row) => (
+            <PayrollLine
+              key={row.label}
               row={row}
+              low={Math.min(0, ...numbers)}
+              high={Math.max(0, ...numbers)}
               deployment={deployment}
               now={now}
               chain={deployment ? { ...chain, records: chain.records?.filter((v) => v.input.label === row.label) } : undefined}
             />
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );
