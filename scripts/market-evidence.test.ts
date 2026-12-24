@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Release } from "./feed-history";
-import { type KalshiMarket, type PolymarketEvent, sentence, toCancelledEstimate, toEvidence, toKalshiTotals } from "./market-evidence";
+import { type KalshiMarket, type PolymarketEvent, sentence, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals } from "./market-evidence";
 
 const kalshi: KalshiMarket = {
   ticker: "KX-T4.0",
@@ -109,13 +109,68 @@ describe("toCancelledEstimate", () => {
   });
 });
 
+const jobs = (above: number, result: string, more: Partial<KalshiMarket> = {}): KalshiMarket => ({
+  ...kalshi,
+  ticker: `KXJOBS-T${above}`,
+  event_ticker: "KXJOBS",
+  title: `Will **above ${above}** jobs be added in June 2025?`,
+  result,
+  floor_strike: above,
+  expiration_value: "147,000",
+  rules_primary: `If the increase in total non-farm payroll employment is above ${above} as reported by the Bureau of Labor Statistics Monthly Employment Situation Report for the month of June 2025, then the market resolves to Yes.`,
+  settlement_ts: "2025-07-03T14:12:14Z",
+  ...more,
+});
+
+describe("toJobsReport", () => {
+  const versions = [
+    { label: "FIRST", value: "147" },
+    { label: "REV1", value: "14" },
+    { label: "BENCH", value: "-20" },
+  ];
+  const report = (markets: KalshiMarket[], v = versions) => toJobsReport({ url: "e", marketUrl: (t) => `m/${t}`, markets }, v, at);
+
+  it("keeps the market on any growth, which later versions of the figure would have settled the other way", () => {
+    expect(report([jobs(0, "yes"), jobs(150000, "no")])).toEqual({
+      retrieved_at: at,
+      source_url: "e",
+      event: "KXJOBS",
+      markets: 2,
+      volume_contracts: "21.00",
+      settled_on: "147,000",
+      settled_at: "2025-07-03T14:12:14Z",
+      growth: {
+        source_url: "m/KXJOBS-T0",
+        ticker: "KXJOBS-T0",
+        question: "Will above 0 jobs be added in June 2025?",
+        rule: jobs(0, "yes").rules_primary,
+        result: "yes",
+        volume_contracts: "10.50",
+      },
+    });
+  });
+
+  it("refuses anything that doesn't settle on the month's own first report", () => {
+    expect(() => report([jobs(150000, "no")])).toThrow(/above 0/);
+    expect(() => report([jobs(0, "yes", { status: "active", result: "" })])).toThrow(/not settled/);
+    expect(() => report([jobs(0, "yes", { rules_primary: "If more jobs are added" })])).toThrow(/does not name/);
+    expect(() => report([jobs(0, "yes"), jobs(150000, "no", { expiration_value: "139,000" })])).toThrow(/rest of its event/);
+    expect(() => report([jobs(0, "yes"), jobs(150000, "yes")])).toThrow(/did not follow its own value/);
+    expect(() => report([jobs(0, "yes", { expiration_value: "about 147,000" })])).toThrow(/isn't a number of jobs/);
+    expect(() => report([jobs(0, "yes")], [{ label: "FIRST", value: "139" }, { label: "BENCH", value: "-20" }])).toThrow(/not on the first report/);
+    expect(() => report([jobs(0, "yes")], [{ label: "FIRST", value: "147" }, { label: "BENCH", value: "20" }])).toThrow(/same answer/);
+  });
+});
+
 describe("toKalshiTotals", () => {
-  it("adds up each series and the GDP markets that name the advance estimate", () => {
+  it("adds up each series and the markets whose rule names one version", () => {
     const old = { ...kalshi, ticker: "OLD", rules_primary: "If real GDP increases", volume_fp: "0.05" };
-    const t = toKalshiTotals([{ url: "g", series: "GDP", markets: [kalshi, old] }, { url: "r", series: "REV", markets: [old] }], at);
+    const gdp = { url: "g", series: "GDP", markets: [kalshi, old] };
+    const payrolls = { url: "p", series: "JOBS", markets: [jobs(0, "yes"), jobs(150000, "no"), old] };
+    const t = toKalshiTotals({ gdp, payrolls, revisions: [{ url: "r", series: "REV", markets: [old] }] }, at);
     expect(t.gdp).toEqual({ source_url: "g", series: "GDP", markets: 2, volume_contracts: "10.55", advance_estimate: { markets: 1, volume_contracts: "10.50" } });
+    expect(t.payrolls).toEqual({ source_url: "p", series: "JOBS", markets: 3, volume_contracts: "21.05", own_report: { markets: 2, volume_contracts: "21.00" } });
     expect(t.revisions).toEqual([{ source_url: "r", series: "REV", markets: 1, volume_contracts: "0.05" }]);
-    expect(() => toKalshiTotals([{ url: "g", series: "GDP", markets: [] }], at)).toThrow(/no markets for GDP/);
-    expect(() => toKalshiTotals([], at)).toThrow(/no Kalshi series/);
+    expect(() => toKalshiTotals({ gdp: { ...gdp, markets: [] }, payrolls, revisions: [] }, at)).toThrow(/no markets for GDP/);
   });
 });

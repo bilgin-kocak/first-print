@@ -1,0 +1,17 @@
+{
+  "retrieved_at": "2026-12-24T20:42:39Z",
+  "source_url": "https://api.elections.kalshi.com/trade-api/v2/events/KXPAYROLLS-25JUN",
+  "event": "KXPAYROLLS-25JUN",
+  "markets": 7,
+  "volume_contracts": "932347.00",
+  "settled_on": "147,000",
+  "settled_at": "2025-07-03T14:12:14.183813Z",
+  "growth": {
+    "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets/KXPAYROLLS-25JUN-T0",
+    "ticker": "KXPAYROLLS-25JUN-T0",
+    "question": "Will above 0 jobs be added in June 2025?",
+    "rule": "If the increase in total non-farm payroll employment is above 0 as reported by the Bureau of Labor Statistics Monthly Employment Situation Report for the month of June 2025, then the market resolves to Yes.",
+    "result": "yes",
+    "volume_contracts": "151476.00"
+  }
+}

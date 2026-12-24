@@ -17,7 +17,8 @@ import { type ThirdPartySource, rpcServer, writeNetwork } from "@first-print/cha
 import { pdfToPages } from "@first-print/core/extract";
 import { type BeaIndexFile, paths, readJson, repoRoot, writeJson } from "@first-print/watcher";
 import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, words } from "./feed-history";
-import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toKalshiTotals } from "./market-evidence";
+import { loadLaborIndex } from "./labor-fixtures";
+import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals } from "./market-evidence";
 import { toSwapIndices } from "./swap-indices";
 import { type TreasurySources, toTreasuryRule } from "./treasury-rule";
 
@@ -90,16 +91,23 @@ async function markets(): Promise<void> {
     releases.filter((r) => r.period === 20253),
     now(),
   );
-  const totals = toKalshiTotals(
-    [gdp, await kalshiSeries("KXJOBREVISION"), await kalshiSeries("KXJOBREVISIONS"), await kalshiSeries("KXPAYROLLSREV")],
+  const payrolls = await kalshiSeries("KXPAYROLLS");
+  const june = "KXPAYROLLS-25JUN";
+  const jobs = toJobsReport(
+    { url: `${KALSHI}/events/${june}`, marketUrl, markets: payrolls.markets.filter((m) => m.event_ticker === june) },
+    loadLaborIndex(repoRoot()).entries.map(({ label, extraction: x }) => ({ label, value: x.ok ? x.value : "not extracted" })),
     now(),
   );
+  const revisions = [await kalshiSeries("KXJOBREVISION"), await kalshiSeries("KXJOBREVISIONS"), await kalshiSeries("KXPAYROLLSREV")];
+  const totals = toKalshiTotals({ gdp, payrolls, revisions }, now());
   write("markets/gdp-q3-2026.json", settled);
   write("markets/gdp-q3-2025.json", cancelled);
+  write("markets/jobs-june-2025.json", jobs);
   write("markets/kalshi-totals.json", totals);
   console.log(`Kalshi ${settled.kalshi.ticker}: ${settled.kalshi.result} at ${settled.kalshi.expiration_value}`);
   console.log(`Kalshi ${cancelled.kalshi.event}: ${cancelled.kalshi.markets} markets settled at ${cancelled.kalshi.settled_on}, ${cancelled.kalshi.settled_at}`);
-  console.log(`Kalshi ${totals.gdp.series}: ${totals.gdp.markets} markets, ${totals.gdp.volume_contracts} contracts`);
+  console.log(`Kalshi ${jobs.event}: ${jobs.markets} markets settled at ${jobs.settled_on}, ${jobs.settled_at}`);
+  for (const s of [totals.gdp, totals.payrolls]) console.log(`Kalshi ${s.series}: ${s.markets} markets, ${s.volume_contracts} contracts`);
 }
 
 async function rules(): Promise<void> {

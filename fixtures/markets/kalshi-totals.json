@@ -1,13 +1,23 @@
 {
-  "retrieved_at": "2026-12-24T18:55:35Z",
+  "retrieved_at": "2026-12-24T20:44:11Z",
   "gdp": {
     "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?series_ticker=KXGDP",
     "series": "KXGDP",
     "markets": 225,
-    "volume_contracts": "15157483.15",
+    "volume_contracts": "15157501.98",
     "advance_estimate": {
       "markets": 206,
-      "volume_contracts": "14603522.15"
+      "volume_contracts": "14603540.98"
+    }
+  },
+  "payrolls": {
+    "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?series_ticker=KXPAYROLLS",
+    "series": "KXPAYROLLS",
+    "markets": 441,
+    "volume_contracts": "20237676.56",
+    "own_report": {
+      "markets": 441,
+      "volume_contracts": "20237676.56"
     }
   },
   "revisions": [

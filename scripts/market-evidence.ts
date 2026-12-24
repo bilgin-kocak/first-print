@@ -73,9 +73,24 @@ export interface CancelledEstimate {
   polymarket: PolymarketOutcome;
 }
 
+/** Markets on one month's jobs that paid on its first report, while the latest one gives the other answer. */
+export interface JobsReport {
+  retrieved_at: string;
+  source_url: string;
+  event: string;
+  markets: number;
+  volume_contracts: string;
+  settled_on: string;
+  settled_at: string;
+  /** The market on whether there was any growth. */
+  growth: { source_url: string; ticker: string; question: string; rule: string; result: "yes" | "no"; volume_contracts: string };
+}
+
 export interface KalshiTotals {
   retrieved_at: string;
   gdp: SeriesTotal & { advance_estimate: { markets: number; volume_contracts: string } };
+  /** Jobs markets whose rule names the month's own report. Revisions only appear in later reports. */
+  payrolls: SeriesTotal & { own_report: { markets: number; volume_contracts: string } };
   /** Series whose markets are on the size of a revision itself. */
   revisions: SeriesTotal[];
 }
@@ -99,6 +114,8 @@ export function sentence(text: string, start: string): string {
 }
 
 const namesAdvance = (m: KalshiMarket) => /Advance Estimate/.test(m.rules_primary);
+const namesOwnReport = (m: KalshiMarket) =>
+  /as reported by the Bureau of Labor Statistics Monthly Employment Situation Report for the month of [A-Z][a-z]+ \d{4}\b/.test(m.rules_primary);
 const plain = (title: string) => title.replace(/\*\*/g, "");
 
 /** Kalshi writes a volume as a decimal string: "107642.94". */
@@ -111,9 +128,9 @@ function volume(markets: readonly KalshiMarket[]): string {
   return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }
 
-function settledResult(m: KalshiMarket): "yes" | "no" {
+function settledResult(m: KalshiMarket, names = namesAdvance, version = "the advance estimate"): "yes" | "no" {
   if (m.status !== "finalized" || (m.result !== "yes" && m.result !== "no")) throw new Error(`Kalshi ${m.ticker} is not settled`);
-  if (!namesAdvance(m)) throw new Error(`Kalshi ${m.ticker} does not name the advance estimate`);
+  if (!names(m)) throw new Error(`Kalshi ${m.ticker} does not name ${version}`);
   return m.result;
 }
 
@@ -222,17 +239,65 @@ export function toCancelledEstimate(
   };
 }
 
-export function toKalshiTotals(series: ReadonlyArray<{ url: string; series: string; markets: readonly KalshiMarket[] }>, retrievedAt: string): KalshiTotals {
-  const total = (s: (typeof series)[number]): SeriesTotal => {
-    if (s.markets.length === 0) throw new Error(`Kalshi lists no markets for ${s.series}`);
-    return { source_url: s.url, series: s.series, markets: s.markets.length, volume_contracts: volume(s.markets) };
-  };
-  const [gdp, ...revisions] = series;
-  if (!gdp) throw new Error("no Kalshi series");
-  const advance = gdp.markets.filter(namesAdvance);
+/**
+ * `versions` are the month's official figures in thousands, oldest first. Refuses the case unless Kalshi settled on
+ * the first one and the latest one gives the other answer.
+ */
+export function toJobsReport(
+  k: { url: string; marketUrl: (ticker: string) => string; markets: readonly KalshiMarket[] },
+  versions: ReadonlyArray<{ label: string; value: string }>,
+  retrievedAt: string,
+): JobsReport {
+  const growth = k.markets.find((m) => m.floor_strike === 0);
+  if (!growth) throw new Error("the Kalshi event has no market on growth above 0");
+  const settledOn = growth.expiration_value;
+  if (!/^-?\d{1,3}(,?\d{3})*$/.test(settledOn)) throw new Error(`"${settledOn}" isn't a number of jobs`);
+  const figure = Number(settledOn.replace(/,/g, ""));
+  for (const m of k.markets) {
+    const result = settledResult(m, namesOwnReport, "the month's own report");
+    if (m.event_ticker !== growth.event_ticker || m.expiration_value !== settledOn) throw new Error(`Kalshi ${m.ticker} did not settle with the rest of its event`);
+    if (m.strike_type !== "greater" || m.floor_strike === undefined || figure > m.floor_strike !== (result === "yes")) {
+      throw new Error(`Kalshi ${m.ticker} did not follow its own value`);
+    }
+  }
+  const [first, last] = [versions[0], versions.at(-1)].map((v) => Number(v?.value) * 1000) as [number, number];
+  if (figure !== first) throw new Error(`Kalshi settled on ${settledOn}, not on the first report`);
+  if (last > 0 === figure > 0) throw new Error("the latest figure gives the same answer");
   return {
     retrieved_at: retrievedAt,
-    gdp: { ...total(gdp), advance_estimate: { markets: advance.length, volume_contracts: volume(advance) } },
-    revisions: revisions.map(total),
+    source_url: k.url,
+    event: growth.event_ticker,
+    markets: k.markets.length,
+    volume_contracts: volume(k.markets),
+    settled_on: settledOn,
+    settled_at: growth.settlement_ts,
+    growth: {
+      source_url: k.marketUrl(growth.ticker),
+      ticker: growth.ticker,
+      question: plain(growth.title),
+      rule: growth.rules_primary,
+      result: growth.result as "yes" | "no",
+      volume_contracts: volume([growth]),
+    },
+  };
+}
+
+interface KalshiSeries {
+  url: string;
+  series: string;
+  markets: readonly KalshiMarket[];
+}
+
+export function toKalshiTotals(s: { gdp: KalshiSeries; payrolls: KalshiSeries; revisions: readonly KalshiSeries[] }, retrievedAt: string): KalshiTotals {
+  const total = ({ url, series, markets }: KalshiSeries): SeriesTotal => {
+    if (markets.length === 0) throw new Error(`Kalshi lists no markets for ${series}`);
+    return { source_url: url, series, markets: markets.length, volume_contracts: volume(markets) };
+  };
+  const only = (markets: readonly KalshiMarket[]) => ({ markets: markets.length, volume_contracts: volume(markets) });
+  return {
+    retrieved_at: retrievedAt,
+    gdp: { ...total(s.gdp), advance_estimate: only(s.gdp.markets.filter(namesAdvance)) },
+    payrolls: { ...total(s.payrolls), own_report: only(s.payrolls.markets.filter(namesOwnReport)) },
+    revisions: s.revisions.map(total),
   };
 }
