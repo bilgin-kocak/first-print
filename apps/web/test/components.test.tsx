@@ -126,6 +126,7 @@ describe("VersionCard", () => {
     render(<VersionCard row={row} now={0n} />);
     expect(screen.getByText("4.3%")).toBeTruthy();
     expect(screen.getByText("BEA 26–50")).toBeTruthy();
+    expect(screen.getByText("PCE prices").nextElementSibling?.textContent).toBe("2.1%, in the same document");
     fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
     await screen.findByText("Matches the Commerce Department’s posting");
     expect(screen.getAllByRole("img", { name: "passed" })).toHaveLength(3);

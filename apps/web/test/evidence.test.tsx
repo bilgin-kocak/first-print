@@ -66,7 +66,7 @@ describe("Revision", () => {
     const text = container.textContent!;
     expect(found.proposal.quotes.next).toContain(/“(alternative data sources[^”]*)”/.exec(text)![1]!);
     expect(text).toContain("then worth about $32 million");
-    expect(text).toContain("Ampleforth doesn’t use First Print, and the live oracle doesn’t carry this index.");
+    expect(text).toContain("Ampleforth doesn’t use First Print, and the live oracle carries this index’s quarterly change, not its level.");
   });
 });
 

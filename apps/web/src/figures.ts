@@ -1,8 +1,8 @@
 /** The official figures a visitor can ask the oracle about, and how each one is written. */
-import { GDP, PAYEMS, jobs, monthName, periodName, scaled } from "./data";
+import { GDP, PAYEMS, PRICES, jobs, monthName, periodName, scaled } from "./data";
 
 export interface Figure {
-  series: typeof GDP | typeof PAYEMS;
+  series: typeof GDP | typeof PRICES | typeof PAYEMS;
   /** Names its row of buttons. */
   name: string;
   by: "BEA" | "BLS";
@@ -19,8 +19,8 @@ export interface Figure {
   start: number;
   step: number;
   room: number;
-  /** Said next to the answers of a series that no government hash backs. */
-  attestedOnly?: string;
+  /** Said next to the answers: what the figure is, or what stands behind it. */
+  note?: { lead: string; text: string };
 }
 
 const percent = (v: number | bigint) => `${scaled(BigInt(v), GDP.scale)}%`;
@@ -40,6 +40,19 @@ export const GDP_GROWTH: Figure = {
   room: 10,
 };
 
+export const INFLATION: Figure = {
+  ...GDP_GROWTH,
+  series: PRICES,
+  name: "Inflation",
+  brief: (p) => periodName(p) + " inflation",
+  ask: (p) => `Was ${periodName(p)} PCE inflation`,
+  start: 50,
+  note: {
+    lead: "PCE prices, the quarter’s change at an annual rate.",
+    text: "BEA states them in the same document as GDP growth, so one government hash backs both figures.",
+  },
+};
+
 export const JOBS: Figure = {
   series: PAYEMS,
   name: "Jobs figures",
@@ -54,7 +67,10 @@ export const JOBS: Figure = {
   start: 0,
   step: 5,
   room: 60,
-  attestedOnly: "BLS posts no hash of its releases, so only the attestors’ signatures stand behind these values.",
+  note: {
+    lead: "Jobs figures are attested-only.",
+    text: "BLS posts no hash of its releases, so only the attestors’ signatures stand behind these values.",
+  },
 };
 
-export const FIGURES: readonly Figure[] = [GDP_GROWTH, JOBS];
+export const FIGURES: readonly Figure[] = [GDP_GROWTH, INFLATION, JOBS];

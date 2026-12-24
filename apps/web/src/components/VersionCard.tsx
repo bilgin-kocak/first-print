@@ -3,7 +3,7 @@ import type { Vintage } from "@first-print/bindings/oracle";
 import type { Status } from "@first-print/core";
 import { chainStatus, hex } from "../chain";
 import { commerceTx, explorer } from "../config";
-import { GDP, LABEL_NAMES, scaled, type Deployment, type VersionRow } from "../data";
+import { GDP, LABEL_NAMES, PRICES, scaled, type Deployment, type VersionRow } from "../data";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { HashPrint } from "./HashPrint";
 import { Checks, Ext, Hash, Status as State, day, utc, type Tone } from "./ui";
@@ -138,6 +138,12 @@ export function VersionCard({
             <dd>
               <Ext href={fx.url}>{fx.extraction.bea_release}</Ext>
             </dd>
+          </>
+        )}
+        {fx?.prices?.ok && fx.prices.value !== undefined && (
+          <>
+            <dt>PCE prices</dt>
+            <dd>{scaled(fx.prices.value, PRICES.scale)}%, in the same document</dd>
           </>
         )}
         {docHash && (

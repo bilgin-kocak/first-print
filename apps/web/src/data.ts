@@ -33,6 +33,8 @@ export interface FixtureDoc {
     title?: string;
     reason?: string;
   };
+  /** The PCE price index from the same document. */
+  prices?: { ok: boolean; value?: string; reason?: string };
   posting?: { tx_hash: string; posted_at: string; ledger: number; memo_hex: string } | null;
   memo_match?: boolean;
 }
@@ -198,6 +200,8 @@ export const DEPLOYMENTS: readonly Deployment[] = loadDeployments();
 export const GDP = SERIES.US_REAL_GDP_SAAR;
 /** Q3 2025, whose advance estimate BEA cancelled, on the series the demo registers for it. */
 export const GDP_2025Q3 = SERIES.US_GDP_2025Q3;
+/** Consumer prices, from the same documents as GDP. */
+export const PRICES = SERIES.US_PCE_PRICES_SAAR;
 export const PAYEMS = SERIES.US_PAYEMS_CHG;
 /** The one payroll month in the fixtures: June 2025. */
 export const PAYEMS_PERIOD = 202506;

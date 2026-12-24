@@ -3,7 +3,7 @@ import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { readResolution } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, type Deployment } from "../data";
-import { FIGURES, GDP_GROWTH, JOBS, type Figure } from "../figures";
+import { FIGURES, GDP_GROWTH, INFLATION, JOBS, type Figure } from "../figures";
 import {
   CMP_WORDS,
   askablePeriods,
@@ -29,6 +29,7 @@ const THUMB = 28;
 const EXAMPLES: ReadonlyArray<{ figure: Figure; period: number; cmp: Cmp; threshold: number }> = [
   { figure: GDP_GROWTH, period: 20263, cmp: "Gt", threshold: 40 },
   { figure: GDP_GROWTH, period: 20261, cmp: "Gte", threshold: 20 },
+  { figure: INFLATION, period: 20262, cmp: "Gt", threshold: 50 },
   { figure: JOBS, period: 202506, cmp: "Gt", threshold: 0 },
 ];
 
@@ -242,7 +243,7 @@ export function TryIt({ deployment }: { deployment?: Deployment }) {
             <p className="examples">
               <span>Examples</span>
               {EXAMPLES.filter((e) => subjects.some((s) => s.figure === e.figure && s.periods.includes(e.period))).map((e) => (
-                <button key={e.period} type="button" className="as-link" onClick={() => ask(e)}>
+                <button key={`${e.figure.series.id}/${e.period}`} type="button" className="as-link" onClick={() => ask(e)}>
                   {e.figure.brief(e.period)} {CMP_WORDS[e.cmp]} {e.figure.threshold(e.threshold)}
                 </button>
               ))}
@@ -310,9 +311,9 @@ export function TryIt({ deployment }: { deployment?: Deployment }) {
                     ? "A market on this rule keeps waiting. If its deadline passes first, it refunds everyone."
                     : ""}
               </p>
-              {figure.attestedOnly && (
+              {figure.note && (
                 <p>
-                  <strong>{figure.name} are attested-only.</strong> {figure.attestedOnly}
+                  <strong>{figure.note.lead}</strong> {figure.note.text}
                 </p>
               )}
               <p className="links">

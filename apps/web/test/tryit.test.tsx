@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { Hero } from "../src/components/Hero";
 import { TryIt, flags } from "../src/components/TryIt";
-import { DEPLOYMENTS, GDP, PAYEMS } from "../src/data";
+import { DEPLOYMENTS, FIXTURES, GDP, PAYEMS, PRICES, type VintageRecord } from "../src/data";
 import { JOBS } from "../src/figures";
 import { askablePeriods, endOfDay, headline, holds, knownValues, verdict } from "../src/question";
 
@@ -169,6 +169,30 @@ describe("TryIt", () => {
     expect(screen.getByText(/BLS posts no hash/).textContent).toContain("Jobs figures are attested-only.");
     expect(screen.getByText(/147 means \+147K/).textContent).toContain("BLS released it");
     expect(screen.getByText(/“Was US job growth in June 2025 above 0\?”/)).toBeTruthy();
+  });
+
+  it("asks about inflation from the same documents: the third estimate takes the YES back", async () => {
+    const prices = FIXTURES.filter((f) => f.prices?.ok && f.extraction.period === 20262).map(
+      (f) => ({ series: PRICES.id, period: 20262, label: f.extraction.label!, value: f.prices!.value!, released_at: 1 }) as VintageRecord,
+    );
+    chain.readResolution.mockImplementation(async (_d, series, _p, policy) => {
+      if (series !== PRICES.id) return PENDING;
+      const label = policy.tag === "Label" ? policy.values[0] : "ADV";
+      return ready(BigInt(prices.find((v) => v.label === label)!.value), label);
+    });
+    render(<TryIt deployment={{ ...live, vintages: [...live.vintages.filter((v) => v.series !== PRICES.id), ...prices] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Q2 2026 inflation above 5.0%" }));
+    expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 PCE inflation above 5.0%?");
+    await waitFor(() => expect(rule("First print").textContent).toContain("YES"));
+    expect(rule("First print").textContent).toContain("5.1%");
+    expect(rule("Second estimate").textContent).toContain("YES");
+    expect(rule("Third estimate").textContent).toContain("NO");
+    expect(screen.getByText(/one government hash backs both figures/)).toBeTruthy();
+    const quarters = screen.getAllByRole("button", { name: "Q2 2026" }).map((b) => [b.parentElement!.getAttribute("aria-labelledby"), b.getAttribute("aria-pressed")]);
+    expect(quarters).toEqual([
+      ["ask-US_REAL_GDP_SAAR", "false"],
+      ["ask-US_PCE_PRICES_SAAR", "true"],
+    ]);
   });
 
   it("goes back to a GDP threshold with a GDP quarter, and drops the attested-only note", async () => {

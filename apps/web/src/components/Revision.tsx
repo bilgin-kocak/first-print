@@ -80,7 +80,7 @@ export function Revision() {
         <p className="takeaway">
           The proposal’s last point was to look for “alternative data sources which do not revise past data”. First Print keeps every
           version instead. A contract asks for both months <code>AsOf</code> the same day and gets two figures on one scale.{" "}
-          <span className="quiet">Ampleforth doesn’t use First Print, and the live oracle doesn’t carry this index.</span>
+          <span className="quiet">Ampleforth doesn’t use First Print, and the live oracle carries this index’s quarterly change, not its level.</span>
         </p>
       </div>
     </section>
