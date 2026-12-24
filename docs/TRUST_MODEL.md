@@ -74,6 +74,12 @@ The market contract has **no admin**:
 
 Property tests check that payouts never exceed the pool, that refunds are exact and that claims are idempotent.
 
+The two example contracts, [`examples/note`](../examples/note/src/lib.rs) and [`examples/swap`](../examples/swap/src/lib.rs), have no admin either:
+- The most that either side can owe is paid in at the start, so nobody waits for the other side to pay.
+- `pay` and `settle` are open to anyone and work once.
+- `Unavailable` gives the base coupon, or a revision of zero. So does `Pending` after `fallback_at`, if somebody makes the call before the estimate becomes `Final`.
+- One swap contract holds every swap. `open` needs both sides' signatures over the same terms, and property tests check that a swap never pays out more or less than was paid into it.
+
 ## Who must be trusted, for what
 
 | Actor | Can | Cannot |
