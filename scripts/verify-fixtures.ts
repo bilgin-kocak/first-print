@@ -6,7 +6,8 @@
  *     or, for the one release BEA replaced after it was posted, the mismatch is detected and the document refused;
  *  4. every official posting is accounted for by a fixture;
  *  5. each labor CSV (fixtures/labor/, attested-only: no government hash exists) still hashes to its
- *     recorded SHA-256 and extracts to its expected payroll change, with a label that fits the vintage.
+ *     recorded SHA-256 and extracts to its expected payroll change, with a label that fits the vintage;
+ *  6. BEA's web page for each release (fixtures/bea-html/) gives the same figures as its PDF.
  * Prints a table and exits 1 on any unexpected result.
  *
  *   pnpm verify:fixtures
@@ -14,9 +15,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkPayemsLabel, extractPayemsChange, formatQuarterPeriod, sha256Hex } from "@first-print/core";
-import { extractGdpFromPdf } from "@first-print/core/extract";
+import { extractGdpFromPdf, type GdpExtraction } from "@first-print/core/extract";
 import { paths, readJson, repoRoot, type BeaIndexFile, type BeaSource, type PostingsFile } from "@first-print/watcher";
 import { loadLaborIndex } from "./labor-fixtures";
+import { checkReleasePages } from "./release-pages";
 
 const p = paths();
 const index = readJson<BeaIndexFile>(p.beaIndex);
@@ -44,6 +46,7 @@ interface Row {
 
 const rows: Row[] = [];
 const covered = new Set<string>();
+const extracted = new Map<string, GdpExtraction>();
 let failures = 0;
 
 for (const entry of index.entries) {
@@ -60,6 +63,7 @@ for (const entry of index.entries) {
     problems.push(`extractor refused: ${r.reason}`);
   } else {
     const x = r.extraction;
+    extracted.set(entry.file, x);
     label = x.label;
     value = pct(x.value);
     released = short(x.releasedAtIso);
@@ -163,6 +167,12 @@ console.log(fmt(headers));
 console.log(widths.map((w) => "-".repeat(w)).join("  "));
 for (const t of table) console.log(fmt(t));
 console.log();
+const web = checkReleasePages(repoRoot(), extracted);
+failures += web.problems.length;
+for (const p of web.problems) console.log(`❌ ${p}`);
+if (web.problems.length === 0) {
+  console.log(`✅ BEA's web pages for ${web.pages} releases give the same estimate, quarter, value and release time as the PDFs.\n`);
+}
 const anchored = rows.filter((r) => r.result === "verified: government-anchored").length;
 console.log(
   `${index.entries.length} PDFs, ${postings.postings.length} official postings (${postings.account}), ` +

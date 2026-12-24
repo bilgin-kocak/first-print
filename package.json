@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "verify:fixtures": "tsx scripts/verify-fixtures.ts",
     "fetch:fixtures": "tsx scripts/fetch-fixtures.ts",
+    "fetch:release-pages": "tsx scripts/fetch-release-pages.ts",
     "scan": "tsx apps/watcher/src/cli.ts scan",
     "watcher": "tsx apps/watcher/src/cli.ts",
     "build:contracts": "stellar contract build --out-dir target/wasm",

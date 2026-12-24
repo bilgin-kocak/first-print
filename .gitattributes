@@ -1,0 +1,4 @@
+# Fixtures are hashed byte for byte, so their line endings must never be converted.
+fixtures/** -text
+# BEA's web pages are test data, not this project's code.
+fixtures/bea-html/** linguist-vendored

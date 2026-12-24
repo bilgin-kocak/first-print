@@ -1,0 +1,134 @@
+{
+  "description": "BEA's web page for each release in fixtures/bea/, byte for byte. `pnpm verify:fixtures` checks each hash and that the page gives the same figures as the PDF. No Commerce memo covers these pages.",
+  "generated_by": "scripts/fetch-release-pages.ts",
+  "entries": [
+    {
+      "file": "gdp1q25-adv.html",
+      "pdf": "gdp1q25-adv.pdf",
+      "url": "https://www.bea.gov/news/2025/gross-domestic-product-1st-quarter-2025-advance-estimate",
+      "retrieved_at": "2026-12-24T15:01:13Z",
+      "size": 50404,
+      "sha256": "0624d3a3d38e1426cc16f4c59e0e63346311028146b64b25923ffd29e9f4f528"
+    },
+    {
+      "file": "gdp2q25-2nd.html",
+      "pdf": "gdp2q25-2nd.pdf",
+      "url": "https://www.bea.gov/news/2025/gross-domestic-product-2nd-quarter-2025-second-estimate-and-corporate-profits-preliminary",
+      "retrieved_at": "2026-12-24T15:01:13Z",
+      "size": 51855,
+      "sha256": "e250166d34dbafade51e8f52a4f486a70f470a378d49a0748e0c16cdc120233d"
+    },
+    {
+      "file": "gdp2q25-3rd.html",
+      "pdf": "gdp2q25-3rd.pdf",
+      "url": "https://www.bea.gov/news/2025/gross-domestic-product-2nd-quarter-2025-third-estimate-gdp-industry-corporate-profits",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 58243,
+      "sha256": "8d10fa2e1fc7f4354b21bbf4861d0b6d745448ad419947dc551d00358602ff01"
+    },
+    {
+      "file": "gdp3q25-ini.html",
+      "pdf": "gdp3q25-ini.pdf",
+      "url": "https://www.bea.gov/news/2025/gross-domestic-product-3rd-quarter-2025-initial-estimate-and-corporate-profits",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 53052,
+      "sha256": "5faf1dab600ed58b7e11c2f14d321e5b3ab1d9ced5530ce55abc6150efe00984"
+    },
+    {
+      "file": "gdp3q25-updated.html",
+      "pdf": "gdp3q25-updated.pdf",
+      "url": "https://www.bea.gov/news/2026/gross-domestic-product-3rd-quarter-2025-updated-estimate-gdp-industry-and-corporate",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 52190,
+      "sha256": "27ce182c3f666edaa6d6776d0b637cc77c123988586ba4d32cce6316b37e3adc"
+    },
+    {
+      "file": "gdp4q25-adv.html",
+      "pdf": "gdp4q25-adv.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-advance-estimate-4th-quarter-and-year-2025",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 60746,
+      "sha256": "6d0e0c38f7a99450bd220d74db35228eea8bfaac683dac34259cd3e0158e3a96"
+    },
+    {
+      "file": "gdp4q25-2nd.html",
+      "pdf": "gdp4q25-2nd.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-second-estimate-4th-quarter-and-year-2025",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 56929,
+      "sha256": "3832cb812a2efbc2f43df1dee725f5924932c1e7764f4f182f09f3903fa14609"
+    },
+    {
+      "file": "gdp4q25-3rd.html",
+      "pdf": "gdp4q25-3rd.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-4th",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 77801,
+      "sha256": "1518e170fbcd3025c4faba75e89d1fca3c5b093683a24ee0614933e327a8466c"
+    },
+    {
+      "file": "gdp1q26-adv.html",
+      "pdf": "gdp1q26-adv.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-advance-estimate-1st-quarter-2026",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 54919,
+      "sha256": "2ab63f6d52ceca23e7536c146db5591b0c923fb80d5e9b8dffc8961da71a8cdb"
+    },
+    {
+      "file": "gdp1q26-2nd.html",
+      "pdf": "gdp1q26-2nd.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-second-estimate-and-corporate-profits-1st-quarter-2026",
+      "retrieved_at": "2026-12-24T15:01:14Z",
+      "size": 56226,
+      "sha256": "cba98dce477918cf5c2b7920f8f1bda251d0cd8e84a20caf1327b9d452a55221"
+    },
+    {
+      "file": "gdp1q26-3rd.html",
+      "pdf": "gdp1q26-3rd.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-1st",
+      "retrieved_at": "2026-12-24T15:01:15Z",
+      "size": 69326,
+      "sha256": "0a0ee1e2748aa7fae185cb426984581801b331c14685a0b5d08d83e5fe007bd9"
+    },
+    {
+      "file": "gdp2q26-adv.html",
+      "pdf": "gdp2q26-adv.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-advance-estimate-2nd-quarter-2026",
+      "retrieved_at": "2026-12-24T15:01:15Z",
+      "size": 54189,
+      "sha256": "7bf95899aa9af84158e30005b625405ae9eb649fdb19ddb924297e02dcaba163"
+    },
+    {
+      "file": "gdp2q26-2nd.html",
+      "pdf": "gdp2q26-2nd.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-second-estimate-and-corporate-profits-2nd-quarter-2026",
+      "retrieved_at": "2026-12-24T15:01:15Z",
+      "size": 55395,
+      "sha256": "f808c867fb78ab10fd557743f5f385f5b68568fc6102455210224381ada1761c"
+    },
+    {
+      "file": "gdp2q26-3rd.html",
+      "pdf": "gdp2q26-3rd.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-2nd",
+      "retrieved_at": "2026-12-24T15:01:15Z",
+      "size": 79240,
+      "sha256": "70130a39820bf44ebce7dba43bc06f1bc99afbebc4db2d06d888a02da102521f"
+    },
+    {
+      "file": "gdp3q26-adv.html",
+      "pdf": "gdp3q26-adv.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026",
+      "retrieved_at": "2026-12-24T15:01:15Z",
+      "size": 52555,
+      "sha256": "86d99d6312d89336c9a9636fee22db6459884373de6640f8e0ed6da352f40ae2"
+    },
+    {
+      "file": "gdp3q26-2nd.html",
+      "pdf": "gdp3q26-2nd.pdf",
+      "url": "https://www.bea.gov/news/2026/gdp-second-estimate-and-corporate-profits-3rd-quarter-2026",
+      "retrieved_at": "2026-12-24T15:01:15Z",
+      "size": 56383,
+      "sha256": "58e7f989b82e5d74a3b3421e6bc56be85bbd3d5654389969b7f431c7d629117a"
+    }
+  ]
+}
