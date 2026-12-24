@@ -1,6 +1,7 @@
 # One shift of the live watch (called by watch.yml). Runs `pnpm live watch`
-# until the THIRD estimate is proposed and the market settled, the watch
-# window closes, or this job's time is nearly up, then commits the results.
+# until the THIRD estimate is proposed and the market settled, a market is
+# settled at its deadline, the watch window closes, or this job's time is
+# nearly up, then commits the results. The next shift carries on.
 name: watch-shift
 
 on:
@@ -34,12 +35,7 @@ jobs:
           FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
         run: |
           git pull --rebase origin "${{ github.ref_name }}"
-          # Settled and paid out (a void market pays every bet back): nothing is left to watch.
-          if jq -e '[.markets[] | .settle and (.claims | length) >= (if .settle.state | contains("Void") then .bets | length else 1 end)] | length > 0 and all' \
-            deployments/testnet-live.json > /dev/null; then
-            echo "the market is settled and paid out"
-            exit 0
-          fi
+          if pnpm -s live done --until "$(jq -r .until ops/live/watch.json)"; then exit 0; fi
           mkdir -p ops/live/logs
           log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-watch-${{ github.run_id }}-shift-${{ inputs.shift }}.log"
           echo "log=$log" >> "$GITHUB_OUTPUT"

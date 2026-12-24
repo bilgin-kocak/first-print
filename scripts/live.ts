@@ -35,7 +35,9 @@ import {
   repoRoot,
   settleAndClaim,
   watchLoop,
+  type OpsContext,
 } from "@first-print/watcher";
+import { AWAITED, openDeadlines, watchIsDone } from "./live-state";
 
 const root = repoRoot();
 const XLM = 10_000_000n;
@@ -44,9 +46,9 @@ const XLM = 10_000_000n;
 export const THIRD_MARKET: MarketSpec = {
   name: "us-gdp-2026q3-third-gte-4.3",
   question: "Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?",
-  series: SERIES.US_REAL_GDP_SAAR.id,
-  period: 20263,
-  policy: { tag: "Label", values: ["THIRD"] },
+  series: AWAITED.series,
+  period: AWAITED.period,
+  policy: { tag: "Label", values: [AWAITED.label] },
   cmp: "Gte",
   threshold: 43n,
   scale: SERIES.US_REAL_GDP_SAAR.scale,
@@ -177,18 +179,28 @@ async function cmdStatus(o: Opts) {
   }
 }
 
-/** The live market's target: a non-voided THIRD record for Q3 2026. */
+/** The awaited record, if it is on chain and not voided. */
 async function thirdOnChain(net: Net, oracleId: string) {
-  const state = await read("period", oracleClient(net, oracleId).period({ series: THIRD_MARKET.series, period: THIRD_MARKET.period }));
-  return state.vintages.find((v) => v.status.tag !== "Voided" && v.input.label === "THIRD");
+  const state = await read("period", oracleClient(net, oracleId).period({ series: AWAITED.series, period: AWAITED.period }));
+  return state.vintages.find((v) => v.status.tag !== "Voided" && v.input.label === AWAITED.label);
 }
 
-/** Settles each recorded market once its answer is final, then claims for every winning bet. */
+/** Settles each recorded market the contract lets it settle, then claims for every stake it owes. */
+async function settleAll(ctx: OpsContext, waitUntil?: number) {
+  for (const m of ctx.file.data.markets) await settleAndClaim(ctx, m, { waitUntil });
+}
+
 async function cmdSettle(o: Opts, waitUntil?: number) {
   const { file, net, keys } = loadOrCreate(o);
-  for (const m of file.data.markets) {
-    await settleAndClaim({ file, net, keys, horizon: o.horizon, root, log }, m, { waitUntil });
-  }
+  await settleAll({ file, net, keys, horizon: o.horizon, root, log }, waitUntil);
+}
+
+/** For watch-shift.yml: exit code 0 when a watch run would have nothing to do. */
+function cmdDone(o: Opts, until: string) {
+  const file = DeploymentFile.load(resolve(root, o.deployment));
+  const done = watchIsDone(file.data, Date.parse(until), Date.now());
+  console.log(done ? "nothing is left to watch" : "still waiting");
+  process.exitCode = done ? 0 : 1;
 }
 
 function capture(pdf: DownloadedPdf, posting: OfficialPosting): string {
@@ -214,10 +226,12 @@ interface WatchOpts {
  * SPEC §6.2 watch: poll Commerce postings every `interval` seconds from
  * `from` to `until`; for each new one, match → extract → attest → propose.
  * `deadline` ends this process earlier (one Actions job). With `settle` the
- * market is settled too, on the THIRD record once that is final.
+ * market is settled too, at the first moment its contract allows: on the
+ * THIRD record once that is final, or at its `resolve_by` without it.
  */
 async function cmdWatch(o: Opts, w: WatchOpts) {
   const { file, net, keys } = loadOrCreate(o);
+  const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
   const oracleId = file.require("contracts").oracle?.id;
   if (!oracleId) throw new Error("deploy first");
   const matcher = new PdfMatcher();
@@ -237,16 +251,17 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
       return { summary: `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${iso(finalAt)}`, finalAt };
     },
     postings: async () => (await officialPostingsSince(o.horizon, w.since)).postings,
-    match: (p) => matcher.match(p.memo_hex, expectedGdpPdfUrls(THIRD_MARKET.period, "THIRD", [new Date(p.posted_at), new Date()])),
+    match: (p) => matcher.match(p.memo_hex, expectedGdpPdfUrls(AWAITED.period, AWAITED.label, [new Date(p.posted_at), new Date()])),
     propose: async (p, pdf) => {
       log(`captured ${capture(pdf, p)}`);
-      await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, pdf.bytes, {
+      await proposeDocument(ctx, pdf.bytes, {
         name: basename(new URL(pdf.url).pathname),
         sourceUrl: pdf.url,
         postings: [p],
       });
     },
-    settle: w.settle ? (waitUntil) => cmdSettle(o, waitUntil) : undefined,
+    settle: w.settle ? (waitUntil) => settleAll(ctx, waitUntil) : undefined,
+    deadlines: () => openDeadlines(file.data),
     now: Date.now,
     sleep,
     log,
@@ -295,8 +310,13 @@ program
   .option("--until <iso>", "end of the watch window", WATCH.until)
   .option("--deadline <iso>", "stop this process by (one Actions job)")
   .option("--interval <seconds>", "polling interval", "60")
-  .option("--settle", "after the THIRD record is final, settle the market and claim")
+  .option("--settle", "settle the market and claim, once the THIRD record is final or the market's deadline passes")
   .action(async (w: WatchOpts) => cmdWatch(program.opts<Opts>(), w));
+program
+  .command("done")
+  .description("exit 0 if a watch run would have nothing to do, 1 if something is still open")
+  .option("--until <iso>", "end of the watch window", WATCH.until)
+  .action((c: { until: string }) => cmdDone(program.opts<Opts>(), c.until));
 
 program.parseAsync().catch((e: unknown) => {
   console.error(e instanceof Error ? e.message : e);

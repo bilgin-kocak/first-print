@@ -50,7 +50,7 @@ Everything below was checked from this environment on 2026-12-20 with the comman
 | **Wed Dec 23 13:29** | Betting on the live THIRD market closes | Live oracle + market deployed, series registered, Q3 **ADV and SECOND proposed** (label order), live market created and bet on. Target: Tue Dec 22 18:00. |
 | Wed Dec 23 13:30 | BEA releases the Q3 2026 third estimate | Pipeline ready |
 | Dec 23 ~14:00 → Dec 24 ~20:00 | Commerce posting window (observed lag 0.5–28.5 h) | Watcher running the whole time |
-| Mon Dec 28 12:00 | Live market `resolve_by` | Settle + claim before this; otherwise it voids, which is still a documented outcome |
+| Mon Dec 28 12:00 | Live market `resolve_by` | The watcher settles and claims before this if the estimate is final, and at this time if it isn't: then the market voids, which is still a documented outcome |
 | Mon Dec 28 | Planned submission | `stellar contract extend` on live entries the same day |
 | **Tue Dec 29 20:00** | Hard deadline (23:00 Istanbul) | Buffer only |
 
@@ -105,7 +105,7 @@ These fill gaps or fix contradictions found in the design review. They change ty
 | C20 | Second consumer | `examples/note`, a GDP-linked note, replaces the read-only coupon example. It is a contract that holds and pays money, so the demo shows the policy's effect on a second kind of product, not only on a market. The issuer funds the largest coupon in the constructor, `pay` is open to anyone and works once, and a cancelled or missing release pays the base rate after `fallback_at`. It lives in `examples/`, only `pnpm demo` issues it, and the oracle and market contracts are unchanged. |
 | C21 | Release in HTML only | BEA announced that from January 2027 this release has no PDF. `bea-gdp-headline-html/1` (`packages/core/src/extract-html.ts`) reads the embargo line, title and body of BEA's web page and passes them through the PDF extractor's rules, with its own extractor ID so that a claim says which document was read. It gives the PDF's figures for all 16 fixture releases. The watcher doesn't use it: it isn't known what Commerce will hash, and the rule stays that a document is attested only if its SHA-256 equals the memo. |
 | C22 | Web design (§6.4) | Decided Dec 24 at the repo owner's request: the explorer gets its own visual identity. It opens with both official figures side by side, the first print in red and the later one in blue, on either side of the threshold the question asks about. In answers red means NO and blue means YES, and yellow only ever means "waiting". Each SHA-256 is also drawn as a rosette (`apps/web/src/hash-print.ts`), so a match or a changed byte can be seen; the checks compare the hashes, never the drawings. The deployment picker is gone: the page shows the live deployment and the last demo run together, and `?deployment=testnet.json` narrows it to one file. The contract code on the page is read from `examples/note` at build time. Fonts are served from the repo: Public Sans and Source Code Pro, both under the SIL Open Font License. |
-| C23 | Watch window (§9) | Extended on Dec 24 by the repo owner to Dec 29, 18:30 UTC. A [presidential order](https://www.whitehouse.gov/presidential-actions/2026/12/providing-for-the-closing-of-executive-departments-and-agencies-of-the-federal-government-on-december-24-2026/) closed federal offices on Dec 24, and they reopen on Monday, Dec 28, so the posting may come later than the 28.5 h seen so far. If the window closes without it, the watcher settles the market, which is past its deadline by then, and both stakes are refunded. |
+| C23 | Watch window (§9) | Extended on Dec 24 by the repo owner to Dec 29, 18:30 UTC. A [presidential order](https://www.whitehouse.gov/presidential-actions/2026/12/providing-for-the-closing-of-executive-departments-and-agencies-of-the-federal-government-on-december-24-2026/) closed federal offices on Dec 24, and they reopen on Monday, Dec 28, so the posting may come later than the 28.5 h seen so far. The window doesn't move the market's deadline: the watcher settles at the first moment the contract allows, on the final estimate or at `resolve_by` (Dec 28, 12:00 UTC) without it, which refunds both stakes. After a refund it keeps watching, so a later posting is still recorded in the oracle. |
 
 ---
 
@@ -137,7 +137,7 @@ Every milestone follows the same loop: write failing tests for each error path �
 2. **Dec 23 13:30:** start `watch` (poll every 60 s). Log every step with UTC timestamps to `docs/LIVE_CAPTURE.md`.
 3. **On a new official posting:** discover the PDF on the GDP page, sha256 = memo, extract (must give label THIRD, 2026Q3), attest, propose. If the hash doesn't match, re-fetch for up to 6 h (BEA re-uploads); never attest a mismatch.
 4. **After the window:** `fp settle`, `fp claim` for both bettors, `fp verify`.
-5. **If nothing is posted by Dec 29 18:30 (C23):** record that honestly. The watcher then settles the market, which voids and refunds both stakes.
+5. **If the estimate isn't final by Dec 28 12:00 (C23):** the watcher settles the market, which voids and refunds both stakes, and keeps watching until Dec 29 18:30. If nothing is posted by then, record that honestly.
 
 ---
 

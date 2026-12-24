@@ -29,6 +29,7 @@ function rig(over: Partial<WatchSteps> = {}, postedAt = START + HOUR) {
     settle: async (waitUntil?: number) => {
       settledAt.push({ at: t, waitUntil });
     },
+    deadlines: (): number[] => [],
     now: () => t,
     sleep: async (ms: number) => {
       t += ms;
@@ -95,7 +96,70 @@ describe("watchLoop", () => {
     expect(r.settledAt).toEqual([{ at: finalAt + 15_000, waitUntil: WINDOW.stop }]);
   });
 
-  it("leaves the rest to the next run at its own deadline", async () => {
+  it("settles at a contract's own deadline without the record, and ends so the result is saved", async () => {
+    let open = [START + 3 * HOUR];
+    const settledAt: number[] = [];
+    const r = rig({
+      deadlines: () => open,
+      settle: async () => {
+        settledAt.push(r.now());
+        open = [];
+      },
+    }, Infinity);
+    await watchLoop(WINDOW, r.steps);
+    expect(settledAt).toEqual([START + 3 * HOUR + MINUTE]); // the first poll after the 15 s margin
+    expect(r.lines.at(-1)).toBe("settled at the deadline; the next run goes on watching");
+
+    // The next run finds no open deadline, keeps polling, and still records a late posting.
+    const late = rig({ deadlines: () => open }, START + 5 * HOUR);
+    await watchLoop(WINDOW, late.steps);
+    expect(late.steps.propose).toHaveBeenCalledTimes(1);
+  });
+
+  it("settles at the deadline when the record is final only after it", async () => {
+    const deadline = START + 2 * HOUR;
+    let open = [deadline];
+    const settledAt: number[] = [];
+    const r = rig({
+      record: async () => ({ summary: "THIRD is on chain", finalAt: deadline + 30 * MINUTE }),
+      deadlines: () => open,
+      settle: async () => {
+        settledAt.push(r.now());
+        open = [];
+      },
+    });
+    await watchLoop(WINDOW, r.steps);
+    expect(settledAt).toEqual([deadline + 15_000]);
+    expect(r.lines).toContain("waiting for a deadline to pass at 2026-12-23T15:25:15Z");
+    await watchLoop({ ...WINDOW, from: r.now() }, r.steps);
+    expect(settledAt).toEqual([deadline + 15_000, deadline + 30 * MINUTE + 15_000]);
+  });
+
+  it("tries again after a settlement that failed at the deadline, and keeps watching meanwhile", async () => {
+    const deadline = START + 2 * HOUR;
+    let open = [deadline];
+    const settledAt: number[] = [];
+    let polls = 0;
+    const r = rig({
+      postings: async () => {
+        polls++;
+        return [];
+      },
+      deadlines: () => open,
+      settle: async () => {
+        settledAt.push(r.now());
+        if (settledAt.length === 1) throw new Error("RPC unreachable");
+        if (settledAt.length === 3) open = [];
+      },
+    });
+    await watchLoop(WINDOW, r.steps);
+    const first = deadline + MINUTE;
+    expect(settledAt).toEqual([first, first + RETRY_MS, first + 2 * RETRY_MS]);
+    expect(r.lines).toContain("settling failed: RPC unreachable");
+    expect(polls).toBe(settledAt[2]! / MINUTE - START / MINUTE);
+  });
+
+  it("leaves the rest to the next run when this one must end", async () => {
     const short = { ...WINDOW, stop: START + HOUR };
     const idle = rig({}, Infinity);
     await watchLoop(short, idle.steps);

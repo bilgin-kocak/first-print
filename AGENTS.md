@@ -61,8 +61,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the market quotes and the web app (jsdom).
 
 ```
- Test Files  25 passed (25)
-      Tests  658 passed (658)
+ Test Files  26 passed (26)
+      Tests  664 passed (664)
 ```
 
 ### `pnpm test:rust`

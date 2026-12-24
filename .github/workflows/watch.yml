@@ -1,6 +1,6 @@
 # The live watch (PLAN §5 and C23, SPEC §9 "Dec 23 live session"). A push that
 # changes ops/live/watch.json starts a chain of shifts; each runs up to
-# ~5h36m, so 24 cover about 134 hours. A shift that finds the market settled
+# ~5h36m, so 24 cover about 134 hours. A shift that finds nothing left to watch
 # exits within a minute and commits nothing. A new push cancels the chain.
 name: watch
 
@@ -8,6 +8,7 @@ on:
   push:
     branches: [main]
     paths: [ops/live/watch.json]
+  workflow_dispatch:
 
 permissions:
   contents: write
