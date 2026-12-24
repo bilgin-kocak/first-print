@@ -20,10 +20,12 @@ import {
   nativeSac,
   noteClient,
   openMarket,
+  openSwap,
   oracleClient,
   payNote,
   read,
   send,
+  settleSwap,
   writeNetwork,
   type DemoStep,
   type MarketSpec,
@@ -54,6 +56,7 @@ const ROLES = [...ACCOUNT_ROLES, "issuer", "holder"];
 const XLM = 10_000_000n;
 const GDP = SERIES.US_REAL_GDP_SAAR.id;
 const PAYEMS = SERIES.US_PAYEMS_CHG.id;
+const Q3_2025 = SERIES.US_GDP_2025Q3.id;
 const jobs = (v: bigint) => `${v > 0n ? "+" : ""}${v}K`;
 
 const t = () => new Date().toISOString().slice(11, 19);
@@ -124,7 +127,7 @@ async function main() {
   section("2", "A fresh demo deployment (30 s challenge window)");
   await fundAccounts(net, keys, ROLES, log);
   const wasm = loadBuiltWasm(root);
-  const { oracle: oracleId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, log });
+  const { oracle: oracleId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, series: Object.values(SERIES), log });
   const c = file.require("contracts");
   step("2", "Oracle deployed", oracleId, c.oracle!.deploy_tx);
   step("2", "Market contract deployed", c.market!.id, c.market!.deploy_tx);
@@ -153,10 +156,12 @@ async function main() {
       bets: bets(30n, 20n),
     },
   ];
-  for (const s of specs) {
+  const open = async (n: string, s: MarketSpec) => {
     const m = await openMarket({ net, keys, file, spec: s, log });
-    step("3", `Market #${m.id} "${s.question}" [${s.name}]`, `opened; YES ${s.bets[0]!.amount / XLM} XLM, NO ${s.bets[1]!.amount / XLM} XLM`, m.create_tx);
-  }
+    step(n, `Market #${m.id} "${s.question}" [${s.name}]`, `opened; YES ${s.bets[0]!.amount / XLM} XLM, NO ${s.bets[1]!.amount / XLM} XLM`, m.create_tx);
+    return m;
+  };
+  for (const s of specs) await open("3", s);
 
   section("3b", "Two notes with the same terms except the policy; each holds its issuer's money for the largest coupon");
   const noteBase = { period: 20263, baseBps: 100n, capBps: 1000n, principal: 1000n * XLM, fallbackAt: BigInt(t0 + 3600) };
@@ -168,8 +173,20 @@ async function main() {
     const n = await issueNote({ net, keys, file, wasm: wasm.note, spec, log });
     step("3b", `GDP-linked note on ${n.policy}: ${spec.principal / XLM} XLM, coupon ${bpsPct(n.base_bps)} + Q3 2026 growth`, `issued; ${(spec.principal * spec.capBps) / 10_000n / XLM} XLM paid in by the issuer`, n.issue_tx);
   }
+  const revision = { from: noteSpecs[0]!.policy, to: noteSpecs[1]!.policy };
+  const swap = await openSwap({
+    net, keys, file, wasm: wasm.swap, log,
+    spec: { ...revision, name: "first-to-second", period: 20263, long: "holder", short: "issuer", notional: noteBase.principal, capBps: 500n, fallbackAt: noteBase.fallbackAt },
+  });
+  step("3b", `Swap on the revision between them, ${swap.from} to ${swap.to}, on ${noteBase.principal / XLM} XLM`, "open; signed by both sides, and each paid in 50 XLM", swap.open_tx);
   const early = await rejected("coupon before the release", noteClient(net, file.data.notes![0]!.id).coupon_bps());
   step("3b", "Ask the first note for its coupon before any estimate is on chain", `refused by the contract: ${early}`);
+
+  section("3c", "The question whose number was cancelled: Q3 2025, under both policies");
+  const q25 = "Was Q3 2025 real GDP growth above 4.0%?";
+  const base25 = { ...base, series: Q3_2025, period: 20253, cmp: "Gt" as const, threshold: 40n, bets: bets(50n, 50n) };
+  const named = await open("3c", { ...base25, name: "D-cancelled-estimate", question: `${q25} (advance estimate)`, policy: { tag: "Label", values: ["ADV"] } });
+  await open("3c", { ...base25, name: "E-first-print-2025", question: `${q25} (first print)`, policy: { tag: "FirstPrint", values: undefined } });
 
   section("4a", "Tamper: an edited PDF");
   const second = pdf("gdp3q26-2nd.pdf");
@@ -185,6 +202,7 @@ async function main() {
   }
 
   await waitUntil(Number(closes), "for betting to close before any value is proposed");
+  const oracle = oracleClient(net, oracleId, keys.keypair("admin"));
 
   section("5", "Government-anchored values, proposed through the full pipeline");
   const q2adv = await proposeDocument(ctx, pdf("gdp2q26-adv.pdf"), { name: "gdp2q26-adv.pdf" });
@@ -214,6 +232,14 @@ async function main() {
     }
   }
 
+  section("5b", "Q3 2025: BEA cancelled the advance estimate and published an initial one instead");
+  const { record: skipTx } = await send(net, "skip Q3 2025 ADV", oracle.skip_label({ series: Q3_2025, period: 20253, label: "ADV" }));
+  file.record(skipTx);
+  step("5b", "The admin marks the Q3 2025 advance estimate as cancelled", "skipped: the oracle answers Unavailable for it", skipTx);
+  const ini = await proposeDocument(ctx, pdf("gdp3q25-ini.pdf"), { name: "gdp3q25-ini.pdf" });
+  if (ini.outcome.status !== "proposed") throw new Error("Q3 2025 INITIAL was already proposed");
+  step("5b", `2025Q3 ${ini.extraction.label} = ${ini.extraction.valueText}% (Commerce tx ${ini.posting.tx_hash.slice(0, 10)}…)`, "proposed", ini.outcome.record);
+
   // Attested-only (SPEC §3.4): June 2025 payrolls, from ALFRED vintages. No government hash exists.
   for (const e of loadLaborIndex(root).entries) {
     const csv = readFileSync(join(root, "fixtures/labor", e.file), "utf8");
@@ -223,13 +249,20 @@ async function main() {
     }
   }
 
+  const last = file.data.vintages.at(-1)!;
+  const final = now() + Number(DEMO_PARAMS.challengeWindow) + 2;
+
+  section("5c", "The market that named the cancelled estimate refunds everyone at once");
+  await settleAndClaim(ctx, named);
+  step("5c", `Market #${named.id} [${named.name}]`, `${named.settle!.state.includes("Void") ? "VOID" : named.settle!.state}: the number it named will never exist`, named.settle!.tx);
+  for (const cl of named.claims) step("5c", `  ${cl.role} refunded from market #${named.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
+
   section("4b", "Tamper: overwrite the advance estimate");
   const adv = await prepareGdp(pdf("gdp3q26-adv.pdf"), { horizon, root });
   const forged = { ...gdpVintage(adv.extraction, adv.docSha256, adv.posting), value: 41n };
   const ctxFor = (attempt: number, period: number) => ({ networkId: networkId(net.passphrase), oracle: oracleId, series: GDP, period, attempt });
   const sigsFor = (v: typeof forged, period: number, n: number) =>
     attest(keys.attestorSeeds().slice(0, n), ctxFor(0, period), v).sigs.map((s) => ({ index: s.index, sig: Buffer.from(s.sig) }));
-  const oracle = oracleClient(net, oracleId, keys.keypair("admin"));
   const e1 = await rejected("propose forged ADV", oracle.propose({ series: GDP, period: 20263, v: toContractInput(forged), sigs: sigsFor(forged, 20263, 3) }));
   step("4b", "Re-propose Q3 ADV as 4.1%, signed by all three attestors", `rejected by the contract: ${e1}`);
 
@@ -240,9 +273,8 @@ async function main() {
   step("4c", "Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2)", `rejected by the contract: ${e2}`);
 
   section("6", "Settlement after the challenge window");
-  const last = file.data.vintages.at(-1)!;
-  await waitUntil(now() + Number(DEMO_PARAMS.challengeWindow) + 2, `for the ${DEMO_PARAMS.challengeWindow} s challenge window (last proposal ${last.label} ${last.period})`);
-  for (const m of file.data.markets.filter((x) => x.name !== "C-challenged")) {
+  await waitUntil(final, `for the ${DEMO_PARAMS.challengeWindow} s challenge window (last proposal ${last.label} ${last.period})`);
+  for (const m of file.data.markets.filter((x) => x.name !== "C-challenged" && x !== named)) {
     await settleAndClaim(ctx, m, { waitUntil: Date.now() + 120_000 });
     const answer = JSON.parse(m.settle!.answer) as { values?: [{ values?: [string, string] }] };
     const v = answer.values?.[0]?.values;
@@ -250,12 +282,21 @@ async function main() {
     for (const cl of m.claims) step("6", `  ${cl.role} claims market #${m.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
   }
 
-  section("6b", "The two notes pay their coupons");
+  section("6b", "The two notes pay their coupons, and the swap pays the difference between them");
   for (const spec of noteSpecs) {
     const n = await payNote({ net, keys, file, note: file.data.notes!.find((x) => x.name === spec.name)!, policy: spec.policy, log });
     const p = n.pay!;
     step("6b", `Note on ${n.policy} pays its holder`, `${bpsPct(p.coupon_bps)} on ${p.answer.label} ${pct(BigInt(p.answer.value))}: ${BigInt(p.amount) / XLM} XLM`, p.tx);
   }
+  const s = (await settleSwap({ net, keys, file, swap, ...revision, log })).settle!;
+  const [onFirst, onSecond] = file.data.notes!.map((n) => BigInt(n.pay!.amount));
+  const both = onFirst! + BigInt(s.amount);
+  step(
+    "6b",
+    `Swap pays the first note's holder the revision, ${pct(BigInt(s.from.value))} to ${pct(BigInt(s.to.value))}`,
+    `${BigInt(s.amount) / XLM} XLM; with that coupon ${both / XLM} XLM${both === onSecond ? ", the same as the second note paid" : ""}`,
+    s.tx,
+  );
 
   section("7", "Bonus: one question, three government-anchored versions");
   for (const label of ["ADV", "SECOND", "THIRD"]) {

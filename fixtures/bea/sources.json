@@ -37,7 +37,7 @@
         "period": 20253,
         "value": "43"
       },
-      "note": "Q3 2025 had no advance estimate (shutdown); BEA titled it 'Initial Estimate'. Not proposed to the oracle (series labels are ADV/SECOND/THIRD)."
+      "note": "Q3 2025 had no advance estimate (shutdown); BEA titled it 'Initial Estimate'. The regular series has no such label, so only `pnpm demo` proposes it, on a series of its own."
     },
     {
       "file": "gdp3q25-updated.pdf",

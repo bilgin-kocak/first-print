@@ -34,7 +34,7 @@ interface TxCost {
 function operation(label: string): string {
   const words = label.split(" ");
   if (words[0] === "upload") return label;
-  if (words[0] === "deploy" || words[1] === "note") return words.slice(0, 2).join(" ");
+  if (words[0] === "deploy" || words[1] === "note" || words[1] === "swap") return words.slice(0, 2).join(" ");
   if (label.startsWith("create market")) return "create market";
   if (label.startsWith("resolve dispute")) return "resolve dispute";
   if (words[0] === "register") return "register series";

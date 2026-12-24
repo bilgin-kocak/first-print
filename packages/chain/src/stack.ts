@@ -1,15 +1,17 @@
 /**
  * Deploys and configures a First Print stack: wasm uploads, the oracle and
- * market contracts, the series registry, markets and notes. Every step checks the
+ * market contracts, the series registry, markets, notes and swaps. Every step checks the
  * deployment file (and, where it can, the chain) first, so a rerun after a
  * failure continues where the last run stopped instead of deploying twice.
  */
-import { bytesToHex, sha256, SERIES } from "@first-print/core";
+import { bytesToHex, sha256, SERIES, type SeriesDefinition } from "@first-print/core";
 import type { Policy, Side, Terms } from "@first-print/bindings/market";
 import type { Terms as NoteTerms } from "@first-print/bindings/note";
+import type { Resolution } from "@first-print/bindings/oracle";
+import type { Terms as SwapTerms } from "@first-print/bindings/swap";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { MarketClient, NoteClient, OracleClient, marketClient, noteClient, oracleClient } from "./clients";
-import type { DeploymentFile, MarketRecord, NoteRecord } from "./deployments";
+import { MarketClient, NoteClient, OracleClient, SwapClient, marketClient, noteClient, oracleClient, swapClient } from "./clients";
+import type { DeploymentFile, MarketRecord, NoteRecord, SwapRecord } from "./deployments";
 import { ATTESTOR_THRESHOLD, type Keys } from "./keys";
 import type { Net } from "./network";
 import { clientOptions, ContractCallError, ensureNativeSac, fund, nativeSac, read, send, uploadWasm } from "./tx";
@@ -64,6 +66,7 @@ export async function deployStack(opts: {
   file: DeploymentFile;
   wasm: { oracle: Uint8Array; market: Uint8Array };
   params: OracleParams;
+  series: readonly SeriesDefinition[];
   log: Log;
 }): Promise<{ oracle: string; market: string }> {
   const { net, keys, file, params, log } = opts;
@@ -129,16 +132,16 @@ export async function deployStack(opts: {
     log(`market ${d.contracts.market.id}: already deployed`);
   }
 
-  await registerSeries({ net, admin, file, log });
+  await registerSeries({ net, admin, file, series: opts.series, log });
   return { oracle: d.contracts.oracle.id, market: d.contracts.market.id };
 }
 
-async function registerSeries(opts: { net: Net; admin: Keypair; file: DeploymentFile; log: Log }) {
+async function registerSeries(opts: { net: Net; admin: Keypair; file: DeploymentFile; series: readonly SeriesDefinition[]; log: Log }) {
   const { net, admin, file, log } = opts;
   const d = file.data;
   d.series ??= [];
   const oracle = oracleClient(net, file.require("contracts").oracle!.id, admin);
-  for (const s of Object.values(SERIES)) {
+  for (const s of opts.series) {
     if (d.series.some((x) => x.id === s.id)) {
       log(`series ${s.id}: already registered`);
       continue;
@@ -188,7 +191,7 @@ export function policyText(p: Policy): string {
   return "FirstPrint";
 }
 
-/** Creates the market (once) and places each bet that the file does not already hold. */
+/** Creates the market (once), then places each bet that the file does not already hold, one per role, at the same time. */
 export async function openMarket(opts: {
   net: Net;
   keys: Keys;
@@ -245,22 +248,23 @@ export async function openMarket(opts: {
     log(`market ${spec.name}: already created as #${m.id}`);
   }
 
-  for (const b of spec.bets) {
-    if (m.bets.some((x) => x.role === b.role)) {
-      log(`bet ${b.role}: already placed`);
-      continue;
-    }
-    const user = keys.keypair(b.role);
-    const side: Side = { tag: b.side, values: undefined };
-    const { record } = await send(
-      net,
-      `bet ${b.role} ${b.side} on ${spec.name}`,
-      marketClient(net, marketId, user).bet({ user: user.publicKey(), id: BigInt(m.id), side, amount: b.amount }),
-    );
-    m.bets.push({ role: b.role, side: b.side, amount: b.amount.toString(), tx: record.hash });
-    file.record(record);
-    log(`bet ${b.role} ${b.side} ${b.amount} stroops: ${record.hash}`);
-  }
+  const { id, bets } = m;
+  await Promise.all(
+    spec.bets.map(async (b) => {
+      if (bets.some((x) => x.role === b.role)) return log(`bet ${b.role}: already placed`);
+      const user = keys.keypair(b.role);
+      const side: Side = { tag: b.side, values: undefined };
+      const { record } = await send(
+        net,
+        `bet ${b.role} ${b.side} on ${spec.name}`,
+        marketClient(net, marketId, user).bet({ user: user.publicKey(), id: BigInt(id), side, amount: b.amount }),
+      );
+      bets.push({ role: b.role, side: b.side, amount: b.amount.toString(), tx: record.hash });
+      bets.sort((x, y) => spec.bets.findIndex((s) => s.role === x.role) - spec.bets.findIndex((s) => s.role === y.role));
+      file.record(record);
+      log(`bet ${b.role} ${b.side} ${b.amount} stroops: ${record.hash}`);
+    }),
+  );
   return m;
 }
 
@@ -333,6 +337,11 @@ export async function issueNote(opts: {
   return note;
 }
 
+function readyAnswer(who: string, r: Resolution): { label: string; value: string } {
+  if (r.tag !== "Ready") throw new Error(`${who}: the oracle answers ${r.tag}`);
+  return { label: r.values[1], value: r.values[0].toString() };
+}
+
 /** Pays a note's coupon (once) and records the oracle's answer behind it. Anyone may send it; here the admin does. */
 export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile; note: NoteRecord; policy: Policy; log: Log }): Promise<NoteRecord> {
   const { net, keys, file, note, policy, log } = opts;
@@ -340,14 +349,13 @@ export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile
   const admin = keys.keypair("admin");
   const oracle = oracleClient(net, file.require("contracts").oracle!.id, admin);
   const client = noteClient(net, note.id, admin);
-  const answer = await read("resolve", oracle.resolve({ series: note.series, period: note.period, policy }));
-  if (answer.tag !== "Ready") throw new Error(`note ${note.name}: the oracle answers ${answer.tag}`);
+  const answer = readyAnswer(note.name, await read("resolve", oracle.resolve({ series: note.series, period: note.period, policy })));
   const couponBps = await read("coupon_bps", client.coupon_bps());
   const { record } = await send(net, `pay note ${note.name}`, client.pay());
   const amount = await read("paid", client.paid());
   if (typeof amount !== "bigint") throw new Error(`note ${note.name}: paid() is empty after pay()`);
   note.pay = {
-    answer: { label: answer.values[1], value: answer.values[0].toString() },
+    answer,
     coupon_bps: Number(couponBps),
     amount: amount.toString(),
     tx: record.hash,
@@ -355,4 +363,98 @@ export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile
   file.record(record);
   log(`note ${note.name}: paid ${amount} stroops in ${record.hash}`);
   return note;
+}
+
+export interface SwapSpec {
+  name: string;
+  period: number;
+  from: Policy;
+  to: Policy;
+  /** Account roles. */
+  long: string;
+  short: string;
+  notional: bigint;
+  capBps: bigint;
+  fallbackAt: bigint;
+}
+
+/** Opens a swap on a revision (once), deploying the swap contract first if the file has none. Both sides sign. */
+export async function openSwap(opts: {
+  net: Net;
+  keys: Keys;
+  file: DeploymentFile;
+  wasm: Uint8Array;
+  spec: SwapSpec;
+  log: Log;
+}): Promise<SwapRecord> {
+  const { net, keys, file, spec, log } = opts;
+  const contracts = file.require("contracts");
+  const swaps = (file.data.swaps ??= []);
+  const known = swaps.find((s) => s.name === spec.name);
+  if (known) {
+    log(`swap ${spec.name}: already open as #${known.id}`);
+    return known;
+  }
+  if (!contracts.swap) {
+    const admin = keys.keypair("admin");
+    const wasmHash = await uploadOnce({ net, kp: admin, file, name: "swap", code: opts.wasm, log });
+    const { record, result } = await send(net, "deploy swap", SwapClient.deploy({ ...clientOptions(net, admin), wasmHash, format: "hex" }));
+    contracts.swap = { id: result.options.contractId, deploy_tx: record.hash };
+    file.record(record);
+    log(`swap contract ${contracts.swap.id}: deployed in ${record.hash}`);
+  }
+  const long = keys.keypair(spec.long);
+  const short = keys.keypair(spec.short);
+  const terms: SwapTerms = {
+    oracle: contracts.oracle!.id,
+    period: spec.period,
+    from: spec.from,
+    to: spec.to,
+    long: long.publicKey(),
+    short: short.publicKey(),
+    notional: spec.notional,
+    cap_bps: spec.capBps,
+    token: file.data.native_sac ?? nativeSac(net),
+    fallback_at: spec.fallbackAt,
+  };
+  const { record, result } = await send(net, `open swap ${spec.name}`, swapClient(net, contracts.swap.id, long).open({ terms }), [short]);
+  const swap: SwapRecord = {
+    name: spec.name,
+    id: Number(unwrapId(result)),
+    series: SERIES.US_REAL_GDP_SAAR.id,
+    period: spec.period,
+    from: policyText(spec.from),
+    to: policyText(spec.to),
+    long: spec.long,
+    short: spec.short,
+    notional: spec.notional.toString(),
+    cap_bps: Number(spec.capBps),
+    fallback_at: Number(spec.fallbackAt),
+    open_tx: record.hash,
+  };
+  swaps.push(swap);
+  file.record(record);
+  log(`swap ${spec.name}: open as #${swap.id} in ${record.hash}`);
+  return swap;
+}
+
+/** Settles a swap (once) and records both answers behind it. Anyone may send it; here the admin does. */
+export async function settleSwap(opts: { net: Net; keys: Keys; file: DeploymentFile; swap: SwapRecord; from: Policy; to: Policy; log: Log }): Promise<SwapRecord> {
+  const { net, keys, file, swap, log } = opts;
+  if (swap.settle) return swap;
+  const contracts = file.require("contracts");
+  const admin = keys.keypair("admin");
+  const oracle = oracleClient(net, contracts.oracle!.id, admin);
+  const ask = async (policy: Policy) =>
+    readyAnswer(swap.name, await read("resolve", oracle.resolve({ series: swap.series, period: swap.period, policy })));
+  const client = swapClient(net, contracts.swap!.id, admin);
+  const id = BigInt(swap.id);
+  const [from, to, revisionBps] = await Promise.all([ask(opts.from), ask(opts.to), read("revision_bps", client.revision_bps({ id }))]);
+  const { record } = await send(net, `settle swap ${swap.name}`, client.settle({ id }));
+  const amount = (await read("swap", client.swap({ id }))).paid;
+  if (typeof amount !== "bigint") throw new Error(`swap ${swap.name}: not marked as paid after settle()`);
+  swap.settle = { from, to, revision_bps: Number(revisionBps), amount: amount.toString(), tx: record.hash };
+  file.record(record);
+  log(`swap ${swap.name}: ${amount} stroops to the long side in ${record.hash}`);
+  return swap;
 }

@@ -55,6 +55,32 @@ export interface NoteRecord {
   pay?: { answer: { label: string; value: string }; coupon_bps: number; amount: string; tx: string };
 }
 
+/** A swap on a revision (examples/swap): funded by both sides, settled once. */
+export interface SwapRecord {
+  name: string;
+  /** Its number in the swap contract, `contracts.swap`. */
+  id: number;
+  series: string;
+  period: number;
+  from: string;
+  to: string;
+  /** Roles in `accounts`. */
+  long: string;
+  short: string;
+  notional: string;
+  cap_bps: number;
+  fallback_at: number;
+  open_tx: string;
+  /** Both answers, how far they are apart, and what the long side gained (negative: lost). */
+  settle?: {
+    from: { label: string; value: string };
+    to: { label: string; value: string };
+    revision_bps: number;
+    amount: string;
+    tx: string;
+  };
+}
+
 export interface Deployment {
   kind: "live" | "demo" | "rehearsal";
   network: string;
@@ -70,11 +96,13 @@ export interface Deployment {
   contracts?: {
     oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
     market?: { id: string; deploy_tx: string };
+    swap?: { id: string; deploy_tx: string };
   };
   series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
   vintages: VintageRecord[];
   markets: MarketRecord[];
   notes?: NoteRecord[];
+  swaps?: SwapRecord[];
   txs: TxRecord[];
   /** `pnpm demo`: one line per step of the SPEC §2 story. */
   demo_steps?: DemoStep[];

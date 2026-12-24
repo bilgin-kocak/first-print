@@ -48,6 +48,20 @@ export const SERIES = {
     maxTier: "GovAnchored",
     description: "US real GDP, percent change at a seasonally adjusted annual rate (BEA)",
   },
+  /**
+   * Q3 2025 under the names BEA gave it after the government shutdown: the
+   * advance estimate was cancelled, and one "initial" and one "updated"
+   * estimate came out instead. A series can't get new labels, so `pnpm demo`,
+   * which replays that quarter, registers a series of its own for it.
+   */
+  US_GDP_2025Q3: {
+    id: "US_GDP_2025Q3",
+    unit: "pct",
+    scale: 1,
+    labels: ["ADV", "INITIAL", "UPDATED"],
+    maxTier: "GovAnchored",
+    description: "US real GDP in Q3 2025, percent change at a seasonally adjusted annual rate (BEA)",
+  },
   US_PAYEMS_CHG: {
     id: "US_PAYEMS_CHG",
     unit: "thousands",
@@ -57,6 +71,10 @@ export const SERIES = {
     description: "US total nonfarm payroll change, thousands (BLS); attested-only, no government hash exists",
   },
 } as const satisfies Record<string, SeriesDefinition>;
+
+/** The series that takes a BEA estimate with this label. */
+export const gdpSeries = (label: string) =>
+  label === "INITIAL" || label === "UPDATED" ? SERIES.US_GDP_2025Q3.id : SERIES.US_REAL_GDP_SAAR.id;
 
 /** BEA title word ("(Second Estimate)") to oracle label. */
 export const BEA_TITLE_LABELS: Readonly<Record<string, string>> = {

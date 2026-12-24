@@ -147,14 +147,22 @@ export async function read<T>(what: string, tx: Promise<contract.AssembledTransa
   return checked(await tx, what);
 }
 
-/** Signs and submits an assembled call; fails on a simulated contract error before sending. */
+/**
+ * Signs and submits an assembled call; fails on a simulated contract error
+ * before sending. `cosigners` are the accounts besides the sender whose
+ * authorization the call needs.
+ */
 export async function send<T>(
   net: Net,
   label: string,
   tx: Promise<contract.AssembledTransaction<T>>,
+  cosigners: readonly Keypair[] = [],
 ): Promise<{ record: TxRecord; result: T }> {
   const t = await tx;
   checked(t as contract.AssembledTransaction<unknown>, label);
+  for (const kp of cosigners) {
+    await t.signAuthEntries({ address: kp.publicKey(), signAuthEntry: contract.basicNodeSigner(kp, net.passphrase).signAuthEntry });
+  }
   const sent = await t.signAndSend();
   const hash = sent.sendTransactionResponse?.hash;
   if (!hash) throw new Error(`${label}: no transaction hash returned`);

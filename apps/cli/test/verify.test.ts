@@ -98,6 +98,19 @@ describe("fp verify (offline)", () => {
     expect(r.ok).toBe(false);
   });
 
+  it("asks each series for the estimates that carry its labels", async () => {
+    const asked: Array<[string, number]> = [];
+    const readPeriod = async (series: string, period: number) => (asked.push([series, period]), []);
+    for (const date of ["2026-11-25", "2025-12-23"]) {
+      const [tx] = postingsOnDate(root, date);
+      await verifyPosting(tx!, { ...offline(), readPeriod });
+    }
+    expect(asked).toEqual([
+      ["US_REAL_GDP_SAAR", 20263],
+      ["US_GDP_2025Q3", 20253],
+    ]);
+  });
+
   it("marks the oracle comparison as not checked without a deployment", async () => {
     const r = await verifyPosting(SECOND_TX, offline());
     expect(r.rows.at(-1)).toMatchObject({ check: "Oracle record", ok: null });

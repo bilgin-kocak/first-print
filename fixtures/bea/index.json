@@ -146,7 +146,7 @@
         "memo_hex": "9556a3cdd80d7d3d493f4c2017507e891ab5b5a06f577a53910efadfc3097eb3"
       },
       "memo_match": true,
-      "note": "Q3 2025 had no advance estimate (shutdown); BEA titled it 'Initial Estimate'. Not proposed to the oracle (series labels are ADV/SECOND/THIRD)."
+      "note": "Q3 2025 had no advance estimate (shutdown); BEA titled it 'Initial Estimate'. The regular series has no such label, so only `pnpm demo` proposes it, on a series of its own."
     },
     {
       "file": "gdp3q25-updated.pdf",

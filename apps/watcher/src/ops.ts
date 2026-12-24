@@ -70,7 +70,7 @@ export async function proposeDocument(
     oracleId,
     submitter: keys.keypair("admin"),
     attestorSeeds: keys.attestorSeeds(),
-    series: SERIES.US_REAL_GDP_SAAR.id,
+    series: ex.series,
     period: ex.period,
     vintage: v,
     log,
@@ -78,7 +78,7 @@ export async function proposeDocument(
   if (outcome.status === "proposed") {
     file.record(outcome.record);
     file.data.vintages.push({
-      series: SERIES.US_REAL_GDP_SAAR.id,
+      series: ex.series,
       period: ex.period,
       label: v.label,
       attempt: outcome.attempt,

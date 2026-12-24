@@ -11,11 +11,11 @@
  *    only from the page-1 title block that precedes the headline;
  *  - pdfjs-dist 6 detaches the buffer it is given, so it always receives a copy.
  */
-import { BEA_GDP_EXTRACTOR_ID, BEA_TITLE_LABELS, SERIES, quarterPeriod, type BEA_GDP_HTML_EXTRACTOR_ID } from "./constants";
+import { BEA_GDP_EXTRACTOR_ID, BEA_TITLE_LABELS, SERIES, gdpSeries, quarterPeriod, type BEA_GDP_HTML_EXTRACTOR_ID } from "./constants";
 
 export interface GdpExtraction {
   extractor: typeof BEA_GDP_EXTRACTOR_ID | typeof BEA_GDP_HTML_EXTRACTOR_ID;
-  series: "US_REAL_GDP_SAAR";
+  series: ReturnType<typeof gdpSeries>;
   /** Oracle label: ADV | SECOND | THIRD | INITIAL | UPDATED */
   label: string;
   /** Word in the title, e.g. "Second" */
@@ -168,7 +168,7 @@ export function extractGdpFromPages(pages: readonly string[]): ExtractResult {
     ok: true,
     extraction: {
       extractor: BEA_GDP_EXTRACTOR_ID,
-      series: "US_REAL_GDP_SAAR",
+      series: gdpSeries(label),
       label,
       titleWord,
       year,

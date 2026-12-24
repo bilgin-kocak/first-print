@@ -139,7 +139,7 @@ async function cmdAccounts(o: Opts) {
 async function cmdDeploy(o: Opts) {
   const { file, net, keys } = loadOrCreate(o, true);
   await fundAccounts(net, keys, ["admin"], log);
-  await deployStack({ net, keys, file, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, log });
+  await deployStack({ net, keys, file, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, series: [SERIES.US_REAL_GDP_SAAR, SERIES.US_PAYEMS_CHG], log });
 }
 
 async function cmdPropose(o: Opts, pdfs: string[]) {
