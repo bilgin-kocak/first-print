@@ -23,6 +23,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261224T124101Z-watch-51289132007-shift-6.log`](../ops/live/logs/20261224T124101Z-watch-51289132007-shift-6.log) | watch shift 6 | 2026-12-24T12:41:02 | 2026-12-24T18:16:52 | this run's deadline reached; the next run continues |
 | [`20261224T181714Z-watch-51289132007-shift-7.log`](../ops/live/logs/20261224T181714Z-watch-51289132007-shift-7.log) | watch shift 7 | 2026-12-24T18:17:15 | 2026-12-24T18:17:16 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T182516Z-watch-51643357548-shift-1.log`](../ops/live/logs/20261224T182516Z-watch-51643357548-shift-1.log) | watch shift 1 | 2026-12-24T18:25:17 | 2026-12-24T19:35:53 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
+| [`20261224T193736Z-watch-51654212183-shift-1.log`](../ops/live/logs/20261224T193736Z-watch-51654212183-shift-1.log) | watch shift 1 | 2026-12-24T19:37:38 | 2026-12-24T20:07:50 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T201238Z-feed-51659185256.log`](../ops/live/logs/20261224T201238Z-feed-51659185256.log) | feed | 2026-12-24T20:12:44 | 2026-12-24T20:12:50 | feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: deployed in f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151 |
 
 ## Timeline
@@ -114,6 +115,8 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-24T18:17:16  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
 2026-12-24T18:25:17  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T00:00:16Z
 2026-12-24T18:25:18  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 7 more until 2026-12-24T19:35:53)
+2026-12-24T19:37:38  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T01:12:36Z
+2026-12-24T19:37:38  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 3 more until 2026-12-24T20:07:50)
 2026-12-24T20:12:44  feed wasm b9039ebfcbad6203702f8ba3475b5ec25246bece1f9f27038ce139650d3b69d6: uploaded in 4e6fbd55727da65eb0f68cdf6a1dd6ad31e3e6a55c4827df43226c28fbdd839c
 2026-12-24T20:12:50  feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: deployed in f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151
 ```
