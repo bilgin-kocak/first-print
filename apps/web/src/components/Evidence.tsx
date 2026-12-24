@@ -68,7 +68,7 @@ function CourtCase() {
   );
 }
 
-/** Two public markets on the page's own example, quoted from their APIs (fixtures/markets/, `pnpm fetch:markets`), and a court case. */
+/** Two public markets on the page's own example, quoted from their APIs (fixtures/markets/, `pnpm fetch:evidence`), and a court case. */
 export function Evidence() {
   const { kalshi, polymarket } = evidence;
   const second = FIXTURES.find((f) => f.extraction.ok && f.extraction.period === HEADLINE.period && f.extraction.label === "SECOND");
