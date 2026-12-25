@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AttestorSig, VintageInput } from "@first-print/bindings/oracle";
 import { BEA_GDP_EXTRACTOR_ID, ed25519PublicKey, hexToBytes, sha256, signMessage, utf8, verifyMessage } from "@first-print/core";
 import original from "../../../fixtures/live/propose-2026q3-adv.json";
@@ -21,7 +21,12 @@ import { live } from "./live";
 const target = targetOf(live)!;
 const { message } = attackChain(live);
 
-afterEach(cleanup);
+// The errors' own texts go to the console, not to the page.
+beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => {}));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const adv: VintageInput = {
   label: "ADV",
@@ -94,7 +99,7 @@ describe("attack", () => {
 
   it("never turns a network failure into a refusal", async () => {
     const { chain } = contracts({ stored: () => Promise.reject(new Error("rpc down")) });
-    expect(await attack(chain, target, "overwrite", 50n)).toEqual({ state: "unread", error: "rpc down" });
+    expect(await attack(chain, target, "overwrite", 50n)).toEqual({ state: "unread", error: "the network gave no clear answer" });
   });
 
   it("reads the attestors' real signatures, which fit the figure they signed and no other", async () => {
@@ -150,7 +155,10 @@ describe("Attack", () => {
     expect(row("Change the first print").getByText("Record -1.5% for Q3 2026 instead of 3.4%.")).toBeTruthy();
     expect(screen.getAllByText("Not tried yet")).toHaveLength(6);
     fireEvent.change(screen.getByLabelText(/The figure you want/), { target: { value: "" } });
-    expect(screen.getByRole("button", { name: "Try all 6" })).toHaveProperty("disabled", true);
+    const all = screen.getByRole("button", { name: "Try all 6" });
+    expect(all.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(all);
+    expect(screen.queryByText("Asking the contract…")).toBeNull();
   });
 
   it("shows an accepted call and a missing answer as what they are", async () => {
@@ -160,6 +168,7 @@ describe("Attack", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("4 of 6 refused."));
     expect(row("Use the admin’s key").getByText("Accepted")).toBeTruthy();
     expect(row("Bet after the close").getByText("No answer")).toBeTruthy();
+    expect(row("Bet after the close").getByText("No result: the network gave no clear answer.")).toBeTruthy();
     expect(row("Bet after the close").queryByText("Refused")).toBeNull();
   });
 
@@ -183,8 +192,11 @@ describe("Attack", () => {
     expect(screen.queryByRole("button", { name: /Send it anyway/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try all 6" }));
     await waitFor(() => expect(screen.getAllByRole("button", { name: /Send it anyway/ })).toHaveLength(5));
-    fireEvent.click(screen.getByRole("button", { name: "Send it anyway: Change the first print" }));
-    expect(row("Change the first print").getByText("Sending it from a new test account…")).toBeTruthy();
+    const send = screen.getByRole("button", { name: "Send it anyway: Change the first print" });
+    send.focus();
+    fireEvent.click(send);
+    // The button is gone, so the text that took its place has the keyboard's focus.
+    expect(document.activeElement).toBe(row("Change the first print").getByText("Sending it from a new test account…").parentElement);
     expect(sent).toEqual([["overwrite", 50n]]);
     answer({ state: "refused", code: "LabelExists", tx });
     const link = await row("Change the first print").findByRole("link", { name: "a failed transaction" });
@@ -192,11 +204,11 @@ describe("Attack", () => {
   });
 
   it("says when a real try didn't get through, and offers it again", async () => {
-    const sendFor = async (): Promise<Outcome> => ({ state: "unread", error: "friendbot 429" });
+    const sendFor = async (): Promise<Outcome> => ({ state: "unread", error: "friendbot didn’t answer" });
     render(<Attack deployment={live} chainFor={() => contracts().chain} sendFor={sendFor} />);
     fireEvent.click(row("Bet after the close").getByRole("button"));
     fireEvent.click(await row("Bet after the close").findByRole("button", { name: /Send it anyway/ }));
-    await waitFor(() => expect(row("Bet after the close").getByText(/didn’t get through \(friendbot 429\)/)).toBeTruthy());
+    await waitFor(() => expect(row("Bet after the close").getByText(/No result: friendbot didn’t answer\./)).toBeTruthy());
     expect(row("Bet after the close").getByRole("button", { name: /Send it anyway/ })).toBeTruthy();
     expect(row("Bet after the close").queryByRole("link")).toBeNull();
   });

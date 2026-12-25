@@ -75,9 +75,9 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
         </div>
         <div className="note-size">
           <span id="note-principal">On a note of</span>
-          <div className="segments" role="radiogroup" aria-labelledby="note-principal">
+          <div className="segments" role="group" aria-labelledby="note-principal">
             {PRINCIPALS.map((p) => (
-              <button key={p} type="button" role="radio" aria-checked={p === principal} onClick={() => setPrincipal(p)}>
+              <button key={p} type="button" aria-pressed={p === principal} onClick={() => setPrincipal(p)}>
                 {usd(p)}
               </button>
             ))}

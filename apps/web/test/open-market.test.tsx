@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market, OracleAnswer, Side, State, Terms } from "@first-print/bindings/market";
 import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import type { Keypair } from "@stellar/stellar-sdk";
@@ -67,6 +67,8 @@ function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
   return { chain, calls, terms: () => terms! };
 }
 
+// The errors' own texts go to the console, not to the page.
+beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => {}));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -135,14 +137,14 @@ describe("runMarket", () => {
       () => {},
     );
     expect(n).toBe(5);
-    expect(lost.error).toMatch(/ended FAILED/);
+    expect(lost.error).toBe("the transaction failed on the ledger");
     expect(om.finished(lost)).toBe(true);
     const refused = await om.runMarket(
       fakeChain(PENDING, { create: async () => Promise.reject(new ContractCallError("create", "InvalidTerms")) }).chain,
       ask,
       () => {},
     );
-    expect(refused.error).toBe("create: InvalidTerms");
+    expect(refused.error).toBe("the contract answered InvalidTerms");
     expect(refused.steps.map((s) => s.state)).toEqual(["done", "failed", "todo", "todo", "todo"]);
     expect(resultText(refused)).toBeUndefined();
   });
@@ -163,7 +165,17 @@ describe("runMarket", () => {
   it("gives up instead of waiting for ever", async () => {
     const f = fakeChain(PENDING, { settle: async () => Promise.reject(new ContractCallError("settle", "NotReady")) });
     const run = await om.runMarket(f.chain, ask, () => {});
-    expect(run.error).toBe("settle: NotReady");
+    expect(run.error).toBe("the contract answered NotReady");
+  });
+
+  it("doesn't stop because the ledger's time couldn't be read once", async () => {
+    const f = fakeChain(PENDING);
+    const time = f.chain.ledgerTime;
+    let n = 0;
+    f.chain.ledgerTime = () => (++n % 2 === 0 ? Promise.reject(new Error("rpc down")) : time());
+    const run = await om.runMarket(f.chain, ask, () => {});
+    expect(run.error).toBeUndefined();
+    expect(run.paid).toEqual({ you: om.STAKE, other: om.STAKE });
   });
 
   it("never reports a secret key", async () => {
@@ -190,7 +202,7 @@ describe("OpenMarket", () => {
     const f = fakeChain(ready(43n, "SECOND"));
     const { side: _side, ...open } = ask;
     render(<OpenMarket deployment={live} ask={open} expected="YES" chainFor={() => f.chain} />);
-    fireEvent.click(screen.getByRole("radio", { name: "NO" }));
+    fireEvent.click(screen.getByRole("button", { name: "NO" }));
     fireEvent.click(screen.getByRole("button", { name: "Open the market" }));
     const card = await screen.findByRole("article", { name: "your market 7" });
     await waitFor(() => expect(within(card).getByText("Settled YES")).toBeTruthy());
@@ -198,6 +210,26 @@ describe("OpenMarket", () => {
     expect(within(card).getByText("settled").closest("a")?.getAttribute("href")).toBe("https://stellar.expert/explorer/testnet/tx/t-settle");
     expect(within(card).getByText("other account: YES")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open another market" })).toBeTruthy();
+  });
+
+  it("keeps each run in its own card when a stopped one still reports something", async () => {
+    let late: (tx: string) => void = () => {};
+    const stopped = fakeChain(PENDING, {
+      create: async () => ({ id: 6n, tx: "t-create-6" }),
+      bet: (_kp, _id, side) => (side.tag === "Yes" ? Promise.reject(new Error("socket closed")) : new Promise((r) => (late = r))),
+    });
+    const next = fakeChain(PENDING, { create: () => new Promise(() => {}) });
+    const chains = [stopped.chain, next.chain];
+    render(<OpenMarket deployment={live} ask={ask} chainFor={() => chains.shift()!} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open the market" }));
+    await screen.findByText(/The run stopped: the network gave no clear answer\./);
+    expect(screen.queryByText(/socket closed/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open another market" }));
+    await screen.findByRole("article", { name: "new market" });
+    late("t-late-bet");
+    const first = await screen.findByRole("article", { name: "your market 6" });
+    await waitFor(() => expect(within(first).getByText("other account: NO")).toBeTruthy());
+    expect(screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual(["new market", "your market 6"]);
   });
 
   it("warns before opening a market that can only void", () => {

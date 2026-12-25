@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ATTACKS,
   BAD_SIGNATURE,
@@ -15,7 +15,7 @@ import { REPO_URL, explorer } from "../config";
 import { periodName, xlm, type Deployment } from "../data";
 import { GDP_GROWTH } from "../figures";
 import { STAKE } from "../open-market";
-import { Ext, Status, utc } from "./ui";
+import { Button, Ext, Status, useHandover, utc } from "./ui";
 
 interface Words {
   title: string;
@@ -94,11 +94,11 @@ function Answer({ is }: { is: State | undefined }) {
 function why(is: State | undefined, w: Words): string {
   if (is?.state === "refused" && is.code === w.code) return w.why;
   if (is?.state === "accepted") return "The contract would take this call.";
-  if (is?.state === "unread") return firstLine(is.error);
+  if (is?.state === "unread") return noResult(is.error);
   return "";
 }
 
-const firstLine = (error: string) => error.split("\n")[0]!.slice(0, 160);
+const noResult = (error: string) => `No result: ${error}.`;
 
 type Sent = Outcome | { state: "sending" };
 
@@ -114,11 +114,34 @@ function OnLedger({ is, tx, name, send }: { is: Sent | undefined; tx: (hash: str
   }
   return (
     <p>
-      {is?.state === "unread" && <>It didn’t get through ({firstLine(is.error)}). </>}
+      {is?.state === "unread" && noResult(is.error)}{" "}
       <button type="button" className="attack-send" aria-label={`Send it anyway: ${name}`} onClick={send}>
         Send it anyway
       </button>
     </p>
+  );
+}
+
+/** One way to cheat: what it does, the button that tries it and what the contract said. */
+function AttackRow({ w, is, off, onTry, children }: { w: Words; is: State | undefined; off: boolean; onTry: () => void; children: ReactNode }) {
+  const { around, to } = useHandover<HTMLDivElement>();
+  return (
+    <li aria-label={w.title} {...around}>
+      <div>
+        <h3>{w.title}</h3>
+        <p>{w.say}</p>
+      </div>
+      <div className="attack-do">
+        <Button className="button button-line" aria-label={`Try it: ${w.title}`} off={off} onClick={onTry}>
+          Try it
+        </Button>
+        <Answer is={is} />
+      </div>
+      <div className="attack-why" aria-live="polite" {...to}>
+        <p>{why(is, w)}</p>
+        {is?.state === "refused" && children}
+      </div>
+    </li>
   );
 }
 
@@ -194,9 +217,9 @@ export function Attack({
             The figure you want{" "}
             <input type="number" step="0.1" min="-99.9" max="99.9" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /> %
           </label>
-          <button type="button" className="button" disabled={!valid || seen.some((s) => s?.state === "asking")} onClick={() => go(ids)}>
+          <Button off={!valid || seen.some((s) => s?.state === "asking")} onClick={() => go(ids)}>
             Try all {ids.length}
-          </button>
+          </Button>
           <p role="status">
             {!valid
               ? "Type a number between −99.9 and 99.9."
@@ -212,31 +235,17 @@ export function Attack({
           {ids.map((id, i) => {
             const w = words(id, target, figure);
             return (
-              <li key={id} aria-label={w.title}>
-                <div>
-                  <h3>{w.title}</h3>
-                  <p>{w.say}</p>
-                </div>
-                <div className="attack-do">
-                  <button type="button" className="button button-line" aria-label={`Try it: ${w.title}`} disabled={!valid || seen[i]?.state === "asking"} onClick={() => go([id])}>
-                    Try it
-                  </button>
-                  <Answer is={seen[i]} />
-                </div>
-                <div className="attack-why" aria-live="polite">
-                  <p>{why(seen[i], w)}</p>
-                  {seen[i]?.state === "refused" &&
-                    (id !== "admin" ? (
-                      <OnLedger is={sent[keyOf(id)]} tx={explorer(deployment).tx} name={w.title} send={() => send(id)} />
-                    ) : (
-                      byAdmin && (
-                        <p>
-                          Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
-                        </p>
-                      )
-                    ))}
-                </div>
-              </li>
+              <AttackRow key={id} w={w} is={seen[i]} off={!valid || seen[i]?.state === "asking"} onTry={() => go([id])}>
+                {id !== "admin" ? (
+                  <OnLedger is={sent[keyOf(id)]} tx={explorer(deployment).tx} name={w.title} send={() => send(id)} />
+                ) : (
+                  byAdmin && (
+                    <p>
+                      Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
+                    </p>
+                  )
+                )}
+              </AttackRow>
             );
           })}
         </ul>

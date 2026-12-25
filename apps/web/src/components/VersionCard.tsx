@@ -6,7 +6,7 @@ import { commerceTx, explorer } from "../config";
 import { FIRST_POSTING, GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type VersionRow } from "../data";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { HashPrint } from "./HashPrint";
-import { Checks, Ext, Hash, Status as State, day, until, utc, type Tone } from "./ui";
+import { Button, Checks, Ext, Hash, Status as State, day, until, utc, type Tone } from "./ui";
 
 const STATUS_TONE: Record<Status, Tone> = { Final: "good", Proposed: "info", Disputed: "warn", Voided: "bad" };
 /** "Final" beside a figure that BEA has since revised reads like a mistake. It is the record that can't change any more. */
@@ -79,7 +79,7 @@ export function VersionCard({
   chain?: ChainView;
   now: bigint;
 }) {
-  const [result, setResult] = useState<VerifyResult | "running" | { error: string }>();
+  const [result, setResult] = useState<VerifyResult | "running" | "failed">();
   const ex = explorer(deployment);
   const fx = row.fixture;
   const record = row.records.at(-1);
@@ -103,11 +103,12 @@ export function VersionCard({
     try {
       setResult(await verifyInBrowser(fx));
     } catch (e) {
-      setResult({ error: (e as Error).message });
+      console.warn(e);
+      setResult("failed");
     }
   }
 
-  const checked = result && result !== "running" && "checks" in result ? result : undefined;
+  const checked = typeof result === "object" ? result : undefined;
   return (
     <article className={`version ${known ? "" : "pending"}`} aria-label={`${row.label} ${row.period}`}>
       <header>
@@ -126,9 +127,9 @@ export function VersionCard({
           size={184}
         />
         {fx?.posting && (
-          <button type="button" className="button button-line" onClick={() => void verify()} disabled={result === "running"}>
+          <Button className="button button-line" off={result === "running"} onClick={() => void verify()}>
             {result === "running" ? "Verifying…" : result ? "Verify again" : "Verify in your browser"}
-          </button>
+          </Button>
         )}
         {fx && !fx.posting && <p className="quiet">Released before Commerce began posting hashes. This is the file’s own pattern.</p>}
         {out && !live ? (
@@ -143,7 +144,7 @@ export function VersionCard({
         )}
         {live && !fx && <p className="quiet">This page was built before that release was recorded, so it has no copy of the PDF to check.</p>}
         <div role="status">
-          {result && result !== "running" && "error" in result && <p className="version-result is-bad">Not verified: {result.error}</p>}
+          {result === "failed" && <p className="version-result is-bad">Not verified: the PDF couldn’t be read. Try again.</p>}
           {checked && (
             <>
               <p className={`version-result ${checked.ok ? "is-good" : "is-bad"}`}>{verdictText(checked)}</p>

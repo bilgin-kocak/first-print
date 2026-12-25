@@ -5,10 +5,9 @@ import { sha256Hex } from "./hash";
 
 export interface TamperResult {
   name: string;
-  size: number;
   sha256: string;
   /** The posting whose memo equals the hash, if any. */
-  match?: { tx_hash: string; posted_at: string; source: "committed" | "horizon"; doc?: FixtureDoc };
+  match?: { tx_hash: string; posted_at: string; doc?: FixtureDoc };
   /** How many memos the hash was compared with. */
   compared: number;
   /** The file is BEA's own copy of a release whose posting has a different memo. */
@@ -24,15 +23,11 @@ export async function checkDocument(
   latest: readonly OfficialPosting[] = [],
 ): Promise<TamperResult> {
   const sha256 = await sha256Hex(bytes);
-  const size = bytes.byteLength;
-  const memos = new Map<string, { tx_hash: string; posted_at: string; source: "committed" | "horizon" }>();
-  for (const p of POSTINGS) memos.set(p.memo_hex, { tx_hash: p.tx_hash, posted_at: p.posted_at, source: "committed" });
-  for (const p of latest) if (!memos.has(p.memo_hex)) memos.set(p.memo_hex, { tx_hash: p.tx_hash, posted_at: p.posted_at, source: "horizon" });
+  const memos = new Map([...latest, ...POSTINGS].map((p) => [p.memo_hex, { tx_hash: p.tx_hash, posted_at: p.posted_at }]));
   const hit = memos.get(sha256);
   const refused = REFUSED.find((f) => f.sha256 === sha256);
   return {
     name,
-    size,
     sha256,
     compared: memos.size,
     ...(hit ? { match: { ...hit, doc: fixtureForMemo(sha256) } } : {}),

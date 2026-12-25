@@ -16,7 +16,7 @@ vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<ob
 const ready = (value: bigint, label: string): Resolution => ({ tag: "Ready", values: [value, label, 1793277000n] });
 const PENDING: Resolution = { tag: "Pending", values: undefined };
 
-const rule = (name: string) => screen.getByRole("radio", { name: new RegExp(`^${name}`) });
+const rule = (name: string) => within(screen.getByRole("group", { name: "Settlement rule" })).getByRole("button", { name: new RegExp(`^${name}`) });
 const figure = (name: string) => within(screen.getByRole("group", { name: "Figure" })).getByRole("button", { name });
 const period = (name: string) => within(screen.getByRole("group", { name: "Period" })).getByRole("button", { name });
 

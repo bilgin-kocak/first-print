@@ -5,7 +5,7 @@ import { FIXTURES, LABEL_NAMES, POSTINGS, periodName } from "../data";
 import { latestPostings } from "../horizon";
 import { REFUSED, checkDocument, flipOneByte, type TamperResult } from "../tamper";
 import { HashPrint } from "./HashPrint";
-import { Ext, Hash, Status, day, utc } from "./ui";
+import { Button, Ext, Hash, Status, day, utc } from "./ui";
 
 const SAMPLE = FIXTURES.find((f) => f.file === "gdp3q26-2nd.pdf") ?? FIXTURES.at(-1);
 const MISMATCH = REFUSED[0];
@@ -83,29 +83,32 @@ export function TamperPanel() {
     return () => ctl.abort();
   }, []);
 
-  async function check(name: string, bytes: ArrayBuffer | Uint8Array, expected?: string) {
+  async function check(name: string, load: () => Promise<ArrayBuffer | Uint8Array>, expected?: string) {
     setBusy(true);
     try {
-      const result = await checkDocument(name, bytes, latest);
+      const result = await checkDocument(name, await load(), latest);
       setTries((old) => [{ result, expected }, ...old].slice(0, 5));
       setFailed(undefined);
+    } catch (e) {
+      console.warn(e);
+      setFailed(`${name} couldn’t be read. Try again.`);
     } finally {
       setBusy(false);
     }
   }
 
   async function onFiles(files: FileList | null) {
-    for (const f of Array.from(files ?? [])) await check(f.name, await f.arrayBuffer());
+    for (const f of Array.from(files ?? [])) await check(f.name, () => f.arrayBuffer());
   }
 
   async function sample(file: string, edit = false) {
-    const res = await fetch(`pdf/${file}`);
-    if (!res.ok) {
-      setFailed(`${file} could not be loaded (${res.status})`);
-      return;
-    }
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    await check(edit ? `${file}, one byte changed` : file, edit ? flipOneByte(bytes) : bytes, POSTED?.memo_hex);
+    const load = async () => {
+      const res = await fetch(`pdf/${file}`);
+      if (!res.ok) throw new Error(`pdf/${file}: ${res.status}`);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      return edit ? flipOneByte(bytes) : bytes;
+    };
+    await check(edit ? `${file}, one byte changed` : file, load, POSTED?.memo_hex);
   }
 
   function onDrop(e: DragEvent) {
@@ -128,16 +131,16 @@ export function TamperPanel() {
         </p>
         {SAMPLE && (
           <div className="samples">
-            <button type="button" className="button button-line" onClick={() => void sample(SAMPLE.file)} disabled={busy}>
+            <Button className="button button-line" off={busy} onClick={() => void sample(SAMPLE.file)}>
               Check BEA’s PDF
-            </button>
-            <button type="button" className="button button-line" onClick={() => void sample(SAMPLE.file, true)} disabled={busy}>
+            </Button>
+            <Button className="button button-line" off={busy} onClick={() => void sample(SAMPLE.file, true)}>
               Change one byte
-            </button>
+            </Button>
             {MISMATCH && (
-              <button type="button" className="button button-line" onClick={() => void sample(MISMATCH.file)} disabled={busy}>
+              <Button className="button button-line" off={busy} onClick={() => void sample(MISMATCH.file)}>
                 Check a real mismatch
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -154,7 +157,7 @@ export function TamperPanel() {
           <span>{busy ? "Hashing…" : "Or drop any PDF here, or click to choose one"}</span>
         </label>
         {failed && (
-          <p>
+          <p role="alert">
             <Status tone="bad">{failed}</Status>
           </p>
         )}

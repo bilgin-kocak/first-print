@@ -11,6 +11,7 @@ import { claimMessage, encodeClaim, networkId, nextPeriod, sha256, signMessage, 
 import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
 import { GDP, type Deployment } from "./data";
 import { STAKE, netOf } from "./open-market";
+import { trouble } from "./trouble";
 
 /** What the tries go after, read from the deployment's records. */
 export interface Target {
@@ -146,7 +147,7 @@ export type Outcome =
   | ({ state: "refused" } & Refusal)
   /** The contract would take the call. Shown as such, never as a refusal. */
   | { state: "accepted" }
-  /** The network gave no answer. */
+  /** The contract gave no answer; `error` says why, in words. */
   | { state: "unread"; error: string };
 
 /** A figure for a quarter that has none, dressed up as a real release: everything about it is in order but the signatures. */
@@ -173,7 +174,7 @@ export async function attack(chain: AttackChain, t: Target, id: AttackId, value:
     const refusal = await call();
     return refusal ? { state: "refused", ...refusal } : { state: "accepted" };
   } catch (e) {
-    return { state: "unread", error: (e as Error).message };
+    return { state: "unread", error: trouble(e) };
   }
 }
 
@@ -183,7 +184,7 @@ export async function attackForReal(d: Deployment, t: Target, id: AttackId, valu
   try {
     await fund(netOf(d), sender.publicKey(), { attempts: 4, delayMs: 2_000 });
   } catch (e) {
-    return { state: "unread", error: (e as Error).message };
+    return { state: "unread", error: trouble(e) };
   }
   return attack(attackChain(d, sender), t, id, value);
 }

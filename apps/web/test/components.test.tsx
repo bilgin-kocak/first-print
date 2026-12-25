@@ -365,4 +365,22 @@ describe("TamperPanel", () => {
     expect(screen.getByText("posting").getAttribute("href")).toBe(`https://stellar.expert/explorer/public/tx/${p.tx_hash}`);
     expect(screen.getByText(/BEA’s server dates this copy Jan 22, 2026, 16:24 UTC, after the posting/)).toBeTruthy();
   });
+
+  it("says so when a file can't be loaded, and lets the visitor try again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const file = "gdp3q26-2nd.pdf";
+    const answers = [() => Promise.reject(new TypeError("Failed to fetch")), async () => new Response("", { status: 503 }), async () => new Response(fixturePdf(file).slice().buffer)];
+    vi.stubGlobal("fetch", (u: string) => (String(u).endsWith(`pdf/${file}`) ? answers.shift()!() : new Promise(() => {})));
+    render(<TamperPanel />);
+    const check = screen.getByRole("button", { name: "Check BEA’s PDF" });
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(check);
+      expect(check.getAttribute("aria-disabled")).toBe("true");
+      expect((await screen.findByRole("alert")).textContent).toBe(`${file} couldn’t be read. Try again.`);
+      await waitFor(() => expect(check.getAttribute("aria-disabled")).toBeNull());
+    }
+    fireEvent.click(check);
+    await screen.findByText("Matches");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

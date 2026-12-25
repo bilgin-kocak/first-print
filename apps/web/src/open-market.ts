@@ -13,6 +13,7 @@ import { rpcUrl } from "./config";
 import type { Deployment } from "./data";
 import type { Figure } from "./figures";
 import { CMP_WORDS, type Cmp } from "./question";
+import { trouble } from "./trouble";
 
 /** 100 test XLM on each side. Friendbot gives each account 10,000. */
 export const STAKE = 1_000_000_000n;
@@ -75,6 +76,7 @@ export interface Run {
   market?: Market;
   /** What the contract paid the visitor and the other account, in stroops. */
   paid?: { you: bigint; other: bigint };
+  /** What stopped the run, in words. */
   error?: string;
 }
 
@@ -139,7 +141,8 @@ const side = (tag: Side["tag"]): Side => ({ tag, values: undefined });
 /** Settles once the contract allows it. Simulating first means an early try costs nothing. */
 async function settleWhenReady(chain: MarketChain, kp: Keypair, id: bigint, resolveBy: number): Promise<string | undefined> {
   for (;;) {
-    const now = await chain.ledgerTime();
+    // Without an answer the next try decides.
+    const now = await chain.ledgerTime().catch(() => 0);
     try {
       return await chain.settle(kp, id);
     } catch (e) {
@@ -241,7 +244,7 @@ export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: 
     });
   } catch (e) {
     set({
-      error: e instanceof Error ? e.message : String(e),
+      error: trouble(e),
       steps: run.steps.map((s) => (s.state === "doing" ? { ...s, state: "failed" } : s)),
     });
   }

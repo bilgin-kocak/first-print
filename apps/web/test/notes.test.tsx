@@ -87,7 +87,7 @@ describe("Notes", () => {
       `https://stellar.expert/explorer/testnet/tx/${"b".repeat(64)}`,
     );
 
-    fireEvent.click(screen.getByRole("radio", { name: "$10,000,000" }));
+    fireEvent.click(screen.getByRole("button", { name: "$10,000,000" }));
     expect(within(first).getByText("$440,000")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("$90,000");
   });

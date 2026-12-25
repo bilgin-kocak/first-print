@@ -257,9 +257,9 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
 
           <div className="ask-body">
             <div>
-              <div role="radiogroup" aria-label="Settlement rule">
+              <div role="group" aria-label="Settlement rule">
                 {results.map((r) => (
-                  <button key={r.key} type="button" role="radio" aria-checked={r.key === current.key} className="rule" onClick={() => setPicked(r.key)}>
+                  <button key={r.key} type="button" aria-pressed={r.key === current.key} className="rule" onClick={() => setPicked(r.key)}>
                     <span className="rule-name">{r.name}</span>
                     <span className="rule-hint">{r.hint}</span>
                     <span className="rule-why">

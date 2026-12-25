@@ -87,6 +87,6 @@ describe("checkDocument (tamper panel)", () => {
     const latest = [{ tx_hash: "f".repeat(64), ledger: 1, posted_at: "2026-12-23T20:00:00Z", memo_hex: memo, amount: "0", asset: "native", source_sequence: "17", data_source: "horizon" as const }];
     const r = await checkDocument("new.pdf", data, latest);
     expect(r.compared).toBe(16);
-    expect(r.match).toMatchObject({ source: "horizon", tx_hash: "f".repeat(64) });
+    expect(r.match).toMatchObject({ tx_hash: "f".repeat(64) });
   });
 });

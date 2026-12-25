@@ -29,7 +29,10 @@ function testnet(over: { refused?: object; friendbot?: number } = {}) {
   return asked;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("a try on testnet", () => {
   it("only simulates the call, and takes the contract's error from the answer", async () => {
@@ -50,8 +53,9 @@ describe("a try on testnet", () => {
   });
 
   it("sends nothing without an account to send from", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const asked = testnet({ friendbot: 400 });
-    expect(await attackForReal(live, target, "overwrite", 50n)).toMatchObject({ state: "unread", error: expect.stringContaining("friendbot 400") as string });
+    expect(await attackForReal(live, target, "overwrite", 50n)).toEqual({ state: "unread", error: "friendbot, which makes the test accounts, didn’t answer" });
     expect(asked).not.toContain("sendTransaction");
   });
 });

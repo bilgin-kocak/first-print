@@ -3,7 +3,7 @@ import { explorer } from "../config";
 import { xlm, type Deployment } from "../data";
 import { STAKE, finished, marketChain, marketQuestion, newRun, runMarket, type MarketAsk, type MarketChain, type Run, type Step, type StepId } from "../open-market";
 import type { Verdict } from "../question";
-import { Ext, Icon, Stamp, type Answer } from "./ui";
+import { Button, Ext, Icon, Stamp, type Answer } from "./ui";
 
 const TITLES: Record<StepId, string> = {
   accounts: "Make two test accounts",
@@ -69,7 +69,7 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
               <span className="run-note">{left > 0 ? `Betting closes in ${left} s` : "Asking the contract"}</span>
             )}
             {s.id === "create" && s.txs.some((t) => t.label.startsWith("try")) && (
-              <span className="run-note">Another market opened at the same moment, so it tried again.</span>
+              <span className="run-note">A try can fail when two markets open at the same moment, so it tries again.</span>
             )}
             <span className="run-links">
               {s.id === "accounts" && run.you && run.other && (
@@ -124,8 +124,10 @@ export function OpenMarket({
 
   function open() {
     const full: MarketAsk = { ...ask, side };
+    // A run that has stopped can still report a transaction that lands late, so each run keeps to its own place.
+    const older = runs.length;
     setRuns((old) => [newRun(full), ...old]);
-    void runMarket(chainFor(deployment), full, (r) => setRuns((old) => [r, ...old.slice(1)]));
+    void runMarket(chainFor(deployment), full, (r) => setRuns((old) => old.with(-1 - older, r)));
   }
 
   return (
@@ -140,16 +142,16 @@ export function OpenMarket({
       <div>
         <div className="open-row">
           <span id="side-label">Your side</span>
-          <div className="segments" role="radiogroup" aria-labelledby="side-label">
+          <div className="segments" role="group" aria-labelledby="side-label">
             {(["Yes", "No"] as const).map((s) => (
-              <button key={s} type="button" role="radio" className={`side-${s.toLowerCase()}`} aria-checked={side === s} disabled={busy} onClick={() => setSide(s)}>
+              <Button key={s} className={`side-${s.toLowerCase()}`} aria-pressed={side === s} off={busy} onClick={() => setSide(s)}>
                 {s.toUpperCase()}
-              </button>
+              </Button>
             ))}
           </div>
-          <button type="button" className="button" disabled={busy} onClick={open}>
+          <Button off={busy} onClick={open}>
             {busy ? "Market running…" : runs.length ? "Open another market" : "Open the market"}
-          </button>
+          </Button>
         </div>
         <p className="open-note">
           {expected === "WAIT" && !busy
