@@ -61,7 +61,7 @@ jobs:
             if git pull --rebase origin "$BRANCH"; then
               # Generated on top of what the branch holds now, so these files never conflict.
               if pnpm -s readme; then
-                git add README.md docs/LIVE_CAPTURE.md
+                git add README.md docs
                 git commit -q --amend --no-edit
               else
                 git checkout -q -- .

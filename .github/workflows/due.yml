@@ -62,8 +62,8 @@ jobs:
           if git diff --quiet -- deployments; then exit 0; fi
           git config user.name "first-print-live[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          pnpm -s readme || echo "README tables not regenerated"
-          git add ops/live deployments README.md docs/LIVE_CAPTURE.md
+          pnpm -s readme || echo "tables not regenerated"
+          git add ops/live deployments README.md docs
           git commit -m "chore(live): record due run ${{ github.run_id }}"
           for i in 1 2 3 4; do
             if git pull --rebase origin "$BRANCH" && git push origin "HEAD:$BRANCH"; then

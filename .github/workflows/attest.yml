@@ -1,6 +1,6 @@
 # Builds the contracts from this commit and has GitHub sign the hash of each
 # wasm. Anyone can then tie the code of a contract on testnet to the source
-# here: README, "Check that a contract runs this code".
+# here: README, "Check that the live oracle runs this code".
 name: contract build
 
 on:

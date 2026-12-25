@@ -59,7 +59,7 @@ jobs:
       - run: pnpm test
       - name: Fixtures, offline
         run: pnpm verify:fixtures
-      - name: README tables match deployments/*.json
+      - name: The tables in README.md and docs match deployments/*.json
         run: pnpm readme --check
       - run: pnpm build:web
 
