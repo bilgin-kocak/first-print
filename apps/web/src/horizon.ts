@@ -39,6 +39,12 @@ export async function fetchPosting(txHash: string, horizon = HORIZON_URL): Promi
   return classifyTransaction(tx, ops._embedded.records);
 }
 
+/** The first ledger that this Horizon still has. It drops its history after about 13 months. */
+export async function oldestLedger(horizon = HORIZON_URL): Promise<number> {
+  const { history_elder_ledger } = await getJson<{ history_elder_ledger: number }>(`${horizon}/`);
+  return history_elder_ledger;
+}
+
 /** The account's official postings among its latest 100 transactions, newest first. */
 export async function latestPostings(horizon = HORIZON_URL): Promise<OfficialPosting[]> {
   const page = await getJson<Page<HorizonTransaction>>(

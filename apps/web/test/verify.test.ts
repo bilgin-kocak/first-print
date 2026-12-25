@@ -1,8 +1,10 @@
+import type { OfficialPosting } from "@first-print/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIXTURES } from "../src/data";
-import { checkDocument, flipOneByte } from "../src/tamper";
+import { sha256Hex } from "../src/hash";
+import { compare, flipOneByte } from "../src/tamper";
 import { verifyInBrowser } from "../src/verify";
-import { fixturePdf, mockFetch, posting, postingRoutes } from "./helpers";
+import { bytes, fixturePdf, json, mockFetch, posting, postingRoutes } from "./helpers";
 
 const doc = (file: string) => {
   const d = FIXTURES.find((f) => f.file === file);
@@ -84,15 +86,37 @@ describe("verifyInBrowser", () => {
     await expect(verifyInBrowser(second, "https://horizon.test")).rejects.toThrow(/404/);
   });
 
-  it("falls back to the committed memo for a posting older than Horizon's history", async () => {
-    const old = doc("gdp2q25-2nd.pdf");
-    mockFetch((u) =>
-      u.endsWith(`pdf/${old.file}`) ? new Response(fixturePdf(old.file).slice().buffer) : undefined,
-    );
-    const r = await verifyInBrowser(old, "https://horizon.test");
-    expect(r.ok).toBe(true);
-    expect(r.checks[1]).toMatchObject({ check: "Commerce posting", ok: null });
-    expect(r.checks[2]).toMatchObject({ check: "Hash = memo", ok: true });
+  describe("when Horizon has no record of a posting in this repo", () => {
+    /** A Horizon without the posting, which says what its first ledger is. */
+    const without = (file: string, first?: number) =>
+      mockFetch(
+        (u) => (u.endsWith(`pdf/${file}`) ? bytes(fixturePdf(file)) : undefined),
+        (u) =>
+          first && u === "https://horizon.test/"
+            ? json({ history_elder_ledger: first })
+            : undefined,
+      );
+
+    it("uses the committed memo if Horizon has dropped that part of its history", async () => {
+      for (const file of ["gdp2q25-2nd.pdf", second.file]) {
+        const { ledger, memo_hex } = posting(doc(file).posting!.tx_hash);
+        without(file, ledger + 1);
+        const r = await verifyInBrowser(doc(file), "https://horizon.test");
+        expect(r).toMatchObject({ ok: true, memo: memo_hex });
+        expect(r.checks[1]).toMatchObject({ check: "Commerce posting", ok: null });
+        expect(r.checks[1]!.detail).toContain(`before ledger ${ledger + 1}`);
+        expect(r.checks[2]).toMatchObject({ check: "Hash = memo", ok: true });
+      }
+    });
+
+    it("fails if Horizon should have it, or doesn't say what it has", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      for (const first of [p.ledger, undefined]) {
+        without(second.file, first);
+        const r = await verifyInBrowser(second, "https://horizon.test");
+        expect(r).toMatchObject({ ok: false, memo: undefined });
+      }
+    });
   });
 
   it("shows the January 2026 case: BEA's current file no longer matches its posting", async () => {
@@ -105,24 +129,25 @@ describe("verifyInBrowser", () => {
   });
 });
 
-describe("checkDocument (tamper panel)", () => {
+describe("the tamper panel's comparison", () => {
+  const check = async (file: Uint8Array, latest?: OfficialPosting[]) =>
+    compare(await sha256Hex(file), latest);
+
   it("finds the Commerce posting for an untouched BEA PDF", async () => {
-    const r = await checkDocument("gdp3q26-adv.pdf", fixturePdf("gdp3q26-adv.pdf"));
+    const r = await check(fixturePdf("gdp3q26-adv.pdf"));
     expect(r.match?.tx_hash).toBe(posting("43eb3ff0").tx_hash);
     expect(r.match?.doc?.extraction.label).toBe("ADV");
     expect(r.compared).toBe(15);
   });
 
   it("finds no posting once one byte changes", async () => {
-    const r = await checkDocument("edited.pdf", flipOneByte(fixturePdf("gdp3q26-adv.pdf")));
+    const r = await check(flipOneByte(fixturePdf("gdp3q26-adv.pdf")));
     expect(r.match).toBeUndefined();
   });
 
   it("also compares with postings newer than the committed list", async () => {
     const data = new TextEncoder().encode("a document posted after the fixtures were committed");
-    const memo = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))]
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
+    const memo = await sha256Hex(data);
     const latest = [
       {
         tx_hash: "f".repeat(64),
@@ -135,7 +160,7 @@ describe("checkDocument (tamper panel)", () => {
         data_source: "horizon" as const,
       },
     ];
-    const r = await checkDocument("new.pdf", data, latest);
+    const r = await check(data, latest);
     expect(r.compared).toBe(16);
     expect(r.match).toMatchObject({ tx_hash: "f".repeat(64) });
   });

@@ -5,7 +5,7 @@
  */
 import { postingByTx, type FixtureDoc } from "./data";
 import { sha256Hex } from "./hash";
-import { HorizonNotFound, fetchPosting } from "./horizon";
+import { HorizonNotFound, fetchPosting, oldestLedger } from "./horizon";
 import { loadPdf } from "./pdf";
 import { trouble } from "./trouble";
 
@@ -42,13 +42,17 @@ async function readMemo(txHash: string | undefined, horizon?: string): Promise<M
     };
   } catch (e) {
     const committed = postingByTx(txHash);
-    if (e instanceof HorizonNotFound && committed?.data_source === "history-archive") {
+    const from =
+      e instanceof HorizonNotFound && committed
+        ? await oldestLedger(horizon).catch(() => undefined)
+        : undefined;
+    if (committed && from !== undefined && committed.ledger < from) {
       return {
         ok: null,
         memo: committed.memo_hex,
         detail:
-          "Horizon keeps history only from November 2025, so this posting comes from SDF’s history archive. " +
-          `The browser compares with the committed memo; run \`pnpm fp verify ${txHash}\` to re-read it from the archive.`,
+          `Horizon has dropped its history before ledger ${from}, and this posting is in ledger ${committed.ledger}. ` +
+          `So your browser compares with the memo in this repo. \`pnpm fp verify ${txHash}\` reads the posting from SDF’s history archive.`,
       };
     }
     return { ok: false, detail: `couldn’t be read: ${trouble(e)}` };
