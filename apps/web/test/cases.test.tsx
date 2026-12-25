@@ -90,9 +90,14 @@ describe("Cases", () => {
     const group = screen.getByRole("group", { name: "On Stellar" });
     const text = group.textContent;
     const quoted = [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]!);
-    expect(quoted).toHaveLength(2);
+    expect(quoted).toHaveLength(3);
+    const { postings, builders, feeds } = demand;
     for (const words of quoted)
-      expect(`${demand.postings.uses} ${demand.postings.also}`).toContain(words);
+      expect(`${postings.uses} ${postings.also} ${feeds.quote}`).toContain(words);
+    expect(text).toContain(
+      `${builders.accounts}GitHub accounts publish a prediction market for Stellar.`,
+    );
+    expect(feeds.quote).toContain("all priced against USD");
     expect(text).toContain("$1.4 billionof government debt had tokens there at the end of Q3 2026");
     expect(text).toContain("285accounts are approved to hold the WisdomTree TIPS Digital Fund");
     expect(
@@ -101,6 +106,8 @@ describe("Cases", () => {
         .map((a) => a.getAttribute("href")),
     ).toEqual([
       demand.postings.source_url,
+      expect.stringMatching(/EVIDENCE\.md#who-builds-markets-on-stellar/),
+      demand.feeds.source_url,
       demand.debt.source_url,
       `https://stellar.expert/explorer/public/asset/TIPS-${tips.on_stellar.asset_issuer}`,
     ]);

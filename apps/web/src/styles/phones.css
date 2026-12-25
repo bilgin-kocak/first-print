@@ -112,10 +112,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .on-stellar > div:first-child {
-    grid-column: auto;
-  }
-
   .next-facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;

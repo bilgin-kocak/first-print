@@ -221,11 +221,11 @@ function ByHand() {
 }
 
 /**
- * What the data is for on Stellar, in its foundation's words, and the bonds that are there already
- * (`pnpm fetch:evidence stellar rules`).
+ * What the data is for on Stellar, in its foundation's words, the markets people build there, and
+ * the bonds that are there already (`pnpm fetch:evidence stellar rules`).
  */
 function OnStellar() {
-  const { postings, debt } = stellarDemand;
+  const { postings, debt, builders, feeds } = stellarDemand;
   const { on_stellar: fund } = tips;
   return (
     <div className="wide-card on-stellar" role="group" aria-labelledby="on-stellar-h">
@@ -236,6 +236,19 @@ function OnStellar() {
           <Ext href={postings.source_url}>quoted the uses</Ext>: “real-time prediction markets for
           macroeconomic developments” and “tokenized government bonds” are among them. Nothing in
           this row uses First Print yet.
+        </p>
+      </div>
+      <div>
+        <p className="case-figure">{builders.accounts}</p>
+        <p>
+          GitHub accounts{" "}
+          <Ext
+            href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them`}
+          >
+            publish a prediction market
+          </Ext>{" "}
+          for Stellar. Chainlink’s feeds there{" "}
+          <Ext href={feeds.source_url}>cover “nine assets”</Ext>, all priced in dollars.
         </p>
       </div>
       <div>
