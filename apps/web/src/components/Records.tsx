@@ -1,5 +1,6 @@
 import type { Deployment } from "../data";
 import { Feed } from "./Feed";
+import { Limits } from "./Limits";
 import { Markets } from "./Markets";
 import { OnChain } from "./OnChain";
 import { Outside } from "./Outside";
@@ -23,6 +24,7 @@ export function Records({ deployments, now }: { deployments: readonly Deployment
           <Feed />
           <Payrolls deployments={deployments} now={now} />
           <OnChain deployments={deployments} />
+          <Limits deployment={deployments.find((d) => d.kind === "live") ?? deployments[0]} />
         </div>
       </div>
     </section>

@@ -7,6 +7,7 @@ import { SERIES, formatPeriod, formatQuarterPeriod, xlm as plainXlm } from "@fir
 import beaIndex from "../../../fixtures/bea/index.json";
 import postingsFile from "../../../fixtures/commerce/postings.json";
 import laborIndex from "../../../fixtures/labor/index.json";
+import revised from "../../../fixtures/markets/revised-answers.json";
 import stormIndex from "../../../fixtures/storms/index.json";
 
 export interface Posting {
@@ -234,6 +235,18 @@ export function gdpPeriods(deployment?: Deployment): number[] {
   }
   for (const v of deployment?.vintages ?? []) if (v.series === GDP.id) periods.add(v.period);
   return [...periods].sort((a, b) => b - a);
+}
+
+/**
+ * What BEA had published for one estimate, by the St. Louis Fed's archive. It can be out days before Commerce posts
+ * the hash of its document. Nothing settles on it.
+ */
+export function published(period: number, label: string): { on: string; figure: string } | undefined {
+  const report = revised.growth.reports.find((r) => r.period === `${Math.floor(period / 10)}-Q${period % 10}`);
+  // Without an official first figure, the ones that followed can't be counted as second and third.
+  if (!report?.paid.official) return undefined;
+  const later = report.later.map(([on, figure]) => ({ on: on!, figure: figure! }));
+  return [report.paid, ...later][(GDP.labels as readonly string[]).indexOf(label)];
 }
 
 export function versionRows(period: number, deployment?: Deployment): VersionRow[] {

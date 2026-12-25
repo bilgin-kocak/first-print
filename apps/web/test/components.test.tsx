@@ -153,11 +153,17 @@ describe("VersionCard", () => {
     expect(screen.getByRole("img", { name: "failed" })).toBeTruthy();
   });
 
-  it("says an estimate has no matched Commerce hash, not that BEA hasn't released it", () => {
+  it("says that BEA has published an estimate and what the oracle still waits for", () => {
     render(<VersionCard row={versionRows(20263)[2]!} now={0n} />);
+    expect(screen.getByText("Not yet")).toBeTruthy();
     expect(screen.getByText("No Commerce hash yet")).toBeTruthy();
-    expect(screen.getByText(/No Commerce posting has been matched to this estimate/)).toBeTruthy();
+    expect(screen.getByText(/^BEA published 4\.3% on Dec 23, 2026\. The oracle holds no value until Commerce posts/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("says an estimate has no matched Commerce hash when it doesn't know whether BEA has released it", () => {
+    render(<VersionCard row={versionRows(20264)[0]!} now={0n} />);
+    expect(screen.getByText(/No Commerce posting has been matched to this estimate/)).toBeTruthy();
   });
 });
 
@@ -166,7 +172,7 @@ describe("App", () => {
     render(<App deployments={[deployment]} />);
     const advCard = screen.getByRole("article", { name: "ADV 20263" });
     const secondCard = screen.getByRole("article", { name: "SECOND 20263" });
-    await within(advCard).findByText("Final");
+    await within(advCard).findByText("On record for good");
     await within(secondCard).findByText("Proposed");
     expect(within(screen.getByRole("article", { name: "THIRD 20263" })).getByText("No Commerce hash yet")).toBeTruthy();
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_REAL_GDP_SAAR", 20263);
@@ -223,7 +229,7 @@ describe("App", () => {
     render(<App deployments={[deployment]} />);
     const section = openFold("Jobs figures flip too");
     const first = within(section).getByRole("article", { name: "FIRST 202506" });
-    await within(first).findByText("Final");
+    await within(first).findByText("On record for good");
     expect(within(first).getByText("+147K")).toBeTruthy();
     expect(within(first).getByText("attested-only")).toBeTruthy();
     expect(within(first).getByText("none published")).toBeTruthy();
@@ -243,7 +249,7 @@ describe("App", () => {
   it("keeps the records behind the page in folds, all closed at first", () => {
     render(<App deployments={[deployment]} />);
     const folds = [...document.querySelectorAll<HTMLDetailsElement>("#records .fold")];
-    expect(folds.map((f) => f.id)).toEqual(["markets", "feed", "payrolls", "config"]);
+    expect(folds.map((f) => f.id)).toEqual(["markets", "feed", "payrolls", "config", "limits"]);
     expect(folds.some((f) => f.open)).toBe(false);
   });
 

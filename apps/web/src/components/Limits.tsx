@@ -1,0 +1,55 @@
+import { REPO_URL } from "../config";
+import { FIXTURES, xlm, type Deployment } from "../data";
+import { Ext, Fold } from "./ui";
+
+/** How many hours after a release Commerce posted the hash of its document, over every posting in the fixtures. */
+export function postingLag(): { count: number; shortest: number; longest: number } {
+  const hours = FIXTURES.flatMap(({ posting, extraction }) =>
+    posting && extraction.released_at ? [(Date.parse(posting.posted_at) - Date.parse(extraction.released_at)) / 3_600_000] : [],
+  );
+  return { count: hours.length, shortest: Math.min(...hours), longest: Math.max(...hours) };
+}
+
+/** What someone should know before a contract of theirs depends on this version. */
+export function Limits({ deployment }: { deployment?: Deployment }) {
+  const oracle = deployment?.contracts?.oracle;
+  if (!oracle) return null;
+  const { count, shortest, longest } = postingLag();
+  return (
+    <Fold id="limits" title="Before you rely on it" say="Testnet, one operator, and what happens when Commerce is late">
+      <dl className="limits">
+        <div>
+          <dt>Can I use it with real money?</dt>
+          <dd>
+            Not yet. It runs on testnet, its contracts have had no outside audit, and one developer,{" "}
+            <Ext href="https://github.com/bilgin-kocak">bilgin-kocak</Ext>, holds every key. Independent attestors and a council for
+            disputes come first.
+          </dd>
+        </div>
+        <div>
+          <dt>What if Commerce posts late, or stops?</dt>
+          <dd>
+            The oracle waits. So far Commerce’s {count} hashes came {shortest.toFixed(1)} to {longest.toFixed(1)} hours after the
+            release. Each market sets its own deadline and refunds everyone once that passes without a figure. From January 2027 BEA
+            publishes GDP only as a web page. An extractor for that page is ready, but nobody knows yet what Commerce will hash.
+          </dd>
+        </div>
+        <div>
+          <dt>Who can stop a wrong figure?</dt>
+          <dd>
+            Anyone. A new figure can be challenged for {oracle.challenge_window / 60} minutes, with a bond of {xlm(oracle.bond_amount)}{" "}
+            XLM. Contracts that pay on it then wait for the admin’s ruling, up to their own deadline. With real money the window would
+            be 24 hours.
+          </dd>
+        </div>
+        <div>
+          <dt>Can you change the contracts, or a figure?</dt>
+          <dd>
+            No. None of our contracts has an upgrade function, and the oracle has no call that changes or deletes a figure. You can{" "}
+            <Ext href={`${REPO_URL}#check-that-the-live-oracle-runs-this-code`}>check that the live oracle runs this repo’s code</Ext>.
+          </dd>
+        </div>
+      </dl>
+    </Fold>
+  );
+}

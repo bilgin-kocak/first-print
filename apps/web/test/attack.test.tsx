@@ -124,7 +124,14 @@ describe("Attack", () => {
     expect(row("Use the admin’s key").getByText("NotDisputed")).toBeTruthy();
     expect(row("Publish a figure yourself").getByText(/signatures from 2 of the 3 attestors/)).toBeTruthy();
     expect(row("Bet after the close").getByText(/Betting closed on Dec 23, 2026, 13:29 UTC/)).toBeTruthy();
-    expect(screen.getByText(/2 of the 3 attestor keys can publish a new figure, and the admin’s key can name new attestors/)).toBeTruthy();
+  });
+
+  it("says before the tries what would work: the author's own keys", () => {
+    const { container } = render(<Attack deployment={live} />);
+    const limit = screen.getByText("What would work today is the author’s own keys.").parentElement!;
+    expect(limit.textContent).toContain("One person holds all of them in this version: 2 of the 3 attestor keys can publish a false new figure");
+    expect(limit.textContent).toContain("No key changes a figure that is already final");
+    expect(limit.compareDocumentPosition(container.querySelector(".attacks")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("puts the visitor's figure into the tries and forgets the answers for another one", async () => {

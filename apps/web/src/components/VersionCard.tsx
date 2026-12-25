@@ -3,12 +3,14 @@ import type { Vintage } from "@first-print/bindings/oracle";
 import type { Status } from "@first-print/core";
 import { chainStatus, hex } from "../chain";
 import { commerceTx, explorer } from "../config";
-import { GDP, LABEL_NAMES, PRICES, scaled, type Deployment, type VersionRow } from "../data";
+import { GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type VersionRow } from "../data";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { HashPrint } from "./HashPrint";
 import { Checks, Ext, Hash, Status as State, day, utc, type Tone } from "./ui";
 
 const STATUS_TONE: Record<Status, Tone> = { Final: "good", Proposed: "info", Disputed: "warn", Voided: "bad" };
+/** "Final" beside a figure that BEA has since revised reads like a mistake. It is the record that can't change any more. */
+const STATUS_TEXT: Record<Status, string> = { Final: "On record for good", Proposed: "Proposed", Disputed: "Disputed", Voided: "Voided" };
 
 export interface ChainView {
   state: "loading" | "ok" | "error";
@@ -36,7 +38,7 @@ export function versionStatus(o: {
     const s = chainStatus(o.live, o.now);
     const left = o.live.finalizes_at - o.now;
     return {
-      text: s,
+      text: STATUS_TEXT[s],
       tone: STATUS_TONE[s],
       ...(s === "Proposed" && left > 0n ? { note: `Open to challenge for another ${left} s.` } : {}),
     };
@@ -82,6 +84,7 @@ export function VersionCard({
   const released = Boolean(fx || record);
 
   const status = versionStatus({ live, chain, recorded: Boolean(record), released, deployment, now });
+  const out = released ? undefined : published(row.period, row.label);
 
   async function verify() {
     if (!fx) return;
@@ -113,7 +116,13 @@ export function VersionCard({
           </button>
         )}
         {fx && !fx.posting && <p className="quiet">Released before Commerce began posting hashes. This is the file’s own pattern.</p>}
-        {status.note && <p className="quiet">{status.note}</p>}
+        {out ? (
+          <p className="quiet">
+            BEA published {out.figure}% on {day(out.on)}. The oracle holds no value until Commerce posts the hash of that release.
+          </p>
+        ) : (
+          status.note && <p className="quiet">{status.note}</p>
+        )}
         <div role="status">
           {result && result !== "running" && "error" in result && <p className="version-result is-bad">Not verified: {result.error}</p>}
           {checked && (

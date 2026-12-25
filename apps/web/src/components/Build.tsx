@@ -49,6 +49,7 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <p className="links">
             <Ext href={`${REPO_URL}#use-it-in-your-contract`}>Add it to your contract</Ext>
             <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Full example</Ext>
+            <a href="#limits">Before you rely on it</a>
           </p>
         </div>
         <div className="build-code">

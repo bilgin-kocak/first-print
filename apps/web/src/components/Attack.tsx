@@ -126,6 +126,14 @@ export function Attack({ deployment, chainFor = attackChain }: { deployment?: De
           </p>
         </div>
 
+        <p className="attack-limit">
+          <strong>What would work today is the author’s own keys.</strong> One person holds all of them in this version:{" "}
+          {target.attestors.threshold} of the {target.attestors.count} attestor keys can publish a false new figure, and the admin’s key can
+          name new attestors. No key changes a figure that is already final, and anyone can check a new one against what Commerce
+          posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
+          <Ext href={explorer(deployment).contract(deployment.contracts!.oracle!.id)}>Oracle contract</Ext>
+        </p>
+
         <div className="attack-bar">
           <label>
             The figure you want{" "}
@@ -165,13 +173,6 @@ export function Attack({ deployment, chainFor = attackChain }: { deployment?: De
             );
           })}
         </ul>
-
-        <p className="attack-limit">
-          What would work is the author’s own keys: {target.attestors.threshold} of the {target.attestors.count} attestor keys can publish a
-          new figure, and the admin’s key can name new attestors. In this version one person holds them all. No key changes a figure that
-          is already final, and anyone can check a new one against what Commerce posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
-          <Ext href={explorer(deployment).contract(deployment.contracts!.oracle!.id)}>Oracle contract</Ext>
-        </p>
       </div>
     </section>
   );

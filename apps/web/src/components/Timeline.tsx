@@ -7,6 +7,9 @@ import { TamperPanel } from "./TamperPanel";
 import { Ext, Status } from "./ui";
 import { VersionCard, type ChainView } from "./VersionCard";
 
+/** The quarter whose estimates had other names, so the series on the live oracle has no place for them. */
+const CANCELLED = 20253;
+
 export function Timeline({ deployment, now }: { deployment?: Deployment; now: bigint }) {
   const periods = useMemo(() => gdpPeriods(deployment), [deployment]);
   const [period, setPeriod] = useState(periods[0] ?? 0);
@@ -47,6 +50,11 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
               {periodName(p)}
             </button>
           ))}
+          {!periods.includes(CANCELLED) && (
+            <span className="segments-note">
+              BEA cancelled the first estimate of {periodName(CANCELLED)}. <a href="#evidence">That quarter’s story</a>
+            </span>
+          )}
         </div>
         {chain.state === "error" && deployment && (
           <p className="read-failed">
