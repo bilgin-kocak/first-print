@@ -1,6 +1,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import bond from "../../../fixtures/cases/mexico-storm-bond-2015.json";
+import demand from "../../../fixtures/markets/stellar-demand.json";
+import tips from "../../../fixtures/rules/us-tips.json";
 import { Cases } from "../src/components/Cases";
 import { DEPLOYMENTS, STORM_DOCS } from "../src/data";
 
@@ -37,6 +39,22 @@ describe("Cases", () => {
     expect(links("Storm insurance")).toEqual(["#ask=NHC_LANDFALL_MB/2015220", bond.terms.version.source_url, bond.paid.confirmed.source_url]);
     expect(links("Contracts that follow an index")).toEqual(["#revision"]);
     for (const id of ["evidence", "court", "rules", "revision"]) expect(document.getElementById(id)).toBeTruthy();
+  });
+
+  it("says what is on Stellar already, in words its sources use", () => {
+    render(<Cases deployments={DEPLOYMENTS} />);
+    const group = screen.getByRole("group", { name: "On Stellar" });
+    const text = group.textContent!;
+    const quoted = [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]!);
+    expect(quoted).toHaveLength(2);
+    for (const words of quoted) expect(`${demand.postings.uses} ${demand.postings.also}`).toContain(words);
+    expect(text).toContain("$1.4 billionof government debt had tokens there at the end of Q3 2026");
+    expect(text).toContain("285accounts are approved to hold the WisdomTree TIPS Digital Fund");
+    expect(within(group).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      demand.postings.source_url,
+      demand.debt.source_url,
+      `https://stellar.expert/explorer/public/asset/TIPS-${tips.on_stellar.asset_issuer}`,
+    ]);
   });
 
   it("doesn't send anyone to an oracle that never heard of the storm", () => {

@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
+import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
 import index from "../../../../fixtures/feeds/ampleforth-bea-revision.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
+import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
+import tips from "../../../../fixtures/rules/us-tips.json";
 import { GDP, STORM_DOCS, release, scaled, xlm, type Deployment } from "../data";
-import { BONDS, KALSHI_CONTRACTS } from "../demand";
+import { BONDS, KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
 import { askLink } from "../links";
 import { askablePeriods } from "../question";
@@ -110,6 +113,37 @@ function cases(deployments: readonly Deployment[]): Case[] {
   ];
 }
 
+/** What the data is for on Stellar, in its foundation's words, and the bonds that are there already (`pnpm fetch:evidence stellar rules`). */
+function OnStellar() {
+  const { postings, debt } = stellarDemand;
+  const { on_stellar: fund } = tips;
+  return (
+    <div className="on-stellar" role="group" aria-labelledby="on-stellar-h">
+      <div>
+        <h3 id="on-stellar-h">On Stellar</h3>
+        <p>
+          When Commerce posted its first hash there, the Stellar Development Foundation{" "}
+          <Ext href={postings.source_url}>quoted the uses</Ext>: “real-time prediction markets for macroeconomic developments” and
+          “tokenized government bonds” are among them. Nothing in this row uses First Print yet.
+        </p>
+      </div>
+      <div>
+        <p className="case-figure">{STELLAR_DEBT}</p>
+        <p>
+          of government debt had tokens there at the end of {debt.quarter}, by <Ext href={debt.source_url}>Blockworks’ count</Ext>
+        </p>
+      </div>
+      <div>
+        <p className="case-figure">{fund.accounts}</p>
+        <p>
+          accounts are approved to hold the <Ext href={EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}>{fund.name}</Ext>, a
+          token for US inflation-protected bonds
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** Who has the problem: one real case each, and the longer stories behind them. */
 export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
   return (
@@ -149,6 +183,7 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
             </li>
           ))}
         </ul>
+        <OnStellar />
         <div className="folds">
           <Evidence deployments={deployments} />
           <Revision />
