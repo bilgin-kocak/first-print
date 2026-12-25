@@ -1,12 +1,34 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parsePolicy, policyText, settledAnswer, settledOutcome, type Deployment } from "../src";
+import {
+  isVersion,
+  parsePolicy,
+  policyText,
+  settledAnswer,
+  settledOutcome,
+  versionName,
+  type Deployment,
+} from "../src";
 
 const dir = new URL("../../../deployments/", import.meta.url);
 const stored = readdirSync(dir)
   .filter((f) => f.endsWith(".json"))
   .map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")) as Deployment);
 const settled = (state: string, answer = "") => ({ settle: { state, answer, tx: "t" } });
+
+describe("a version", () => {
+  const second = { series: "US_REAL_GDP_SAAR", period: 20263, label: "SECOND" };
+
+  it("is found by its series, period and label", () => {
+    expect(isVersion(second)({ ...second })).toBe(true);
+    for (const other of [{ series: "US_PCE_PRICES_SAAR" }, { period: 20262 }, { label: "ADV" }])
+      expect(isVersion(second)({ ...second, ...other })).toBe(false);
+  });
+
+  it("is called by all three", () => {
+    expect(versionName(second)).toBe("US_REAL_GDP_SAAR 20263 SECOND");
+  });
+});
 
 describe("a market's stored settlement", () => {
   it("says how the market came out", () => {
@@ -67,12 +89,18 @@ describe("a stored policy", () => {
     },
   );
 
-  it.each(["", "firstprint", "Label()", "Label(A)B", "AsOf(tomorrow)", "Latest"])(
-    "refuses '%s'",
-    (text) => {
-      expect(() => parsePolicy(text)).toThrow("unknown policy");
-    },
-  );
+  it.each([
+    "",
+    "firstprint",
+    "Label()",
+    "Label(A)B",
+    "xLabel(A)",
+    "AsOf(tomorrow)",
+    "AsOf(1)2",
+    "Latest",
+  ])("refuses '%s'", (text) => {
+    expect(() => parsePolicy(text)).toThrow("unknown policy");
+  });
 });
 
 it("reads everything in the committed deployment files", () => {

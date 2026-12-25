@@ -201,6 +201,14 @@ describe("deploying the stack", () => {
     },
   );
 
+  it("registers nothing while the oracle can't be asked what it has", async () => {
+    vi.spyOn(held.chain.series, "get").mockImplementationOnce(() => {
+      throw new Error("no answer");
+    });
+    await expect(stack()).rejects.toThrow("no answer");
+    expect(held.chain.sent).toEqual(STEPS.slice(0, 4));
+  });
+
   it("never mixes two builds", async () => {
     await stack();
     await expect(stack(" changed")).rejects.toThrow("refusing to mix");
@@ -238,7 +246,8 @@ describe("a note", () => {
     principal: 10_000_000_000n,
     fallbackAt: 1_800_000_000n,
   };
-  const issue = () => issueNote({ ...common(), wasm: code("note"), spec });
+  const issue = (name = spec.name) =>
+    issueNote({ ...common(), wasm: code("note"), spec: { ...spec, name } });
   const pay = () => {
     const c = common();
     return payNote({ ...c, note: c.file.require("notes")[0]!, policy: spec.policy });
@@ -262,6 +271,10 @@ describe("a note", () => {
     });
     expect(note).toMatchObject({ policy: "FirstPrint", base_bps: 100, principal: "10000000000" });
     expect(await issue()).toEqual(note);
+    // Each note is a contract of its own.
+    const { name, id } = await issue("second");
+    expect([name, id]).toEqual(["second", `C${held.deployed.length - 1}`]);
+    expect(id).not.toBe(note.id);
 
     held.chain.answers.set("FirstPrint", ready(34n, "ADV"));
     const paid = await pay();
@@ -271,10 +284,12 @@ describe("a note", () => {
       amount: "440000000",
     });
     expect(await pay()).toEqual(paid);
-    expect(saved().notes).toEqual([{ ...note, pay: paid }]);
-    expect(held.chain.sent.slice(-3)).toEqual([
+    expect(saved().notes).toMatchObject([{ ...note, pay: paid }, { name: "second" }]);
+    expect(saved().notes![1]!.pay).toBeUndefined();
+    expect(held.chain.sent.slice(-4)).toEqual([
       "upload note wasm",
       "issue note first",
+      "issue note second",
       "pay note first",
     ]);
   });
@@ -318,7 +333,8 @@ describe("a swap", () => {
     expect(held.cosigners["open swap revision"]).toEqual([keys.publicKey("issuer")]);
     expect(await open()).toEqual(swap);
     // A second one goes into the same contract.
-    await open("another");
+    expect((await open("another")).name).toBe("another");
+    expect(saved().swaps!.map((s) => s.name)).toEqual(["revision", "another"]);
     expect(held.deployed.filter((c) => c.kind === "swap")).toHaveLength(1);
 
     held.chain.answers.set("FirstPrint", ready(34n, "ADV"));

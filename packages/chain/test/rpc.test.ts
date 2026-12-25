@@ -160,6 +160,19 @@ describe("rpcServer", () => {
       },
     );
 
+    it("takes a duplicate for sent although no ledger has it yet", async () => {
+      const n = node(lost, said("DUPLICATE"), unknown);
+      await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "PENDING" });
+      expect(n.asked).toEqual(["sendTransaction", "sendTransaction"]);
+    });
+
+    it("gives up when the queue stays full", async () => {
+      const n = node(...Array.from({ length: 6 }, () => [said("TRY_AGAIN_LATER"), unknown]).flat());
+      const { status } = await n.server.sendTransaction(tx);
+      expect(status).toBe("TRY_AGAIN_LATER");
+      expect(n.waits).toEqual([1_000, 2_000, 4_000, 8_000, 16_000]);
+    });
+
     it("passes on an error of the transaction itself", async () => {
       const n = node(said("ERROR"), unknown, said("PENDING"));
       await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "ERROR" });

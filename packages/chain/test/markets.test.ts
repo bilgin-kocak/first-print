@@ -148,13 +148,19 @@ describe("opening a market", () => {
     expect(held.chain.sent).toContain("create market growth");
   });
 
-  it("refuses to add to a stake it doesn't know", async () => {
+  it("creates a second market on the same terms instead of taking the first for it", async () => {
+    await run();
+    expect((await run({ name: "growth again" })).id).toBe(1);
+    expect(saved().markets.map((m) => m.name)).toEqual(["growth", "growth again"]);
+  });
+
+  it.each([
+    { side: "on the other side", yes: 0n, no: 5n * XLM },
+    { side: "of another amount", yes: 5n * XLM, no: 0n },
+  ])("refuses to add to a stake $side", async ({ yes, no }) => {
     const m = await run({ bets: [] });
-    held.chain.positions.set(`${m.id} ${keys.publicKey("bettor-yes")}`, {
-      yes: 0n,
-      no: 5n * XLM,
-      claimed: false,
-    });
+    const who = keys.publicKey("bettor-yes");
+    held.chain.positions.set(`${m.id} ${who}`, { yes, no, claimed: false });
     await expect(run()).rejects.toThrow(
       "bet bettor-yes Yes on growth: bettor-yes has another stake there already",
     );

@@ -42,12 +42,14 @@ describe("keys from the master seed", () => {
     expect(existsSync(dir)).toBe(false);
   });
 
-  it("refuses a malformed seed without repeating it", () => {
-    const seed = `${MASTER.slice(0, 40)} leaked`;
-    const read = () => Keys.fromEnv({}, { FP_MASTER_SEED: seed });
-    expect(read).toThrow("FP_MASTER_SEED must be 64 hex characters");
-    expect(read).not.toThrow(seed.slice(0, 8));
-  });
+  it.each([`${MASTER.slice(0, 40)} leaked`, `${MASTER}0`, `0${MASTER}`, MASTER.slice(1)])(
+    "refuses a malformed seed without repeating it",
+    (seed) => {
+      const read = () => Keys.fromEnv({}, { FP_MASTER_SEED: seed });
+      expect(read).toThrow("FP_MASTER_SEED must be 64 hex characters");
+      expect(read).not.toThrow(seed.slice(0, 8));
+    },
+  );
 
   it("never falls back to files where the live keys are needed", () => {
     for (const unset of [{}, { FP_MASTER_SEED: "" }, { FP_MASTER_SEED: " " }]) {

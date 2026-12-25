@@ -1,43 +1,10 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  FeeBumpTransaction,
-  Keypair,
-  SorobanDataBuilder,
-  TransactionBuilder,
-} from "@stellar/stellar-sdk";
-import {
-  ContractCallError,
-  marketClient,
-  oracleClient,
-  read,
-  sendRefused,
-  writeNetwork,
-} from "../src";
+import { Keypair, SorobanDataBuilder, xdr } from "@stellar/stellar-sdk";
+import { ContractCallError, marketClient, oracleClient, read, sendRefused } from "../src";
+import { type Method, net, opened, refused as recorded, tooMuch } from "./recorded";
 
-type Method = "getLedgerEntries" | "simulateTransaction" | "sendTransaction" | "getTransaction";
-/** Testnet's own answers while a refusal was put on its ledger, request by request. */
-const recorded = JSON.parse(
-  readFileSync(new URL("../../../fixtures/live/refused-2026q3-adv.json", import.meta.url), "utf8"),
-) as {
-  hash: string;
-  answers: Record<
-    Exclude<Method, "simulateTransaction"> | "simulate_refused" | "simulate_read",
-    { [k: string]: unknown }
-  >;
-};
 const { answers } = recorded;
-/** Its answer to a bet of more XLM than the account has. The market calls the token, which refuses. */
-const tooMuch = (
-  JSON.parse(
-    readFileSync(
-      new URL("../../../fixtures/live/refused-low-balance.json", import.meta.url),
-      "utf8",
-    ),
-  ) as { simulateTransaction: object }
-).simulateTransaction;
-
-const net = writeNetwork({ WRITE_NETWORK: "testnet" });
 const live = JSON.parse(
   readFileSync(new URL("../../../deployments/testnet-live.json", import.meta.url), "utf8"),
 ) as { contracts: { oracle: { id: string }; market: { id: string } } };
@@ -48,7 +15,7 @@ const GDP = { series: "US_REAL_GDP_SAAR", period: 20263 };
  * Replays the recording to the calls that a refusal makes, and keeps the envelope that would have
  * been sent.
  */
-function replay(over: { refused?: object; final?: object } = {}) {
+function replay(over: { refused?: object; sent?: object; final?: object } = {}) {
   const sent: string[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
     const { method, params } = JSON.parse(init.body) as {
@@ -64,7 +31,9 @@ function replay(over: { refused?: object; final?: object } = {}) {
           : answers.simulate_read
         : method === "getTransaction"
           ? (over.final ?? answers.getTransaction)
-          : answers[method];
+          : method === "sendTransaction"
+            ? (over.sent ?? answers.sendTransaction)
+            : answers[method];
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
   });
   const oracle = oracleClient(net, live.contracts.oracle.id, kp);
@@ -94,15 +63,23 @@ function replay(over: { refused?: object; final?: object } = {}) {
   };
 }
 
-function parse(xdr: string) {
-  const tx = TransactionBuilder.fromXDR(xdr, net.passphrase);
-  if (tx instanceof FeeBumpTransaction) throw new Error("fee bump");
-  const op = tx.operations[0]!;
-  if (op.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract")
-    throw new Error("not a contract call");
+function parse(envelope: string) {
+  const { tx, op } = opened(envelope);
+  if (op.func.type !== "hostFunctionTypeInvokeContract") throw new Error("not a contract call");
   return { tx, op, call: op.func.invokeContract };
 }
-const calls = (xdr: string) => parse(xdr).call.functionName.toString();
+const calls = (envelope: string) => parse(envelope).call.functionName.toString();
+
+/** A recorded event, with another error in it. */
+function withError(recordedEvent: string, error: xdr.ScError): string {
+  const { inSuccessfulContractCall, event } = xdr.DiagnosticEvent.fromXDR(recordedEvent, "base64");
+  const { topics, data } = event.body.v0;
+  const v0 = new xdr.ContractEventV0({ topics: [topics[0]!, xdr.ScVal.scvError(error)], data });
+  return new xdr.DiagnosticEvent({
+    inSuccessfulContractCall,
+    event: new xdr.ContractEvent({ ...event, body: xdr.ContractEventBody.v0(v0) }),
+  }).toXDR("base64");
+}
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -156,25 +133,43 @@ describe("sendRefused", () => {
     await expect(again()).rejects.toThrow("failed with no reason given");
   });
 
-  it("claims no refusal when the call went through after all", async () => {
+  it("claims no refusal when the call went through after all, or never got into a ledger", async () => {
     const { run } = replay({ final: { ...answers.getTransaction, status: "SUCCESS" } });
     await expect(run()).rejects.toThrow("ended SUCCESS");
+    const { run: again } = replay({
+      sent: { ...answers.sendTransaction, status: "ERROR" },
+      final: { ...answers.getTransaction, status: "NOT_FOUND" },
+    });
+    await expect(again()).rejects.toThrow('change the first print: send failed "ERROR"');
+  });
+
+  it("gives the host's own words when it wasn't the contract that refused", async () => {
+    const events = answers.getTransaction.diagnosticEventsXdr as string[];
+    const forged = xdr.ScError.sceCrypto(xdr.ScErrorCode.scecInvalidInput);
+    const { run } = replay({
+      refused: { ...answers.simulate_refused, error: "HostError: Error(Crypto, InvalidInput)" },
+      // The third of the recorded events says how the call ended.
+      final: { ...answers.getTransaction, diagnosticEventsXdr: [withError(events[2]!, forged)] },
+    });
+    await expect(run()).resolves.toMatchObject({ refused: "Error(Crypto, InvalidInput)" });
   });
 });
 
 describe("read", () => {
+  /** What our reader makes of this answer to a simulated bet. */
+  const refusal = (simulateTransaction: object) => {
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      const { method } = JSON.parse(init.body) as { method: Method };
+      const result = { ...answers, simulateTransaction }[method];
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+    });
+    const market = marketClient(net, live.contracts.market.id, kp);
+    const side = { tag: "Yes" as const, values: undefined };
+    const bet = market.bet({ user: kp.publicKey(), id: 13n, side, amount: 10n ** 15n });
+    return read("bet", bet).catch((e: unknown) => e);
+  };
+
   it("names a refusal after the contract that it came from", async () => {
-    const refusal = (simulateTransaction: object) => {
-      vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
-        const { method } = JSON.parse(init.body) as { method: Method };
-        const result = { ...answers, simulateTransaction }[method];
-        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
-      });
-      const market = marketClient(net, live.contracts.market.id, kp);
-      const side = { tag: "Yes" as const, values: undefined };
-      const bet = market.bet({ user: kp.publicKey(), id: 13n, side, amount: 10n ** 15n });
-      return read("bet", bet).catch((e: unknown) => e);
-    };
     const refused = await refusal(tooMuch);
     expect(refused).toBeInstanceOf(ContractCallError);
     expect(refused).toMatchObject({ what: "bet", contractError: "BalanceError" });
@@ -182,5 +177,20 @@ describe("read", () => {
     expect(await refusal({ ...tooMuch, events: [] })).toMatchObject({
       contractError: "SeriesUnknown",
     });
+  });
+
+  it("isn't misled by another error, which the market lived with", async () => {
+    // The third of the recorded events is the token's.
+    const events = tooMuch.events.with(
+      2,
+      withError(tooMuch.events[2]!, xdr.ScError.sceContract(3)),
+    );
+    expect(await refusal({ ...tooMuch, events })).toMatchObject({ contractError: "SeriesUnknown" });
+  });
+
+  it("passes on what isn't a contract's refusal as it came", async () => {
+    const e = await refusal({ ...tooMuch, error: "HostError: Error(Budget, ExceededLimit)" });
+    expect(e).not.toBeInstanceOf(ContractCallError);
+    expect(String(e)).toContain("Error(Budget, ExceededLimit)");
   });
 });

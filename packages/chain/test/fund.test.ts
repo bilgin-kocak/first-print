@@ -40,6 +40,19 @@ describe("fund", () => {
     expect(f.calls[0]).toContain(`addr=${pk}`);
   });
 
+  it("waits longer each time when friendbot is overloaded", async () => {
+    const waits: number[] = [];
+    const f = answers(
+      new Response("slow down", { status: 429 }),
+      new Response("oops", { status: 500 }),
+      new Response("{}", { status: 200 }),
+    );
+    const sleep = async (ms: number) => void waits.push(ms);
+    // The node that is asked first waits in its own way, so only the last two are friendbot's.
+    await expect(fund(net, pk, { sleep, fetch: f.fetch })).resolves.toBe("funded");
+    expect(waits.slice(-2)).toEqual([5_000, 10_000]);
+  });
+
   it("treats an existing account as funded", async () => {
     const f = answers(
       new Response('{"detail":"op_already_exists createAccountAlreadyExist"}', { status: 400 }),
