@@ -4,10 +4,8 @@
  * older than Horizon keeps), downloads the PDF from bea.gov, hashes and
  * extracts it, and compares the result with the oracle's record.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Vintage } from "@first-print/bindings/oracle";
-import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, scaled, sha256Hex, type OfficialPosting } from "@first-print/core";
+import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, scaled, type OfficialPosting } from "@first-print/core";
 import { extractReleaseFromPdf, type ExtractResult, type GdpExtraction } from "@first-print/core/extract";
 import {
   HttpError,
@@ -19,6 +17,7 @@ import {
   officialPostingsSince,
   paths,
   readJson,
+  type ArchivePostingsFile,
   type BeaIndexFile,
   type PostingsFile,
 } from "@first-print/watcher";
@@ -83,101 +82,63 @@ export interface VerifyResult {
   extraction?: GdpExtraction;
 }
 
-interface ArchivePostingsFile {
-  postings: Array<OfficialPosting & { archive: { archive: string; checkpoint: string } }>;
-}
-
-function fixturePosting(root: string, txHash: string) {
+/** The postings in the repo: Horizon's, and older ones that were read from the history archive. */
+function committedPostings(root: string): OfficialPosting[] {
   const p = paths(root);
-  const live = readJson<PostingsFile>(p.postings).postings.find((x) => x.tx_hash === txHash);
-  if (live) return live;
-  return readJson<ArchivePostingsFile>(p.archivePostings).postings.find((x) => x.tx_hash === txHash);
+  return [...readJson<PostingsFile>(p.postings).postings, ...readJson<ArchivePostingsFile>(p.archivePostings).postings];
 }
 
-async function readPosting(txHash: string, o: VerifyOptions): Promise<{ row: Row; posting?: OfficialPosting }> {
-  const check = "Commerce posting";
-  if (o.offline) {
-    const f = fixturePosting(o.root, txHash);
-    if (!f) return { row: { ok: false, check, detail: "not in the committed fixtures (run without --offline)" } };
-    return {
-      posting: f,
-      row: { ok: true, check, detail: `from fixtures (offline, not re-fetched): ledger ${f.ledger}, ${f.posted_at}` },
-    };
-  }
+/** The transaction from Horizon or, when it is older than Horizon keeps, from the history archive. */
+async function readTransaction(txHash: string, o: VerifyOptions) {
   try {
-    const { tx, ops } = await fetchTransaction(o.horizon, txHash);
-    const c = classifyTransaction(tx, ops);
-    if (!c.official) return { row: { ok: false, check, detail: `not an official posting: ${c.reason}` } };
-    return {
-      posting: c.posting,
-      row: { ok: true, check, detail: `official self-payment with MEMO_HASH, Horizon mainnet, ledger ${c.posting.ledger}, ${c.posting.posted_at}` },
-    };
+    return { ...(await fetchTransaction(o.horizon, txHash)), source: "horizon", from: "Horizon mainnet" } as const;
   } catch (e) {
     if (!(e instanceof HttpError && e.status === 404)) throw e;
   }
   const known = readJson<ArchivePostingsFile>(paths(o.root).archivePostings).postings.find((x) => x.tx_hash === txHash);
-  if (!known) return { row: { ok: false, check, detail: "not on Horizon, and no history-archive checkpoint is recorded for it" } };
-  const { tx, ops } = await archiveTransaction(txHash, { checkpoint: known.archive.checkpoint, archive: o.archive ?? SDF_ARCHIVE });
-  const c = classifyTransaction(tx, ops);
-  if (!c.official) return { row: { ok: false, check, detail: `not an official posting: ${c.reason}` } };
-  const posting: OfficialPosting = { ...c.posting, data_source: "history-archive" };
-  return {
-    posting,
-    row: {
-      ok: true,
-      check,
-      detail: `official self-payment with MEMO_HASH, SDF history archive checkpoint ${known.archive.checkpoint}, ledger ${posting.ledger}, ${posting.posted_at}`,
-    },
-  };
+  if (!known) return undefined;
+  const { checkpoint } = known.archive;
+  const { tx, ops } = await archiveTransaction(txHash, { checkpoint, archive: o.archive ?? SDF_ARCHIVE });
+  return { tx, ops, source: "history-archive", from: `SDF history archive checkpoint ${checkpoint}` } as const;
 }
 
-async function readDocument(memo: string, o: VerifyOptions): Promise<{ row: Row; bytes?: Uint8Array; name?: string }> {
-  const check = "Document hash";
-  const p = paths(o.root);
-  const entry = readJson<BeaIndexFile>(p.beaIndex).entries.find((e) => e.sha256 === memo);
-  const fixture = () => {
-    if (!entry) return undefined;
-    const bytes = new Uint8Array(readFileSync(join(p.beaDir, entry.file)));
-    return sha256Hex(bytes) === memo ? bytes : undefined;
-  };
+async function readPosting(txHash: string, o: VerifyOptions): Promise<{ row: Row; posting?: OfficialPosting }> {
+  const row = (ok: boolean, detail: string): Row => ({ ok, check: "Commerce posting", detail });
   if (o.offline) {
-    const bytes = fixture();
-    if (!bytes) return { row: { ok: false, check, detail: "no fixture PDF hashes to the memo" } };
-    return { bytes, name: entry!.file, row: { ok: true, check, detail: `sha256(fixtures/bea/${entry!.file}) = memo ${memo}` } };
+    const posting = committedPostings(o.root).find((x) => x.tx_hash === txHash);
+    if (!posting) return { row: row(false, "not in the committed fixtures (run without --offline)") };
+    return { posting, row: row(true, `from fixtures (offline, not re-fetched): ledger ${posting.ledger}, ${posting.posted_at}`) };
   }
-  if (entry) {
+  const found = await readTransaction(txHash, o);
+  if (!found) return { row: row(false, "not on Horizon, and no history-archive checkpoint is recorded for it") };
+  const c = classifyTransaction(found.tx, found.ops);
+  if (!c.official) return { row: row(false, `not an official posting: ${c.reason}`) };
+  const posting = { ...c.posting, data_source: found.source };
+  return { posting, row: row(true, `official self-payment with MEMO_HASH, ${found.from}, ledger ${posting.ledger}, ${posting.posted_at}`) };
+}
+
+/** The document whose hash is the memo: BEA's file, else the committed copy of it. The row says which one it was, and why. */
+async function readDocument(memo: string, o: VerifyOptions): Promise<{ row: Row; bytes?: Uint8Array }> {
+  const row = (ok: boolean, detail: string): Row => ({ ok, check: "Document hash", detail });
+  const entry = readJson<BeaIndexFile>(paths(o.root).beaIndex).entries.find((e) => e.sha256 === memo);
+  if (entry && !o.offline) {
+    let why: string;
     try {
       const pdf = await downloadPdf(entry.url);
-      if (pdf.sha256 === memo) {
-        return { bytes: pdf.bytes, name: entry.file, row: { ok: true, check, detail: `sha256(${entry.url}) = memo ${memo}` } };
-      }
-      const bytes = fixture();
-      if (bytes) {
-        return {
-          bytes,
-          name: entry.file,
-          row: {
-            ok: true,
-            check,
-            detail: `bea.gov now serves different bytes (sha256 ${pdf.sha256}); the committed copy retrieved ${entry.retrieved_at} hashes to memo ${memo}`,
-          },
-        };
-      }
+      if (pdf.sha256 === memo) return { bytes: pdf.bytes, row: row(true, `sha256(${entry.url}) = memo ${memo}`) };
+      why = `bea.gov now serves different bytes (sha256 ${pdf.sha256})`;
     } catch (e) {
-      const bytes = fixture();
-      if (bytes) {
-        return {
-          bytes,
-          name: entry.file,
-          row: { ok: true, check, detail: `bea.gov unreachable (${(e as Error).message}); the committed copy hashes to memo ${memo}` },
-        };
-      }
+      why = e instanceof HttpError ? `bea.gov answers HTTP ${e.status} for ${entry.url}` : `bea.gov unreachable (${(e as Error).message})`;
+    }
+    const copy = await matchMemo(memo, { root: o.root });
+    if (copy.matched && copy.source === "fixture") {
+      return { bytes: copy.bytes, row: row(true, `${why}; the committed copy, retrieved ${entry.retrieved_at}, hashes to memo ${memo}`) };
     }
   }
-  const m = await matchMemo(memo, { online: true, root: o.root });
-  if (!m.matched) return { row: { ok: false, check, detail: `no BEA GDP PDF hashes to memo ${memo} (${m.reason})` } };
-  if (m.source === "fixture") return { bytes: m.bytes, name: m.entry.file, row: { ok: true, check, detail: `sha256(fixtures/bea/${m.entry.file}) = memo ${memo}` } };
-  return { bytes: m.pdf.bytes, name: m.pdf.url, row: { ok: true, check, detail: `sha256(${m.pdf.url}) = memo ${memo}` } };
+  const m = await matchMemo(memo, { online: !o.offline, root: o.root });
+  if (!m.matched) return { row: row(false, `no BEA GDP PDF hashes to memo ${memo} (${m.reason})`) };
+  if (m.source === "fixture") return { bytes: m.bytes, row: row(true, `sha256(fixtures/bea/${m.entry.file}) = memo ${memo}`) };
+  return { bytes: m.pdf.bytes, row: row(true, `sha256(${m.pdf.url}) = memo ${memo}`) };
 }
 
 const pct = (tenths: bigint) => `${scaled(tenths, 1)}%`;
@@ -276,11 +237,13 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
     return done({ posting });
   }
   const ex = growth.extraction;
+  const outBeforePosting = ex.releasedAt <= Date.parse(posting.posted_at) / 1000;
+  const released = `released ${ex.releasedAtIso}${outBeforePosting ? "" : ", which is after its hash was posted"}`;
   rows.push(
     {
-      ok: ex.releasedAt <= Date.parse(posting.posted_at) / 1000,
+      ok: outBeforePosting,
       check: "Extraction",
-      detail: `${ex.label} ${ex.year}Q${ex.quarter} = ${ex.valueText}% (value ${ex.value}), released ${ex.releasedAtIso}, ${ex.extractor}`,
+      detail: `${ex.label} ${ex.year}Q${ex.quarter} = ${ex.valueText}% (value ${ex.value}), ${released}, ${ex.extractor}`,
     },
     ...(await growthRows(ex, posting, o)),
     await pricesRow(prices, posting, o),
@@ -291,9 +254,8 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
 /** Official postings on a UTC date: from the committed fixtures or, for one that is newer than they are, from `horizon`. */
 export async function postingsOnDate(root: string, date: string, horizon?: string): Promise<string[]> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("expected YYYY-MM-DD");
-  const p = paths(root);
   const on = (all: readonly OfficialPosting[]) => [...new Set(all.filter((x) => x.posted_at.startsWith(date)).map((x) => x.tx_hash))];
-  const known = on([...readJson<PostingsFile>(p.postings).postings, ...readJson<ArchivePostingsFile>(p.archivePostings).postings]);
+  const known = on(committedPostings(root));
   if (known.length > 0 || !horizon) return known;
   return on((await officialPostingsSince(horizon, `${date}T00:00:00Z`)).postings);
 }
