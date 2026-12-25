@@ -6,13 +6,13 @@ import { TryIt, flags } from "../src/components/TryIt";
 import { DEPLOYMENTS, FIXTURES, GDP, PAYEMS, PRICES, STORMS, type VintageRecord } from "../src/data";
 import { JOBS, STORM } from "../src/figures";
 import { askablePeriods, endOfDay, headline, holds, knownValues, opening, verdict } from "../src/question";
+import { live } from "./live";
 
 const chain = vi.hoisted(() => ({
   readResolution: vi.fn<(d: unknown, series: string, period: number, policy: Policy) => Promise<Resolution>>(),
 }));
 vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<object>()), ...chain }));
 
-const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const ready = (value: bigint, label: string): Resolution => ({ tag: "Ready", values: [value, label, 1793277000n] });
 const PENDING: Resolution = { tag: "Pending", values: undefined };
 

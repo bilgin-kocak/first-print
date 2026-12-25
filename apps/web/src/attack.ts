@@ -7,7 +7,7 @@
 import type { AttestorSig, PeriodState, VintageInput } from "@first-print/bindings/oracle";
 import { marketClient, oracleClient } from "@first-print/chain/clients";
 import { ContractCallError, fund, read, sendRefused } from "@first-print/chain/tx";
-import { claimMessage, encodeClaim, networkId, sha256, signMessage, utf8 } from "@first-print/core";
+import { claimMessage, encodeClaim, networkId, nextPeriod, sha256, signMessage, utf8 } from "@first-print/core";
 import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
 import { GDP, type Deployment } from "./data";
 import { STAKE, netOf } from "./open-market";
@@ -25,8 +25,6 @@ export interface Target {
   attestors: { threshold: number; count: number };
 }
 
-export const nextQuarter = (period: number) => (period % 10 < 4 ? period + 1 : (Math.floor(period / 10) + 1) * 10 + 1);
-
 export function targetOf(d: Deployment): Target | undefined {
   const first = d.vintages.filter((v) => v.series === GDP.id && v.label === GDP.labels[0]).sort((a, b) => b.period - a.period)[0];
   if (!first || !d.attestors) return undefined;
@@ -35,7 +33,7 @@ export function targetOf(d: Deployment): Target | undefined {
     period: first.period,
     value: BigInt(first.value),
     proposeTx: first.propose_tx,
-    next: nextQuarter(first.period),
+    next: nextPeriod(first.period)!,
     market: m && { id: m.id, question: m.question, closesAt: m.betting_closes_at },
     attestors: { threshold: d.attestors.threshold, count: d.attestors.public_keys_hex.length },
   };

@@ -4,9 +4,11 @@ import { readInputs } from "./docs/inputs";
 import { casesBlock, oftenBlock, problemBlock } from "./docs/overview";
 import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, refusedBlock, seriesBlock, settledBlock } from "./readme-blocks";
 
-const inputs = readInputs(resolve(__dirname, ".."));
-const demo = inputs.demo!;
-const live = inputs.live!;
+const files = readInputs(resolve(__dirname, ".."));
+const demo = files.demo!;
+/** With the figures that were out by December 1, 2026: the hourly job adds the next ones to the file (due.ts). */
+const live = { ...files.live!, vintages: files.live!.vintages.filter((v) => v.released_at < Date.UTC(2026, 11, 1) / 1000) };
+const inputs = { ...files, live };
 /** A table's rows without its head. */
 const rowsOf = (block: string) => block.split("\n").filter((l) => l.startsWith("| ")).slice(1);
 const tx = "\\[`[0-9a-f]{10}…`\\]\\(https://stellar\\.expert/explorer/testnet/tx/[0-9a-f]{64}\\)";
@@ -63,6 +65,11 @@ describe("README.md", () => {
       expect(rows.find((r) => r.includes(s.id))!.includes("**Attested-only**")).toBe(attested);
     }
     expect(block).toContain(`**${live.vintages.length} versions**`);
+
+    // When the next jobs figure comes, the months in between are still missing.
+    const next = { ...live.vintages.find((v) => v.series === "US_PAYEMS_CHG")!, period: 202612, value: "90" };
+    const later = seriesBlock({ ...inputs, live: { ...live, vintages: [...live.vintages, next] } });
+    expect(rowsOf(later).find((r) => r.includes("US_PAYEMS_CHG"))).toMatch(/`90` is 90K \| `202612` is Dec 2026 \| .* \| Jun 2025, Dec 2026 \|/);
     expect(seriesBlock({ ...inputs, live: undefined })).toBe("No live oracle yet.");
   });
 

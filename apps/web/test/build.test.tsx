@@ -6,8 +6,8 @@ import { wanted } from "../src/App";
 import { Build } from "../src/components/Build";
 import { DEPLOYMENTS, type Deployment } from "../src/data";
 import { NOTE_COUPON, askCommand } from "../src/snippets";
+import { live } from "./live";
 
-const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const root = join(import.meta.dirname, "../../..");
 
 afterEach(() => {

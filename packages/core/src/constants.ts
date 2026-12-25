@@ -125,10 +125,11 @@ export function quarterPeriod(year: number, quarter: number): number {
   return year * 10 + quarter;
 }
 
-/** Monthly periods are encoded as YYYYMM (June 2025 = 202506). */
-export function monthPeriod(year: number, month: number): number {
-  if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error(`bad month ${month}`);
-  return year * 100 + month;
+/** The quarter (YYYYQ) or month (YYYYMM) after this one. Storms are numbered, so none comes after another. */
+export function nextPeriod(period: number): number | undefined {
+  if (period > 999_999) return undefined;
+  const [unit, last] = period < 100_000 ? [10, 4] : [100, 12];
+  return period % unit < last ? period + 1 : (Math.floor(period / unit) + 1) * unit + 1;
 }
 
 /** The ocean basins in the National Hurricane Center's storm numbers: Atlantic, eastern and central Pacific. */

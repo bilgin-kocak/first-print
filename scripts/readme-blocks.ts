@@ -3,6 +3,7 @@
  * settled on it, and how to ask it. The longer tables are in the documents next to this file, in docs/.
  */
 import type { Deployment, VintageRecord } from "@first-print/chain";
+import { nextPeriod } from "@first-print/core";
 import { HEDGE_OUTCOMES, feedFigure, snippet } from "./docs/examples";
 import {
   DEMO_PATH,
@@ -32,6 +33,17 @@ const ATTESTED_SOURCES: Record<string, string> = {
   NHC_LANDFALL_MB: "The hurricane center's bulletin and final report",
 };
 
+/** "Q4 2025 to Q3 2026", or "Jun 2025, Dec 2026" when periods are missing in between. */
+function periodList(ascending: readonly number[]): string {
+  const runs: number[][] = [];
+  for (const p of ascending) {
+    const run = runs.at(-1);
+    if (run && nextPeriod(run.at(-1)!) === p) run.push(p);
+    else runs.push([p]);
+  }
+  return runs.map((run) => [...new Set([run[0]!, run.at(-1)!])].map(formatPeriod).join(" to ")).join(", ");
+}
+
 /** What a contract can ask the live oracle: every series, how to write a period and read an answer, and what is on record. */
 export function seriesBlock(i: Inputs): string {
   const d = i.live;
@@ -43,11 +55,11 @@ export function seriesBlock(i: Inputs): string {
     const records = d.vintages.filter((v) => v.series === s.id);
     const periods = [...new Set(records.map((v) => v.period))].sort((a, b) => a - b);
     const last = periods.at(-1);
-    const example = records.find((v) => v.period === last && v.label === s.labels[0]);
-    if (last === undefined || !example) throw new Error(`the live oracle holds no first figure of ${s.id}`);
+    const [example] = records.filter((v) => v.period === last).sort((a, b) => s.labels.indexOf(a.label) - s.labels.indexOf(b.label));
+    if (last === undefined || !example) throw new Error(`the live oracle holds no figure of ${s.id}`);
     const storm = i.storms.find((x) => x.series === s.id && x.period === last);
     const hurricane = storm && `Hurricane ${storm.name[0]}${storm.name.slice(1).toLowerCase()}`;
-    const held = hurricane ?? [...new Set([periods[0]!, last])].map(formatPeriod).join(" to ");
+    const held = hurricane ?? periodList(periods);
     return [
       `\`${s.id}\``,
       `${seriesMeaning(s.id)}. \`${example.value}\` is ${formatValue(s.id, example.value)}`,

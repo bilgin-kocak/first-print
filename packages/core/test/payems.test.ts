@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { alfredPayemsUrl, blsReleaseTime, checkPayemsLabel, extractPayemsChange, formatPeriod } from "../src";
+import { alfredPayemsUrl, blsReleaseTime, checkPayemsLabel, extractPayemsChange, formatPeriod, nextPeriod } from "../src";
 
 const dir = join(__dirname, "../../../fixtures/labor");
 const csv = (vintage: string) => readFileSync(join(dir, `payems-${vintage}.csv`), "utf8");
@@ -62,6 +62,13 @@ describe("blsReleaseTime", () => {
   it("builds the ALFRED URL the fixtures came from", () => {
     const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) as { entries: Array<{ url: string; vintage: string }> };
     for (const e of index.entries) expect(e.url).toBe(alfredPayemsUrl(e.vintage, "2025-05-01"));
+  });
+});
+
+describe("nextPeriod", () => {
+  it("counts quarters and months over the end of a year, as the feed contract does", () => {
+    expect([20263, 20264, 202511, 202512].map(nextPeriod)).toEqual([20264, 20271, 202512, 202601]);
+    expect(nextPeriod(2015220)).toBeUndefined();
   });
 });
 

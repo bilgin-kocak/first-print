@@ -4,11 +4,11 @@ import type { Market, OracleAnswer, Side, State, Terms } from "@first-print/bind
 import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { OpenMarket, resultText } from "../src/components/OpenMarket";
-import { DEPLOYMENTS, type Deployment } from "../src/data";
+import { type Deployment } from "../src/data";
 import { GDP_GROWTH, JOBS } from "../src/figures";
 import * as om from "../src/open-market";
+import { live } from "./live";
 
-const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const ask: om.MarketAsk = {
   figure: GDP_GROWTH,
   period: 20263,

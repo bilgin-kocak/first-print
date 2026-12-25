@@ -2,9 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import recorded from "../../../fixtures/live/refused-2026q3-adv.json";
 import { BAD_SIGNATURE, attack, attackChain, attackForReal, targetOf } from "../src/attack";
-import { DEPLOYMENTS } from "../src/data";
+import { live } from "./live";
 
-const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const target = targetOf(live)!;
 
 /** Testnet as it answered when a refusal was put on its ledger. The sender exists once friendbot has made it. */

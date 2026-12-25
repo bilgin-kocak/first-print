@@ -6,11 +6,11 @@ import { ContractCallError } from "@first-print/chain/tx";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
 import { Markets } from "../src/components/Markets";
 import { Next, gap, holding, until } from "../src/components/Next";
-import { DEPLOYMENTS, type Deployment } from "../src/data";
+import { type Deployment } from "../src/data";
 import { BET, accountLink, chance, isNext, keepAccount, nextPairs, openAccount, owed, pays } from "../src/next";
 import type { MarketChain } from "../src/open-market";
+import { live } from "./live";
 
-const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const [jobs, growth] = nextPairs(live) as [ReturnType<typeof nextPairs>[number], ReturnType<typeof nextPairs>[number]];
 const START = 500_000_000n;
 const tag = <T extends string>(t: T) => ({ tag: t, values: undefined });

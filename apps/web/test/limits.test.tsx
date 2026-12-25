@@ -1,11 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Limits, postingLag } from "../src/components/Limits";
-import { DEPLOYMENTS, POSTINGS } from "../src/data";
+import { POSTINGS } from "../src/data";
+import { live } from "./live";
 
 afterEach(cleanup);
 
-const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const answer = (question: string) => screen.getByText(question).nextElementSibling!.textContent!;
 
 describe("Limits", () => {

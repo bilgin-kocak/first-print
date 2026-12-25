@@ -8,7 +8,6 @@ import {
   BAD_SIGNATURE,
   attack,
   attackChain,
-  nextQuarter,
   signaturesIn,
   targetOf,
   type AttackChain,
@@ -16,10 +15,9 @@ import {
   type attackForReal,
 } from "../src/attack";
 import { Attack } from "../src/components/Attack";
-import { DEPLOYMENTS } from "../src/data";
 import { posting } from "./helpers";
+import { live } from "./live";
 
-const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
 const target = targetOf(live)!;
 const { message } = attackChain(live);
 
@@ -66,7 +64,6 @@ function contracts(over: Partial<AttackChain> = {}) {
 describe("attack", () => {
   it("aims at the newest first print on record and the quarter after it", () => {
     expect(target).toMatchObject({ period: 20263, value: 34n, next: 20264, attestors: { threshold: 2, count: 3 }, market: { id: 0, closesAt: 1798032540 } });
-    expect(nextQuarter(20264)).toBe(20271);
     expect(targetOf({ ...live, vintages: [] })).toBeUndefined();
   });
 
