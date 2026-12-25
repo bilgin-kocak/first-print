@@ -21,6 +21,7 @@ import {
   type Pair,
 } from "../next";
 import { marketChain, type MarketChain } from "../open-market";
+import { verdictOf } from "../question";
 import { trouble, unclear } from "../trouble";
 import { Button, Copy, Ext, Hash, Stamp, day, until, useHandover, utc } from "./ui";
 
@@ -81,10 +82,10 @@ export function holding(p: Position | undefined, m?: Market): string {
   const parts = [p?.yes ? `${xlm(p.yes)} XLM on YES` : "", p?.no ? `${xlm(p.no)} XLM on NO` : ""].filter(Boolean);
   if (!p || parts.length === 0) return "";
   const bets = parts.join(" and ");
-  if (!m || m.state.tag === "Open") return `You have ${bets}.`;
+  const is = m && verdictOf(m);
+  if (!m || is === "WAIT") return `You have ${bets}.`;
   if (p.claimed) return `You collected ${about(payout(m, p))} XLM.`;
-  if (m.state.tag === "Void") return `You had ${bets}. Everyone gets their stake back.`;
-  return `You had ${bets}, and ${m.state.values[0].tag.toUpperCase()} won.`;
+  return is === "VOID" ? `You had ${bets}. Everyone gets their stake back.` : `You had ${bets}, and ${is} won.`;
 }
 
 /** What the two bars say together, from the percentages as shown. */
@@ -129,8 +130,7 @@ function ContestRow({
 }) {
   const { around, to } = useHandover<HTMLParagraphElement>();
   const { market } = seen;
-  const state = market?.state;
-  const word = !state ? (seen.failed ? "?" : "…") : state.tag === "Open" ? "WAIT" : state.tag === "Void" ? "VOID" : state.values[0].tag.toUpperCase();
+  const is = market && verdictOf(market);
   const yes = market && Math.round(chance(market));
   const due = market && position ? owed(market, position) : 0n;
   const late = said?.late?.(seen);
@@ -150,7 +150,7 @@ function ContestRow({
         <h3>{version}</h3>
         <p className="quiet">Out {utc(releasedAt)}</p>
       </div>
-      {open ? side("Yes") : <Stamp is={market && (word.toLowerCase() as "wait" | "void" | "yes" | "no")}>{word}</Stamp>}
+      {open ? side("Yes") : <Stamp is={is} failed={seen.failed} />}
       {yes === undefined ? (
         <div className="odds" role="img" aria-label="The odds haven’t been read" />
       ) : (
@@ -168,7 +168,7 @@ function ContestRow({
           <strong>Collect</strong>
           <span>{about(due)} XLM</span>
         </Button>
-      ) : word === "WAIT" && out ? (
+      ) : is === "WAIT" && out ? (
         <Button className="button button-line next-bet" off={busy} onClick={onSettle}>
           <strong>Settle</strong>
           <span>Anyone can</span>

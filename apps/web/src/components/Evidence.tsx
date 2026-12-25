@@ -3,6 +3,7 @@ import { settledOutcome } from "@first-print/chain/records";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { commerceTx, explorer } from "../config";
 import { GDP, GDP_2025Q3, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "../data";
+import { yesNo } from "../question";
 import { Ext, Fold, Stamp, day } from "./ui";
 
 const BEA_NOTICE = "https://www.bea.gov/news/blog/2025-12-10/economic-release-schedule-updates";
@@ -20,6 +21,7 @@ function MissingEstimate() {
   const first = release(20253, "INITIAL");
   if (!before?.extraction.released_at || !first?.extraction.released_at) return null;
 
+  const paid = yesNo(kalshi.flipped.result === "yes");
   const dates = [before.extraction.released_at, kalshi.closed_at, kalshi.settled_at, first.extraction.released_at] as const;
   const days = dates.slice(1).map((d, i) => Math.round((Date.parse(d) - Date.parse(dates[i]!)) / 86_400_000));
   const columns = [...days, 30].map((n) => `minmax(0, ${n}fr)`).join(" ");
@@ -47,7 +49,7 @@ function MissingEstimate() {
         <span className="gap-bar" />
         <p className="gap-day">{day(dates[2])}</p>
         <p className="gap-figure">{kalshi.settled_on}%</p>
-        <Stamp is={kalshi.flipped.result === "yes" ? "yes" : "no"}>Settled {kalshi.flipped.result.toUpperCase()}</Stamp>
+        <Stamp is={paid}>Settled {paid}</Stamp>
         <p>
           Kalshi settled all {kalshi.markets} of its Q3 markets on this figure,{" "}
           {Math.floor(Number(kalshi.volume_contracts)).toLocaleString("en-US")} contracts.
@@ -60,7 +62,7 @@ function MissingEstimate() {
         <span className="gap-bar">First figure for Q3</span>
         <p className="gap-day">{day(dates[3])}</p>
         <p className="gap-figure">{percent(first)}</p>
-        <Stamp is="yes">Would be YES</Stamp>
+        <Stamp is="YES">Would be YES</Stamp>
         <p>BEA’s first estimate for Q3. Polymarket had named the same cancelled one. It waited, and settled after this.</p>
         <p className="quiet links">
           <GovernmentHash doc={first} />
@@ -94,22 +96,19 @@ function Replay({ deployments }: { deployments: readonly Deployment[] }) {
         </p>
       </div>
       <ul>
-        {rows.map(({ m, code, name, text }) => {
-          const outcome = settledOutcome(m);
-          return (
-            <li key={code}>
-              <Stamp is={outcome === "YES" ? "yes" : outcome === "NO" ? "no" : "void"}>{outcome}</Stamp>
-              <div>
-                <p>
-                  <code>{code}</code> <span>{name}</span>
-                </p>
-                <p>
-                  {text} <Ext href={explorer(d).tx(m.settle!.tx!)}>See it settle</Ext>
-                </p>
-              </div>
-            </li>
-          );
-        })}
+        {rows.map(({ m, code, name, text }) => (
+          <li key={code}>
+            <Stamp is={settledOutcome(m)} />
+            <div>
+              <p>
+                <code>{code}</code> <span>{name}</span>
+              </p>
+              <p>
+                {text} <Ext href={explorer(d).tx(m.settle!.tx!)}>See it settle</Ext>
+              </p>
+            </div>
+          </li>
+        ))}
       </ul>
     </div>
   );

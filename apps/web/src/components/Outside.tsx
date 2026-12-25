@@ -1,19 +1,17 @@
 import { useMemo } from "react";
+import type { Outcome } from "@first-print/chain/records";
 import source from "../../../../fixtures/third-party/stellar-hedge/source.json";
 import { idOf, readFeed } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { LABEL_NAMES, periodName, scaled, xlm, type Deployment, type HedgeRecord } from "../data";
 import { useReadings, type Reading } from "../readings";
 import { MarketSide } from "./Markets";
-import { Ext, Fold, Stamp, type Answer } from "./ui";
+import { Ext, Fold, Stamp } from "./ui";
 
 type Settled = HedgeRecord["markets"][number] & { resolve: NonNullable<HedgeRecord["markets"][number]["resolve"]> };
 
-const OUTCOMES: Record<string, { word: string; is?: Answer }> = {
-  ResolvedYes: { word: "YES", is: "yes" },
-  ResolvedNo: { word: "NO", is: "no" },
-  Void: { word: "VOID", is: "void" },
-};
+/** Their contract's word for each outcome. */
+const OUTCOMES: Record<string, Outcome> = { ResolvedYes: "YES", ResolvedNo: "NO", Void: "VOID" };
 
 /** The feed's 14 decimals, without the zeros an estimate never fills: "4.3". */
 const figure = (price: string | bigint) => scaled(price, 14).replace(/(\.\d)0+$/, "$1");
@@ -56,10 +54,11 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
       <div>
         {markets.map((m) => {
           const { period, version } = inWords(m.asset);
-          const o = OUTCOMES[m.resolve.status] ?? { word: m.resolve.status };
+          const outcome = OUTCOMES[m.resolve.status];
+          const word = outcome ?? m.resolve.status;
           return (
             <article key={m.id} className="market" aria-label={`${source.project} market ${m.id}`}>
-              <Stamp is={o.is}>{o.word}</Stamp>
+              <Stamp is={outcome}>{word}</Stamp>
               <div>
                 <h3>
                   Was {period} real GDP growth above {above}%? ({version})
@@ -67,7 +66,7 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
                 <p>
                   It asks for the price of <code>{m.asset}</code>.
                 </p>
-                <p>{o.is === "void" ? "The feed had no price in time, so everyone gets their stake back." : prices(m, o.word, read(m.asset))}</p>
+                <p>{outcome === "VOID" ? "The feed had no price in time, so everyone gets their stake back." : prices(m, word, read(m.asset))}</p>
               </div>
               <MarketSide
                 yes={staked(m, "Yes")}

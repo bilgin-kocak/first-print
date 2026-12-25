@@ -89,7 +89,7 @@ describe("runMarket", () => {
     expect(settledAt).toBeGreaterThanOrEqual(Number(f.terms().betting_closes_at));
     expect(f.calls.filter((c) => c.startsWith("claim"))).toEqual(["claim Yes"]);
     expect(run.paid).toEqual({ you: 2n * om.STAKE, other: 0n });
-    expect(resultText(run)).toMatchObject({ badge: "YES", text: expect.stringMatching(/answered SECOND 4\.3%\. You won: you staked 100 XLM and the contract paid you 200\./) });
+    expect(resultText(run)).toMatchObject({ is: "YES", text: expect.stringMatching(/answered SECOND 4\.3%\. You won: you staked 100 XLM and the contract paid you 200\./) });
     expect(reports[0]!.steps[0]!.state).toBe("doing");
   });
 
@@ -99,13 +99,13 @@ describe("runMarket", () => {
     const run = await om.runMarket(f.chain, { ...ask, figure: JOBS, period: 202506, threshold: 0n, policy }, () => {});
     expect(f.terms()).toMatchObject({ series: "US_PAYEMS_CHG", period: 202506, threshold: 0n, scale: 0, policy });
     expect(f.terms().question).toBe("Was US job growth in June 2025 above 0?");
-    expect(resultText(run)).toMatchObject({ badge: "NO", text: expect.stringMatching(/answered BENCH −20K\. You lost/) });
+    expect(resultText(run)).toMatchObject({ is: "NO", text: expect.stringMatching(/answered BENCH −20K\. You lost/) });
   });
 
   it("says so when the visitor picked the losing side", async () => {
     const run = await om.runMarket(fakeChain(ready(34n, "ADV")).chain, ask, () => {});
     expect(run.paid).toEqual({ you: 0n, other: 2n * om.STAKE });
-    expect(resultText(run)).toMatchObject({ badge: "NO", text: expect.stringMatching(/You lost your 100 XLM: the contract paid the other side 200/) });
+    expect(resultText(run)).toMatchObject({ is: "NO", text: expect.stringMatching(/You lost your 100 XLM: the contract paid the other side 200/) });
   });
 
   it("waits for the deadline and refunds both sides when the rule has no final value", async () => {
@@ -113,7 +113,7 @@ describe("runMarket", () => {
     const run = await om.runMarket(f.chain, ask, () => {});
     expect(Number(f.calls.find((c) => c.startsWith("settle"))!.split(" ").at(-1))).toBeGreaterThanOrEqual(Number(f.terms().resolve_by));
     expect(run.paid).toEqual({ you: om.STAKE, other: om.STAKE });
-    expect(resultText(run)).toMatchObject({ badge: "VOID", text: expect.stringMatching(/nobody lost/) });
+    expect(resultText(run)).toMatchObject({ is: "VOID", text: expect.stringMatching(/nobody lost/) });
   });
 
   it("tries again when another visitor took the market number", async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import type { Verdict } from "../question";
 import type { Check } from "../verify";
 
 export function Ext({ href, children }: { href: string | undefined; children: ReactNode }) {
@@ -61,11 +62,12 @@ export function Unread({ what, why }: { what: string; why: string }) {
   );
 }
 
-export type Answer = "yes" | "no" | "wait" | "void";
-
-/** The outcome of a question. The colour always means the same thing: red is NO, blue is YES, yellow has no value yet. */
-export function Stamp({ is, children }: { is?: Answer; children: ReactNode }) {
-  return <span className={`stamp ${is ? `stamp-${is}` : ""}`}>{children}</span>;
+/**
+ * The outcome of a question. The colour always means the same thing: red is NO, blue is YES, yellow has no value yet.
+ * Without an outcome it shows that one is on its way, or that it couldn't be read.
+ */
+export function Stamp({ is, failed, children = is ?? (failed ? "?" : "…") }: { is?: Verdict; failed?: boolean; children?: ReactNode }) {
+  return <span className={`stamp ${is ? `stamp-${is.toLowerCase()}` : ""}`}>{children}</span>;
 }
 
 /** A long story or a record, closed until someone wants it. A link to its id opens it (links.ts). */

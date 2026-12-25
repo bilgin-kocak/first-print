@@ -5,7 +5,7 @@ import { explorer } from "../config";
 import { LABEL_NAMES, PAYEMS, PAYEMS_PERIOD, jobs, monthName, payrollRows, type Deployment, type PayrollRow } from "../data";
 import { JOBS } from "../figures";
 import { askLink } from "../links";
-import { askablePeriods } from "../question";
+import { askablePeriods, yesNo } from "../question";
 import { useReadings } from "../readings";
 import { recordsOf, standing, type Records } from "./VersionCard";
 import { Ext, Fold, Hash, Stamp, Status, Unread, day, utc } from "./ui";
@@ -39,7 +39,7 @@ function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low
         <span aria-hidden="true" />
         <strong>{value !== undefined ? jobs(value) : voided.length ? "No record" : "Not yet"}</strong>
       </div>
-      {value !== undefined && <Stamp is={n > 0 ? "yes" : "no"}>{n > 0 ? "YES" : "NO"}</Stamp>}
+      {value !== undefined && <Stamp is={yesNo(n > 0)} />}
       <details>
         <summary>Source</summary>
         <dl className="facts">

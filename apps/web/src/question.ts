@@ -1,4 +1,5 @@
 /** The question a market asks ("was growth above 4.0%?") and how one oracle answer decides it. */
+import type { Market } from "@first-print/bindings/market";
 import type { Resolution } from "@first-print/bindings/oracle";
 import { settledOutcome, type Outcome } from "@first-print/chain/records";
 import { DEPLOYMENTS, GDP, release, scaled, type Deployment, type FixtureDoc } from "./data";
@@ -28,13 +29,27 @@ export function opening(values: readonly number[]): { cmp: Cmp; threshold: numbe
   return { cmp: flips("Gte") > flips("Gt") ? "Gte" : "Gt", threshold };
 }
 
+/** The outcome of a question, or that it has none yet. */
 export type Verdict = Outcome | "WAIT";
+
+export const yesNo = (yes: boolean): Outcome => (yes ? "YES" : "NO");
 
 /** What a market does with the answer: Pending waits (and voids at its deadline), Unavailable voids. */
 export function verdict(r: Resolution, cmp: Cmp, threshold: bigint): Verdict {
   if (r.tag === "Pending") return "WAIT";
   if (r.tag === "Unavailable") return "VOID";
-  return holds(r.values[0], cmp, threshold) ? "YES" : "NO";
+  return yesNo(holds(r.values[0], cmp, threshold));
+}
+
+/** How a market stands, by its contract. */
+export function verdictOf({ state }: Pick<Market, "state">): Verdict {
+  if (state.tag === "Open") return "WAIT";
+  return state.tag === "Void" ? "VOID" : yesNo(state.values[0].tag === "Yes");
+}
+
+/** What a market settled on: the value, its label and its release time. Nothing if the oracle had no final value for it. */
+export function settledOn({ answer }: Pick<Market, "answer">) {
+  return answer.tag === "Answered" && answer.values[0].tag === "Ready" ? answer.values[0].values : undefined;
 }
 
 export function resolutionCode(r: Resolution): string {
@@ -75,7 +90,7 @@ interface HeadlineSide {
   label: string;
   value: string;
   doc: FixtureDoc;
-  yes: boolean;
+  outcome: Outcome;
   /** The demo market that settled this way on testnet, when the build has one. */
   settleTx?: string;
 }
@@ -92,7 +107,7 @@ export function headline(deployments: readonly Deployment[] = DEPLOYMENTS): Head
     const doc = release(HEADLINE.period, label);
     if (!doc?.extraction.value) return [];
     const value = BigInt(doc.extraction.value);
-    const yes = holds(value, HEADLINE.cmp, HEADLINE.threshold);
+    const outcome = yesNo(holds(value, HEADLINE.cmp, HEADLINE.threshold));
     const market = demo?.markets.find(
       (m) =>
         m.series === GDP.id &&
@@ -100,8 +115,8 @@ export function headline(deployments: readonly Deployment[] = DEPLOYMENTS): Head
         m.policy === policy &&
         m.cmp === HEADLINE.cmp &&
         m.threshold === String(HEADLINE.threshold) &&
-        settledOutcome(m) === (yes ? "YES" : "NO"),
+        settledOutcome(m) === outcome,
     );
-    return [{ label, value: scaled(value, GDP.scale), doc, yes, settleTx: market?.settle?.tx }];
+    return [{ label, value: scaled(value, GDP.scale), doc, outcome, settleTx: market?.settle?.tx }];
   });
 }

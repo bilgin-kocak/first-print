@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { explorer } from "../config";
 import { xlm, type Deployment } from "../data";
 import { STAKE, finished, marketChain, marketQuestion, newRun, runMarket, type MarketAsk, type MarketChain, type Run, type Step, type StepId } from "../open-market";
-import type { Verdict } from "../question";
-import { Button, Ext, Icon, Stamp, type Answer } from "./ui";
+import { settledOn, verdictOf, yesNo, type Verdict } from "../question";
+import { Button, Ext, Icon, Stamp } from "./ui";
 
 const TITLES: Record<StepId, string> = {
   accounts: "Make two test accounts",
@@ -25,26 +25,20 @@ function useTick(active: boolean): number {
 }
 
 /** The end of a run in one sentence, from what the contract stored and paid. */
-export function resultText(r: Run): { badge: string; is: Answer; text: string } | undefined {
+export function resultText(r: Run): { is: Verdict; text: string } | undefined {
   if (!r.market || !r.paid) return undefined;
-  const { state, answer } = r.market;
+  const is = verdictOf(r.market);
   const got = xlm(r.paid.you);
-  if (state.tag === "Void") {
-    return {
-      badge: "VOID",
-      is: "void",
-      text: `The oracle had no final value for this rule by the deadline, so nobody lost: you got your ${got} XLM back, and so did the other side.`,
-    };
+  if (is === "WAIT") return undefined;
+  if (is === "VOID") {
+    return { is, text: `The oracle had no final value for this rule by the deadline, so nobody lost: you got your ${got} XLM back, and so did the other side.` };
   }
-  if (state.tag !== "Resolved") return undefined;
-  const side = state.values[0].tag;
-  const ready = answer.tag === "Answered" && answer.values[0].tag === "Ready" ? answer.values[0].values : undefined;
-  const why = ready ? `The oracle answered ${ready[1]} ${r.ask.figure.value(ready[0])}. ` : "";
+  const [value, label] = settledOn(r.market) ?? [];
+  const why = value === undefined ? "" : `The oracle answered ${label} ${r.ask.figure.value(value)}. `;
   return {
-    badge: side.toUpperCase(),
-    is: side === "Yes" ? "yes" : "no",
+    is,
     text:
-      side === r.ask.side
+      is === yesNo(r.ask.side === "Yes")
         ? `${why}You won: you staked ${xlm(STAKE)} XLM and the contract paid you ${got}.`
         : `${why}You lost your ${xlm(STAKE)} XLM: the contract paid the other side ${xlm(r.paid.other)}.`,
   };
@@ -90,7 +84,7 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
       <div role="status">
         {result && (
           <p className="run-result">
-            <Stamp is={result.is}>Settled {result.badge}</Stamp> <span>{result.text}</span>
+            <Stamp is={result.is}>Settled {result.is}</Stamp> <span>{result.text}</span>
           </p>
         )}
         {run.error && (

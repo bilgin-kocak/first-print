@@ -69,15 +69,15 @@ export function Hero({ deployments, betting }: { deployments: readonly Deploymen
               <span>{threshold}</span>
             </p>
             {sides.map((s) => (
-              <div key={s.label} className={`print ${s.yes ? "print-yes" : "print-no"}`}>
+              <div key={s.label} className={`print print-${s.outcome.toLowerCase()}`}>
                 <p className="print-name">
                   {NAMES[s.label]} {s.doc.extraction.released_at && <span>{day(s.doc.extraction.released_at)}</span>}
                 </p>
                 <p className="print-value">{s.value}%</p>
-                <Stamp is={s.yes ? "yes" : "no"}>{s.yes ? "YES" : "NO"}</Stamp>
+                <Stamp is={s.outcome} />
                 <p className="quiet links">
                   <Ext href={s.doc.posting ? commerceTx(s.doc.posting.tx_hash) : undefined}>Government hash</Ext>
-                  {s.settleTx && <Ext href={explorer(demo).tx(s.settleTx)}>Test market settled {s.yes ? "YES" : "NO"}</Ext>}
+                  {s.settleTx && <Ext href={explorer(demo).tx(s.settleTx)}>Test market settled {s.outcome}</Ext>}
                 </p>
               </div>
             ))}

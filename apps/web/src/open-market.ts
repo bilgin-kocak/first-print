@@ -11,7 +11,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { idOf, netOf } from "./chain";
 import type { Deployment } from "./data";
 import type { Figure } from "./figures";
-import { CMP_WORDS, type Cmp } from "./question";
+import { CMP_WORDS, verdictOf, yesNo, type Cmp } from "./question";
 import { trouble } from "./trouble";
 
 /** 100 test XLM on each side. Friendbot gives each account 10,000. */
@@ -213,13 +213,14 @@ export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: 
 
     await step("pay", async () => {
       const paid = { you: 0n, other: 0n };
-      const owed = (tag: Side["tag"]) => market.state.tag === "Void" || (market.state.tag === "Resolved" && market.state.values[0].tag === tag);
+      const outcome = verdictOf(market);
+      const owed = (tag: Side["tag"]) => outcome === "VOID" || outcome === yesNo(tag === "Yes");
       const pay = async (who: "you" | "other", kp: Keypair, label: string) => {
         const c = await chain.claim(kp, id);
         paid[who] = c.amount;
         landed("pay", label, c.tx);
       };
-      const verb = market.state.tag === "Void" ? "refunded" : "paid";
+      const verb = outcome === "VOID" ? "refunded" : "paid";
       await Promise.all([
         ...(owed(ask.side) ? [pay("you", you, `you: ${verb}`)] : []),
         ...(owed(otherSide) ? [pay("other", other, `other account: ${verb}`)] : []),

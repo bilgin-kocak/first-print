@@ -1,11 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OracleAnswer, Side, State } from "@first-print/bindings/market";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
+import { settledOutcome } from "@first-print/chain/records";
 import { Hero } from "../src/components/Hero";
 import { TryIt, flags } from "../src/components/TryIt";
 import { DEPLOYMENTS, FIXTURES, GDP, PAYEMS, PRICES, STORMS, type VintageRecord } from "../src/data";
 import { JOBS, STORM } from "../src/figures";
-import { askablePeriods, endOfDay, headline, holds, knownValues, opening, verdict } from "../src/question";
+import { Stamp } from "../src/components/ui";
+import { askablePeriods, endOfDay, headline, holds, knownValues, opening, settledOn, verdict, verdictOf } from "../src/question";
 import { live } from "./live";
 
 const chain = vi.hoisted(() => ({
@@ -44,6 +47,33 @@ describe("question", () => {
     expect(verdict(PENDING, "Gt", 0n)).toBe("WAIT");
     expect(verdict({ tag: "Unavailable", values: undefined }, "Gt", 0n)).toBe("VOID");
     expect(verdict(ready(43n, "SECOND"), "Gt", 40n)).toBe("YES");
+  });
+
+  it("reads how a market stands from its contract, like the scripts that wrote the deployment files", () => {
+    const state = (tag: "Open" | "Void") => ({ tag, values: undefined }) as State;
+    const resolved = (side: Side["tag"]) => ({ tag: "Resolved", values: [{ tag: side, values: undefined }] }) as State;
+    expect([state("Open"), state("Void"), resolved("Yes"), resolved("No")].map((s) => verdictOf({ state: s }))).toEqual(["WAIT", "VOID", "YES", "NO"]);
+    const settled = DEPLOYMENTS.flatMap((d) => d.markets.filter((m) => m.settle));
+    expect(settled.length).toBeGreaterThan(0);
+    for (const m of settled) expect(verdictOf({ state: JSON.parse(m.settle!.state) as State })).toBe(settledOutcome(m));
+  });
+
+  it("finds the figure a market settled on, and none where the oracle gave none", () => {
+    const answered = (r: Resolution) => ({ tag: "Answered", values: [r] }) as OracleAnswer;
+    expect(settledOn({ answer: answered(ready(43n, "SECOND")) })).toEqual([43n, "SECOND", 1793277000n]);
+    expect(settledOn({ answer: answered(PENDING) })).toBeUndefined();
+    for (const tag of ["NotAsked", "Failed"] as const) expect(settledOn({ answer: { tag, values: undefined } })).toBeUndefined();
+  });
+
+  it("stamps an outcome with its own word and colour, or says that there is none yet", () => {
+    const stamp = (s: ReturnType<typeof Stamp>) => {
+      const { firstElementChild } = render(s).container;
+      return [firstElementChild!.textContent, firstElementChild!.className.trim()];
+    };
+    expect(stamp(<Stamp is="NO" />)).toEqual(["NO", "stamp stamp-no"]);
+    expect(stamp(<Stamp is="WAIT">OPEN</Stamp>)).toEqual(["OPEN", "stamp stamp-wait"]);
+    expect(stamp(<Stamp />)).toEqual(["…", "stamp"]);
+    expect(stamp(<Stamp failed />)).toEqual(["?", "stamp"]);
   });
 
   it("includes the whole chosen day in an as-of date", () => {

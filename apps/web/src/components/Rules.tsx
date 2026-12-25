@@ -7,6 +7,7 @@ import guide from "../../../../fixtures/rules/bls-price-adjustment.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
 import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, POLYMARKET } from "../demand";
+import { yesNo } from "../question";
 import { Ext, Fold, Stamp } from "./ui";
 
 interface Rule {
@@ -138,7 +139,7 @@ function CourtCase() {
             <div key={r.name} className="side">
               <span className="side-name">{r.name} of the target</span>
               <span className="side-value">{r.target.value}</span>
-              <Stamp is={r.yes ? "yes" : "no"}>{r.yes ? "YES" : "NO"}</Stamp>
+              <Stamp is={yesNo(r.yes)} />
               <span className="side-owed">{r.owed}</span>
               <span className="quiet">
                 {courtName(r.target.citation)}, <Ext href={r.target.url}>{r.paras}</Ext>

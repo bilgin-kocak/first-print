@@ -201,7 +201,7 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
                   <div key={s.figure}>
                     <p className="case-name">{s.name}</p>
                     <p className="case-figure">{s.figure}</p>
-                    <Stamp is={i ? "yes" : "no"}>{s.so}</Stamp>
+                    <Stamp is={i ? "YES" : "NO"}>{s.so}</Stamp>
                   </div>
                 ))}
               </div>

@@ -21,7 +21,7 @@ import {
 } from "../question";
 import { useReadings, type Reading } from "../readings";
 import { OpenMarket } from "./OpenMarket";
-import { Ext, Stamp, day as dayName, oneLine, until, utc, type Answer as StampKind } from "./ui";
+import { Ext, Stamp, day as dayName, oneLine, until, utc } from "./ui";
 
 type Answer = Reading<Resolution>;
 
@@ -280,7 +280,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
                     <span className="rule-name">{r.name}</span>
                     <span className="rule-hint">{r.hint}</span>
                     <span className="rule-why">{explain(figure, r)}</span>
-                    <Stamp is={r.v?.toLowerCase() as StampKind | undefined}>{r.v ?? (r.a.state === "failed" ? "?" : "…")}</Stamp>
+                    <Stamp is={r.v} failed={r.a.state === "failed"} />
                   </button>
                 ))}
               </div>
