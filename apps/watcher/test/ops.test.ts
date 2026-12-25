@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ACCOUNT_ROLES, DeploymentFile, Keys, writeNetwork, type MarketRecord } from "@first-print/chain";
 import type { FakeChain } from "@first-print/chain/testing";
-import { COMMERCE_ACCOUNT, SERIES, hexToBytes, sha256Hex, type OfficialPosting } from "@first-print/core";
+import { SERIES, sha256Hex, type OfficialPosting } from "@first-print/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { proposePayems, proposeRelease, repoRoot, settleAll, settleAndClaim, type DownloadedPdf, type OpsContext } from "../src/index";
+import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
 
 const held = vi.hoisted(() => ({ chain: undefined as unknown as FakeChain }));
 vi.mock("@first-print/chain", async (original) => {
@@ -63,7 +64,7 @@ const run = (name = "live.json"): OpsContext => {
     })) as unknown as MarketRecord[];
     file.save();
   }
-  return { file: DeploymentFile.load(path), net: writeNetwork({ WRITE_NETWORK: "testnet" }), keys, horizon: "https://horizon.test", root, log: (l) => lines.push(l) };
+  return { file: DeploymentFile.load(path), net: writeNetwork({ WRITE_NETWORK: "testnet" }), keys, horizon: HORIZON, root, log: (l) => lines.push(l) };
 };
 const openBoth = () => {
   for (const id of [0, 1]) held.chain.open(id, [{ user: keys.publicKey("bettor-yes"), yes: 120n * XLM }, { user: keys.publicKey("bettor-no"), no: 80n * XLM }]);
@@ -234,28 +235,7 @@ describe("putting a GDP release on the oracle", () => {
   const posting = postings.find((p) => p.memo_hex === pdf.sha256)!;
   const [GDP, PCE] = [SERIES.US_REAL_GDP_SAAR.id, SERIES.US_PCE_PRICES_SAAR.id];
 
-  /** Mainnet Horizon with that one posting. */
-  const horizon = () => {
-    const tx = {
-      hash: posting.tx_hash,
-      created_at: posting.posted_at,
-      ledger: posting.ledger,
-      successful: true,
-      source_account: COMMERCE_ACCOUNT,
-      source_account_sequence: "1",
-      memo_type: "hash",
-      memo: Buffer.from(hexToBytes(posting.memo_hex)).toString("base64"),
-      operation_count: 1,
-    };
-    const payment = { id: "1", transaction_hash: tx.hash, type: "payment", from: COMMERCE_ACCOUNT, to: COMMERCE_ACCOUNT, amount: "0.0000001", asset_type: "native" };
-    vi.stubGlobal("fetch", async (input: string) => {
-      const u = String(input);
-      const body = u.includes("/operations")
-        ? { _embedded: { records: u.includes("cursor") ? [] : [payment] }, _links: { next: { href: `${u}&cursor=x` } } }
-        : tx;
-      return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
-    });
-  };
+  beforeEach(() => vi.stubGlobal("fetch", new FakeHorizon([postingRecord(posting)]).fetch()));
   const withPrices = () => {
     const ctx = run();
     ctx.file.data.series = [GDP, PCE].map((id) => ({ id, unit: "", scale: 1, labels: [] }));
@@ -264,13 +244,11 @@ describe("putting a GDP release on the oracle", () => {
   };
 
   it("records growth alone on an oracle without a price series", async () => {
-    horizon();
     await proposeRelease(run(), posting, pdf);
     expect(saved().vintages).toMatchObject([{ series: GDP, period: 20263, label: "ADV", value: "34", commerce_tx: posting.tx_hash, source_url: url, propose_tx: "tx0" }]);
   });
 
   it("records growth whatever happens to the prices, and only the prices the next time", async () => {
-    horizon();
     held.chain.periods.set(`${PCE} 20263`, { skipped: [], vintages: [{ input: { label: "ADV", doc_sha256: new Uint8Array(32) }, status: { tag: "Final" } }] as never });
     await expect(proposeRelease(withPrices(), posting, pdf)).rejects.toThrow(`growth is recorded, PCE prices aren't: ${PCE} 20263 ADV already holds a different document; refusing`);
     expect(saved().vintages.map((v) => v.series)).toEqual([GDP]);

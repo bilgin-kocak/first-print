@@ -44,6 +44,7 @@ import {
   attest,
   fetchJson,
   gdpVintage,
+  RefusedError,
   prepareGdp,
   proposeDocument,
   proposePayems,
@@ -228,8 +229,7 @@ async function main() {
     await prepareGdp(edited, { horizon, root });
     throw new Error("the edited PDF was accepted");
   } catch (e) {
-    const msg = (e as Error).message;
-    if (!msg.startsWith("refused")) throw e;
+    if (!(e instanceof RefusedError)) throw e;
     step("4a", "Edited copy of gdp3q26-2nd.pdf (one byte)", `refused: sha256 ${sha256Hex(edited).slice(0, 16)}… matches no Commerce memo (the Nov 25 memo is ${sha256Hex(second).slice(0, 16)}…)`);
   }
 

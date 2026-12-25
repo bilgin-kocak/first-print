@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Scans Commerce postings, matches BEA PDFs, extracts, attests and proposes",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./test/fake-horizon.ts"
   },
   "bin": {
     "fp-watcher": "./src/cli.ts"
