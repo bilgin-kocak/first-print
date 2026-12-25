@@ -24,6 +24,7 @@ const UNTIL = Date.parse("2026-12-29T18:30:00Z");
 describe("the live deployment's state", () => {
   it("closes a market once everyone it owes is paid", () => {
     expect(marketClosed(market())).toBe(false);
+    expect(marketClosed(market({ settle: { ...YES, state: '{"tag":"Open"}' } }))).toBe(false);
     expect(marketClosed(market({ settle: VOID, claims: [claim("bettor-yes")] }))).toBe(false);
     expect(marketClosed(market({ settle: VOID, claims: [claim("bettor-yes"), claim("bettor-no")] }))).toBe(true);
     expect(marketClosed(market({ settle: YES, claims: [claim("bettor-yes")] }))).toBe(true);

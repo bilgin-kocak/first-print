@@ -17,6 +17,8 @@ export class FakeChain {
   losesAnswerTo: number | undefined;
   /** The node no longer has the events. */
   forgetful = false;
+  /** How many more reads of a market come from a node that hasn't seen it settle yet. */
+  behind = 0;
   /** How a market will settle. Without an entry, or before `from`, it answers NotReady. */
   outcomes = new Map<bigint, { state: Market["state"]; from?: number }>();
   markets = new Map<bigint, FakeMarket>();
@@ -65,7 +67,12 @@ export class FakeChain {
     const proposed = (k: { series: string; period: number; label: string }) => topics("proposed", k.series, k.period, k.label);
 
     const marketClient = () => ({
-      market: ({ id }: { id: bigint }) => () => ({ ...market(id) }),
+      market: ({ id }: { id: bigint }) => () => {
+        const m = market(id);
+        if (m.state.tag === "Open" || this.behind === 0) return { ...m };
+        this.behind--;
+        return { ...m, state: { tag: "Open" } };
+      },
       position: ({ id, user }: { id: bigint; user: string }) => () => ({ ...this.positions.get(`${id} ${user}`)! }),
       settle: ({ id }: { id: bigint }) => () => {
         const m = market(id);

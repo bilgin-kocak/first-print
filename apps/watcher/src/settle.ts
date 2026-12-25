@@ -4,7 +4,7 @@
  * that was cut off is just repeated: what it finds done, it only writes down.
  */
 import type { Market, Position } from "@first-print/bindings/market";
-import { ContractCallError, eventTx, marketClient, read, send, type MarketRecord, type TxRecord } from "@first-print/chain";
+import { ContractCallError, askUntil, eventTx, marketClient, read, send, type MarketRecord, type TxRecord } from "@first-print/chain";
 import { showJson, txLine, type OpsContext } from "./ops";
 
 const ASK_AGAIN_MS = 10_000;
@@ -29,7 +29,8 @@ export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { w
   if (!contract) throw new Error("deploy first");
   const id = BigInt(m.id);
   const reader = marketClient(net, contract);
-  let market = await read("market", reader.market({ id }));
+  const ask = () => read("market", reader.market({ id }));
+  let market = await ask();
 
   while (!m.settle) {
     const label = `settle market #${m.id}`;
@@ -46,8 +47,11 @@ export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { w
         }
         await sleep(ASK_AGAIN_MS);
       }
-      market = await read("market", reader.market({ id }));
-      if (!tx) continue;
+      if (!tx) {
+        market = await ask();
+        continue;
+      }
+      market = await askUntil(ask, (now) => now.state.tag !== "Open");
     } else {
       // By an earlier run, or by somebody else: anyone may settle a market.
       tx = await eventTx(net, contract, reader.settledEventFilter({ id }), label);

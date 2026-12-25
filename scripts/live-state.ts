@@ -16,8 +16,8 @@ export function isRecorded(d: Deployment, r: { series: string; period: number; l
 
 /** Settled, with every stake it owes paid out. A void market owes all of them. */
 export function marketClosed(m: MarketRecord): boolean {
-  const state = m.settle?.state;
-  if (!state) return false;
+  const state = m.settle?.state ?? "";
+  if (!/Void|Resolved/.test(state)) return false;
   const owed = m.bets.filter((b) => state.includes("Void") || state.includes(b.side));
   return owed.every((b) => m.claims.some((c) => c.role === b.role));
 }

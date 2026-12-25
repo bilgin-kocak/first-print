@@ -30,6 +30,7 @@ const reset = () => {
   c.sent = [];
   c.losesAnswerTo = undefined;
   c.forgetful = false;
+  c.behind = 0;
   for (const m of [c.outcomes, c.markets, c.positions, c.periods]) m.clear();
 };
 
@@ -139,6 +140,26 @@ describe("settling our markets", () => {
       expect(label(m.settle!.tx)).toBe(`settle market #${m.id}`);
       for (const c of m.claims) expect(label(c.tx)).toBe(`claim market #${m.id} for ${c.role}`);
     }
+  });
+
+  it("never writes a market down as open because a node was behind, and still pays its winner", async () => {
+    vi.useFakeTimers();
+    openBoth();
+    held.chain.outcomes.set(0n, { state: YES });
+    const settle = async (ctx: OpsContext) => {
+      const done = settleAndClaim(ctx, ctx.file.data.markets[0]!).then(() => "done", (e: Error) => e.message);
+      await vi.runAllTimersAsync();
+      return done;
+    };
+    held.chain.behind = 1_000;
+    expect(await settle(run())).toContain("still answers from before it");
+    expect(saved().markets[0]).toMatchObject({ claims: [] });
+    expect(saved().markets[0]!.settle).toBeUndefined();
+
+    held.chain.behind = 0;
+    expect(await settle(run())).toBe("done");
+    expect(held.chain.sent).toEqual(["settle market #0", "claim market #0 for bettor-yes"]);
+    expect(saved().markets[0]).toMatchObject({ settle: { tx: "tx0" }, claims: [{ role: "bettor-yes", tx: "tx1" }] });
   });
 
   it("goes on with the other markets when one fails", async () => {
