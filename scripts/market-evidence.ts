@@ -27,7 +27,7 @@ export interface PolymarketEvent {
   closed: boolean;
   closedTime: string;
   volume: number;
-  markets: Array<{ question: string; outcomes: string; outcomePrices: string }>;
+  markets: Array<{ question: string; description?: string; outcomes: string; outcomePrices: string }>;
 }
 
 export interface PolymarketTotals {

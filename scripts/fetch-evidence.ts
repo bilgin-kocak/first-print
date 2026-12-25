@@ -6,32 +6,32 @@
  * access; needs no account. Any record that doesn't read as expected is
  * refused, and its file stays as it was.
  *
- *   pnpm fetch:evidence [markets|answers|rules|storm|feeds|contracts|stellar|open]
+ *   pnpm fetch:evidence [markets|answers|terms|rules|storm|feeds|contracts|stellar|open]
  */
-import { execFile, execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { type ThirdPartySource, rpcServer, writeNetwork } from "@first-print/chain";
 import { isoSeconds } from "@first-print/core";
-import { pdfToPages } from "@first-print/core/extract";
 import { type BeaIndexFile, paths, readJson, repoRoot, writeJson } from "@first-print/watcher";
 import { EVENTS, type Log, toRevisionCase } from "./ampleforth";
 import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, words } from "./feed-history";
 import { loadLaborIndex } from "./labor-fixtures";
 import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toOpenQuestions, toPolymarketTotals } from "./market-evidence";
 import { type RevisedAnswers, type Vintage, checkReleases, jobsAdded, monthOf, parseVintages, quarterOf, toReports, toSeriesAnswers } from "./revised-answers";
+import { type KalshiSeries, type RevisionRules, termsByTrading, toKalshiRules, toPolymarketRules } from "./revision-rules";
+import { KALSHI, curl, document, json, kalshi, pdfTexts, writeFixture as write } from "./sources";
 import { toStellarDemand } from "./stellar-demand";
 import { toStormBond } from "./storm-bond";
 import { toSwapIndices } from "./swap-indices";
 import { type TreasurySources, toTreasuryRule } from "./treasury-rule";
 
-const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
-const POLYMARKET = "https://gamma-api.polymarket.com/events?slug=";
+const POLYMARKET_EVENTS = "https://gamma-api.polymarket.com/events";
+const POLYMARKET = `${POLYMARKET_EVENTS}?slug=`;
 /** Polymarket's events on US GDP have at least one of these tags. */
-const POLYMARKET_TAGS = ["gdp", "macro-indicators"].map((tag) => `https://gamma-api.polymarket.com/events?tag_slug=${tag}`);
+const POLYMARKET_TAGS = ["gdp", "macro-indicators"].map((tag) => `${POLYMARKET_EVENTS}?tag_slug=${tag}`);
 /** The questions of our markets on the next figures (scripts/next-markets.ts), and when those close. */
 const OPEN_QUESTIONS = { "KXPAYROLLS-26DEC-T75000": "2027-01-08T13:29:00Z", "KXGDP-27JAN28-T1.5": "2027-01-28T13:29:00Z" };
 const FISCAL_DATA = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1";
@@ -75,47 +75,15 @@ const NEW_BASE_YEAR = {
   quote: "The reference year for chain-type quantity and price indexes and for the chain-dollar estimates is updated to 2017 from 2012.",
 };
 
-function curl(url: string, body?: unknown): Buffer {
-  const post = body === undefined ? [] : ["-H", "content-type: application/json", "--data-binary", "@-"];
-  return execFileSync("curl", ["-sS", "--fail", "--compressed", "--max-time", "60", "--retry", "3", ...post, url], {
-    input: body === undefined ? undefined : JSON.stringify(body),
-    maxBuffer: 1 << 26,
-  });
-}
-const json = <T>(url: string, body?: unknown) => JSON.parse(curl(url, body).toString("utf8")) as T;
-/** A PDF's hash and its text. */
-async function document(url: string): Promise<{ url: string; sha256: string; text: string }> {
-  const pdf = curl(url);
-  return { url, sha256: createHash("sha256").update(pdf).digest("hex"), text: (await pdfToPages(new Uint8Array(pdf))).join(" ") };
-}
-
-/** Lists of plain values stay on one line, so a table of them reads as rows. */
-function write(path: string, value: object): void {
-  const file = join(repoRoot(), "fixtures", path);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(value, null, 2).replace(/\[\n\s+([^[\]{}]+?)\n\s+\]/g, (_, list: string) => `[${list.replace(/,\n\s+/g, ", ")}]`)}\n`);
-}
-
-/** Kalshi's public API counts requests per address. When the budget is spent it says so, and a few seconds later it answers. */
-async function kalshi<T>(path: string): Promise<T> {
-  for (let left = 10; ; left--) {
-    const reply = execFileSync("curl", ["-sS", "--max-time", "60", "-w", "\n%{http_code}", `${KALSHI}/${path}`], { encoding: "utf8", maxBuffer: 1 << 26 });
-    const status = reply.slice(-3);
-    if (status === "200") return JSON.parse(reply.slice(0, -4)) as T;
-    if (status !== "429" || left === 0) throw new Error(`Kalshi answered ${status} for ${path}`);
-    await sleep(6000);
-  }
-}
-
-interface KalshiSeries {
+interface SeriesMarkets {
   url: string;
   series: string;
   markets: KalshiMarket[];
 }
-const seriesRead = new Map<string, KalshiSeries>();
+const seriesRead = new Map<string, SeriesMarkets>();
 
 /** Every market of a Kalshi series. Settled ones move from /markets to /historical/markets. */
-async function kalshiSeries(series: string): Promise<KalshiSeries> {
+async function kalshiSeries(series: string): Promise<SeriesMarkets> {
   const read = seriesRead.get(series);
   if (read) return read;
   const markets = new Map<string, KalshiMarket>();
@@ -234,8 +202,29 @@ async function answers(): Promise<void> {
   }
 }
 
+/** What the terms on two prediction markets say about a result that is corrected later: Kalshi's 200 most traded, and Polymarket's 600 largest events of a year. */
+async function terms(): Promise<void> {
+  const at = isoSeconds();
+  const list = "series?include_volume=true";
+  const { series } = await kalshi<{ series: KalshiSeries[] }>(list);
+  const texts = await pdfTexts(termsByTrading(series).slice(0, 200).map((t) => t.url));
+  const from = `${Number(at.slice(0, 4)) - 1}${at.slice(4, 10)}`;
+  const largest = `${POLYMARKET_EVENTS}?closed=true&order=volume&ascending=false&end_date_min=${from}`;
+  const events = [0, 100, 200, 300, 400, 500].flatMap((offset) => json<PolymarketEvent[]>(`${largest}&limit=100&offset=${offset}`));
+  const found: RevisionRules = {
+    retrieved_at: at,
+    kalshi: toKalshiRules({ url: `${KALSHI}/${list}`, series }, texts),
+    polymarket: toPolymarketRules({ url: largest, from, events }),
+  };
+  write("markets/revision-rules.json", found);
+  const { leave_out, read, contracts } = found.kalshi;
+  const share = ((100 * leave_out.contracts) / contracts).toFixed(1);
+  console.log(`Kalshi: ${leave_out.terms} of the ${leave_out.terms + read.without.length} terms read leave out later revisions. They cover ${share}% of all trading.`);
+  for (const r of found.polymarket.rules) console.log(`Polymarket: ${r.events} events with $${r.volume_usd} count ${r.counts}`);
+}
+
 async function rules(): Promise<void> {
-  const cfr = "https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol2/xml/CFR-2025-title31-vol2-part356-appB.xml";
+  const cfr ="https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol2/xml/CFR-2025-title31-vol2-part356-appB.xml";
   const notice = "https://www.treasurydirect.gov/instit/annceresult/press/preanre/2025/SPL_20251126_1.pdf";
   const used = `${FISCAL_DATA}/accounting/od/tips_cpi_data_detail?fields=index_date,ref_cpi&filter=index_date:eq:2026-01-01&page%5Bsize%5D=1`;
   const outstanding = `${FISCAL_DATA}/debt/mspd/mspd_table_1?fields=record_date,security_class_desc,total_mil_amt&sort=-record_date&page%5Bsize%5D=20`;
@@ -383,7 +372,7 @@ async function stellar(): Promise<void> {
 }
 
 /** `open` comes last: once its markets have closed it refuses, and by then the others are written. */
-const all = { markets, answers, rules, storm, feeds, contracts, stellar, open };
+const all = { markets, answers, terms, rules, storm, feeds, contracts, stellar, open };
 const asked = process.argv.slice(2);
 for (const name of asked.length ? asked : Object.keys(all)) {
   if (!(name in all)) throw new Error(`unknown evidence "${name}": use ${Object.keys(all).join(", ")}`);
