@@ -147,7 +147,7 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button[aria-disabled="true"] {
   cursor: default;
 }
 
@@ -155,6 +155,11 @@ button:disabled {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* A part of the page that a link went to. */
+:is(section, article, details):focus-visible {
+  outline: none;
 }
 
 .wrap {
@@ -289,11 +294,11 @@ button:disabled {
   transition: background-color 0.15s;
 }
 
-.button:hover:not(:disabled) {
+.button:hover:not([aria-disabled="true"]) {
   background: #23395a;
 }
 
-.button:disabled {
+.button[aria-disabled="true"] {
   opacity: 0.6;
 }
 
@@ -308,7 +313,7 @@ button:disabled {
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
-.button-line:hover:not(:disabled) {
+.button-line:hover:not([aria-disabled="true"]) {
   background: var(--ink);
   color: #fff;
 }
@@ -340,13 +345,11 @@ button:disabled {
   line-height: 1.3;
 }
 
-.segments button:hover:not(:disabled) {
+.segments button:hover:not([aria-disabled="true"]) {
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
-.segments [aria-pressed="true"],
-.segments [aria-checked="true"],
-.segments [aria-selected="true"] {
+.segments [aria-pressed="true"] {
   background: var(--ink);
   box-shadow: none;
   color: #fff;
@@ -949,7 +952,7 @@ h1 {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 
-.rule[aria-checked="true"]::before {
+.rule[aria-pressed="true"]::before {
   box-shadow: inset 0 0 0 6px var(--ink);
 }
 
@@ -1058,7 +1061,7 @@ h1 {
   box-shadow: inset 0 0 0 1.5px #5d708f;
 }
 
-.open .segments button:hover:not(:disabled) {
+.open .segments button:hover:not([aria-disabled="true"]) {
   box-shadow: inset 0 0 0 1.5px #fff;
 }
 
@@ -1068,15 +1071,15 @@ h1 {
   font-weight: 800;
 }
 
-.open .segments [aria-checked="true"] {
+.open .segments [aria-pressed="true"] {
   box-shadow: none;
 }
 
-.open .side-yes[aria-checked="true"] {
+.open .side-yes[aria-pressed="true"] {
   background: var(--blue);
 }
 
-.open .side-no[aria-checked="true"] {
+.open .side-no[aria-pressed="true"] {
   background: var(--red);
 }
 
@@ -1085,7 +1088,7 @@ h1 {
   color: var(--ink);
 }
 
-.open .button:hover:not(:disabled) {
+.open .button:hover:not([aria-disabled="true"]) {
   background: #d6e0ee;
 }
 
@@ -1198,6 +1201,12 @@ h1 {
   letter-spacing: -0.02em;
 }
 
+/* Before the pools have been read. */
+.odds:empty {
+  border-radius: 6px;
+  background: var(--tint);
+}
+
 .odds span {
   display: flex;
   align-items: center;
@@ -1241,6 +1250,7 @@ h1 {
   min-height: 62px;
   padding-block: 8px 12px;
   font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .next-gap {

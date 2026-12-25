@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DEPLOYMENTS, type Deployment } from "./data";
 import { useLinks } from "./links";
+import { betting } from "./next";
 import { Attack } from "./components/Attack";
 import { Build } from "./components/Build";
 import { Cases } from "./components/Cases";
@@ -37,12 +38,13 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
   const [deployment] = deployments;
   const now = useNow();
   const asked = useLinks();
+  const bets = betting(deployment, now);
 
   return (
     <>
-      <Header />
+      <Header betting={bets} />
       <main>
-        <Hero deployments={deployments} />
+        <Hero deployments={deployments} betting={bets} />
         <TryIt deployment={deployment} asked={asked} />
         <Often />
         <Cases deployments={deployments} />

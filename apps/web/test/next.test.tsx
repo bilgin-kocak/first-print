@@ -2,13 +2,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market, Position, Side, State } from "@first-print/bindings/market";
-import { ContractCallError } from "@first-print/chain/tx";
+import { ContractCallError, FriendbotError, TransactionFailedError } from "@first-print/chain/tx";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
+import { Header } from "../src/components/Header";
+import { Hero } from "../src/components/Hero";
 import { Markets } from "../src/components/Markets";
 import { Next, gap, holding } from "../src/components/Next";
 import { until } from "../src/components/ui";
 import { type Deployment } from "../src/data";
-import { BET, accountLink, chance, isNext, keepAccount, nextPairs, openAccount, owed, pays } from "../src/next";
+import { BET, accountLink, betting, chance, isNext, keepAccount, nextPairs, openAccount, owed, pays, startWith } from "../src/next";
 import type { MarketChain } from "../src/open-market";
 import { live } from "./live";
 
@@ -74,10 +76,13 @@ const row = (version: string) => within(screen.getByRole("article", { name: new 
 beforeEach(() => {
   window.localStorage.clear();
   window.location.hash = "";
+  // The errors' own texts go to the console, not to the page.
+  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("the pairs of markets", () => {
@@ -115,6 +120,40 @@ describe("the pairs of markets", () => {
     const { container } = render(<Next deployment={{ ...live, markets: [] } as Deployment} now={before} chainFor={() => fakeChain().chain} />);
     expect(container.textContent).toBe("");
   });
+
+  it("open on the one that still takes bets, or else on the one whose next figure is due first", () => {
+    const due = (p: typeof jobs, i: 0 | 1) => Date.parse(p.contests[i].releasedAt) / 1000;
+    const at = (now: number) => [jobs, growth][startWith([jobs, growth], now)];
+    expect(at(jobs.closesAt - 1)).toBe(jobs);
+    expect(at(jobs.closesAt)).toBe(growth);
+    expect(at(growth.closesAt - 1)).toBe(growth);
+    expect(at(due(growth, 0) + 1)).toBe(jobs);
+    expect(at(due(jobs, 1) + 1)).toBe(growth);
+    expect(at(due(growth, 1) + 1)).toBe(jobs);
+  });
+
+  it("are linked from the top of the page while they take bets, and as markets afterwards", () => {
+    expect([betting(live, before), betting(live, BigInt(growth.closesAt)), betting({ ...live, markets: [] }, before), betting(undefined, before)]).toEqual([
+      "open",
+      "closed",
+      undefined,
+      undefined,
+    ]);
+    const links = (state: ReturnType<typeof betting>) => {
+      const { container, unmount } = render(
+        <>
+          <Header betting={state} />
+          <Hero deployments={[]} betting={state} />
+        </>,
+      );
+      const said = [...container.querySelectorAll('a[href="#next"]')].map((a) => a.textContent);
+      unmount();
+      return said;
+    };
+    expect(links("open")).toEqual(["Open markets", "Bet on the next number"]);
+    expect(links("closed")).toEqual(["Markets"]);
+    expect(links(undefined)).toEqual([]);
+  });
 });
 
 describe("what a bet pays", () => {
@@ -140,7 +179,7 @@ describe("the visitor's account", () => {
 
   it("is kept in the browser", () => {
     expect(openAccount()).toBeUndefined();
-    expect(keepAccount(a)).toBe(true);
+    keepAccount(a);
     expect(openAccount()!.publicKey()).toBe(a.publicKey());
   });
 
@@ -175,7 +214,35 @@ describe("the visitor's account", () => {
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
     await screen.findByText(/This browser won’t store your test account/);
     expect(await row("First print").findByText(/You bet 10 XLM on YES/)).toBeTruthy();
-    vi.restoreAllMocks();
+  });
+
+  it("is the one another tab has made in the meantime", async () => {
+    const f = fakeChain();
+    show(f.chain);
+    keepAccount(b);
+    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    await row("First print").findByText(/You bet 10 XLM on YES/);
+    expect(f.calls).toEqual([`fund ${b.publicKey()}`, "bet 13 Yes"]);
+    expect(openAccount()!.publicKey()).toBe(b.publicKey());
+  });
+
+  it("changes when a link to one is opened in the same tab, and the page says which one it is", async () => {
+    const f = fakeChain();
+    keepAccount(a);
+    await f.chain.bet(a, 13n, tag("Yes") as Side, BET);
+    await f.chain.bet(b, 13n, tag("No") as Side, BET);
+    show(f.chain);
+    expect(await row("First print").findByText("You have 10 XLM on YES.")).toBeTruthy();
+    expect(screen.getByText(/This browser keeps your test account/)).toBeTruthy();
+    window.location.hash = new URL(accountLink(b)).hash;
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(row("First print").queryByText("You have 10 XLM on YES.")).toBeNull();
+    expect(await row("First print").findByText("You have 10 XLM on NO.")).toBeTruthy();
+    expect(screen.getByText(/This browser keeps another test account. This one came with your link:/)).toBeTruthy();
+    // A link that holds no account changes nothing.
+    window.location.hash = "#account=nonsense";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(await row("First print").findByText("You have 10 XLM on YES.")).toBeTruthy();
   });
 });
 
@@ -184,7 +251,7 @@ describe("Next", () => {
     const f = fakeChain();
     show(f.chain);
     expect(screen.getByText("Did the US add more than 75,000 jobs in December 2026?")).toBeTruthy();
-    expect(row("First print").getByRole("img").getAttribute("aria-label")).toBe("YES 50%, NO 50%");
+    expect(await row("First print").findByRole("img", { name: "YES 50%, NO 50%" })).toBeTruthy();
     expect(row("First revision").getByRole("button", { name: /Bet NO/ }).textContent).toContain("10 pays 18.3 XLM");
     fireEvent.click(screen.getByRole("button", { name: "GDP growth, Jan 28" }));
     expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
@@ -193,12 +260,70 @@ describe("Next", () => {
     await waitFor(() => expect(f.markets.size).toBe(4));
   });
 
+  it("shows no odds before the contract has given any", () => {
+    const never = new Promise<Market>(() => {});
+    const view = show(fakeChain({ market: () => never }).chain);
+    expect(row("First print").getByRole("img", { name: "The odds haven’t been read" }).textContent).toBe("");
+    expect(row("First print").getByRole("button", { name: /Bet YES/ }).textContent).toBe("Bet YES10 XLM");
+    expect(view.container.querySelector(".next-slope")).toBeNull();
+    expect(screen.getByText("Reading the odds from the two markets…")).toBeTruthy();
+    view.at(after);
+    expect(row("First print").getByText("…")).toBeTruthy();
+    expect(row("First print").queryByText("WAIT")).toBeNull();
+    expect(row("First print").queryByRole("button")).toBeNull();
+  });
+
+  it("opens on the pair that still takes bets, and stops inviting to bet once none does", async () => {
+    show(fakeChain().chain, BigInt(jobs.closesAt));
+    expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Now bet on a number that isn’t out yet" })).toBeTruthy();
+    cleanup();
+    show(fakeChain().chain, BigInt(growth.closesAt));
+    expect(screen.getByRole("heading", { name: "One number, a market on each version" })).toBeTruthy();
+    expect(screen.getByText(/Betting has closed\. Once a version is final on the oracle, anyone can settle its market\./)).toBeTruthy();
+    expect(screen.queryByText(/your first bet/)).toBeNull();
+    expect(await row("Second estimate").findByText("WAIT")).toBeTruthy();
+  });
+
+  it("offers to settle a market only once its figure can be out", async () => {
+    const view = show(fakeChain().chain);
+    view.at(BigInt(jobs.closesAt));
+    expect(await row("First print").findByText("WAIT")).toBeTruthy();
+    expect(row("First print").queryByRole("button")).toBeNull();
+    view.at(after);
+    expect(row("First print").getByRole("button", { name: /Settle/ })).toBeTruthy();
+    expect(row("First revision").queryByRole("button")).toBeNull();
+  });
+
+  it("reads the pools again while it is on screen, but not while a read is still running", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    let asked = 0;
+    let answer: () => void = () => {};
+    const slow = fakeChain({
+      market: () => {
+        asked++;
+        return new Promise((r) => (answer = () => r({ yes_pool: START, no_pool: START, state: tag("Open") } as Market)));
+      },
+    });
+    show(slow.chain);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(asked).toBe(2);
+    cleanup();
+    const f = fakeChain();
+    const market = vi.spyOn(f.chain, "market");
+    show(f.chain);
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(market).toHaveBeenCalledTimes(6);
+    answer();
+  });
+
   it("makes one account at the first bet, keeps it, and bets from it again", async () => {
     const f = fakeChain();
     show(f.chain);
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
-    const said = await row("First print").findByText(/You bet 10 XLM on YES/);
-    expect(within(said).getByRole("link").getAttribute("href")).toContain("t-bet-13");
+    await row("First print").findByText(/You bet 10 XLM on YES/);
+    expect(row("First print").getByRole("link").getAttribute("href")).toContain("t-bet-13");
     await waitFor(() => expect(row("First print").getByRole("img").getAttribute("aria-label")).toBe("YES 55%, NO 45%"));
     fireEvent.click(row("First revision").getByRole("button", { name: /Bet NO/ }));
     await row("First revision").findByText(/You bet 10 XLM on NO/);
@@ -234,9 +359,42 @@ describe("Next", () => {
     fireEvent.click(row("First print").getByRole("button", { name: /Settle/ }));
     await row("First print").findByText(/You settled this market/);
     expect(row("First print").getByText("YES")).toBeTruthy();
-    fireEvent.click(await row("First print").findByRole("button", { name: /Collect\s*18.3 XLM/ }));
-    expect(await row("First print").findByText(/You collected 18.3 XLM/)).toBeTruthy();
+    expect(row("First print").getByText(/You had 10 XLM on YES, and YES won\./)).toBeTruthy();
+    const collect = await row("First print").findByRole("button", { name: /Collect\s*18.3 XLM/ });
+    collect.focus();
+    fireEvent.click(collect);
+    expect(await row("First print").findByText("You collected 18.3 XLM.")).toBeTruthy();
     await waitFor(() => expect(row("First print").queryByRole("button")).toBeNull());
+    // The button is gone, so its message has the keyboard's focus now.
+    expect(document.activeElement).toBe(row("First print").getByRole("status"));
+  });
+
+  it("keeps the focus on a button that can't be pressed right now, and takes no second press", async () => {
+    const f = fakeChain();
+    show(f.chain);
+    const yes = row("First print").getByRole("button", { name: /Bet YES/ });
+    yes.focus();
+    for (let i = 0; i < 3; i++) fireEvent.click(yes);
+    expect(yes.getAttribute("aria-disabled")).toBe("true");
+    await row("First print").findByText(/You bet 10 XLM on YES/);
+    expect(yes.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(yes);
+    expect(f.calls.filter((c) => c.startsWith("bet"))).toEqual(["bet 13 Yes"]);
+  });
+
+  it("says what became of a bet when the page is opened again later", async () => {
+    const f = fakeChain();
+    const kp = Keypair.random();
+    keepAccount(kp);
+    await f.chain.bet(kp, 13n, tag("Yes") as Side, BET);
+    await f.chain.bet(kp, 14n, tag("Yes") as Side, BET);
+    f.markets.get(13n)!.state = resolved("Yes");
+    f.markets.get(14n)!.state = resolved("No");
+    await f.chain.claim(kp, 13n);
+    show(f.chain, after);
+    fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
+    expect(await row("First print").findByText("You collected 18.3 XLM.")).toBeTruthy();
+    expect(await row("First revision").findByText("You had 10 XLM on YES, and NO won.")).toBeTruthy();
   });
 
   it("gives a stake back when the market is void, and nothing to the losing side", async () => {
@@ -248,6 +406,7 @@ describe("Next", () => {
     f.markets.get(13n)!.state = tag("Void") as State;
     f.markets.get(14n)!.state = resolved("No");
     show(f.chain, after);
+    fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
     expect(await row("First print").findByRole("button", { name: /Collect\s*10 XLM/ })).toBeTruthy();
     expect(row("First print").getByText("VOID")).toBeTruthy();
     expect(await row("First revision").findByText("NO")).toBeTruthy();
@@ -258,14 +417,69 @@ describe("Next", () => {
     let n = 0;
     const f = fakeChain({
       fund: async () => {
-        if (++n === 1) throw new Error("friendbot 429");
+        if (++n === 1) throw new FriendbotError(`friendbot 429 for ${Keypair.random().publicKey()} (try 4 of 4): {"status": 429}`);
       },
     });
     show(f.chain);
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
-    expect(await row("First print").findByText(/That didn’t go through: friendbot 429/)).toBeTruthy();
+    await row("First print").findByText("That didn’t go through: friendbot, which makes the test accounts, didn’t answer. You can try again.");
+    // Nothing was made, so the page shows no account yet.
+    expect(screen.queryByText(/test account G/)).toBeNull();
     fireEvent.click(await row("First print").findByRole("button", { name: /Bet YES/ }));
     expect(await row("First print").findByText(/You bet 10 XLM on YES/)).toBeTruthy();
+  });
+
+  it("shows a bet that landed although its answer got lost, and doesn't ask for it again", async () => {
+    const f = fakeChain();
+    const bet = f.chain.bet;
+    f.chain.bet = async (...args) => {
+      await bet(...args);
+      throw new Error("fetch failed");
+    };
+    show(f.chain);
+    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    expect(await row("First print").findByText("You bet 10 XLM on YES.")).toBeTruthy();
+    expect(row("First print").queryByText(/go through|gone through|fetch failed/)).toBeNull();
+  });
+
+  it("doesn't call a bet with a lost answer failed, and says so once it lands", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    const f = fakeChain();
+    const bet = f.chain.bet;
+    let land: () => Promise<unknown> = async () => {};
+    f.chain.bet = async (...args) => {
+      land = () => bet(...args);
+      throw new Error("fetch failed");
+    };
+    show(f.chain);
+    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    await row("First print").findByText(
+      "That may not have gone through: the network gave no clear answer. If the bet landed, it shows here within a minute.",
+    );
+    await land();
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(await row("First print").findByText("You bet 10 XLM on YES.")).toBeTruthy();
+    expect(row("First print").queryByText(/may not have/)).toBeNull();
+  });
+
+  it("links a transaction that failed on the ledger", async () => {
+    const hash = "ab".repeat(32);
+    show(fakeChain({ bet: async () => Promise.reject(new TransactionFailedError("bet", hash, "FAILED")) }).chain);
+    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    await row("First print").findByText("That didn’t go through: the transaction failed on the ledger. You can try again.");
+    expect(row("First print").getByRole("link", { name: "See it on testnet" }).getAttribute("href")).toContain(hash);
+  });
+
+  it("shows the whole position beside the message about the last bet", async () => {
+    const f = fakeChain();
+    show(f.chain);
+    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    await row("First print").findByText("You bet 10 XLM on YES.");
+    expect(row("First print").queryByText(/You have/)).toBeNull();
+    fireEvent.click(row("First print").getByRole("button", { name: /Bet NO/ }));
+    await row("First print").findByText("You bet 10 XLM on NO.");
+    expect(await row("First print").findByText(/You have 10 XLM on YES and 10 XLM on NO\./)).toBeTruthy();
   });
 
   it("puts a refusal in words", async () => {
@@ -275,8 +489,11 @@ describe("Next", () => {
   });
 
   it("shows a failed read as one", async () => {
-    show(fakeChain({ market: async () => Promise.reject(new Error("rpc down")) }).chain);
-    expect(await row("First print").findByText(/The contract couldn’t be read: rpc down/)).toBeTruthy();
+    const view = show(fakeChain({ market: async () => Promise.reject(new Error("rpc down")) }).chain);
+    expect(await row("First print").findByText(/The contract couldn’t be read just now\./)).toBeTruthy();
+    expect(view.container.textContent).not.toMatch(/rpc down|%/);
+    view.at(after);
+    expect(row("First print").getByText("?")).toBeTruthy();
   });
 });
 
@@ -296,6 +513,17 @@ describe("the words", () => {
 
   it("lists what the account holds", () => {
     expect(holding(undefined)).toBe("");
+    expect(holding(nobody)).toBe("");
     expect(holding({ yes: BET, no: 3n * BET, claimed: false })).toBe("You have 10 XLM on YES and 30 XLM on NO.");
+  });
+
+  it("says what became of it once the market has settled", () => {
+    const m = (state: State) => ({ yes_pool: START + BET, no_pool: START, state }) as Market;
+    const p = { yes: BET, no: 0n, claimed: false };
+    expect(holding(p, m(tag("Open") as State))).toBe("You have 10 XLM on YES.");
+    expect(holding(p, m(resolved("No")))).toBe("You had 10 XLM on YES, and NO won.");
+    expect(holding(p, m(tag("Void") as State))).toBe("You had 10 XLM on YES. Everyone gets their stake back.");
+    expect(holding({ ...p, claimed: true }, m(resolved("Yes")))).toBe("You collected 18.3 XLM.");
+    expect(holding({ ...p, claimed: true }, m(tag("Void") as State))).toBe("You collected 10 XLM.");
   });
 });

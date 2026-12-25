@@ -1,49 +1,89 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Market, Position, Side } from "@first-print/bindings/market";
-import { ContractCallError } from "@first-print/chain/tx";
+import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
 import { explorer } from "../config";
 import { PAYEMS, xlm, type Deployment } from "../data";
-import { BET, accountLink, chance, keepAccount, nextPairs, openAccount, owed, pays, type Contest, type Pair } from "../next";
+import {
+  BET,
+  accountLink,
+  chance,
+  keepAccount,
+  keptAccount,
+  linksAccount,
+  nextPairs,
+  openAccount,
+  owed,
+  payout,
+  pays,
+  startWith,
+  type Contest,
+  type Pair,
+} from "../next";
 import { marketChain, type MarketChain } from "../open-market";
-import { Copy, Ext, Hash, Stamp, day, until, utc } from "./ui";
+import { trouble, unclear } from "../trouble";
+import { Button, Copy, Ext, Hash, Stamp, day, until, useHandover, utc } from "./ui";
 
 /** How often the pools are read again while the section is on screen, so that a bet from elsewhere shows up. */
 const EVERY_MS = 12_000;
 
 type SideTag = Side["tag"];
+/** What the contract last said about one market. */
 interface Seen {
   market?: Market;
   position?: Position;
-  error?: string;
+  /** The account that the position belongs to. */
+  of?: string;
+  /** The last read got no answer. */
+  failed?: boolean;
 }
-type Doing = "account" | "bet" | "settle" | "claim";
+type Deed = "bet" | "settle" | "claim";
+/** What became of a visitor's action. */
 interface Said {
   text: string;
   bad?: boolean;
   tx?: string;
+  /** When the network's answer got lost: what to say once the contract shows that the call went through. */
+  late?: (now: Seen) => string | undefined;
 }
 
-const DOING: Record<Doing, string> = {
-  account: "Making your test account…",
+const DOING: Record<Deed, string> = {
   bet: "Placing the bet…",
   settle: "Asking the contract to settle…",
   claim: "Collecting…",
 };
+const LANDED: Record<Deed, string> = { bet: "the bet landed", settle: "the market settled", claim: "you were paid" };
 /** The contract's refusals that a visitor can run into, in words. */
 const REFUSED: Record<string, string> = {
   BettingClosed: "Betting on this market is closed.",
   NotReady: "Not yet. The oracle has no final figure for this version, and the deadline hasn’t passed.",
+  AlreadySettled: "Someone else has settled this market.",
   NothingToClaim: "This account has nothing to collect here.",
   AlreadyClaimed: "This account has already collected.",
 };
 
+function failed(e: unknown, what: Deed, late: Said["late"]): Said {
+  if (unclear(e)) return { text: `That may not have gone through: ${trouble(e)}. If ${LANDED[what]}, it shows here within a minute.`, bad: true, late };
+  const why = e instanceof ContractCallError ? REFUSED[e.contractError] : undefined;
+  return {
+    text: why ?? `That didn’t go through: ${trouble(e)}. You can try again.`,
+    bad: true,
+    tx: e instanceof TransactionFailedError ? e.hash : undefined,
+  };
+}
+
 /** One decimal, rounded down: "18.3". */
 const about = (stroops: bigint) => xlm((stroops / 1_000_000n) * 1_000_000n);
 
-export function holding(p: Position | undefined): string {
+/** What an account has in a market or, once that has settled, what became of it. */
+export function holding(p: Position | undefined, m?: Market): string {
   const parts = [p?.yes ? `${xlm(p.yes)} XLM on YES` : "", p?.no ? `${xlm(p.no)} XLM on NO` : ""].filter(Boolean);
-  return parts.length ? `You have ${parts.join(" and ")}.` : "";
+  if (!p || parts.length === 0) return "";
+  const bets = parts.join(" and ");
+  if (!m || m.state.tag === "Open") return `You have ${bets}.`;
+  if (p.claimed) return `You collected ${about(payout(m, p))} XLM.`;
+  if (m.state.tag === "Void") return `You had ${bets}. Everyone gets their stake back.`;
+  return `You had ${bets}, and ${m.state.values[0].tag.toUpperCase()} won.`;
 }
 
 /** What the two bars say together, from the percentages as shown. */
@@ -58,7 +98,9 @@ export function gap(first: number, later: number, version: string): string {
 function ContestRow({
   contest: { record, version, releasedAt },
   seen,
+  position,
   open,
+  out,
   doing,
   busy,
   said,
@@ -70,8 +112,12 @@ function ContestRow({
 }: {
   contest: Contest;
   seen: Seen;
+  /** The visitor's own position. */
+  position?: Position;
   open: boolean;
-  doing?: { what: Doing; side?: SideTag };
+  /** Whether the figure's release time has passed. */
+  out: boolean;
+  doing?: string;
   busy: boolean;
   said?: Said;
   href: (tx: string) => string | undefined;
@@ -80,56 +126,62 @@ function ContestRow({
   onSettle: () => void;
   onCollect: () => void;
 }) {
-  const staked = (side: SideTag) => record.bets.filter((b) => b.side === side).reduce((t, b) => t + BigInt(b.amount), 0n);
-  const pools = seen.market ?? { yes_pool: staked("Yes"), no_pool: staked("No") };
-  const yes = chance(pools);
-  const state = seen.market?.state;
-  const due = seen.market && seen.position ? owed(seen.market, seen.position) : 0n;
+  const { around, to } = useHandover<HTMLParagraphElement>();
+  const { market } = seen;
+  const state = market?.state;
+  const word = !state ? (seen.failed ? "?" : "…") : state.tag === "Open" ? "WAIT" : state.tag === "Void" ? "VOID" : state.values[0].tag.toUpperCase();
+  const yes = market && Math.round(chance(market));
+  const due = market && position ? owed(market, position) : 0n;
+  const late = said?.late?.(seen);
+  const last: Said | undefined = late ? { text: late } : said;
+  const mine = holding(position, market);
+  // The message about a first bet already says all there is to say.
+  const more = last && [mine, mine.replace("You have", "You bet")].includes(last.text) ? "" : mine;
   const side = (s: SideTag) => (
-    <button type="button" className="button next-bet" disabled={busy} onClick={() => onBet(s)}>
+    <Button className="button next-bet" off={busy} onClick={() => onBet(s)}>
       <strong>Bet {s.toUpperCase()}</strong>
-      <span>
-        {xlm(BET)} pays {about(pays(pools, s))} XLM
-      </span>
-    </button>
+      <span>{market ? `${xlm(BET)} pays ${about(pays(market, s))} XLM` : `${xlm(BET)} XLM`}</span>
+    </Button>
   );
-  const word = !state || state.tag === "Open" ? "WAIT" : state.tag === "Void" ? "VOID" : state.values[0].tag.toUpperCase();
   return (
-    <article className="next-row" aria-label={`${version}, market ${record.id}`}>
+    <article className="next-row" aria-label={`${version}, market ${record.id}`} {...around}>
       <div className="next-name">
         <h3>{version}</h3>
         <p className="quiet">Out {utc(releasedAt)}</p>
       </div>
-      {open ? side("Yes") : <Stamp is={word.toLowerCase() as "wait" | "void" | "yes" | "no"}>{word}</Stamp>}
-      <div className="odds" role="img" aria-label={`YES ${Math.round(yes)}%, NO ${100 - Math.round(yes)}%`}>
-        <span className="odds-yes" style={{ width: `${yes}%` }}>
-          {Math.round(yes)}%
-        </span>
-        <span className="odds-no">{100 - Math.round(yes)}%</span>
-      </div>
+      {open ? side("Yes") : <Stamp is={market && (word.toLowerCase() as "wait" | "void" | "yes" | "no")}>{word}</Stamp>}
+      {yes === undefined ? (
+        <div className="odds" role="img" aria-label="The odds haven’t been read" />
+      ) : (
+        <div className="odds" role="img" aria-label={`YES ${yes}%, NO ${100 - yes}%`}>
+          <span className="odds-yes" style={{ width: `${chance(market!)}%` }}>
+            {yes}%
+          </span>
+          <span className="odds-no">{100 - yes}%</span>
+        </div>
+      )}
       {open ? (
         side("No")
       ) : due > 0n ? (
-        <button type="button" className="button next-bet" disabled={busy} onClick={onCollect}>
+        <Button className="button next-bet" off={busy} onClick={onCollect}>
           <strong>Collect</strong>
           <span>{about(due)} XLM</span>
-        </button>
-      ) : word === "WAIT" ? (
-        <button type="button" className="button button-line next-bet" disabled={busy} onClick={onSettle}>
+        </Button>
+      ) : word === "WAIT" && out ? (
+        <Button className="button button-line next-bet" off={busy} onClick={onSettle}>
           <strong>Settle</strong>
           <span>Anyone can</span>
-        </button>
+        </Button>
       ) : (
         <span />
       )}
       {slope && <i className="next-slope" aria-hidden="true" />}
-      <p className={`next-mine ${said?.bad ? "is-bad" : ""}`} role="status">
-        {doing ? (
-          DOING[doing.what]
-        ) : (
+      <p className="next-mine" role="status" {...to}>
+        {doing ?? (
           <>
-            {said?.text ?? holding(seen.position)} {said?.tx && <Ext href={href(said.tx)}>See it on testnet</Ext>}
-            {seen.error && !said && `The contract couldn’t be read: ${seen.error}`}
+            {last && <span className={last.bad ? "is-bad" : undefined}>{last.text}</span>}{" "}
+            {last?.tx && href(last.tx) && <Ext href={href(last.tx)}>See it on testnet</Ext>} {more}
+            {seen.failed && !last && " The contract couldn’t be read just now."}
           </>
         )}
       </p>
@@ -141,21 +193,21 @@ function ContestRow({
 export function Next({ deployment, now, chainFor = marketChain }: { deployment?: Deployment; now: bigint; chainFor?: (d: Deployment) => MarketChain }) {
   const pairs = useMemo(() => (deployment ? nextPairs(deployment) : []), [deployment]);
   const chain = useMemo(() => (deployment && pairs.length ? chainFor(deployment) : undefined), [deployment, pairs, chainFor]);
-  const [picked, setPicked] = useState(0);
+  const [picked, setPicked] = useState(() => startWith(pairs, Number(now)));
   const [account, setAccount] = useState(openAccount);
-  const [kept, setKept] = useState(true);
   const [seen, setSeen] = useState<Record<number, Seen>>({});
-  const [work, setWork] = useState<{ id: number; what: Doing; side?: SideTag }>();
+  const [work, setWork] = useState<{ id: number; text: string }>();
   const [said, setSaid] = useState<Record<number, Said>>({});
   const box = useRef<HTMLElement>(null);
   /** Reads can come back out of order; an older one never replaces a newer one. */
-  const reads = useRef({ asked: 0, shown: {} as Record<number, number> });
-  const pair: Pair | undefined = pairs[picked];
+  const reads = useRef({ asked: 0, running: 0, shown: {} as Record<number, number> });
+  const pair: Pair | undefined = pairs[picked] ?? pairs[0];
 
   const look = useCallback(
     async (ids: readonly number[], user: string | undefined) => {
       if (!chain) return;
       const n = ++reads.current.asked;
+      reads.current.running++;
       await Promise.all(
         ids.map(async (id) => {
           const put = (s: (old: Seen) => Seen) => {
@@ -165,12 +217,14 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
           };
           try {
             const [market, position] = await Promise.all([chain.market(BigInt(id)), user ? chain.position(BigInt(id), user) : undefined]);
-            put(() => ({ market, position }));
+            put(() => ({ market, position, of: user }));
           } catch (e) {
-            put((old) => ({ ...old, error: (e as Error).message }));
+            trouble(e);
+            put((old) => ({ ...old, failed: true }));
           }
         }),
       );
+      reads.current.running--;
     },
     [chain],
   );
@@ -182,54 +236,87 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
     void look(ids, user);
     const t = setInterval(() => {
       const at = box.current?.getBoundingClientRect();
-      if (document.visibilityState === "visible" && at && at.bottom > 0 && at.top < window.innerHeight) void look(ids, user);
+      const visible = document.visibilityState === "visible" && at && at.bottom > 0 && at.top < window.innerHeight;
+      // With the network down a read takes longer than the interval.
+      if (visible && reads.current.running === 0) void look(ids, user);
     }, EVERY_MS);
     return () => clearInterval(t);
   }, [pair, user, look]);
 
+  // A link to an account can also be opened in a tab that already shows the page.
+  useEffect(() => {
+    const onHash = () => {
+      if (!linksAccount(window.location.hash)) return;
+      setAccount((old) => openAccount() ?? old);
+      setSaid({});
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   if (!deployment || !pair || !chain) return null;
   const ex = explorer(deployment);
   const open = Number(now) < pair.closesAt;
+  const anyOpen = pairs.some((p) => Number(now) < p.closesAt);
   const [first, later] = pair.contests;
   const pools = (c: Contest) => seen[c.record.id]?.market;
-  const chances = pair.contests.map((c) => (pools(c) ? chance(pools(c)!) : 50)) as [number, number];
+  const chances = pair.contests.flatMap((c) => (pools(c) ? chance(pools(c)!) : []));
+  const both = chances.length === 2;
+  const kept = keptAccount()?.publicKey();
 
   /** Runs one action with the visitor's account, made and funded first if it has to be. */
-  async function act(id: number, side: SideTag | undefined, action: (kp: Keypair, step: (what: Doing) => void) => Promise<Said>) {
-    const step = (what: Doing) => setWork({ id, what, side });
-    step("account");
-    const kp = account ?? Keypair.random();
+  async function act(id: number, what: Deed, call: (kp: Keypair) => Promise<Said>, late: (now: Seen, was?: Position) => string | undefined) {
+    // Another tab may have made an account since this one was opened.
+    const known = account ?? openAccount();
+    const kp = known ?? Keypair.random();
+    const pk = kp.publicKey();
+    let was: Position | undefined;
+    let result: Said;
+    setWork({ id, text: known ? DOING[what] : "Making your test account…" });
     try {
-      if (!account) setKept(keepAccount(kp));
-      await chain!.fund(kp.publicKey());
-      setAccount(kp);
-      const result = await action(kp, step);
-      setSaid((old) => ({ ...old, [id]: result }));
+      if (!known) keepAccount(kp);
+      [was] = await Promise.all([chain!.position(BigInt(id), pk).catch(() => undefined), chain!.fund(pk)]);
+      setAccount((old) => old ?? kp);
+      setWork({ id, text: DOING[what] });
+      result = await call(kp);
     } catch (e) {
-      const why = e instanceof ContractCallError ? REFUSED[e.contractError] : undefined;
-      setSaid((old) => ({ ...old, [id]: { text: why ?? `That didn’t go through: ${(e as Error).message}. You can try again.`, bad: true } }));
+      result = failed(e, what, (now) => late(now, was));
     }
-    await look([id], kp.publicKey());
+    setSaid((old) => ({ ...old, [id]: result }));
     setWork(undefined);
+    await look([id], pk);
   }
 
-  const bet = (id: number, side: SideTag) =>
-    act(id, side, async (kp, step) => {
-      step("bet");
-      const tx = await chain.bet(kp, BigInt(id), { tag: side, values: undefined }, BET);
-      return { text: `You bet ${xlm(BET)} XLM on ${side.toUpperCase()}.`, tx };
-    });
+  const bet = (id: number, side: SideTag) => {
+    const done = `You bet ${xlm(BET)} XLM on ${side.toUpperCase()}.`;
+    const staked = (p: Position | undefined) => (side === "Yes" ? p?.yes : p?.no);
+    return act(
+      id,
+      "bet",
+      async (kp) => ({ text: done, tx: await chain.bet(kp, BigInt(id), { tag: side, values: undefined }, BET) }),
+      (now, was) => {
+        const [before, after] = [staked(was), staked(now.position)];
+        return before !== undefined && after !== undefined && after > before ? done : undefined;
+      },
+    );
+  };
   const settle = (id: number) =>
-    act(id, undefined, async (kp, step) => {
-      step("settle");
-      return { text: "You settled this market.", tx: await chain.settle(kp, BigInt(id)) };
-    });
+    act(
+      id,
+      "settle",
+      async (kp) => ({ text: "You settled this market.", tx: await chain.settle(kp, BigInt(id)) }),
+      (now) => (now.market && now.market.state.tag !== "Open" ? "This market has settled." : undefined),
+    );
   const collect = (id: number) =>
-    act(id, undefined, async (kp, step) => {
-      step("claim");
-      const { amount, tx } = await chain.claim(kp, BigInt(id));
-      return { text: `You collected ${about(amount)} XLM.`, tx };
-    });
+    act(
+      id,
+      "claim",
+      async (kp) => {
+        const { amount, tx } = await chain.claim(kp, BigInt(id));
+        return { text: `You collected ${about(amount)} XLM.`, tx };
+      },
+      (now) => (now.position?.claimed ? holding(now.position, now.market) : undefined),
+    );
 
   const visitors = pair.contests.reduce((t, c) => {
     const m = pools(c);
@@ -242,11 +329,13 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
     <section id="next" className="band" aria-labelledby="next-h" ref={box}>
       <div className="wrap">
         <div className="say">
-          <h2 id="next-h">Now bet on a number that isn’t out yet</h2>
+          <h2 id="next-h">{anyOpen ? "Now bet on a number that isn’t out yet" : "One number, a market on each version"}</h2>
           <p>
             The US publishes each of these figures and revises it a month later. {pair.kalshi ? <Ext href={pair.kalshi}>Kalshi</Ext> : "Kalshi"}{" "}
-            takes real money on the first version only. Here each version has its own market, on {deployment.network}. You don’t need a
-            wallet: your first bet makes a test account in this browser.
+            takes real money on the first version only. Here each version has its own market, on {deployment.network}.{" "}
+            {anyOpen
+              ? "You don’t need a wallet: your first bet makes a test account in this browser."
+              : "Betting has closed. Once a version is final on the oracle, anyone can settle its market."}
           </p>
         </div>
 
@@ -259,25 +348,33 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
         </div>
         <p className="question">{pair.question}</p>
 
-        <div className="next-board" style={{ "--first": `${chances[0]}%`, "--later": `${chances[1]}%` } as CSSProperties}>
+        <div className="next-board" style={both ? ({ "--first": `${chances[0]}%`, "--later": `${chances[1]}%` } as CSSProperties) : undefined}>
           {pair.contests.map((c) => (
             <ContestRow
               key={c.record.id}
               contest={c}
               seen={seen[c.record.id] ?? {}}
+              position={seen[c.record.id]?.of === user ? seen[c.record.id]?.position : undefined}
               open={open}
-              doing={work?.id === c.record.id ? work : undefined}
+              out={Number(now) * 1000 >= Date.parse(c.releasedAt)}
+              doing={work?.id === c.record.id ? work.text : undefined}
               busy={work !== undefined}
               said={said[c.record.id]}
               href={ex.tx}
-              slope={c === first}
+              slope={both && c === first}
               onBet={(side) => void bet(c.record.id, side)}
               onSettle={() => void settle(c.record.id)}
               onCollect={() => void collect(c.record.id)}
             />
           ))}
         </div>
-        <p className="next-gap">{gap(chances[0], chances[1], later.version)}</p>
+        <p className="next-gap">
+          {both
+            ? gap(chances[0]!, chances[1]!, later.version)
+            : pair.contests.some((c) => seen[c.record.id]?.failed)
+              ? ""
+              : "Reading the odds from the two markets…"}
+        </p>
 
         <ul className="next-facts">
           <li>
@@ -308,7 +405,11 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
 
         {account && (
           <p className="next-account">
-            {kept ? "This browser keeps your test account" : "This browser won’t store your test account"}{" "}
+            {kept === user
+              ? "This browser keeps your test account"
+              : kept
+                ? "This browser keeps another test account. This one came with your link:"
+                : "This browser won’t store your test account"}{" "}
             <Ext href={ex.account(account.publicKey())}>
               <Hash value={account.publicKey()} chars={6} />
             </Ext>

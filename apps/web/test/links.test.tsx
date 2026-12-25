@@ -1,8 +1,10 @@
+import { Keypair } from "@stellar/stellar-sdk";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Fold } from "../src/components/ui";
 import { JOBS, STORM } from "../src/figures";
 import { askLink, askedIn, useLinks } from "../src/links";
+import { accountLink } from "../src/next";
 
 const visited: string[] = [];
 
@@ -29,6 +31,7 @@ function Page() {
         <article id="court" />
       </Fold>
       <Fold id="feed" title="Feed" say="Every round" children={null} />
+      <section id="next" />
       <a href="#court">The case</a>
       <a href="#ask=US_PAYEMS_CHG/202506">Jobs</a>
     </>
@@ -84,6 +87,13 @@ describe("useLinks", () => {
     fireEvent.click(screen.getByRole("link", { name: "Jobs" }));
     expect(document.getElementById("try")!.textContent).toBe("Was US job growth in June 2025");
     expect(visited).toContain("try");
+    expect(document.activeElement).toBe(document.getElementById("try"));
+  });
+
+  it("goes to the markets with a link to an account", () => {
+    window.location.hash = new URL(accountLink(Keypair.random())).hash;
+    render(<Page />);
+    expect(visited).toEqual(["next"]);
   });
 
   it("asks the question in the address the page was opened with", () => {

@@ -29,7 +29,7 @@ function AlsoSettled({ demo }: { demo: Deployment | undefined }) {
  * The opening example: one question, and an official figure on each side of its threshold. The figures come from BEA's
  * documents and the outcomes from the demo run.
  */
-export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
+export function Hero({ deployments, betting }: { deployments: readonly Deployment[]; betting?: "open" | "closed" }) {
   const demo = deployments.find((d) => d.kind === "demo");
   const sides = headline(deployments);
   const threshold = `${scaled(HEADLINE.threshold, GDP.scale)}%`;
@@ -47,7 +47,7 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           <a className="button" href="#try">
             Try it live
           </a>
-          <a href="#next">Bet on the next number</a>
+          {betting === "open" && <a href="#next">Bet on the next number</a>}
           <a href="#attack">Try to cheat it</a>
           <span className="actions-note">Runs on Stellar testnet. You don’t need a wallet.</span>
         </p>

@@ -26,6 +26,9 @@ export function nativeSac(net: Net): string {
   return Asset.native().contractId(net.passphrase);
 }
 
+/** Friendbot didn't fund an account, so nothing else was tried with it. */
+export class FriendbotError extends Error {}
+
 export interface FundOptions {
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
@@ -63,7 +66,7 @@ export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Pr
     if (body.includes("createAccountAlreadyExist")) return "exists";
     const transient = status === 0 || status === 429 || status >= 500;
     if (!transient || i >= attempts) {
-      throw new Error(`friendbot ${status || "unreachable"} for ${publicKey} (try ${i} of ${attempts}): ${body.slice(0, 300)}`);
+      throw new FriendbotError(`friendbot ${status || "unreachable"} for ${publicKey} (try ${i} of ${attempts}): ${body.slice(0, 300)}`);
     }
     await sleep((o.delayMs ?? 5_000) * i);
   }

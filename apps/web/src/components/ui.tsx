@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Check } from "../verify";
 
 export function Ext({ href, children }: { href: string | undefined; children: ReactNode }) {
@@ -18,6 +18,29 @@ export function Hash({ value, chars = 10 }: { value: string; chars?: number }) {
       {short}
     </code>
   );
+}
+
+/** A button that keeps the keyboard's focus while it can't be pressed. One with `disabled` would lose it. */
+export function Button({ off, onClick, className = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean }) {
+  return <button {...rest} type="button" className={className} aria-disabled={off || undefined} onClick={off ? undefined : onClick} />;
+}
+
+/**
+ * Hands the keyboard's focus on when the button that has it is replaced by text. Otherwise the next Tab starts at the
+ * top of the page. `around` goes on the element that holds both, `to` on the text.
+ */
+export function useHandover<T extends HTMLElement>() {
+  const target = useRef<T>(null);
+  const inside = useRef(false);
+  useLayoutEffect(() => {
+    if (!inside.current || document.activeElement !== document.body) return;
+    inside.current = false;
+    target.current?.focus();
+  });
+  return {
+    around: { onFocus: () => void (inside.current = true), onBlur: () => void (inside.current = false) },
+    to: { ref: target, tabIndex: -1 },
+  };
 }
 
 export type Tone = "good" | "bad" | "warn" | "neutral" | "info";

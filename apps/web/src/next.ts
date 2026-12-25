@@ -64,6 +64,21 @@ export function nextPairs(d: Deployment): Pair[] {
   return pairs.sort((a, b) => a.closesAt - b.closesAt);
 }
 
+/** The pair to open with: the first that still takes bets, or else the one whose next figure is due first. `now` in unix seconds. */
+export function startWith(pairs: readonly Pair[], now: number): number {
+  const open = pairs.findIndex((p) => now < p.closesAt);
+  if (open >= 0) return open;
+  const due = pairs.map((p) => Math.min(...p.contests.map((c) => Date.parse(c.releasedAt) / 1000).filter((t) => t > now)));
+  return Math.max(0, due.indexOf(Math.min(...due)));
+}
+
+/** What a link to this section can promise: bets, markets that take none any more, or nothing at all. */
+export function betting(d: Deployment | undefined, now: bigint): "open" | "closed" | undefined {
+  const pairs = d ? nextPairs(d) : [];
+  if (pairs.length === 0) return undefined;
+  return pairs.some((p) => Number(now) < p.closesAt) ? "open" : "closed";
+}
+
 /** What `amount` more on `side` pays if that side wins and nobody else bets: the contract's own division, rounded down. */
 export function pays(m: Pick<Market, "yes_pool" | "no_pool">, side: Side["tag"], amount = BET): bigint {
   const own = (side === "Yes" ? m.yes_pool : m.no_pool) + amount;
@@ -76,23 +91,23 @@ export function chance(m: Pick<Market, "yes_pool" | "no_pool">): number {
   return total === 0n ? 50 : Number((m.yes_pool * 1000n) / total) / 10;
 }
 
-/** What a settled market still owes this position. */
-export function owed(m: Market, p: Position): bigint {
-  if (p.claimed) return 0n;
+/** What a settled market pays this position, collected or not. */
+export function payout(m: Market, p: Position): bigint {
   if (m.state.tag === "Void") return p.yes + p.no;
   if (m.state.tag !== "Resolved") return 0n;
   const [won, pool] = m.state.values[0].tag === "Yes" ? [p.yes, m.yes_pool] : [p.no, m.no_pool];
   return pool === 0n ? 0n : (won * (m.yes_pool + m.no_pool)) / pool;
 }
 
+/** What it can still collect. */
+export const owed = (m: Market, p: Position): bigint => (p.claimed ? 0n : payout(m, p));
+
 const KEY = "first-print/testnet-account";
 const LINK = "#account=";
+const accountOf = (secret: string) => (StrKey.isValidEd25519SecretSeed(secret) ? Keypair.fromSecret(secret) : undefined);
 
-/** The account in this page's address, if someone opened a link to one. */
-export function linkedAccount(hash = window.location.hash): Keypair | undefined {
-  const secret = hash.startsWith(LINK) ? hash.slice(LINK.length) : "";
-  return StrKey.isValidEd25519SecretSeed(secret) ? Keypair.fromSecret(secret) : undefined;
-}
+/** Whether an address links to an account. */
+export const linksAccount = (hash: string) => hash.startsWith(LINK);
 
 /** A browser can refuse to store anything. Then the account lasts as long as the tab. */
 function storage<T>(use: (s: Storage) => T): T | undefined {
@@ -103,23 +118,21 @@ function storage<T>(use: (s: Storage) => T): T | undefined {
   }
 }
 
-/** The account the browser keeps. A linked one is used instead, and is kept only if there was none. */
+/** The account this browser keeps. */
+export const keptAccount = (): Keypair | undefined => accountOf(storage((s) => s.getItem(KEY)) ?? "");
+
+/** The visitor's account. One that the page's address links to is used instead, and is kept only if there was none. */
 export function openAccount(): Keypair | undefined {
-  const linked = linkedAccount();
-  const kept = storage((s) => s.getItem(KEY)) ?? "";
-  const own = StrKey.isValidEd25519SecretSeed(kept) ? Keypair.fromSecret(kept) : undefined;
+  const { hash } = window.location;
+  const linked = linksAccount(hash) ? accountOf(hash.slice(LINK.length)) : undefined;
+  const own = keptAccount();
   if (linked && !own) keepAccount(linked);
   return linked ?? own;
 }
 
-/** Stores the account and says whether the browser did. */
-export function keepAccount(kp: Keypair): boolean {
-  return (
-    storage((s) => {
-      s.setItem(KEY, kp.secret());
-      return true;
-    }) ?? false
-  );
+/** Stores the account, if the browser lets it. */
+export function keepAccount(kp: Keypair): void {
+  storage((s) => s.setItem(KEY, kp.secret()));
 }
 
 /** A link that opens this account on another device. The part after # is never sent to a server. */

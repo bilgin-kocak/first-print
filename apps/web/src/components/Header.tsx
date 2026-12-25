@@ -1,6 +1,6 @@
 import { REPO_URL } from "../config";
 
-export function Header() {
+export function Header({ betting }: { betting?: "open" | "closed" }) {
   return (
     <header className="top" id="top">
       <div className="wrap topbar">
@@ -12,9 +12,11 @@ export function Header() {
           <a className="wide-only" href="#cases">
             Who needs it
           </a>
-          <a className="wide-only" href="#next">
-            Open markets
-          </a>
+          {betting && (
+            <a className="wide-only" href="#next">
+              {betting === "open" ? "Open markets" : "Markets"}
+            </a>
+          )}
           <a className="wide-only" href="#timeline">
             Proof
           </a>

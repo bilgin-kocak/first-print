@@ -1,0 +1,17 @@
+/** Errors in words a visitor can use. The errors' own texts carry whole keys and JSON, so those go to the console only. */
+import { ContractCallError, FriendbotError, TransactionFailedError } from "@first-print/chain/tx";
+
+/** What went wrong, to stand inside a sentence. */
+export function trouble(e: unknown): string {
+  console.warn(e);
+  if (e instanceof FriendbotError) return "friendbot, which makes the test accounts, didn’t answer";
+  if (e instanceof ContractCallError) return `the contract answered ${e.contractError}`;
+  if (e instanceof TransactionFailedError) return "the transaction failed on the ledger";
+  return "the network gave no clear answer";
+}
+
+/** True if a call may have gone through all the same: it was sent, and what became of it is unknown. */
+export function unclear(e: unknown): boolean {
+  if (e instanceof TransactionFailedError) return e.status !== "FAILED";
+  return !(e instanceof FriendbotError || e instanceof ContractCallError);
+}
