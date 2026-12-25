@@ -1,71 +1,141 @@
 #![no_main]
 //! Random operation sequences against the oracle, including ones the honest
-//! scripts never send: bad or missing signatures, a wrong attempt number,
-//! unknown labels, attested-only anchors, extreme timestamps. After every
-//! operation the oracle's invariants must hold, and a call that is correctly
-//! signed must end in success or a contract error, never a host failure.
-use ed25519_dalek::{Signer, SigningKey};
-use fp_oracle::{Oracle, OracleClient};
-use fp_types::{
-    canonical_claim, claim_message, effective_status, live_vintage, voided_count, Anchor,
-    AttestorSig, PeriodState, Policy, Resolution, Status, Tier, Vintage, VintageInput,
-};
+//! scripts never send: missing, repeated and broken signatures, an attestor who
+//! isn't registered, a claim for another attempt, a label the series doesn't
+//! have, a document used twice, releases out of order. After every operation:
+//!
+//! * a proposal was accepted exactly when two registered attestors signed it
+//!   and `model::accepts` allows it, so nothing forged gets through;
+//! * no call ended in a host error, except on a signature that doesn't verify;
+//! * no record was rewritten, and the bonds held match the open disputes;
+//! * readers see what the model shows them, and all three policies answer what
+//!   the model answers.
+use fp_oracle::{DataKey, Error, Oracle, OracleClient};
+use fp_testkit::{attested, gov, model, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET};
+use fp_types::{PeriodState, Policy, Status, Vintage, VintageInput};
 use libfuzzer_sys::fuzz_target;
-use sha2::{Digest, Sha256};
 use soroban_sdk::{
     testutils::{
-        arbitrary::{arbitrary, Arbitrary},
+        arbitrary::arbitrary::{self, Arbitrary, Unstructured},
         Address as _, Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
-    vec, Address, Bytes, BytesN, Env, Symbol, Vec,
+    Address, BytesN, Env, InvokeError, Symbol, Vec,
 };
+use std::fmt::Debug;
 
 const T0: u64 = 1_797_000_000;
 const WINDOW: u64 = 3_600;
 const GRACE: u64 = 7_200;
 const BOND: i128 = 5_000_000;
 const PERIOD: u32 = 20263;
-/// Index 3 is not a label of the series.
+/// The last one is not a label of the series.
 const LABELS: [&str; 4] = ["ADV", "SECOND", "THIRD", "BOGUS"];
 
-#[derive(Arbitrary, Debug)]
+/// Who signs a proposal, how far the signed attempt is off the right one, and
+/// whose signature is broken.
+#[derive(Clone, Copy, Debug)]
+struct Signed(&'static [u32], i32, Option<u32>);
+
+/// Attestors 0 to 2 are registered, and two of them are enough.
+const GOOD: [Signed; 4] = [
+    Signed(&[0, 1], 0, None),
+    Signed(&[0, 2], 0, None),
+    Signed(&[1, 2], 0, None),
+    Signed(&[0, 1, 2], 0, None),
+];
+const BAD: [Signed; 10] = [
+    Signed(&[], 0, None),
+    Signed(&[2], 0, None),
+    Signed(&[1, 1], 0, None),
+    Signed(&[1, 0], 0, None),
+    Signed(&[0, 3], 0, None),
+    Signed(&[0, 1, 3], 0, None),
+    Signed(&[0, 1], 1, None),
+    Signed(&[0, 1], -1, None),
+    Signed(&[0, 1], 0, Some(0)),
+    Signed(&[0, 1, 2], 0, Some(2)),
+];
+
+/// None is the obvious label: the next in line for a proposal or a skip, the
+/// newest record's for a challenge or a ruling.
+type Label = Option<&'static str>;
+
+#[derive(Debug)]
 enum Op {
+    /// When it's the label's turn, only the signatures can be wrong.
     Propose {
-        label: u8,
-        value: i64,
-        released_back: u32,
-        posted_after: u32,
+        label: Label,
+        signed: Signed,
+        attested_only: bool,
+    },
+    /// Well signed, but the rest is random.
+    ProposeAnything {
+        label: Label,
         attested_only: bool,
         doc: u8,
-        /// Bit i set: attestor i signs (indices 0..3; bit 3 adds an unknown index 3).
-        signers: u8,
-        wrong_attempt: bool,
-        corrupt: Option<u8>,
+        released_back: u16,
+        posted_after: u16,
     },
     Challenge {
-        label: u8,
+        label: Label,
     },
     Rule {
-        label: u8,
+        label: Label,
         keep: bool,
     },
     Skip {
-        label: u8,
+        label: Label,
     },
     Advance {
-        seconds: u16,
+        seconds: u64,
     },
 }
 
-#[derive(Arbitrary, Debug)]
-struct Input {
-    ops: std::vec::Vec<Op>,
-}
-
-fn key(i: u32) -> SigningKey {
-    let seed: [u8; 32] = Sha256::digest(format!("first-print fuzz attestor {i}").as_bytes()).into();
-    SigningKey::from_bytes(&seed)
+/// One byte for most operations, and mostly the obvious label. libFuzzer takes
+/// minutes to work up to long inputs, and even short ones should get as far as
+/// a second attempt.
+impl<'a> Arbitrary<'a> for Op {
+    fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        // libFuzzer likes runs of one byte. This makes them varied operations.
+        let byte = (u.len() as u8).wrapping_mul(0x9d) ^ u.arbitrary::<u8>()?;
+        let n = usize::from(byte / 16);
+        let label = LABELS.get(n).copied();
+        let attested_only = n % 8 >= 4;
+        Ok(match byte % 16 {
+            0..=3 => Op::Propose {
+                label,
+                signed: GOOD[n % GOOD.len()],
+                attested_only,
+            },
+            4 | 5 => Op::Propose {
+                label,
+                signed: BAD[n % BAD.len()],
+                attested_only,
+            },
+            6 => Op::ProposeAnything {
+                label,
+                attested_only,
+                doc: u.arbitrary::<u8>()? % 8,
+                released_back: u.arbitrary()?,
+                posted_after: u.arbitrary()?,
+            },
+            7 | 8 => Op::Challenge { label },
+            9 | 10 => Op::Rule {
+                label,
+                keep: n % 2 == 1,
+            },
+            11 => Op::Skip { label },
+            // The end of a window that just opened, and a second before it.
+            12 => Op::Advance { seconds: WINDOW },
+            13 => Op::Advance {
+                seconds: WINDOW - 1,
+            },
+            _ => Op::Advance {
+                seconds: 1 + 600 * n as u64,
+            },
+        })
+    }
 }
 
 struct World {
@@ -75,229 +145,205 @@ struct World {
     token: Address,
     keys: std::vec::Vec<SigningKey>,
     series: Symbol,
+    labels: Vec<Symbol>,
 }
 
 fn world() -> World {
     let env = Env::default();
     env.mock_all_auths();
-    env.ledger()
-        .set_network_id(Sha256::digest(b"Test SDF Network ; September 2015").into());
+    env.ledger().set_network_id(network_id(TESTNET));
     env.ledger().set_timestamp(T0);
     let admin = Address::generate(&env);
-    let sac = env.register_stellar_asset_contract_v2(admin.clone());
-    let keys: std::vec::Vec<SigningKey> = (0..3).map(key).collect();
-    let mut pubkeys = Vec::new(&env);
-    for k in &keys {
-        pubkeys.push_back(BytesN::from_array(&env, &k.verifying_key().to_bytes()));
-    }
+    let token = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
+    let keys: std::vec::Vec<SigningKey> = (0..4).map(test_key).collect();
+    let registered = pubkeys(&env, &keys[..3]);
     let id = env.register(
         Oracle,
-        (admin, pubkeys, 2u32, WINDOW, sac.address(), BOND, GRACE),
+        (admin, registered, 2u32, WINDOW, token.clone(), BOND, GRACE),
     );
     let client = OracleClient::new(&env, &id);
     let series = Symbol::new(&env, "US_REAL_GDP_SAAR");
-    client.register_series(
-        &series,
-        &Symbol::new(&env, "pct"),
-        &1,
-        &vec![
-            &env,
-            Symbol::new(&env, "ADV"),
-            Symbol::new(&env, "SECOND"),
-            Symbol::new(&env, "THIRD"),
-        ],
-    );
+    let labels = Vec::from_iter(&env, LABELS[..3].iter().map(|l| Symbol::new(&env, l)));
+    client.register_series(&series, &Symbol::new(&env, "pct"), &1, &labels);
     World {
         env,
         id,
         client,
-        token: sac.address(),
+        token,
         keys,
         series,
+        labels,
     }
 }
 
-fn label(w: &World, i: u8) -> Symbol {
-    Symbol::new(&w.env, LABELS[(i % 4) as usize])
+/// The records as stored, before any status is computed.
+fn stored(w: &World) -> PeriodState {
+    let key = DataKey::Period(w.series.clone(), PERIOD);
+    let load = || w.env.storage().persistent().get(&key);
+    let empty = PeriodState {
+        vintages: Vec::new(&w.env),
+        skipped: Vec::new(&w.env),
+    };
+    w.env.as_contract(&w.id, load).unwrap_or(empty)
 }
 
-/// Applies one operation. Returns false when a correctly formed call ended in
-/// a host failure instead of success or a contract error.
-fn apply(w: &World, op: &Op) -> bool {
+/// The contract may refuse a call with one of its errors, but it never traps.
+fn assert_no_trap<C: Debug>(r: Result<Result<(), C>, Result<Error, InvokeError>>, op: &Op) {
+    let answered = matches!(r, Ok(Ok(())) | Err(Ok(_)));
+    assert!(answered, "host error {r:?} on {op:?}");
+}
+
+fn propose(w: &World, op: &Op, state: &PeriodState, v: &VintageInput, signed: Signed) {
+    let env = &w.env;
+    let Signed(signers, attempts_off, broken) = signed;
+    let voided = |r: &Vintage| r.status == Status::Voided && r.input.label == v.label;
+    let attempt = state.vintages.iter().filter(voided).count() as u32;
+    let claim = Claim {
+        oracle: &w.id,
+        series: &w.series,
+        period: PERIOD,
+        attempt: attempt.wrapping_add_signed(attempts_off),
+        input: v,
+    };
+    let mut sigs = claim.sign(env, &w.keys, signers);
+    if let Some(i) = broken {
+        let mut s = sigs.get(i).unwrap();
+        let mut bytes = s.sig.to_array();
+        bytes[0] ^= 1;
+        s.sig = BytesN::from_array(env, &bytes);
+        sigs.set(i, s);
+    }
+
+    let verify = attempts_off == 0 && broken.is_none();
+    let enough = matches!(signers, [0, 1] | [0, 2] | [1, 2] | [0, 1, 2]);
+    let allowed = model::accepts(&w.labels, state, v, env.ledger().timestamp());
+    let result = w.client.try_propose(&w.series, &PERIOD, v, &sigs);
+    assert_eq!(
+        result.is_ok(),
+        verify && enough && allowed,
+        "{result:?}, but signatures verify: {verify}, signers are enough: {enough}, \
+         the rest is allowed: {allowed}, on {op:?}"
+    );
+    // `ed25519_verify` traps on a signature that doesn't verify.
+    if verify {
+        assert_no_trap(result, op);
+    }
+}
+
+fn apply(w: &World, op: &Op) {
+    let (env, client, series) = (&w.env, &w.client, &w.series);
+    let now = env.ledger().timestamp();
+    let state = stored(w);
+    let taken = |l: &Symbol| {
+        let live = |r: Vintage| r.status != Status::Voided && r.input.label == *l;
+        state.skipped.contains(l) || state.vintages.iter().any(live)
+    };
+    let next = w.labels.iter().find(|l| !taken(l));
+    let newest = state.vintages.last().map(|r| r.input.label);
+    let pick = |label: Label, obvious: Option<Symbol>| {
+        let named = label.map(|l| Symbol::new(env, l));
+        named.or(obvious).unwrap_or(w.labels.get(0).unwrap())
+    };
+
     match *op {
         Op::Propose {
-            label: l,
-            value,
-            released_back,
-            posted_after,
+            label,
+            signed,
+            attested_only,
+        } => {
+            let label = pick(label, next);
+            // Later labels are released later.
+            let place = w.labels.first_index_of(&label).unwrap_or(0);
+            let released_at = now - WINDOW * u64::from(3 - place);
+            let doc = state.vintages.len() as u8;
+            // A small value and one far beyond an i64.
+            let value = [34, -(1 << 100)][usize::from(doc % 2)];
+            let tier = if attested_only { attested } else { gov };
+            let v = VintageInput {
+                label,
+                ..tier(env, "", value, released_at, doc)
+            };
+            propose(w, op, &state, &v, signed);
+        }
+        Op::ProposeAnything {
+            label,
             attested_only,
             doc,
-            signers,
-            wrong_attempt,
-            corrupt,
+            released_back,
+            posted_after,
         } => {
-            let env = &w.env;
-            let now = env.ledger().timestamp();
-            let released_at = now.saturating_sub(released_back as u64);
-            let anchor = if attested_only {
-                Anchor {
-                    tier: Tier::AttestedOnly,
-                    tx_hash: BytesN::from_array(env, &[0; 32]),
-                    ledger: 0,
-                    posted_at: 0,
-                }
-            } else {
-                Anchor {
-                    tier: Tier::GovAnchored,
-                    tx_hash: BytesN::from_array(env, &[doc ^ 0xff; 32]),
-                    ledger: 65_000_000,
-                    posted_at: released_at.saturating_add(posted_after as u64),
-                }
-            };
-            let v = VintageInput {
-                label: label(w, l),
-                value: value as i128,
-                released_at,
-                doc_sha256: BytesN::from_array(env, &[doc; 32]),
-                anchor,
-                extractor: env
-                    .crypto()
-                    .sha256(&Bytes::from_slice(env, b"bea-gdp-headline/1"))
-                    .into(),
-            };
-            let state = w.client.period(&w.series, &PERIOD);
-            let attempt = voided_count(&state, &v.label) + wrong_attempt as u32;
-            let claim = canonical_claim(
-                env,
-                &env.ledger().network_id(),
-                &w.id,
-                &w.series,
-                PERIOD,
-                attempt,
-                &v,
+            let released_at = now - u64::from(released_back);
+            let tier = if attested_only { attested } else { gov };
+            let mut v = tier(env, "", 0, released_at, doc);
+            v.label = pick(label, next);
+            v.anchor.posted_at = u64::from(posted_after);
+            if !attested_only {
+                v.anchor.posted_at += released_at;
+            }
+            propose(w, op, &state, &v, GOOD[0]);
+        }
+        Op::Challenge { label } => {
+            let label = pick(label, newest);
+            let c = Address::generate(env);
+            StellarAssetClient::new(env, &w.token).mint(&c, &BOND);
+            let reason = BytesN::from_array(env, &[9; 32]);
+            let result = client.try_challenge(&c, series, &PERIOD, &label, &reason);
+            assert_no_trap(result, op);
+        }
+        Op::Rule { label, keep } => {
+            let label = pick(label, newest);
+            assert_no_trap(
+                client.try_resolve_dispute(series, &PERIOD, &label, &keep),
+                op,
             );
-            let msg = claim_message(env, &claim).to_array();
-            let mut sigs = Vec::new(env);
-            for i in 0..4u32 {
-                if signers & (1 << i) == 0 {
-                    continue;
-                }
-                let signer = &w.keys[(i % 3) as usize];
-                let mut sig = signer.sign(&msg).to_bytes();
-                if let Some(b) = corrupt {
-                    sig[(b % 64) as usize] ^= 1;
-                }
-                sigs.push_back(AttestorSig {
-                    index: i,
-                    sig: BytesN::from_array(env, &sig),
-                });
-            }
-            let well_formed = !wrong_attempt && corrupt.is_none() && signers & 0b1000 == 0;
-            match w.client.try_propose(&w.series, &PERIOD, &v, &sigs) {
-                Ok(Ok(())) | Err(Ok(_)) => true,
-                // ed25519 verification traps on a bad signature: expected
-                // only when the input was deliberately malformed.
-                Ok(Err(_)) | Err(Err(_)) => !well_formed,
-            }
         }
-        Op::Challenge { label: l } => {
-            let c = Address::generate(&w.env);
-            StellarAssetClient::new(&w.env, &w.token).mint(&c, &BOND);
-            let reason = BytesN::from_array(&w.env, &[9; 32]);
-            matches!(
-                w.client
-                    .try_challenge(&c, &w.series, &PERIOD, &label(w, l), &reason),
-                Ok(Ok(())) | Err(Ok(_))
-            )
+        Op::Skip { label } => {
+            let label = pick(label, next);
+            assert_no_trap(client.try_skip_label(series, &PERIOD, &label), op);
         }
-        Op::Rule { label: l, keep } => matches!(
-            w.client
-                .try_resolve_dispute(&w.series, &PERIOD, &label(w, l), &keep),
-            Ok(Ok(())) | Err(Ok(_))
-        ),
-        Op::Skip { label: l } => matches!(
-            w.client.try_skip_label(&w.series, &PERIOD, &label(w, l)),
-            Ok(Ok(())) | Err(Ok(_))
-        ),
-        Op::Advance { seconds } => {
-            let t = w.env.ledger().timestamp();
-            w.env.ledger().set_timestamp(t + seconds as u64);
-            true
-        }
+        Op::Advance { seconds } => env.ledger().set_timestamp(now + seconds),
     }
 }
 
-fn expected_label(state: &PeriodState, l: &Symbol, now: u64) -> Resolution {
-    if state.skipped.contains(l) {
-        return Resolution::Unavailable;
-    }
-    match live_vintage(state, l) {
-        Some((_, v)) if effective_status(&v, now) == Status::Final => {
-            Resolution::Ready(v.input.value, v.input.label.clone(), v.input.released_at)
-        }
-        _ => Resolution::Pending,
-    }
+/// `FirstPrint`, every `Label`, and `AsOf` on both sides of every release and
+/// of the end of the grace period, and at the end of time.
+fn policies(w: &World, state: &PeriodState, now: u64) -> std::vec::Vec<Policy> {
+    let releases = state.vintages.iter().map(|v| v.input.released_at);
+    let mut times: std::vec::Vec<u64> = releases.flat_map(|r| [r - 1, r]).collect();
+    times.extend([now - GRACE, now - GRACE + 1, u64::MAX]);
+    std::iter::once(Policy::FirstPrint)
+        .chain(w.labels.iter().map(Policy::Label))
+        .chain(times.into_iter().map(Policy::AsOf))
+        .collect()
 }
 
-fn check(w: &World, before: &[Vintage], state: &PeriodState) {
-    let now = w.env.ledger().timestamp();
-    assert!(
-        state.vintages.len() as usize >= before.len(),
-        "a record disappeared"
-    );
-    for (i, old) in before.iter().enumerate() {
-        let new = state.vintages.get(i as u32).unwrap();
-        assert_eq!(new.input, old.input, "a record was rewritten");
-        if matches!(old.status, Status::Voided | Status::Final) {
-            assert_eq!(new.status, old.status, "a settled record changed status");
-        }
+fn check(w: &World, before: &PeriodState, state: &PeriodState) {
+    let (now, stored) = (w.env.ledger().timestamp(), stored(w));
+    assert_eq!(state, &model::shown(&stored, now), "period");
+    model::check_history(before, state);
+    model::check_attempts(state);
+
+    for policy in policies(w, &stored, now) {
+        let got = w.client.resolve(&w.series, &PERIOD, &policy);
+        let want = model::resolve(&w.labels, &stored, &policy, now, GRACE);
+        assert_eq!(got, want, "{policy:?}");
     }
-    for l in &LABELS[..3] {
-        let l = Symbol::new(&w.env, l);
-        let (mut live, mut voided) = (0, 0u32);
-        for v in state.vintages.iter().filter(|v| v.input.label == l) {
-            assert_eq!(v.attempt, voided, "attempt is not the voided count");
-            if v.status == Status::Voided {
-                voided += 1
-            } else {
-                live += 1
-            }
-        }
-        assert!(live <= 1, "two live records for one label");
-        let got = w
-            .client
-            .resolve(&w.series, &PERIOD, &Policy::Label(l.clone()));
-        assert_eq!(got, expected_label(state, &l, now), "Label policy");
-    }
-    let first = LABELS[..3]
-        .iter()
-        .map(|l| Symbol::new(&w.env, l))
-        .find(|l| !state.skipped.contains(l));
-    let want = first.map_or(Resolution::Unavailable, |l| expected_label(state, &l, now));
-    assert_eq!(
-        w.client.resolve(&w.series, &PERIOD, &Policy::FirstPrint),
-        want,
-        "FirstPrint policy"
-    );
-    let disputed = state
-        .vintages
-        .iter()
-        .filter(|v| v.status == Status::Disputed)
-        .count() as i128;
-    assert_eq!(
-        TokenClient::new(&w.env, &w.token).balance(&w.id),
-        disputed * BOND,
-        "bond escrow"
-    );
+
+    let disputed = |v: &Vintage| v.status == Status::Disputed;
+    let disputes = state.vintages.iter().filter(disputed).count() as i128;
+    let bonds = TokenClient::new(&w.env, &w.token).balance(&w.id);
+    assert_eq!(bonds, disputes * BOND, "one bond per open dispute");
 }
 
-fuzz_target!(|input: Input| {
+fuzz_target!(|ops: std::vec::Vec<Op>| {
     let w = world();
-    let mut before: std::vec::Vec<Vintage> = std::vec::Vec::new();
-    for op in input.ops.iter().take(32) {
-        assert!(apply(&w, op), "host failure on a well-formed call: {op:?}");
+    let mut before = w.client.period(&w.series, &PERIOD);
+    for op in ops.iter().take(32) {
+        apply(&w, op);
         let state = w.client.period(&w.series, &PERIOD);
         check(&w, &before, &state);
-        before = state.vintages.iter().collect();
+        before = state;
     }
 });

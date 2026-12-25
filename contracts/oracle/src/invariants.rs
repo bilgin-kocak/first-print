@@ -45,37 +45,46 @@ fn sym(s: &Setup, label: usize) -> Symbol {
 }
 
 /// The contract may refuse a call with one of its errors, but it never traps.
-fn no_trap<C: Debug>(r: Result<Result<(), C>, Result<Error, InvokeError>>) {
+fn assert_no_trap<C: Debug>(r: Result<Result<(), C>, Result<Error, InvokeError>>) {
     assert!(matches!(r, Ok(Ok(())) | Err(Ok(_))), "host error: {r:?}");
 }
 
-fn apply(s: &Setup, op: &Op, doc: &mut u8) {
+fn apply(s: &Setup, op: &Op, labels: &Vec<Symbol>, doc: &mut u8) {
     let series = gdp(&s.env);
     match *op {
         Op::Propose { label, value } => {
             *doc = doc.wrapping_add(1);
             let v = gov(&s.env, LABELS[label], value, RELEASED[label], *doc);
             let sigs = s.sign(Q3, &v, &[0, 1]);
-            no_trap(s.client.try_propose(&series, &Q3, &v, &sigs));
+            let allowed = model::accepts(labels, &stored(s), &v, s.env.ledger().timestamp());
+            let result = s.client.try_propose(&series, &Q3, &v, &sigs);
+            assert_eq!(result.is_ok(), allowed, "{result:?} on {op:?}");
+            assert_no_trap(result);
         }
         Op::Challenge { label } => {
             let c = s.funded_challenger();
             let reason = BytesN::from_array(&s.env, &[9; 32]);
             let label = sym(s, label);
-            no_trap(s.client.try_challenge(&c, &series, &Q3, &label, &reason));
+            assert_no_trap(s.client.try_challenge(&c, &series, &Q3, &label, &reason));
         }
         Op::Rule { label, keep } => {
             let label = sym(s, label);
-            no_trap(s.client.try_resolve_dispute(&series, &Q3, &label, &keep));
+            assert_no_trap(s.client.try_resolve_dispute(&series, &Q3, &label, &keep));
         }
         Op::Skip { label } => {
-            no_trap(s.client.try_skip_label(&series, &Q3, &sym(s, label)));
+            assert_no_trap(s.client.try_skip_label(&series, &Q3, &sym(s, label)));
         }
         Op::Advance { seconds } => {
             let t = s.env.ledger().timestamp();
             s.env.ledger().set_timestamp(t + seconds);
         }
     }
+}
+
+/// The records as stored, before any status is computed.
+fn stored(s: &Setup) -> PeriodState {
+    let load = || load_period(&s.env, &gdp(&s.env), Q3);
+    s.env.as_contract(&s.id, load)
 }
 
 /// `FirstPrint`, every `Label`, and `AsOf` before the first release, at the
@@ -101,42 +110,16 @@ proptest! {
         let mut ready_before: StdVec<(Policy, Resolution)> = StdVec::new();
 
         for op in &ops {
-            apply(&s, op, &mut doc);
+            apply(&s, op, &labels, &mut doc);
             let state = s.client.period(&series, &Q3);
-            let stored = s.env.as_contract(&s.id, || load_period(&s.env, &series, Q3));
+            let stored = stored(&s);
             let now = s.env.ledger().timestamp();
 
-            // Readers see every stored record, with the status it has now.
-            prop_assert_eq!(&state.skipped, &stored.skipped);
-            prop_assert_eq!(state.vintages.len(), stored.vintages.len());
-            for (seen, v) in state.vintages.iter().zip(stored.vintages.iter()) {
-                let status = model::status(&v, now);
-                prop_assert_eq!(seen, Vintage { status, ..v });
-            }
-
-            // Append-only: records are never removed. A final or voided one
-            // never changes, any other only its status and its challenger.
-            prop_assert!(state.vintages.len() >= before.vintages.len());
-            for (old, mut new) in before.vintages.iter().zip(state.vintages.iter()) {
-                if !matches!(old.status, Status::Final | Status::Voided) {
-                    (new.status, new.challenger) = (old.status, old.challenger.clone());
-                }
-                prop_assert_eq!(new, old);
-            }
-            prop_assert_eq!(state.skipped.slice(..before.skipped.len()), before.skipped);
-
-            // At most one non-voided record per label; the attempt number is
-            // the count of voided records before it.
-            for l in labels.iter() {
-                let mut live = 0;
-                let mut voided = 0u32;
-                for v in state.vintages.iter().filter(|v| v.input.label == l) {
-                    prop_assert_eq!(v.attempt, voided);
-                    if v.status == Status::Voided { voided += 1 } else { live += 1 }
-                }
-                prop_assert!(live <= 1);
-                prop_assert!(voided <= MAX_REPROPOSALS + 1);
-            }
+            prop_assert_eq!(&state, &model::shown(&stored, now));
+            model::check_history(&before, &state);
+            model::check_attempts(&state);
+            // One attempt per label, and MAX_REPROPOSALS more after a void.
+            prop_assert!(state.vintages.iter().all(|v| v.attempt <= MAX_REPROPOSALS));
 
             // The contract escrows exactly one bond per open dispute.
             let disputed = state.vintages.iter().filter(|v| v.status == Status::Disputed).count() as i128;

@@ -776,10 +776,19 @@ dependencies = [
 name = "fp-oracle-fuzz"
 version = "0.0.0"
 dependencies = [
- "ed25519-dalek",
  "fp-oracle",
+ "fp-testkit",
  "fp-types",
  "libfuzzer-sys",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "fp-testkit"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "fp-types",
  "sha2",
  "soroban-sdk",
 ]
