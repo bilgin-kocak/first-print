@@ -4,7 +4,8 @@
  * transaction that went through, and to look its event up afterwards.
  */
 import type { Market, Position, Side, Terms } from "@first-print/bindings/market";
-import type { PeriodState, VintageInput } from "@first-print/bindings/oracle";
+import type { PeriodState, Policy, Resolution, VintageInput } from "@first-print/bindings/oracle";
+import { policyText } from "../src/records";
 import type { ContractCallError } from "../src/tx";
 
 type Call<T> = () => T;
@@ -26,6 +27,10 @@ export class FakeChain {
   markets = new Map<bigint, Market>();
   positions = new Map<string, Position>();
   periods = new Map<string, PeriodState>();
+  /** The registered series, with their units, scales and labels. */
+  series = new Map<string, { unit: string; scale: number; labels: string[] }>();
+  /** The oracle's answers by policy, such as `Label(SECOND)`. Without one it is Pending. */
+  answers = new Map<string, Resolution>();
   private events: Array<{ topics: string; hash: string }> = [];
   private emitted: string[] = [];
 
@@ -174,6 +179,19 @@ export class FakeChain {
       claimedEventFilter: claimed,
     });
     const oracleClient = () => ({
+      series:
+        ({ id }: { id: string }) =>
+        () =>
+          this.series.get(id) ?? refuse("series", "SeriesUnknown"),
+      register_series:
+        (s: { series: string; unit: string; scale: number; labels: string[] }) => () => {
+          if (this.series.has(s.series)) refuse("register_series", "SeriesExists");
+          this.series.set(s.series, { unit: s.unit, scale: s.scale, labels: s.labels });
+        },
+      resolve:
+        ({ policy }: { policy: Policy }) =>
+        () =>
+          this.answers.get(policyText(policy)) ?? { tag: "Pending", values: undefined },
       period: (k: { series: string; period: number }) => () => structuredClone(period(k)),
       propose:
         ({ series, period: p, v }: { series: string; period: number; v: VintageInput }) =>

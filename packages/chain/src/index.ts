@@ -7,5 +7,8 @@ export * from "./deployments";
 export * from "./clients";
 export * from "./events";
 export * from "./stack";
+export * from "./markets";
+export * from "./notes";
+export * from "./swaps";
 export * from "./stellar-hedge";
 export * from "./wasm";

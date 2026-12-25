@@ -1,11 +1,41 @@
+/**
+ * Setting up a stack, on contracts in memory: what each step sends and keeps on file, and that a
+ * rerun goes on where the last run stopped.
+ */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Resolution } from "@first-print/bindings/oracle";
+import { SERIES, bytesToHex, sha256Hex } from "@first-print/core";
+import type { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DeploymentFile, Keys, openMarket, writeNetwork, type MarketSpec } from "../src";
-import { FakeChain } from "./fake-chain";
+import {
+  DEMO_PARAMS,
+  DeploymentFile,
+  Keys,
+  deployFeed,
+  deployStack,
+  issueNote,
+  openSwap,
+  payNote,
+  settleSwap,
+  writeNetwork,
+  type NoteSpec,
+  type SwapSpec,
+} from "../src";
+import type { FakeChain } from "./fake-chain";
 
-const held = vi.hoisted(() => ({ chain: undefined as unknown as FakeChain }));
+interface Held {
+  chain: FakeChain;
+  /** Our contracts, with the ids C0, C1 and so on: their code and what the constructor was given. */
+  deployed: Array<{ kind: string; code: string; args: unknown }>;
+  /** Who signed each call besides its sender. */
+  cosigners: Record<string, string[]>;
+  /** What the note or the swap has paid, and what is still in it afterwards. */
+  paid?: bigint;
+  left: bigint;
+}
+const held = vi.hoisted(() => ({ deployed: [], cosigners: {}, left: 0n }) as unknown as Held);
 const functions = vi.hoisted(() => async () => {
   const { FakeChain } = await import("./fake-chain");
   const { ContractCallError } = await vi.importActual<typeof import("../src/tx")>("../src/tx");
@@ -14,151 +44,304 @@ const functions = vi.hoisted(() => async () => {
 });
 vi.mock("../src/tx", async (original) => {
   const { read, send } = await functions();
-  return { ...(await original<typeof import("../src/tx")>()), read, send };
+  return {
+    ...(await original<typeof import("../src/tx")>()),
+    read,
+    send: (net: unknown, label: string, call: () => unknown, cosigners: Keypair[] = []) => {
+      held.cosigners[label] = cosigners.map((kp) => kp.publicKey());
+      return send(net, label, call);
+    },
+    ensureNativeSac: async () => ({ id: "CNATIVE" }),
+    uploadWasm: async (net: unknown, _: Keypair, code: Uint8Array, label: string) => ({
+      wasmHash: sha256Hex(code),
+      record: (await send(net, label, () => undefined)).record,
+    }),
+    deployContract: async (net: unknown, label: string, call: () => unknown) => {
+      const { record, result: id } = await send(net, label, call);
+      return { id, record };
+    },
+  };
 });
 vi.mock("../src/clients", async (original) => {
   const { marketClient, oracleClient } = await functions();
-  return { ...(await original<typeof import("../src/clients")>()), marketClient, oracleClient };
+  const deployed = (kind: string, args: unknown, options: { wasmHash: string }) => () =>
+    `C${held.deployed.push({ kind, code: options.wasmHash, args }) - 1}`;
+  const contract = (kind: string) => ({
+    deploy: (args: unknown, options: { wasmHash: string }) => deployed(kind, args, options),
+  });
+  const pays = (amount: bigint) => () => () => (held.paid = amount);
+  return {
+    ...(await original<typeof import("../src/clients")>()),
+    marketClient,
+    oracleClient,
+    OracleClient: contract("oracle"),
+    MarketClient: contract("market"),
+    FeedClient: contract("feed"),
+    NoteClient: contract("note"),
+    SwapClient: {
+      deploy: (options: { wasmHash: string }) => deployed("swap", undefined, options),
+    },
+    noteClient: () => ({
+      coupon_bps: () => () => 440n,
+      pay: pays(440_000_000n),
+      payout: () => () => held.paid && { coupon: held.paid, holder_held: held.left },
+    }),
+    swapClient: () => ({
+      open: () => () => 7n,
+      revision_bps: () => () => 90n,
+      settle: pays(90_000_000n),
+      swap: () => () => ({ paid: held.paid, long_held: held.left, short_held: 0n }),
+    }),
+  };
 });
-vi.mock("../src/events", async () => ({ eventTx: (await functions()).eventTx }));
 
 const keys = Keys.fromEnv({ requireMaster: true }, { FP_MASTER_SEED: "02".repeat(32) });
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
-const XLM = 10_000_000n;
-const spec: MarketSpec = {
-  name: "growth",
-  question: "Was Q3 2026 real GDP growth above 4.0%?",
-  series: "US_REAL_GDP_SAAR",
-  period: 20263,
-  policy: { tag: "Label", values: ["SECOND"] },
-  cmp: "Gt",
-  threshold: 40n,
-  scale: 1,
-  bettingClosesAt: 1_800_000_000n,
-  resolveBy: 1_800_086_400n,
-  bets: [
-    { role: "bettor-yes", side: "Yes", amount: 120n * XLM },
-    { role: "bettor-no", side: "No", amount: 80n * XLM },
-  ],
-};
-const EVERY = [
-  "create market growth",
-  "bet bettor-yes Yes on growth",
-  "bet bettor-no No on growth",
-];
+const code = (name: string) => new TextEncoder().encode(name);
+const GDP = SERIES.US_REAL_GDP_SAAR;
 
 let dir: string;
-let lines: string[];
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "fp-stack-"));
-  lines = [];
   held.chain.reset();
+  Object.assign(held, { deployed: [], cosigners: {}, paid: undefined, left: 0n });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-/** A run of ours: it knows what the deployment file on disk says, and nothing else. */
-const run = (over: Partial<MarketSpec> = {}) => {
+/** What every run starts from: the deployment file on disk, and nothing else. */
+const common = () => {
   const path = join(dir, "demo.json");
-  if (!DeploymentFile.exists(path)) {
-    DeploymentFile.create(path, {
-      kind: "demo",
-      network: "testnet",
-      network_passphrase: net.passphrase,
-      rpc_url: net.rpcUrl,
-      key_source: "master-seed",
-      accounts: {},
-      contracts: {
-        oracle: {
-          id: "CORACLE",
-          deploy_tx: "o",
-          challenge_window: 30,
-          bond_amount: "0",
-          as_of_grace: 0,
-        },
-        market: { id: "CMARKET", deploy_tx: "m" },
-      },
-    });
-  }
-  return openMarket({
-    net,
-    keys,
-    file: DeploymentFile.load(path),
-    spec: { ...spec, ...over },
-    log: (l) => lines.push(l),
-  });
-};
-const saved = () => DeploymentFile.load(join(dir, "demo.json")).data;
-const label = (hash: string) => held.chain.sent[Number(hash.slice(2))];
-
-describe("opening a market", () => {
-  it("creates it and places both bets, once", async () => {
-    const m = await run();
-    expect(held.chain.sent).toEqual(EVERY);
-    expect(m).toMatchObject({ id: 0, policy: "Label(SECOND)", threshold: "40", create_tx: "tx0" });
-    expect(m.bets.map((b) => [b.role, b.side, b.amount, b.tx])).toEqual([
-      ["bettor-yes", "Yes", String(120n * XLM), "tx1"],
-      ["bettor-no", "No", String(80n * XLM), "tx2"],
-    ]);
-    expect(saved().txs.map((t) => t.hash)).toEqual(["tx0", "tx1", "tx2"]);
-
-    expect(await run()).toEqual(m);
-    expect(held.chain.sent).toHaveLength(3);
-  });
-
-  it.each(EVERY.map((step, place) => ({ step, place })))(
-    "sends nothing twice after the answer to '$step' got lost",
-    async ({ place }) => {
-      held.chain.losesAnswerTo = place;
-      await expect(run()).rejects.toThrow("socket hang up");
-      held.chain.losesAnswerTo = undefined;
-      // The bet beside a lost one is on file, not only on chain.
-      expect(saved().markets[0]?.bets.map((b) => label(b.tx))).toEqual(
-        place === 0 ? undefined : [EVERY[3 - place]],
-      );
-
-      const m = await run();
-      expect([...held.chain.sent].sort()).toEqual([...EVERY].sort());
-      expect([m.create_tx, ...m.bets.map((b) => b.tx)].map(label)).toEqual(EVERY);
-      expect(held.chain.markets.get(0n)).toMatchObject({
-        yes_pool: 120n * XLM,
-        no_pool: 80n * XLM,
+  const file = DeploymentFile.exists(path)
+    ? DeploymentFile.load(path)
+    : DeploymentFile.create(path, {
+        kind: "demo",
+        network: "testnet",
+        network_passphrase: net.passphrase,
+        rpc_url: net.rpcUrl,
+        key_source: "master-seed",
+        accounts: {},
       });
-      expect(saved().markets).toEqual([m]);
-      expect(new Set(saved().txs.map((t) => t.hash)).size).toBe(3);
+  return { net, keys, file, log: () => {} };
+};
+const saved = () => common().file.data;
+const stack = (build = "") =>
+  deployStack({
+    ...common(),
+    wasm: { oracle: code(`oracle${build}`), market: code(`market${build}`) },
+    params: DEMO_PARAMS,
+    series: [GDP, SERIES.US_PAYEMS_CHG],
+  });
+
+describe("deploying the stack", () => {
+  const STEPS = [
+    "upload oracle wasm",
+    "upload market wasm",
+    "deploy oracle",
+    "deploy market",
+    "register US_REAL_GDP_SAAR",
+    "register US_PAYEMS_CHG",
+  ];
+
+  it("binds the oracle to our keys and the market to that oracle, once", async () => {
+    expect(await stack()).toEqual({ oracle: "C0", market: "C1" });
+    expect(held.chain.sent).toEqual(STEPS);
+    expect(held.deployed).toEqual([
+      {
+        kind: "oracle",
+        code: sha256Hex(code("oracle")),
+        args: {
+          admin: keys.publicKey("admin"),
+          attestors: keys.attestorPublicKeys(),
+          threshold: 2,
+          challenge_window: 30n,
+          bond_token: "CNATIVE",
+          bond_amount: 100_000_000n,
+          as_of_grace: 172_800n,
+        },
+      },
+      {
+        kind: "market",
+        code: sha256Hex(code("market")),
+        args: { oracle: "C0", token: "CNATIVE" },
+      },
+    ]);
+    expect(held.chain.series.get(GDP.id)).toEqual({
+      unit: GDP.unit,
+      scale: GDP.scale,
+      labels: GDP.labels,
+    });
+    expect(saved()).toMatchObject({
+      contracts: { oracle: { id: "C0", deploy_tx: "tx2" }, market: { id: "C1", deploy_tx: "tx3" } },
+      attestors: { threshold: 2, public_keys_hex: keys.attestorPublicKeys().map(bytesToHex) },
+      series: [
+        { id: "US_REAL_GDP_SAAR", tx: "tx4" },
+        { id: "US_PAYEMS_CHG", tx: "tx5" },
+      ],
+    });
+    expect(saved().txs.map((t) => t.label)).toEqual(STEPS);
+
+    await stack();
+    expect(held.chain.sent).toEqual(STEPS);
+  });
+
+  it.each(STEPS.map((step, place) => ({ step, place })))(
+    "goes on from '$step' after its answer got lost",
+    async ({ step, place }) => {
+      held.chain.losesAnswerTo = place;
+      await expect(stack()).rejects.toThrow("socket hang up");
+      held.chain.losesAnswerTo = undefined;
+      const { oracle, market } = await stack();
+      // Only a series can be found on chain. The code is sent again, which changes nothing, and a
+      // contract is deployed again. The one that nobody heard of stays unused.
+      const again = step.startsWith("register") ? [] : [step];
+      expect([...held.chain.sent].sort()).toEqual([...STEPS, ...again].sort());
+      expect(saved().contracts).toMatchObject({ oracle: { id: oracle }, market: { id: market } });
+      expect(held.deployed[Number(market.slice(1))]!.args).toEqual({ oracle, token: "CNATIVE" });
+      expect(saved().series?.map((s) => s.id)).toEqual([GDP.id, "US_PAYEMS_CHG"]);
     },
   );
 
-  it("stops when the network has forgotten the transaction, instead of sending it again", async () => {
-    held.chain.losesAnswerTo = 1;
-    await expect(run()).rejects.toThrow("socket hang up");
-    held.chain.forgetful = true;
-    await expect(run()).rejects.toThrow(
-      "bet bettor-yes Yes on growth: it's on chain already, but the network has forgotten the transaction",
-    );
-    expect(held.chain.sent).toHaveLength(3);
+  it("never mixes two builds", async () => {
+    await stack();
+    await expect(stack(" changed")).rejects.toThrow("refusing to mix");
+    expect(held.chain.sent).toEqual(STEPS);
   });
+});
 
-  it("takes neither somebody else's market for its own, nor one of its own on other terms", async () => {
-    await run({ name: "other question", threshold: 30n, bets: [] });
-    const { terms } = held.chain.markets.get(0n)!;
-    held.chain.open(1, [], "GSOMEBODY", { ...terms, threshold: 40n });
-    held.chain.open(2, [], keys.publicKey("admin"), { ...terms, threshold: 41n });
-    const m = await run();
-    expect(m.id).toBe(3);
-    expect(held.chain.sent).toContain("create market growth");
+it("shows one series of the oracle as a feed, once", async () => {
+  const feed = () =>
+    deployFeed({ ...common(), wasm: code("feed"), series: GDP.id, firstPeriod: 20261 });
+  await expect(feed()).rejects.toThrow("has no contracts yet");
+  const { oracle } = await stack();
+  expect(await feed()).toMatchObject({ id: "C2", series: GDP.id, first_period: 20261 });
+  expect(held.deployed[2]).toMatchObject({
+    kind: "feed",
+    args: { oracle, series: GDP.id, first_period: 20261 },
   });
+  const { length } = held.chain.sent;
+  expect((await feed()).id).toBe("C2");
+  expect(held.chain.sent).toHaveLength(length);
+});
 
-  it("refuses to add to a stake it doesn't know", async () => {
-    const m = await run({ bets: [] });
-    held.chain.positions.set(`${m.id} ${keys.publicKey("bettor-yes")}`, {
-      yes: 0n,
-      no: 5n * XLM,
-      claimed: false,
+const ready = (value: bigint, label: string): Resolution => ({
+  tag: "Ready",
+  values: [value, label, 1_793_277_000n],
+});
+
+describe("a note", () => {
+  const spec: NoteSpec = {
+    name: "first",
+    period: 20263,
+    policy: { tag: "FirstPrint", values: undefined },
+    baseBps: 100n,
+    capBps: 1_000n,
+    principal: 10_000_000_000n,
+    fallbackAt: 1_800_000_000n,
+  };
+  const issue = () => issueNote({ ...common(), wasm: code("note"), spec });
+  const pay = () => {
+    const c = common();
+    return payNote({ ...c, note: c.file.require("notes")[0]!, policy: spec.policy });
+  };
+
+  it("is issued on its terms and paid on the oracle's answer, once", async () => {
+    const { oracle } = await stack();
+    const note = await issue();
+    expect(held.deployed.at(-1)).toMatchObject({
+      kind: "note",
+      args: {
+        terms: {
+          oracle,
+          period: 20263,
+          policy: spec.policy,
+          principal: spec.principal,
+          issuer: keys.publicKey("issuer"),
+          holder: keys.publicKey("holder"),
+        },
+      },
     });
-    await expect(run()).rejects.toThrow(
-      "bet bettor-yes Yes on growth: bettor-yes has another stake there already",
-    );
-    // The other bet has nothing to do with that.
-    expect(saved().markets[0]!.bets.map((b) => b.role)).toEqual(["bettor-no"]);
+    expect(note).toMatchObject({ policy: "FirstPrint", base_bps: 100, principal: "10000000000" });
+    expect(await issue()).toEqual(note);
+
+    held.chain.answers.set("FirstPrint", ready(34n, "ADV"));
+    const paid = await pay();
+    expect(paid).toMatchObject({
+      answer: { label: "ADV", value: "34" },
+      coupon_bps: 440,
+      amount: "440000000",
+    });
+    expect(await pay()).toEqual(paid);
+    expect(saved().notes).toEqual([{ ...note, pay: paid }]);
+    expect(held.chain.sent.slice(-3)).toEqual([
+      "upload note wasm",
+      "issue note first",
+      "pay note first",
+    ]);
+  });
+
+  it("isn't paid while the oracle has no answer, nor called paid when the holder got nothing", async () => {
+    await stack();
+    await issue();
+    await expect(pay()).rejects.toThrow("first: the oracle answers Pending");
+    expect(held.chain.sent.at(-1)).toBe("issue note first");
+    held.chain.answers.set("FirstPrint", ready(34n, "ADV"));
+    held.left = 1n;
+    await expect(pay()).rejects.toThrow("the holder didn't get the coupon");
+    expect(saved().notes![0]!.pay).toBeUndefined();
+  });
+});
+
+describe("a swap", () => {
+  const spec: SwapSpec = {
+    name: "revision",
+    period: 20263,
+    from: { tag: "FirstPrint", values: undefined },
+    to: { tag: "Label", values: ["SECOND"] },
+    long: "holder",
+    short: "issuer",
+    notional: 10_000_000_000n,
+    capBps: 200n,
+    fallbackAt: 1_800_000_000n,
+  };
+  const open = (name = spec.name) =>
+    openSwap({ ...common(), wasm: code("swap"), spec: { ...spec, name } });
+  const settle = () => {
+    const c = common();
+    const { from, to } = spec;
+    return settleSwap({ ...c, swap: c.file.require("swaps")[0]!, from, to });
+  };
+
+  it("is signed by both sides and settled on both answers, once", async () => {
+    await stack();
+    const swap = await open();
+    expect(swap).toMatchObject({ id: 7, from: "FirstPrint", to: "Label(SECOND)", cap_bps: 200 });
+    expect(held.cosigners["open swap revision"]).toEqual([keys.publicKey("issuer")]);
+    expect(await open()).toEqual(swap);
+    // A second one goes into the same contract.
+    await open("another");
+    expect(held.deployed.filter((c) => c.kind === "swap")).toHaveLength(1);
+
+    held.chain.answers.set("FirstPrint", ready(34n, "ADV"));
+    await expect(settle()).rejects.toThrow("revision: the oracle answers Pending");
+    held.chain.answers.set("Label(SECOND)", ready(43n, "SECOND"));
+    const settled = await settle();
+    expect(settled).toMatchObject({
+      from: { label: "ADV", value: "34" },
+      to: { label: "SECOND", value: "43" },
+      revision_bps: 90,
+      amount: "90000000",
+    });
+    expect(await settle()).toEqual(settled);
+    expect(held.chain.sent.filter((l) => l === "settle swap revision")).toHaveLength(1);
+  });
+
+  it("isn't called settled while its contract still holds something", async () => {
+    await stack();
+    await open();
+    held.chain.answers.set("FirstPrint", ready(34n, "ADV"));
+    held.chain.answers.set("Label(SECOND)", ready(43n, "SECOND"));
+    held.left = 1n;
+    await expect(settle()).rejects.toThrow("swap revision: not paid out");
+    expect(saved().swaps![0]!.settle).toBeUndefined();
   });
 });
