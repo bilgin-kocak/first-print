@@ -36,6 +36,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261224T234107Z-watch-51687952781-shift-1.log`](../ops/live/logs/20261224T234107Z-watch-51687952781-shift-1.log) | watch shift 1 | 2026-12-24T23:41:07 | 2026-12-25T00:21:40 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261225T002841Z-watch-51694033816-shift-1.log`](../ops/live/logs/20261225T002841Z-watch-51694033816-shift-1.log) | watch shift 1 | 2026-12-25T00:28:42 | 2026-12-25T01:19:06 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261225T012021Z-watch-51700766660-shift-1.log`](../ops/live/logs/20261225T012021Z-watch-51700766660-shift-1.log) | watch shift 1 | 2026-12-25T01:20:22 | 2026-12-25T01:50:38 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
+| [`20261225T020046Z-watch-51705869888-shift-1.log`](../ops/live/logs/20261225T020046Z-watch-51705869888-shift-1.log) | watch shift 1 | 2026-12-25T02:00:47 | 2026-12-25T02:41:15 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261225T024717Z-feed-51711836016.log`](../ops/live/logs/20261225T024717Z-feed-51711836016.log) | feed | 2026-12-25T02:47:18 | 2026-12-25T02:47:19 | feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: renewed in 20ab6a74815194ee9611110a913a6358e5603da5f17df7c8546b43a0cdc306fa |
 
 ## Timeline
@@ -223,6 +224,8 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-25T00:28:42  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 5 more until 2026-12-25T01:19:06)
 2026-12-25T01:20:22  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T06:55:21Z
 2026-12-25T01:20:23  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 3 more until 2026-12-25T01:50:38)
+2026-12-25T02:00:47  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T07:35:46Z
+2026-12-25T02:00:48  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 4 more until 2026-12-25T02:41:15)
 2026-12-25T02:47:18  feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: already deployed
 2026-12-25T02:47:19  feed CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ: renewed in 20ab6a74815194ee9611110a913a6358e5603da5f17df7c8546b43a0cdc306fa
 ```
