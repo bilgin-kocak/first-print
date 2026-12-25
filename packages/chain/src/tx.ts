@@ -175,7 +175,8 @@ export async function send<T>(
   for (const kp of cosigners) {
     await t.signAuthEntries({ address: kp.publicKey(), signAuthEntry: contract.basicNodeSigner(kp, net.passphrase).signAuthEntry });
   }
-  const sent = await t.signAndSend();
+  // Sent even when it only reads: a read that is sent renews the contract's storage.
+  const sent = await t.signAndSend({ force: true });
   const hash = sent.sendTransactionResponse?.hash;
   if (!hash) throw new Error(`${label}: no transaction hash returned`);
   const got = sent.getTransactionResponse;

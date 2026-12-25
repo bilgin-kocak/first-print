@@ -16,6 +16,7 @@ import {
   LIVE_PARAMS,
   deployFeed,
   deployStack,
+  feedClient,
   fundAccounts,
   loadBuiltWasm,
   marketClient,
@@ -24,6 +25,7 @@ import {
   oracleClient,
   read,
   registerSeries,
+  send,
   writeNetwork,
   type MarketSpec,
   type Net,
@@ -152,12 +154,20 @@ async function cmdDeploy(o: Opts) {
   await deployStack({ net, keys, file, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, series: [SERIES.US_REAL_GDP_SAAR, SERIES.US_PAYEMS_CHG], log });
 }
 
-/** The live oracle's GDP series as a SEP-40 price feed, for contracts that read prices. */
+/**
+ * The live oracle's GDP series as a SEP-40 price feed, for contracts that read
+ * prices. Its readers only simulate calls, which doesn't renew its storage, and
+ * testnet archives a new contract after a week. The call sent here keeps the
+ * feed for four months. Run the command again before they are over.
+ */
 async function cmdFeed(o: Opts) {
   const { file, net, keys } = loadOrCreate(o);
   const series = SERIES.US_REAL_GDP_SAAR.id;
   const firstPeriod = Math.min(...file.data.vintages.filter((v) => v.series === series).map((v) => v.period));
-  await deployFeed({ net, keys, file, wasm: loadBuiltWasm(root).feed, series, firstPeriod, log });
+  const feed = await deployFeed({ net, keys, file, wasm: loadBuiltWasm(root).feed, series, firstPeriod, log });
+  const { record } = await send(net, "renew feed", feedClient(net, feed.id, keys.keypair("admin")).config());
+  file.record(record);
+  log(`feed ${feed.id}: renewed in ${record.hash}`);
 }
 
 async function cmdPropose(o: Opts, pdfs: string[], figure?: ReleaseFigure) {

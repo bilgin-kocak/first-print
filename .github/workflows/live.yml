@@ -5,15 +5,16 @@
 #
 # Actions: probe (records whether the secret is set and checks the network),
 # bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
-# safe to rerun), feed (deploys the price feed on the live oracle, once), prices
-# (registers PCE prices and proposes them from the same BEA PDFs), labor (proposes
-# the four versions of June 2025's jobs figure, attested-only), storm (registers
-# the hurricane series and proposes both versions of one landfall, attested-only),
-# next (opens the markets on the next official figures), status (reads the chain),
-# settle (settles and claims once the answer is final). The live watch has its own
-# workflow, watch.yml. It keeps its own copy of the deployment file, so restart it
-# after an action that changes that file. due.yml records the next figures when
-# they are out.
+# safe to rerun), feed (deploys the price feed on the live oracle once, and
+# keeps it from being archived for four more months), prices (registers PCE prices
+# and proposes them from the same BEA PDFs), labor (proposes the four versions of
+# June 2025's jobs figure, attested-only), storm (registers the hurricane series
+# and proposes both versions of one landfall, attested-only), next (opens the
+# markets on the next official figures), status (reads the chain), settle (settles
+# and claims once the answer is final). The live watch has its own workflow,
+# watch.yml. It keeps its own copy of the deployment file, so restart it after an
+# action that changes that file. due.yml records the next figures when they are
+# out.
 name: live
 
 on:
