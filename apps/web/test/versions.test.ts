@@ -4,6 +4,7 @@ import { release, type VintageRecord } from "../src/data";
 import { jobs } from "../src/format";
 import {
   gdpPeriods,
+  nextFinal,
   payrollRows,
   recordsOf,
   standing,
@@ -33,7 +34,8 @@ const record: VintageRecord = {
   commerce_tx: second.tx_hash,
   propose_tx: "b".repeat(64),
 };
-const final = { tag: "Proposed", values: undefined } as const;
+const final = { tag: "Final", values: undefined } as const;
+const proposed = { tag: "Proposed", values: undefined } as const;
 const voided = { tag: "Voided", values: undefined } as const;
 const onChain = (...value: Vintage[]): Records => ({ state: "ok", value });
 const loading: Records = { state: "loading" };
@@ -118,10 +120,25 @@ describe("rows", () => {
   });
 });
 
+describe("nextFinal", () => {
+  it("is when the first version that can still be challenged becomes final", () => {
+    const of = (...vintages: Vintage[]) => nextFinal({ skipped: [], vintages });
+    expect(of()).toBeUndefined();
+    expect(of(vintage("ADV", 34n, "aa", final, 5n))).toBeUndefined();
+    expect(
+      of(
+        vintage("ADV", 34n, "aa", final, 5n),
+        vintage("SECOND", 43n, "bb", proposed, 9n),
+        vintage("THIRD", 43n, "cc", proposed, 7n),
+      ),
+    ).toBe(7n);
+  });
+});
+
 describe("standing", () => {
   const doc = release(20263, "SECOND");
   const wrong = vintage("SECOND", 99n, "aa", voided);
-  const right = vintage("SECOND", 43n, second.tx_hash, final, now - 1n);
+  const right = vintage("SECOND", 43n, second.tx_hash, final);
   const cases: Array<
     [
       string,
@@ -136,7 +153,7 @@ describe("standing", () => {
     ],
     [
       "still open",
-      { deployment, chain: onChain({ ...right, finalizes_at: now + 60n }) },
+      { deployment, chain: onChain({ ...right, status: proposed, finalizes_at: now + 60n }) },
       { text: "Proposed", tone: "info", value: 43n },
     ],
     [

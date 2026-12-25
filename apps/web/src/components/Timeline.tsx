@@ -5,7 +5,7 @@ import { commerceAccount } from "../config";
 import { GDP, type Deployment } from "../data";
 import { periodName } from "../format";
 import { useReadings } from "../readings";
-import { gdpPeriods, recordsOf, versionRows } from "../versions";
+import { gdpPeriods, nextFinal, recordsOf, versionRows } from "../versions";
 import { TamperPanel } from "./TamperPanel";
 import { Ext, Section, Segments, Unread } from "./ui";
 import { VersionCard } from "./VersionCard";
@@ -24,7 +24,7 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
     () => deployment && { [period]: () => readPeriod(deployment, GDP.id, period) },
     [deployment, period],
   );
-  const read = useReadings(calls)(period);
+  const read = useReadings(calls, nextFinal)(period);
   const rows = versionRows(period, deployment);
 
   return (

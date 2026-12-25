@@ -10,26 +10,48 @@ export type Reading<T> =
 
 const LOADING = { state: "loading" } as const;
 
+/** How long after an answer should have changed it is asked for again, and how often. */
+const AGAIN_MS = 10_000;
+/** A change further away isn't waited for. */
+const DAY_MS = 86_400_000;
+
 /**
  * Asks every question in `calls` and returns what is known about each. A new `calls` is asked
- * again, so memoize it. What was read for one question is never shown for another.
+ * again, so memoize it. What was read for one question is never shown for another. `changes` says
+ * when an answer will change by itself, in unix seconds. From then on the question is asked again
+ * until the answer has changed, and the last one stays. Define it outside the component.
  */
 export function useReadings<T>(
   calls: Readonly<Record<string, () => Promise<T>>> | undefined,
+  changes?: (answer: T) => bigint | undefined,
 ): (question: string | number) => Reading<T> {
   const [known, setKnown] = useState<Record<string, Reading<T>>>({});
   useEffect(() => {
     let live = true;
-    for (const [question, call] of Object.entries(calls ?? {})) {
-      const put = (r: Reading<T>) => live && setKnown((old) => ({ ...old, [question]: r }));
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const ask = (question: string, call: () => Promise<T>, before = false) => {
+      const put = (r: Reading<T>) => setKnown((old) => ({ ...old, [question]: r }));
+      const again = (ms: number) => timers.add(setTimeout(() => ask(question, call, true), ms));
       call().then(
-        (value) => put({ state: "ok", value }),
-        (e: unknown) => put({ state: "failed", why: trouble(e) }),
+        (value) => {
+          if (!live) return;
+          put({ state: "ok", value });
+          const at = changes?.(value);
+          const left = at === undefined ? Infinity : Math.max(0, Number(at) * 1000 - Date.now());
+          if (left < DAY_MS) again(left + AGAIN_MS);
+        },
+        (e: unknown) => {
+          if (!live) return;
+          if (before) again(AGAIN_MS);
+          else put({ state: "failed", why: trouble(e) });
+        },
       );
-    }
+    };
+    for (const [question, call] of Object.entries(calls ?? {})) ask(question, call);
     return () => {
       live = false;
+      timers.forEach(clearTimeout);
     };
-  }, [calls]);
+  }, [calls, changes]);
   return (question) => known[question] ?? LOADING;
 }

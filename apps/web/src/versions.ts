@@ -3,8 +3,8 @@
  * oracle.
  */
 import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
+import { isVersion } from "@first-print/chain/records";
 import { bytesToHex, type Status } from "@first-print/core";
-import { chainStatus } from "./chain";
 import type { Tone } from "./components/ui";
 import {
   FIRST_POSTING,
@@ -19,7 +19,7 @@ import {
   type LaborDoc,
   type VintageRecord,
 } from "./data";
-import { until } from "./format";
+import { span } from "./format";
 import type { Reading } from "./readings";
 import { published } from "./revised-answers";
 
@@ -29,10 +29,7 @@ const recordsIn = (
   series: string,
   period: number,
   label: string,
-): VintageRecord[] =>
-  (d?.vintages ?? []).filter(
-    (v) => v.series === series && v.period === period && v.label === label,
-  );
+): VintageRecord[] => (d?.vintages ?? []).filter(isVersion({ series, period, label }));
 
 /**
  * One estimate of one quarter's growth: BEA's document, with its Commerce posting, and what was
@@ -113,6 +110,12 @@ const STATUS_NOTE: Partial<Record<Status, string>> = {
   Voided: "The oracle holds no value for this version now.",
 };
 
+/** When the first of these versions can no longer be challenged. The oracle's answer changes then. */
+export function nextFinal({ vintages }: PeriodState): bigint | undefined {
+  const open = vintages.filter((v) => v.status.tag === "Proposed").map((v) => v.finalizes_at);
+  return open.reduce<bigint | undefined>((a, b) => (a !== undefined && a < b ? a : b), undefined);
+}
+
 /** How one version stands, and how to say it. */
 interface Standing {
   /** The oracle's record, unless every one was thrown out. */
@@ -156,13 +159,12 @@ export function standing(o: {
   });
   const stored = live ?? voided.at(-1);
   if (stored) {
-    const s = chainStatus(stored, o.now);
+    // As the contract gives it. The visitor's clock only counts down.
+    const s = stored.status.tag;
     const left = Number(stored.finalizes_at - o.now);
     const open =
-      s === "Proposed"
-        ? `Open to challenge for another ${left > 120 ? until(left) : `${left} s`}.`
-        : undefined;
-    return say(STATUS_TEXT[s], STATUS_TONE[s], open ?? STATUS_NOTE[s]);
+      left > 0 ? `Open to challenge for another ${span(left)}.` : "Final any moment now.";
+    return say(STATUS_TEXT[s], STATUS_TONE[s], s === "Proposed" ? open : STATUS_NOTE[s]);
   }
   if (o.chain?.state === "loading") return say("Reading the oracle");
   if (o.chain?.state === "failed")

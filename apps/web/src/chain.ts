@@ -7,7 +7,6 @@ import type { PeriodState, Policy, Resolution } from "@first-print/bindings/orac
 import { feedClient, marketClient, noteClient, oracleClient } from "@first-print/chain/clients";
 import { writeNetwork, type Net } from "@first-print/chain/network";
 import { read } from "@first-print/chain/tx";
-import { effectiveStatus, type Status } from "@first-print/core";
 import { rpcUrl } from "./config";
 import type { Deployment } from "./data";
 
@@ -61,16 +60,3 @@ export const readFeed = async (d: Deployment, name: string) =>
 /** A note's coupon in basis points, as its own contract works it out. */
 export const readCoupon = async (d: Deployment, id: string) =>
   Number(await read<bigint>("note.coupon_bps", noteClient(netOf(d), id).coupon_bps()));
-
-export function chainStatus(v: Vintage, nowSeconds: bigint): Status {
-  return effectiveStatus(
-    {
-      label: v.input.label,
-      value: v.input.value,
-      releasedAt: v.input.released_at,
-      finalizesAt: v.finalizes_at,
-      status: v.status.tag,
-    },
-    nowSeconds,
-  );
-}

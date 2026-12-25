@@ -4,11 +4,18 @@ import { readPeriod } from "../chain";
 import { explorer } from "../config";
 import { PAYEMS, PAYEMS_PERIOD, type Deployment } from "../data";
 import { JOBS } from "../figures";
-import { LABEL_NAMES, day, jobs, monthName, utc } from "../format";
+import { day, jobs, labelName, monthName, utc } from "../format";
 import { askLink } from "../links";
 import { askablePeriods, yesNo } from "../question";
 import { useReadings } from "../readings";
-import { payrollRows, recordsOf, standing, type PayrollRow, type Records } from "../versions";
+import {
+  nextFinal,
+  payrollRows,
+  recordsOf,
+  standing,
+  type PayrollRow,
+  type Records,
+} from "../versions";
 import { Ext, Fact, Fold, Hash, Stamp, Status, Unread } from "./ui";
 
 function PayrollLine({
@@ -36,9 +43,12 @@ function PayrollLine({
   const bar = { "--zero": -low / span, "--size": Math.abs(n) / span } as CSSProperties;
 
   return (
-    <article className="payroll" aria-label={`${row.label} ${PAYEMS_PERIOD}`}>
+    <article
+      className="payroll"
+      aria-label={`${labelName(row.label)}, ${monthName(PAYEMS_PERIOD)}`}
+    >
       <div>
-        <h3>{LABEL_NAMES[row.label] ?? row.label}</h3>
+        <h3>{labelName(row.label)}</h3>
         <p className="quiet">
           {doc && <span>{day(doc.released_at)}</span>}{" "}
           {anchored ? (
@@ -108,7 +118,7 @@ export function Payrolls({
     () => deployment && { [PAYEMS_PERIOD]: () => readPeriod(deployment, PAYEMS.id, PAYEMS_PERIOD) },
     [deployment],
   );
-  const read = useReadings(calls)(PAYEMS_PERIOD);
+  const read = useReadings(calls, nextFinal)(PAYEMS_PERIOD);
   // The question box above asks the first deployment.
   const askable = deployments[0] && askablePeriods(deployments[0], PAYEMS).includes(PAYEMS_PERIOD);
 

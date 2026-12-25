@@ -30,8 +30,10 @@ vi.mock("../src/horizon", async (importOriginal) => ({
   ...horizon,
 }));
 
+const FINAL = { tag: "Final", values: undefined } as const;
+
 function attested(label: string, value: bigint): Vintage {
-  const v = vintage(label, value, "00".repeat(32), { tag: "Proposed", values: undefined }, 1n);
+  const v = vintage(label, value, "00".repeat(32), FINAL);
   return {
     ...v,
     input: {
@@ -112,7 +114,7 @@ beforeEach(() => {
     vintages:
       args[2] === 20263
         ? [
-            vintage("ADV", 34n, adv.tx_hash, { tag: "Proposed", values: undefined }, 1n),
+            vintage("ADV", 34n, adv.tx_hash, FINAL),
             vintage(
               "SECOND",
               43n,
@@ -251,14 +253,16 @@ describe("VersionCard", () => {
 
     it.each([
       ["Proposed", proposed, now + 3_000n, "Open to challenge for another 50 minutes."],
-      ["Proposed", proposed, now + 25n, "Open to challenge for another 25 s."],
+      ["Proposed", proposed, now + 25n, "Open to challenge for another 25 seconds."],
+      // The contract says when it is final, not the visitor's clock.
+      ["Proposed", proposed, now - 90n, "Final any moment now."],
       [
         "Disputed",
         { tag: "Disputed", values: undefined } as const,
         now + 3_000n,
         "Someone challenged it. Until that is decided, it settles nothing.",
       ],
-      ["On record for good", proposed, now - 1n, undefined],
+      ["On record for good", FINAL, now - 1n, undefined],
     ])("shows a version that only the oracle knows: %s", (text, status, finalizesAt, note) => {
       const tx = "ab".repeat(32);
       const el = card(third, [vintage("THIRD", 43n, tx, status, finalizesAt)]);
@@ -299,9 +303,7 @@ describe("VersionCard", () => {
 
     it("shows a version that was recorded after this copy of the page's documents", () => {
       const record = { ...deployment.vintages[0]!, period: 20263, label: "THIRD", value: "43" };
-      card({ ...third, records: [record] }, [
-        vintage("THIRD", 43n, record.commerce_tx!, proposed, 1n),
-      ]);
+      card({ ...third, records: [record] }, [vintage("THIRD", 43n, record.commerce_tx!, FINAL)]);
       expect(screen.getByText("On record for good")).toBeTruthy();
       expect(screen.getByText(/^This page has no copy of the document\./)).toBeTruthy();
     });
@@ -320,7 +322,7 @@ describe("VersionCard", () => {
       // Proposed again, with the right figure this time.
       card({ ...q2, records: [record] }, [
         voided,
-        { ...vintage("ADV", 15n, adv.tx_hash, proposed, 1n), attempt: 1 },
+        { ...vintage("ADV", 15n, adv.tx_hash, FINAL), attempt: 1 },
       ]);
       expect(screen.getByText("On record for good")).toBeTruthy();
       expect(screen.getByText("Attempt 0: 9.9%, voided after a challenge")).toBeTruthy();
