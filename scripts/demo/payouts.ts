@@ -8,14 +8,13 @@ import {
   oracleClient,
   payNote,
   read,
-  send,
   settleHedge,
   settleSwap,
   settledAnswer,
   settledOutcome,
   type MarketRecord,
 } from "@first-print/chain";
-import { settleAndClaim } from "@first-print/watcher";
+import { ruleOnChallenge, settleAndClaim } from "@first-print/watcher";
 import {
   FEED_TENTH,
   GDP,
@@ -156,22 +155,11 @@ export async function refundChallenged(d: Demo): Promise<void> {
     "for Market C's resolve_by while its value stays disputed",
   );
   await settle(d, "4d", "C-challenged", () => ": nobody is paid on a disputed value");
-  const at = { series: GDP, period: 20262, label: "ADV" };
-  const oracle = oracleClient(d.net, d.file.contract("oracle").id, d.keys.keypair("admin"));
-  const { record } = await send(
-    d.net,
-    "resolve dispute",
-    oracle.resolve_dispute({ ...at, keep: false }),
-  );
-  d.file.data.vintages.find(
-    (v) => v.series === at.series && v.period === at.period && v.label === at.label,
-  )!.voided_tx = record.hash;
-  d.file.record(record);
   step(
     d,
     "4d",
     "Admin resolves the dispute (keep = false)",
     "record voided, challenger's bond refunded",
-    record,
+    await ruleOnChallenge(d, { series: GDP, period: 20262, label: "ADV" }, false),
   );
 }

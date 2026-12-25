@@ -3,7 +3,8 @@
  * order a figure takes: read Commerce's postings (horizon, archive, poll,
  * scan), find the document (bea, match), check and extract it (pipeline),
  * sign it (attest), put it on the oracle (propose, ops) and settle what waits
- * for it (settle, watch).
+ * for it (settle, watch). What the oracle's admin does about a disputed or a
+ * cancelled figure is in admin.
  */
 export * from "./bea";
 export * from "./fixtures";
@@ -18,4 +19,5 @@ export * from "./poll";
 export * from "./watch";
 export * from "./archive";
 export * from "./ops";
+export * from "./admin";
 export * from "./settle";

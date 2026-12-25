@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256, utf8 } from "@first-print/core";
 import { oracleClient, send } from "@first-print/chain";
-import { proposeDocument, proposePayems } from "@first-print/watcher";
+import { proposeDocument, proposePayems, skipVersion } from "@first-print/watcher";
 import { loadLaborIndex } from "../labor-fixtures";
 import { GDP, Q3_2025, jobs, named, pdf, section, step, waitUntil, type Demo } from "./context";
 
@@ -77,19 +77,12 @@ export async function proposeReplacement(d: Demo): Promise<void> {
     named(d.file.data.markets, "D-cancelled-estimate").betting_closes_at,
     "for betting on Q3 2025 to close too",
   );
-  const oracle = oracleClient(d.net, d.file.contract("oracle").id, d.keys.keypair("admin"));
-  const { record } = await send(
-    d.net,
-    "skip Q3 2025 ADV",
-    oracle.skip_label({ ...Q3_2025, label: "ADV" }),
-  );
-  d.file.record(record);
   step(
     d,
     "5b",
     "The admin marks the Q3 2025 advance estimate as cancelled",
     "skipped: the oracle answers Unavailable for it",
-    record,
+    await skipVersion(d, { ...Q3_2025, label: "ADV" }),
   );
   const { figure, source, tx } = await propose(d, "gdp3q25-ini.pdf");
   step(d, "5b", `2025Q3 ${figure} (${source})`, "proposed", tx);

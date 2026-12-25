@@ -53,6 +53,13 @@ export class FakeChain {
       this.positions.set(`${id} ${user}`, { yes, no, claimed: false });
   }
 
+  /** Somebody challenges a version that was proposed. */
+  challenge(v: { series: string; period: number; label: string }, by = "somebody"): void {
+    const { vintages } = this.periods.get(`${v.series} ${v.period}`)!;
+    const last = vintages.findLast((x) => x.input.label === v.label)!;
+    Object.assign(last, { status: { tag: "Disputed", values: undefined }, challenger: by });
+  }
+
   /** Forgets everything that happened. */
   reset(): void {
     Object.assign(this, new FakeChain());
@@ -95,8 +102,11 @@ export class FakeChain {
     const bet = ({ id, user }: Who) => topics("bet", id, user);
     const claimed = ({ id, user }: Who) => topics("claimed", id, user);
     const settled = ({ id }: { id: bigint }) => topics("settled", id);
-    const proposed = (k: { series: string; period: number; label: string }) =>
-      topics("proposed", k.series, k.period, k.label);
+    type Version = { series: string; period: number; label: string };
+    const about = (event: string) => (k: Version) => topics(event, k.series, k.period, k.label);
+    const proposed = about("proposed");
+    const skipped = about("skipped");
+    const ruled = about("ruled");
 
     const marketClient = () => ({
       market_count: () => () => BigInt(this.markets.size),
@@ -181,7 +191,25 @@ export class FakeChain {
           });
           emit(proposed({ series, period: p, label: v.label }));
         },
+      skip_label: (k: Version) => () => {
+        const { skipped: labels } = period(k);
+        if (labels.includes(k.label)) refuse("skip_label", "LabelSkipped");
+        labels.push(k.label);
+        emit(skipped(k));
+      },
+      resolve_dispute:
+        ({ keep, ...k }: Version & { keep: boolean }) =>
+        () => {
+          const v = period(k).vintages.find(
+            (x) => x.input.label === k.label && x.status.tag === "Disputed",
+          );
+          if (!v) return refuse("resolve_dispute", "NotDisputed");
+          v.status = { tag: keep ? "Final" : "Voided", values: undefined };
+          emit(ruled(k));
+        },
       proposedEventFilter: proposed,
+      skippedEventFilter: skipped,
+      disputeResolvedEventFilter: ruled,
     });
     const record = (label: string, hash: string) => ({
       label,

@@ -1,13 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  ACCOUNT_ROLES,
-  DeploymentFile,
-  Keys,
-  writeNetwork,
-  type MarketRecord,
-} from "@first-print/chain";
+import { DeploymentFile, type MarketRecord } from "@first-print/chain";
 import type { FakeChain } from "@first-print/chain/testing";
 import { SERIES, sha256Hex, type OfficialPosting } from "@first-print/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +14,8 @@ import {
   type DownloadedPdf,
   type OpsContext,
 } from "../src/index";
-import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
+import { FakeHorizon, postingRecord } from "./fake-horizon";
+import { keys, runOn } from "./fake-run";
 
 const held = vi.hoisted(() => ({ chain: undefined as unknown as FakeChain }));
 vi.mock("@first-print/chain", async (original) => {
@@ -31,7 +26,6 @@ vi.mock("@first-print/chain", async (original) => {
 });
 
 const root = repoRoot();
-const keys = Keys.fromEnv({ requireMaster: true }, { FP_MASTER_SEED: "01".repeat(32) });
 const XLM = 10_000_000n;
 const YES = { tag: "Resolved", values: [{ tag: "Yes", values: undefined }] } as const;
 const NO = { tag: "Resolved", values: [{ tag: "No", values: undefined }] } as const;
@@ -51,48 +45,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A run of ours: it knows what the deployment file on disk says, and nothing else. */
-const run = (name = "live.json"): OpsContext => {
-  const path = join(dir, name);
-  if (!DeploymentFile.exists(path)) {
-    const file = DeploymentFile.create(path, {
-      kind: "rehearsal",
-      network: "testnet",
-      network_passphrase: "test",
-      rpc_url: "https://rpc.test",
-      key_source: "master-seed",
-      accounts: Object.fromEntries(ACCOUNT_ROLES.map((r) => [r, keys.publicKey(r)])),
-      contracts: {
-        oracle: {
-          id: "C".padEnd(56, "A"),
-          deploy_tx: "o",
-          challenge_window: 3600,
-          bond_amount: "0",
-          as_of_grace: 0,
-        },
-        market: { id: "CMARKET", deploy_tx: "m" },
-      },
-    });
-    file.data.markets = [0, 1].map((id) => ({
-      name: `m${id}`,
-      id,
-      bets: [
-        { role: "bettor-yes", side: "Yes", amount: String(120n * XLM), tx: "a" },
-        { role: "bettor-no", side: "No", amount: String(80n * XLM), tx: "b" },
-      ],
-      claims: [],
-    })) as unknown as MarketRecord[];
-    file.save();
-  }
-  return {
-    file: DeploymentFile.load(path),
-    net: writeNetwork({ WRITE_NETWORK: "testnet" }),
-    keys,
-    horizon: HORIZON,
-    root,
-    log: (l) => lines.push(l),
-  };
-};
+/** A run on a file with two markets that somebody has bet on. */
+const run = (name = "live.json"): OpsContext =>
+  runOn(
+    join(dir, name),
+    (l) => lines.push(l),
+    (d) => {
+      d.markets = [0, 1].map((id) => ({
+        name: `m${id}`,
+        id,
+        bets: [
+          { role: "bettor-yes", side: "Yes", amount: String(120n * XLM), tx: "a" },
+          { role: "bettor-no", side: "No", amount: String(80n * XLM), tx: "b" },
+        ],
+        claims: [],
+      })) as unknown as MarketRecord[];
+    },
+  );
 const openBoth = () => {
   for (const id of [0, 1])
     held.chain.open(id, [
