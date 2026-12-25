@@ -4,8 +4,8 @@ import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { Hero } from "../src/components/Hero";
 import { TryIt, flags } from "../src/components/TryIt";
 import { DEPLOYMENTS, FIXTURES, GDP, PAYEMS, PRICES, STORMS, type VintageRecord } from "../src/data";
-import { JOBS } from "../src/figures";
-import { askablePeriods, endOfDay, headline, holds, knownValues, verdict } from "../src/question";
+import { JOBS, STORM } from "../src/figures";
+import { askablePeriods, endOfDay, headline, holds, knownValues, opening, verdict } from "../src/question";
 
 const chain = vi.hoisted(() => ({
   readResolution: vi.fn<(d: unknown, series: string, period: number, policy: Policy) => Promise<Resolution>>(),
@@ -17,6 +17,8 @@ const ready = (value: bigint, label: string): Resolution => ({ tag: "Ready", val
 const PENDING: Resolution = { tag: "Pending", values: undefined };
 
 const rule = (name: string) => screen.getByRole("radio", { name: new RegExp(`^${name}`) });
+const figure = (name: string) => within(screen.getByRole("group", { name: "Figure" })).getByRole("button", { name });
+const period = (name: string) => within(screen.getByRole("group", { name: "Period" })).getByRole("button", { name });
 
 beforeEach(() => {
   chain.readResolution.mockReset();
@@ -53,6 +55,23 @@ describe("question", () => {
     expect(knownValues({ ...live, vintages: [] }, GDP, 20261)).toEqual([]);
   });
 
+  it("opens on the roundest threshold between the versions, compared so that the answer changes most often", () => {
+    const asked = (...values: number[]) => {
+      const { cmp, threshold } = opening(values);
+      return `${cmp} ${threshold}`;
+    };
+    expect(asked(34, 43)).toBe("Gt 40");
+    expect(asked(147, 14, -13, -20)).toBe("Gt 0");
+    expect(asked(51, 53, 50)).toBe("Gt 50");
+    expect(asked(920, 932)).toBe("Gt 920");
+    // "Above 2.0%" would be NO, NO, YES. "At least 2.0%" is YES, NO, YES.
+    expect(asked(20, 16, 21)).toBe("Gte 20");
+    // Nothing to split: a round number below the only answer.
+    expect(asked(21, 21)).toBe("Gt 20");
+    expect(asked(38)).toBe("Gt 30");
+    expect(opening([5]).threshold).toBe(0);
+  });
+
   it("writes a jobs threshold as a number of jobs", () => {
     expect([0, 100, -50].map(JOBS.threshold)).toEqual(["0", "100,000", "−50,000"]);
   });
@@ -76,18 +95,15 @@ describe("Hero", () => {
     expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual(["3.4%", "4.3%"]);
   });
 
-  it("says how much already depends on such a rule, from the committed evidence", () => {
+  it("says what a version was worth to a market, a storm bond and the US Treasury, each with a link to its story", () => {
     const { container } = render(<Hero deployments={[]} />);
-    const uses = container.querySelector(".hero-uses") as HTMLElement;
-    expect(uses.textContent).toBe(
-      "$2.19 trillion of US inflation-protected bonds, 34.8 million Kalshi contracts and $8.6 million traded on Polymarket already depend on a choice like this, written as a sentence. The US Bureau of Labor Statistics tells contract writers to make it before they sign. A contract on Ethereum had no rule for it, and a revision threw it off for 11 days. On Stellar, a fund that tracks those bonds is already a token.",
-    );
-    expect(within(uses).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
-      "#rules",
-      "https://www.bls.gov/ppi/publications/price-adjustment-guide-for-contracting-parties.htm",
-      "#revision",
-      "https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD",
+    const stakes = [...container.querySelectorAll<HTMLElement>(".stakes li")];
+    expect(stakes.map((li) => li.textContent)).toEqual([
+      "30 of 44 US jobs reports were followed by a figure that changes an answer Kalshi had already paid.",
+      "$50 million was the difference between two official pressures of one hurricane, for Mexico’s storm bond.",
+      "$2.19 trillion of US inflation-protected bonds say which version they pay on, in a sentence of their terms.",
     ]);
+    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual(["#often", "#cases", "#rules"]);
   });
 
   it("names what else settled, with the amounts the run recorded", () => {
@@ -143,9 +159,10 @@ describe("TryIt", () => {
     expect(chain.readResolution).toHaveBeenCalledTimes(4);
   });
 
-  it("loads the Q1 2026 example, which flips twice", async () => {
+  it("asks Q1 2026 at the threshold that flips the answer twice", async () => {
     render(<TryIt deployment={live} />);
-    fireEvent.click(screen.getByRole("button", { name: "Q1 2026 at least 2.0%" }));
+    fireEvent.click(period("Q1 2026"));
+    expect(screen.getByTestId("question").textContent).toBe("Was Q1 2026 real GDP growth at least 2.0%?");
     await waitFor(() => expect(rule("Third estimate").textContent).toContain("YES"));
     expect(rule("First print").textContent).toContain("YES");
     expect(rule("Second estimate").textContent).toContain("NO");
@@ -158,8 +175,9 @@ describe("TryIt", () => {
       return policy.tag === "Label" ? ready(values[policy.values[0]]!, policy.values[0]) : ready(147n, "FIRST");
     });
     render(<TryIt deployment={live} />);
-    fireEvent.click(screen.getByRole("button", { name: "June 2025 jobs above 0" }));
+    fireEvent.click(figure("Jobs"));
     expect(screen.getByTestId("question").textContent).toBe("Was US job growth in June 2025 above 0?");
+    expect(screen.queryByRole("group", { name: "Period" })).toBeNull();
     await waitFor(() => expect(rule("First print").textContent).toContain("YES"));
     expect(rule("First print").textContent).toContain("+147K");
     expect(rule("First revision").textContent).toContain("YES");
@@ -172,27 +190,24 @@ describe("TryIt", () => {
   });
 
   it("asks about inflation from the same documents: the third estimate takes the YES back", async () => {
-    const prices = FIXTURES.filter((f) => f.prices?.ok && f.extraction.period === 20262).map(
-      (f) => ({ series: PRICES.id, period: 20262, label: f.extraction.label!, value: f.prices!.value!, released_at: 1 }) as VintageRecord,
+    const prices = FIXTURES.filter((f) => f.prices?.ok && f.extraction.period! >= 20254).map(
+      (f) => ({ series: PRICES.id, period: f.extraction.period!, label: f.extraction.label!, value: f.prices!.value!, released_at: 1 }) as VintageRecord,
     );
-    chain.readResolution.mockImplementation(async (_d, series, _p, policy) => {
-      if (series !== PRICES.id) return PENDING;
+    chain.readResolution.mockImplementation(async (_d, series, quarter, policy) => {
       const label = policy.tag === "Label" ? policy.values[0] : "ADV";
-      return ready(BigInt(prices.find((v) => v.label === label)!.value), label);
+      const v = prices.find((x) => series === x.series && quarter === x.period && label === x.label);
+      return v ? ready(BigInt(v.value), label) : PENDING;
     });
     render(<TryIt deployment={{ ...live, vintages: [...live.vintages.filter((v) => v.series !== PRICES.id), ...prices] }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Q2 2026 inflation above 5.0%" }));
+    // Its newest quarter whose versions differ: the two estimates for Q3 2026 agree.
+    fireEvent.click(figure("Inflation"));
     expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 PCE inflation above 5.0%?");
+    expect(period("Q2 2026").getAttribute("aria-pressed")).toBe("true");
     await waitFor(() => expect(rule("First print").textContent).toContain("YES"));
     expect(rule("First print").textContent).toContain("5.1%");
     expect(rule("Second estimate").textContent).toContain("YES");
     expect(rule("Third estimate").textContent).toContain("NO");
     expect(screen.getByText(/one government hash backs both figures/)).toBeTruthy();
-    const quarters = screen.getAllByRole("button", { name: "Q2 2026" }).map((b) => [b.parentElement!.getAttribute("aria-labelledby"), b.getAttribute("aria-pressed")]);
-    expect(quarters).toEqual([
-      ["ask-US_REAL_GDP_SAAR", "false"],
-      ["ask-US_PCE_PRICES_SAAR", "true"],
-    ]);
   });
 
   it("asks about a hurricane as well: the bulletin and the final report stand on either side of a bond's limit", async () => {
@@ -201,7 +216,7 @@ describe("TryIt", () => {
       return policy.tag === "Label" ? ready(932n, "REPORT") : ready(920n, "UPDATE");
     });
     render(<TryIt deployment={live} />);
-    fireEvent.click(screen.getByRole("button", { name: "Hurricane Patricia above 920 mb" }));
+    fireEvent.click(figure("Hurricanes"));
     expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
     await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
     expect(rule("First print").textContent).toContain("Landfall bulletin, 920 mb");
@@ -211,15 +226,30 @@ describe("TryIt", () => {
     expect(screen.getByText(/920 means 920 mb/).textContent).toContain("The US National Hurricane Center released it");
   });
 
-  it("goes back to a GDP threshold with a GDP quarter, and drops the attested-only note", async () => {
+  it("goes back to a GDP question from a jobs one, and drops the attested-only note", async () => {
     render(<TryIt deployment={live} />);
-    fireEvent.click(screen.getByRole("button", { name: "June 2025" }));
-    expect(screen.getByTestId("question").textContent).toBe("Was US job growth in June 2025 above 0?");
-    // The live oracle has growth and inflation for the same quarters.
-    fireEvent.click(within(screen.getByRole("group", { name: "GDP growth" })).getByRole("button", { name: "Q2 2026" }));
-    expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 real GDP growth above 4.0%?");
+    fireEvent.click(figure("Jobs"));
+    expect(screen.getByText(/BLS posts no hash/)).toBeTruthy();
+    fireEvent.click(figure("GDP growth"));
+    expect(screen.getByTestId("question").textContent).toBe("Was Q3 2026 real GDP growth above 4.0%?");
     expect(screen.queryByText(/BLS posts no hash/)).toBeNull();
     await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
+  });
+
+  it("starts every period on its own question, whatever the visitor changed in the last one", () => {
+    render(<TryIt deployment={live} />);
+    fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), { target: { value: "33" } });
+    fireEvent.click(screen.getByRole("button", { name: "above" }));
+    expect(screen.getByTestId("question").textContent).toBe("Was Q3 2026 real GDP growth at least 3.3%?");
+    fireEvent.click(period("Q2 2026"));
+    expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 real GDP growth above 2.0%?");
+  });
+
+  it("asks what a link on the page names", () => {
+    const { rerender } = render(<TryIt deployment={live} />);
+    rerender(<TryIt deployment={live} asked={{ figure: STORM, period: 2015220 }} />);
+    expect(figure("Hurricanes").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
   });
 
   it("asks again when the as-of date changes", async () => {

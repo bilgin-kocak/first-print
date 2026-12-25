@@ -34,6 +34,19 @@ export function Stamp({ is, children }: { is?: Answer; children: ReactNode }) {
   return <span className={`stamp ${is ? `stamp-${is}` : ""}`}>{children}</span>;
 }
 
+/** A long story or a record, closed until someone wants it. A link to its id opens it (links.ts). */
+export function Fold({ id, title, say, children }: { id: string; title: string; say: ReactNode; children: ReactNode }) {
+  return (
+    <details id={id} className="fold">
+      <summary>
+        <h3>{title}</h3>
+        <span>{say}</span>
+      </summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
 type Mark = "passed" | "failed" | "skipped" | "waiting" | "running";
 
 const SHAPES: Partial<Record<Mark, string>> = {

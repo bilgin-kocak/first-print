@@ -1,0 +1,30 @@
+import type { Deployment } from "../data";
+import { Feed } from "./Feed";
+import { Markets } from "./Markets";
+import { OnChain } from "./OnChain";
+import { Outside } from "./Outside";
+import { Payrolls } from "./Payrolls";
+
+/** What stands behind the page, for anyone who would rather read the chain than the page. */
+export function Records({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
+  return (
+    <section id="records" className="band" aria-labelledby="records-h">
+      <div className="wrap">
+        <div className="say">
+          <h2 id="records-h">Don’t take the page’s word for it</h2>
+          <p>
+            Its answers, statuses and markets are read from contracts on Stellar while you look. Open a row for the transactions and
+            the sources behind it.
+          </p>
+        </div>
+        <div className="folds">
+          <Markets deployments={deployments} />
+          <Outside deployments={deployments} />
+          <Feed />
+          <Payrolls deployments={deployments} now={now} />
+          <OnChain deployments={deployments} />
+        </div>
+      </div>
+    </section>
+  );
+}

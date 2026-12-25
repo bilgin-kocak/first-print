@@ -67,29 +67,24 @@ function words(id: AttackId, t: Target, figure: string): Words {
 
 type State = Outcome | { state: "asking" };
 
-function Answer({ is, w }: { is: State | undefined; w: Words }) {
-  if (!is) return <p className="quiet">Not tried yet</p>;
-  if (is.state === "asking") return <p className="quiet">Asking the contract…</p>;
-  if (is.state === "unread") {
-    return (
-      <p>
-        <Status tone="warn">No answer</Status> <span className="attack-why">{is.error.split("\n")[0]!.slice(0, 160)}</span>
-      </p>
-    );
-  }
-  if (is.state === "accepted") {
-    return (
-      <p>
-        <Status tone="bad">Accepted</Status> <span>The contract would take this call.</span>
-      </p>
-    );
-  }
+function Answer({ is }: { is: State | undefined }) {
+  if (!is) return <span className="quiet">Not tried yet</span>;
+  if (is.state === "asking") return <span className="quiet">Asking the contract…</span>;
+  if (is.state === "unread") return <Status tone="warn">No answer</Status>;
+  if (is.state === "accepted") return <Status tone="bad">Accepted</Status>;
   return (
-    <p>
+    <span>
       <Status tone="good">Refused</Status> <code>{is.code}</code>
-      {is.code === w.code && <span className="attack-why">{w.why}</span>}
-    </p>
+    </span>
   );
+}
+
+/** What the answer means. A refusal for a reason that this page didn't foresee has only its code. */
+function why(is: State | undefined, w: Words): string {
+  if (is?.state === "refused" && is.code === w.code) return w.why;
+  if (is?.state === "accepted") return "The contract would take this call.";
+  if (is?.state === "unread") return is.error.split("\n")[0]!.slice(0, 160);
+  return "";
 }
 
 const START = "5.0";
@@ -121,13 +116,13 @@ export function Attack({ deployment, chainFor = attackChain }: { deployment?: De
   }
 
   return (
-    <section id="attack" className="band tint" aria-labelledby="attack-h">
+    <section id="attack" className="band" aria-labelledby="attack-h">
       <div className="wrap">
         <div className="say">
           <h2 id="attack-h">Now try to cheat the contract</h2>
           <p>
-            Pick a figure you’d rather see on record and try to get it in. Each try runs the code of the contracts on{" "}
-            {deployment.network} and shows what they answer. It’s a simulation, so nothing is stored and it costs nothing.
+            Pick a figure you’d rather see on record and try to get it in. Each try runs the contracts’ code on {deployment.network} and
+            shows what they answer. It’s a simulation, so it stores nothing and costs nothing.
           </p>
         </div>
 
@@ -159,19 +154,22 @@ export function Attack({ deployment, chainFor = attackChain }: { deployment?: De
                   <h3>{w.title}</h3>
                   <p>{w.say}</p>
                 </div>
-                <Answer is={seen[i]} w={w} />
-                <button type="button" className="button button-line" aria-label={`Try it: ${w.title}`} disabled={!valid || seen[i]?.state === "asking"} onClick={() => go([id])}>
-                  Try it
-                </button>
+                <div className="attack-do">
+                  <button type="button" className="button button-line" aria-label={`Try it: ${w.title}`} disabled={!valid || seen[i]?.state === "asking"} onClick={() => go([id])}>
+                    Try it
+                  </button>
+                  <Answer is={seen[i]} />
+                </div>
+                <p className="attack-why">{why(seen[i], w)}</p>
               </li>
             );
           })}
         </ul>
 
         <p className="attack-limit">
-          What would work is the author’s own keys: {target.attestors.threshold} of the {target.attestors.count} attestor keys can
-          publish a new figure, and the admin’s key can name new attestors. In this version one person holds them all. No key
-          changes a figure that is already final, and anyone can check a new one against what Commerce posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
+          What would work is the author’s own keys: {target.attestors.threshold} of the {target.attestors.count} attestor keys can publish a
+          new figure, and the admin’s key can name new attestors. In this version one person holds them all. No key changes a figure that
+          is already final, and anyone can check a new one against what Commerce posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
           <Ext href={explorer(deployment).contract(deployment.contracts!.oracle!.id)}>Oracle contract</Ext>
         </p>
       </div>

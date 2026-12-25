@@ -5,7 +5,7 @@ import { REPO_URL, explorer } from "../config";
 import { LABEL_NAMES, periodName, scaled, xlm, type Deployment, type HedgeRecord } from "../data";
 import { feedCommand } from "../snippets";
 import { MarketSide } from "./Markets";
-import { Copy, Ext, Stamp, type Answer } from "./ui";
+import { Copy, Ext, Fold, Stamp, type Answer } from "./ui";
 
 type Settled = HedgeRecord["markets"][number] & { resolve: NonNullable<HedgeRecord["markets"][number]["resolve"]> };
 type Reading = { state: "loading" } | { state: "ok"; price?: bigint } | { state: "error"; error: string };
@@ -61,84 +61,79 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
   const staked = (m: Settled, side: "Yes" | "No") => m.stakes.filter((s) => s.side === side).reduce((t, s) => t + BigInt(s.amount), 0n);
 
   return (
-    <section id="outside" className="band" aria-labelledby="outside-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="outside-h">A market built for token prices settles on it too</h2>
+    <Fold id="outside" title="A market built for token prices settles on it too" say={`${source.project}, another author’s contracts, unchanged`}>
+      <p className="fold-say">
+        {source.project} is another author’s yes/no market, written to read price feeds like Reflector’s. We gave its published
+        contracts our feed as their source and changed nothing in their code. The feed puts the estimate in the asset’s name.
+      </p>
+      <div>
+        {markets.map((m, i) => {
+          const { period, version } = inWords(m.asset);
+          const o = OUTCOMES[m.resolve.status] ?? { word: m.resolve.status };
+          const r = readings[i]!;
+          const price = r.state === "ok" && r.price !== undefined ? r.price : m.resolve.price;
+          return (
+            <article key={m.id} className="market" aria-label={`${source.project} market ${m.id}`}>
+              <Stamp is={o.is}>{o.word}</Stamp>
+              <div>
+                <h3>
+                  Was {period} real GDP growth above {above}%? ({version})
+                </h3>
+                <p>
+                  It asks for the price of <code>{m.asset}</code>.
+                </p>
+                <p>{o.is === "void" ? "The feed had no price in time, so everyone was refunded." : `The feed answers ${figure(price)}, so ${o.word} was paid.`}</p>
+              </div>
+              <MarketSide
+                yes={staked(m, "Yes")}
+                no={staked(m, "No")}
+                txs={[
+                  { href: ex.tx(m.create_tx), text: "created" },
+                  ...m.stakes.map((s) => ({ href: ex.tx(s.tx), text: `${s.role} staked ${xlm(s.amount)} XLM on ${s.side.toUpperCase()}` })),
+                  { href: ex.tx(m.resolve.tx), text: "resolved" },
+                  ...m.claims.map((c) => ({ href: ex.tx(c.tx), text: `${c.role} claimed ${xlm(c.amount)} XLM` })),
+                ]}
+              />
+            </article>
+          );
+        })}
+      </div>
+      <div className="outside-after">
+        <div>
+          <h3>Use it from any contract that reads prices</h3>
           <p>
-            {source.project} is another author’s yes/no market, written to read price feeds like Reflector’s. We gave its published
-            contracts our feed as their source and changed nothing in their code. The feed puts the estimate in the asset’s name.
+            The feed answers SEP-40, the calls Reflector’s feeds answer, in the same 14 decimals. Point your contract at it and
+            ask for an estimate by name.
+          </p>
+          <p>
+            Until an estimate is final, and whenever it is disputed or cancelled, the feed has no price for it. The market
+            above would then refund everyone.
           </p>
         </div>
         <div>
-          {markets.map((m, i) => {
-            const { period, version } = inWords(m.asset);
-            const o = OUTCOMES[m.resolve.status] ?? { word: m.resolve.status };
-            const r = readings[i]!;
-            const price = r.state === "ok" && r.price !== undefined ? r.price : m.resolve.price;
-            return (
-              <article key={m.id} className="market" aria-label={`${source.project} market ${m.id}`}>
-                <Stamp is={o.is}>{o.word}</Stamp>
-                <div>
-                  <h3>
-                    Was {period} real GDP growth above {above}%? ({version})
-                  </h3>
-                  <p>
-                    It asks for the price of <code>{m.asset}</code>.
-                  </p>
-                  <p>{o.is === "void" ? "The feed had no price in time, so everyone was refunded." : `The feed answers ${figure(price)}, so ${o.word} was paid.`}</p>
-                </div>
-                <MarketSide
-                  yes={staked(m, "Yes")}
-                  no={staked(m, "No")}
-                  txs={[
-                    { href: ex.tx(m.create_tx), text: "created" },
-                    ...m.stakes.map((s) => ({ href: ex.tx(s.tx), text: `${s.role} staked ${xlm(s.amount)} XLM on ${s.side.toUpperCase()}` })),
-                    { href: ex.tx(m.resolve.tx), text: "resolved" },
-                    ...m.claims.map((c) => ({ href: ex.tx(c.tx), text: `${c.role} claimed ${xlm(c.amount)} XLM` })),
-                  ]}
-                />
-              </article>
-            );
-          })}
-        </div>
-        <div className="outside-after">
-          <div>
-            <h3>Use it from any contract that reads prices</h3>
-            <p>
-              The feed answers SEP-40, the calls Reflector’s feeds answer, in the same 14 decimals. Point your contract at it and
-              ask for an estimate by name.
-            </p>
-            <p>
-              Until an estimate is final, and whenever it is disputed or cancelled, the feed has no price for it. The market
-              above would then refund everyone.
-            </p>
-          </div>
-          <div>
-            {command && (
-              <div className="terminal">
-                <p>
-                  <span>Ask the {feed.kind === "live" ? "live " : ""}feed from a terminal</span>
-                  <Copy text={command} label="Copy command" />
-                </p>
-                <pre className="code" tabIndex={0} aria-label="Terminal command for the feed">
-                  <code>{command}</code>
-                </pre>
-              </div>
-            )}
-            <p className="quiet">
-              {failed?.state === "error" && `The feed couldn’t be read just now (${failed.error}); these are the answers the demo run recorded. `}
-              {source.project}’s author isn’t involved in First Print. We ran our own copy of the code published on testnet.
-            </p>
-            <p className="quiet links">
-              <Ext href={source.site}>{source.project}</Ext>
-              <Ext href={ex.contract(d.hedge.market.id)}>Our copy of its market</Ext>
-              <Ext href={explorer(feed).contract(feed.contracts!.feed!.id)}>Feed contract</Ext>
-              <Ext href={`${REPO_URL}/blob/main/contracts/feed/src/lib.rs`}>Feed source</Ext>
-            </p>
-          </div>
+          {command && (
+            <div className="terminal">
+              <p>
+                <span>Ask the {feed.kind === "live" ? "live " : ""}feed from a terminal</span>
+                <Copy text={command} label="Copy command" />
+              </p>
+              <pre className="code" tabIndex={0} aria-label="Terminal command for the feed">
+                <code>{command}</code>
+              </pre>
+            </div>
+          )}
+          <p className="quiet">
+            {failed?.state === "error" && `The feed couldn’t be read just now (${failed.error}); these are the answers the demo run recorded. `}
+            {source.project}’s author isn’t involved in First Print. We ran our own copy of the code published on testnet.
+          </p>
+          <p className="quiet links">
+            <Ext href={source.site}>{source.project}</Ext>
+            <Ext href={ex.contract(d.hedge.market.id)}>Our copy of its market</Ext>
+            <Ext href={explorer(feed).contract(feed.contracts!.feed!.id)}>Feed contract</Ext>
+            <Ext href={`${REPO_URL}/blob/main/contracts/feed/src/lib.rs`}>Feed source</Ext>
+          </p>
         </div>
       </div>
-    </section>
+    </Fold>
   );
 }

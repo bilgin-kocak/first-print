@@ -3,13 +3,16 @@ import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { readResolution } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, type Deployment } from "../data";
-import { FIGURES, GDP_GROWTH, INFLATION, JOBS, STORM, type Figure } from "../figures";
+import { FIGURES, GDP_GROWTH, type Figure } from "../figures";
+import type { Asked } from "../links";
 import {
   CMP_WORDS,
+  HEADLINE,
   askablePeriods,
   endOfDay,
   holds,
   knownValues,
+  opening,
   policyCode,
   resolutionCode,
   verdict,
@@ -26,13 +29,8 @@ const LOADING: Answer = { state: "loading" };
 /** Width of the slider's handle in px, as in styles.css. Its centre never reaches the ends of the track. */
 const THUMB = 28;
 
-const EXAMPLES: ReadonlyArray<{ figure: Figure; period: number; cmp: Cmp; threshold: number }> = [
-  { figure: GDP_GROWTH, period: 20263, cmp: "Gt", threshold: 40 },
-  { figure: GDP_GROWTH, period: 20261, cmp: "Gte", threshold: 20 },
-  { figure: INFLATION, period: 20262, cmp: "Gt", threshold: 50 },
-  { figure: JOBS, period: 202506, cmp: "Gt", threshold: 0 },
-  { figure: STORM, period: 2015220, cmp: "Gt", threshold: 920 },
-];
+/** Whether a period has versions to choose between. */
+const disagree = (d: Deployment, figure: Figure, period: number) => new Set(knownValues(d, figure.series, period).map((k) => k.value)).size > 1;
 
 const isoDay = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
 
@@ -131,21 +129,22 @@ function Scale({
 
 const TITLE = "Change the rule and the answer changes";
 
-export function TryIt({ deployment }: { deployment?: Deployment }) {
+export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: Asked }) {
   const subjects = useMemo(
     () => (deployment ? FIGURES.map((figure) => ({ figure, periods: askablePeriods(deployment, figure.series) })).filter((s) => s.periods.length > 0) : []),
     [deployment],
   );
-  const [chosen, setChosen] = useState<{ figure: Figure; period: number }>(EXAMPLES[0]!);
+  const [chosen, setChosen] = useState<Asked>({ figure: GDP_GROWTH, period: HEADLINE.period });
   const { figure, periods } = subjects.find((s) => s.figure === chosen.figure) ?? subjects[0] ?? { figure: GDP_GROWTH, periods: [] };
   const period = periods.includes(chosen.period) ? chosen.period : (periods[0] ?? 0);
-  const [cmp, setCmp] = useState<Cmp>("Gt");
-  const [threshold, setThreshold] = useState(EXAMPLES[0]!.threshold);
+  /** What the visitor changed in the question that the period opened with. */
+  const [changed, setChanged] = useState<{ cmp?: Cmp; threshold?: number }>({});
   const [days, setDays] = useState<Record<number, string>>({});
   const [picked, setPicked] = useState("FirstPrint");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
 
   const known = useMemo(() => (deployment ? knownValues(deployment, figure.series, period) : []), [deployment, figure, period]);
+  const { cmp, threshold } = { ...opening(known.map((k) => k.value)), ...changed };
   const day = days[period] ?? defaultDay(known);
   const options = useMemo(
     () => [
@@ -165,6 +164,14 @@ export function TryIt({ deployment }: { deployment?: Deployment }) {
     ],
     [figure, day],
   );
+
+  function pick(next: Asked) {
+    setChosen(next);
+    setChanged({});
+  }
+  useEffect(() => {
+    if (asked) pick(asked);
+  }, [asked]);
 
   const id = (p: Policy) => `${deployment?.file}/${figure.series.id}/${period}/${policyCode(p)}`;
 
@@ -203,62 +210,50 @@ export function TryIt({ deployment }: { deployment?: Deployment }) {
   const current = results.find((r) => r.key === picked) ?? results[0]!;
   const oracle = deployment.contracts!.oracle!.id;
 
-  function pick(next: Figure, p: number) {
-    setChosen({ figure: next, period: p });
-    if (next !== figure) setThreshold(next.start);
-  }
-
-  function ask(e: (typeof EXAMPLES)[number]) {
-    setChosen(e);
-    setCmp(e.cmp);
-    setThreshold(e.threshold);
-  }
-
   return (
     <section id="try" className="band tint" aria-labelledby="try-h">
       <div className="wrap">
         <div className="say">
           <h2 id="try-h">{TITLE}</h2>
           <p>
-            These answers come from the oracle contract on {deployment.network}, through the <code>resolve</code> call a market
-            makes when it settles. Pick a figure, move the threshold, and choose which version counts.
+            The oracle contract on {deployment.network} answers here, as it answers a market that settles. Pick a figure, move the
+            threshold and choose which version counts.
           </p>
         </div>
 
         <div className="ask">
           <div className="ask-top">
-            <div className="subjects">
+            <div className="segments" role="group" aria-label="Figure">
               {subjects.map((s) => (
-                <div key={s.figure.series.id} className="subject">
-                  <span id={`ask-${s.figure.series.id}`}>{s.figure.name}</span>
-                  <div className="segments" role="group" aria-labelledby={`ask-${s.figure.series.id}`}>
-                    {s.periods.map((p) => (
-                      <button key={p} type="button" aria-pressed={s.figure === figure && p === period} onClick={() => pick(s.figure, p)}>
-                        {s.figure.period(p)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="examples">
-              <span>Examples</span>
-              {EXAMPLES.filter((e) => subjects.some((s) => s.figure === e.figure && s.periods.includes(e.period))).map((e) => (
-                <button key={`${e.figure.series.id}/${e.period}`} type="button" className="as-link" onClick={() => ask(e)}>
-                  {e.figure.brief(e.period)} {CMP_WORDS[e.cmp]} {e.figure.threshold(e.threshold)}
+                <button
+                  key={s.figure.series.id}
+                  type="button"
+                  aria-pressed={s.figure === figure}
+                  onClick={() => pick({ figure: s.figure, period: s.periods.find((p) => disagree(deployment, s.figure, p)) ?? s.periods[0]! })}
+                >
+                  {s.figure.name}
                 </button>
               ))}
-            </p>
+            </div>
+            {periods.length > 1 && (
+              <div className="segments" role="group" aria-label="Period">
+                {periods.map((p) => (
+                  <button key={p} type="button" aria-pressed={p === period} onClick={() => pick({ figure, period: p })}>
+                    {figure.period(p)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <p className="question" data-testid="question">
             {figure.ask(period)}{" "}
-            <button type="button" className="swap" title="Switch between above and at least" onClick={() => setCmp(cmp === "Gt" ? "Gte" : "Gt")}>
+            <button type="button" className="swap" title="Switch between above and at least" onClick={() => setChanged({ ...changed, cmp: cmp === "Gt" ? "Gte" : "Gt" })}>
               {CMP_WORDS[cmp]}
             </button>{" "}
             {figure.threshold(threshold)}?
           </p>
-          <Scale figure={figure} known={known} threshold={threshold} cmp={cmp} onChange={setThreshold} />
+          <Scale figure={figure} known={known} threshold={threshold} cmp={cmp} onChange={(t) => setChanged({ ...changed, threshold: t })} />
 
           <div className="ask-body">
             <div>

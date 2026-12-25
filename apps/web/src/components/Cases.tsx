@@ -1,0 +1,173 @@
+import type { ReactNode } from "react";
+import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
+import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
+import index from "../../../../fixtures/feeds/ampleforth-bea-revision.json";
+import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
+import { GDP, STORM_DOCS, release, scaled, xlm, type Deployment } from "../data";
+import { BONDS, KALSHI_CONTRACTS } from "../demand";
+import { STORM } from "../figures";
+import { askLink } from "../links";
+import { Evidence } from "./Evidence";
+import { paidNotes } from "./Notes";
+import { Revision, target, worth } from "./Revision";
+import { Rules } from "./Rules";
+import { Ext, Stamp, day } from "./ui";
+
+interface Side {
+  name: string;
+  figure: string;
+  /** What that figure meant for the money. */
+  so: string;
+}
+
+interface Case {
+  who: string;
+  size: string;
+  question: string;
+  /** The figure that came first or was wrong, in red, and the other one, in blue. */
+  sides: readonly [Side, Side];
+  text: string;
+  /** What the same choice looks like on First Print. */
+  rule: ReactNode;
+  links: ReactNode;
+}
+
+/** One case for each kind of contract that pays on official figures, from the documents in fixtures/ (`pnpm fetch:evidence`). */
+function cases(deployments: readonly Deployment[]): Case[] {
+  const { kalshi } = cancelled;
+  const first = release(20253, "INITIAL")!.extraction;
+  const { growth, target_argentina, target_courts, payment } = court.figures;
+  const notes = paidNotes(deployments.find((d) => d.kind === "demo")).map((n) => xlm(n.pay.amount));
+  const [bulletin, report] = STORM_DOCS as [(typeof STORM_DOCS)[number], (typeof STORM_DOCS)[number]];
+  return [
+    {
+      who: "Prediction markets",
+      size: `${KALSHI_CONTRACTS.both} contracts traded on Kalshi’s US growth and jobs markets`,
+      question: `“${kalshi.flipped.question}”`,
+      sides: [
+        { name: `Kalshi, ${day(kalshi.settled_at)}`, figure: `${kalshi.settled_on}%`, so: `Settled ${kalshi.flipped.result.toUpperCase()}` },
+        { name: `BEA, ${day(first.released_at!)}`, figure: `${scaled(first.value!, GDP.scale)}%`, so: "Would be YES" },
+      ],
+      text: "The estimate its rule named was cancelled. The market settled anyway, on the figure for the quarter before.",
+      rule: (
+        <>
+          <code>Label(ADV)</code> refunds everyone and <code>FirstPrint</code> pays YES. We replayed both on testnet.
+        </>
+      ),
+      links: <a href="#evidence">Day by day, with the replay</a>,
+    },
+    {
+      who: "Bonds linked to growth or inflation",
+      size: `${BONDS} of US inflation-protected bonds`,
+      question: "Did Argentina owe its bondholders for 2013?",
+      sides: [
+        { name: "Target as Argentina read it", figure: target_argentina.value, so: "Nothing owed" },
+        { name: "Target as the courts read it", figure: target_courts.value, so: `${payment.value} owed` },
+      ],
+      text: `Growth was ${growth.value}. The target was written in old prices, the statistics had moved to new ones, and one clause could be read two ways.`,
+      rule:
+        notes.length === 2 ? (
+          <>
+            two notes with the same terms <a href="#note">paid {notes.join(" and ")} XLM</a>, each on the estimate it named.
+          </>
+        ) : (
+          <>
+            <code>FirstPrint</code> is the rule the US Treasury wrote for its own bonds.
+          </>
+        ),
+      links: (
+        <>
+          <a href="#court">The case</a>
+          <a href="#rules">The Treasury’s rule</a>
+        </>
+      ),
+    },
+    {
+      who: "Storm insurance",
+      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
+      question: "What did Mexico’s bond pay after Hurricane Patricia?",
+      sides: [
+        { name: `Bulletin, ${day(bulletin.released_at)}`, figure: `${bulletin.value} mb`, so: `Would be $${bond.usd_millions} million` },
+        { name: `Final report, ${day(report.released_at)}`, figure: `${report.value} mb`, so: `Paid $${bond.usd_millions_paid} million` },
+      ],
+      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only.",
+      rule: (
+        <>
+          <code>Label(REPORT)</code> waits for the final report, as its terms did.
+        </>
+      ),
+      links: (
+        <>
+          <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
+          <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
+          <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
+        </>
+      ),
+    },
+    {
+      who: "Contracts that follow an index",
+      size: `Ampleforth’s token on Ethereum, then worth about ${worth}`,
+      question: `What was the token’s dollar target on ${day(index.wrong.from)}?`,
+      sides: [
+        { name: "New index, old base", figure: target(index.wrong.target), so: `Wrong for ${index.wrong.runs} days` },
+        { name: "Both on one scale", figure: target(index.wrong.corrected), so: "Fixed by a vote" },
+      ],
+      text: "BEA revised its price index and moved the base year. The contract kept the old base as a constant.",
+      rule: (
+        <>
+          <code>AsOf(date)</code> for both months gives two figures on one scale.
+        </>
+      ),
+      links: <a href="#revision">Run by run</a>,
+    },
+  ];
+}
+
+/** Who has the problem: one real case each, and the longer stories behind them. */
+export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
+  return (
+    <section id="cases" className="band tint" aria-labelledby="cases-h">
+      <div className="wrap">
+        <div className="say">
+          <h2 id="cases-h">Who needs this</h2>
+          <p>
+            Anyone whose contract pays on an official number. In each of these cases there were two figures to pay on, and two
+            outcomes. None of them used First Print.
+          </p>
+        </div>
+        <ul className="cases">
+          {cases(deployments).map((c) => (
+            <li key={c.who} aria-label={c.who}>
+              <div>
+                <h3>{c.who}</h3>
+                <p className="quiet">{c.size}</p>
+              </div>
+              <p className="case-question">{c.question}</p>
+              <div className="case-sides">
+                {c.sides.map((s, i) => (
+                  <div key={s.figure}>
+                    <p className="case-name">{s.name}</p>
+                    <p className="case-figure">{s.figure}</p>
+                    <Stamp is={i ? "yes" : "no"}>{s.so}</Stamp>
+                  </div>
+                ))}
+              </div>
+              <p>{c.text}</p>
+              <div className="case-rule">
+                <p>
+                  <span>On First Print:</span> {c.rule}
+                </p>
+                <p className="links">{c.links}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="folds">
+          <Evidence deployments={deployments} />
+          <Revision />
+          <Rules />
+        </div>
+      </div>
+    </section>
+  );
+}

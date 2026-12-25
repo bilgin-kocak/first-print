@@ -119,105 +119,101 @@ export function TamperPanel() {
   const memo = r ? (r.match ? r.sha256 : (r.mismatch?.memo_hex ?? last.expected)) : POSTED?.memo_hex;
 
   return (
-    <section id="tamper" className="band" aria-labelledby="tamper-h">
-      <div className="wrap">
-        <div className="tamper">
-          <div className="tamper-do">
-            <h2 id="tamper-h">Change one byte and nothing lines up</h2>
-            <p>
-              Your browser hashes the file and looks for the hash among the {POSTINGS.length} Commerce memos in this repo,{" "}
-              {horizonNote}. The file never leaves your machine.
-            </p>
-            {SAMPLE && (
-              <div className="samples">
-                <button type="button" className="button button-line" onClick={() => void sample(SAMPLE.file)} disabled={busy}>
-                  Check BEA’s PDF
-                </button>
-                <button type="button" className="button button-line" onClick={() => void sample(SAMPLE.file, true)} disabled={busy}>
-                  Change one byte
-                </button>
-                {MISMATCH && (
-                  <button type="button" className="button button-line" onClick={() => void sample(MISMATCH.file)} disabled={busy}>
-                    Check a real mismatch
-                  </button>
-                )}
-              </div>
-            )}
-            <label
-              className={`drop ${over ? "over" : ""}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(true);
-              }}
-              onDragLeave={() => setOver(false)}
-              onDrop={onDrop}
-            >
-              <input type="file" accept="application/pdf,.pdf" multiple onChange={(e) => void onFiles(e.target.files)} />
-              <span>{busy ? "Hashing…" : "Or drop any PDF here, or click to choose one"}</span>
-            </label>
-            {failed && (
-              <p>
-                <Status tone="bad">{failed}</Status>
-              </p>
+    <article id="tamper" className="tamper" aria-labelledby="tamper-h">
+      <div className="tamper-do">
+        <h3 id="tamper-h">Change one byte and nothing lines up</h3>
+        <p>
+          Your browser hashes the file and looks for the hash among the {POSTINGS.length} Commerce memos in this repo, {horizonNote}. The
+          file never leaves your machine.
+        </p>
+        {SAMPLE && (
+          <div className="samples">
+            <button type="button" className="button button-line" onClick={() => void sample(SAMPLE.file)} disabled={busy}>
+              Check BEA’s PDF
+            </button>
+            <button type="button" className="button button-line" onClick={() => void sample(SAMPLE.file, true)} disabled={busy}>
+              Change one byte
+            </button>
+            {MISMATCH && (
+              <button type="button" className="button button-line" onClick={() => void sample(MISMATCH.file)} disabled={busy}>
+                Check a real mismatch
+              </button>
             )}
           </div>
-
-          <div className="tamper-see">
-            <HashPrint memo={memo} file={r?.sha256} size={480} />
-            <div className="tamper-said" role="status">
-              {r ? (
-                <>
-                  <h3>{r.name}</h3>
-                  <Verdict r={r} />
-                  {r.mismatch && <Mismatch m={r.mismatch} />}
-                  <dl className="hashes">
-                    <dt className="is-file">File</dt>
-                    <dd>
-                      <code>{r.sha256}</code>
-                    </dd>
-                    {memo && (
-                      <>
-                        <dt className="is-memo">Memo</dt>
-                        <dd>
-                          <code>{memo}</code>
-                          {r.mismatch && (
-                            <>
-                              {" "}
-                              <Ext href={commerceTx(r.mismatch.tx_hash)}>posting</Ext>
-                            </>
-                          )}
-                        </dd>
-                      </>
-                    )}
-                  </dl>
-                </>
-              ) : (
-                POSTED &&
-                SAMPLE && (
-                  <>
-                    <h3>What Commerce posted on {day(POSTED.posted_at)}</h3>
-                    <p>
-                      This pattern is the hash of {SAMPLE.file}, BEA’s {SAMPLE.extraction.label?.toLowerCase()} estimate for{" "}
-                      {SAMPLE.extraction.period && periodName(SAMPLE.extraction.period)}. Try a file against it.
-                    </p>
-                  </>
-                )
-              )}
-            </div>
-          </div>
-        </div>
-        {older.length > 0 && (
-          <ul className="tried">
-            {older.map((o, i) => (
-              <li key={`${o.result.sha256}-${i}`}>
-                <strong>{o.result.name}</strong>
-                <Status tone={o.result.match ? "good" : "bad"}>{o.result.match ? "Matched" : "Refused"}</Status>
-                <Hash value={o.result.sha256} chars={16} />
-              </li>
-            ))}
-          </ul>
+        )}
+        <label
+          className={`drop ${over ? "over" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={onDrop}
+        >
+          <input type="file" accept="application/pdf,.pdf" multiple onChange={(e) => void onFiles(e.target.files)} />
+          <span>{busy ? "Hashing…" : "Or drop any PDF here, or click to choose one"}</span>
+        </label>
+        {failed && (
+          <p>
+            <Status tone="bad">{failed}</Status>
+          </p>
         )}
       </div>
-    </section>
+
+      <div className="tamper-see">
+        <HashPrint memo={memo} file={r?.sha256} size={200} />
+        <div className="tamper-said" role="status">
+          {r ? (
+            <>
+              <h4>{r.name}</h4>
+              <Verdict r={r} />
+              {r.mismatch && <Mismatch m={r.mismatch} />}
+              <dl className="hashes">
+                <dt className="is-file">File</dt>
+                <dd>
+                  <code>{r.sha256}</code>
+                </dd>
+                {memo && (
+                  <>
+                    <dt className="is-memo">Memo</dt>
+                    <dd>
+                      <code>{memo}</code>
+                      {r.mismatch && (
+                        <>
+                          {" "}
+                          <Ext href={commerceTx(r.mismatch.tx_hash)}>posting</Ext>
+                        </>
+                      )}
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </>
+          ) : (
+            POSTED &&
+            SAMPLE && (
+              <>
+                <h4>What Commerce posted on {day(POSTED.posted_at)}</h4>
+                <p>
+                  This pattern is the hash of {SAMPLE.file}, BEA’s {SAMPLE.extraction.label?.toLowerCase()} estimate for{" "}
+                  {SAMPLE.extraction.period && periodName(SAMPLE.extraction.period)}. Try a file against it.
+                </p>
+              </>
+            )
+          )}
+        </div>
+      </div>
+      {older.length > 0 && (
+        <ul className="tried">
+          {older.map((o, i) => (
+            <li key={`${o.result.sha256}-${i}`}>
+              <strong>{o.result.name}</strong>
+              <Status tone={o.result.match ? "good" : "bad"}>{o.result.match ? "Matched" : "Refused"}</Status>
+              <Hash value={o.result.sha256} chars={16} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
   );
 }

@@ -3,6 +3,7 @@ import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { readPeriod } from "../chain";
 import { commerceAccount } from "../config";
 import { GDP, gdpPeriods, periodName, versionRows, type Deployment } from "../data";
+import { TamperPanel } from "./TamperPanel";
 import { Ext, Status } from "./ui";
 import { VersionCard, type ChainView } from "./VersionCard";
 
@@ -30,15 +31,14 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
   }, [deployment, period]);
 
   return (
-    <section id="timeline" className="band" aria-labelledby="timeline-h">
+    <section id="timeline" className="band tint" aria-labelledby="timeline-h">
       <div className="wrap">
         <div className="say">
           <h2 id="timeline-h">Every version stays, and you can check each one</h2>
           <p>
-            Since August 2025 the <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has posted the
-            SHA-256 of its GDP releases on Stellar mainnet, in payment memos that contracts can’t read. Each blue pattern is drawn
-            from the hash it posted. Press verify, and your browser hashes BEA’s PDF and prints that pattern on top in red. Only
-            the same file lines up.
+            Since August 2025 the <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has posted the SHA-256 of
+            its GDP releases on Stellar mainnet, in payment memos that contracts can’t read. Each blue pattern is drawn from that hash.
+            Press verify, and your browser prints the hash of BEA’s PDF on top in red. Only the same file lines up.
           </p>
         </div>
         <div className="segments" role="tablist" aria-label="Quarter">
@@ -64,6 +64,7 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
             />
           ))}
         </div>
+        <TamperPanel />
       </div>
     </section>
   );

@@ -5,7 +5,7 @@ import { explorer } from "../config";
 import { GDP, LABEL_NAMES, scaled, xlm, type Deployment, type MarketRecord } from "../data";
 import { isNext } from "../next";
 import { settledAs } from "../question";
-import { Ext, Stamp, Status, utc, type Answer } from "./ui";
+import { Ext, Fold, Stamp, Status, utc, type Answer } from "./ui";
 
 /** "FirstPrint", "Label(SECOND)" or "AsOf(1797…)", as the scripts record them, in words. */
 export function ruleName(policy: string): string {
@@ -123,22 +123,17 @@ function MarketRow({ m, deployment }: { m: MarketRecord; deployment: Deployment 
 export function Markets({ deployments }: { deployments: readonly Deployment[] }) {
   const all = deployments.flatMap((d) => d.markets.filter((m) => !isNext(m)).map((m) => ({ d, m })));
   return (
-    <section id="markets" className="band" aria-labelledby="markets-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="markets-h">Markets that named their version first</h2>
-          <p>
-            Each market fixed its rule when it opened on testnet. The same question can pay either side. If its figure is still
-            disputed or missing at the deadline, everyone is refunded.
-          </p>
-        </div>
-        {all.length === 0 && <p>{deployments.length ? "No markets yet." : "No deployment file in this build."}</p>}
-        <div>
-          {all.map(({ d, m }) => (
-            <MarketRow key={`${d.file}-${m.id}`} m={m} deployment={d} />
-          ))}
-        </div>
+    <Fold id="markets" title="Markets that named their version first" say={all.length ? `${all.length} on testnet, with every bet and payout` : "None in this build"}>
+      <p className="fold-say">
+        Each market fixed its rule when it opened on testnet. The same question can pay either side. If its figure is still disputed or
+        missing at the deadline, everyone is refunded.
+      </p>
+      {all.length === 0 && <p>{deployments.length ? "No markets yet." : "No deployment file in this build."}</p>}
+      <div>
+        {all.map(({ d, m }) => (
+          <MarketRow key={`${d.file}-${m.id}`} m={m} deployment={d} />
+        ))}
       </div>
-    </section>
+    </Fold>
   );
 }

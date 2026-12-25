@@ -11,6 +11,22 @@ export function holds(value: bigint, cmp: Cmp, threshold: bigint): boolean {
   return cmp === "Gt" ? value > threshold : value >= threshold;
 }
 
+/**
+ * The question a period opens with: the roundest threshold that its versions, in release order, fall on both sides of,
+ * compared so that the answer changes as often as it can.
+ */
+export function opening(values: readonly number[]): { cmp: Cmp; threshold: number } {
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const round = [100, 50, 10, 5, 1].find((n) => Math.ceil(low / n) * n < high);
+  // Every version is the same: any round number under it. `|| 0` turns −0 into 0.
+  const threshold = (round ? Math.ceil(low / round) * round : Math.floor((low - 1) / 10) * 10) || 0;
+  const flips = (cmp: Cmp) => {
+    const answers = values.map((v) => holds(BigInt(v), cmp, BigInt(threshold)));
+    return answers.filter((a, i) => i > 0 && a !== answers[i - 1]).length;
+  };
+  return { cmp: flips("Gte") > flips("Gt") ? "Gte" : "Gt", threshold };
+}
+
 export type Verdict = "YES" | "NO" | "WAIT" | "VOID";
 
 /** What a market does with the answer: Pending waits (and voids at its deadline), Unavailable voids. */

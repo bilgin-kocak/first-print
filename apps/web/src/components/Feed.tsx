@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { LABEL_NAMES, periodName } from "../data";
 import { FEED, feedQuarters, type FeedRound } from "../feed";
-import { Ext, day, utc } from "./ui";
+import { Ext, Fold, day, utc } from "./ui";
 
 const QUARTERS = feedQuarters(FEED.rounds);
 const ANSWERS = QUARTERS.flatMap((q) => q.answers.map((a) => ({ ...a, period: q.period })));
@@ -74,78 +74,73 @@ export function Feed() {
   // The first round after the hour the cancelled estimate was due.
   const stale = FEED.rounds.find((r) => Date.parse(r.updated_at) > Date.parse(cancelled.kalshi.closed_at));
   return (
-    <section id="feed" className="band" aria-labelledby="feed-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="feed-h">A feed gives the latest number, not the estimate</h2>
+    <Fold id="feed" title="A feed gives the latest number, not the estimate" say="Every answer of Chainlink’s US GDP feed">
+      <p className="fold-say">
+        Chainlink’s US GDP feed on Ethereum has changed its answer {CHANGES.quarters + CHANGES.revisions} times since{" "}
+        {day(FEED.rounds[0]!.updated_at)}. BEA had published a new quarter {CHANGES.quarters} times. The other {CHANGES.revisions} times
+        it had revised one the feed had already answered.
+      </p>
+      <p className="feed-key">
+        <span className="is-new">{CHANGES.quarters} new quarters</span>
+        <span className="is-revision">{CHANGES.revisions} revisions</span>
+        <span>the feed’s first answer</span>
+      </p>
+      <Bars chosen={chosen} choose={setChosen} />
+      <div className="feed-read" role="status">
+        <div>
+          <h3>The feed says</h3>
           <p>
-            Chainlink’s US GDP feed on Ethereum has changed its answer {CHANGES.quarters + CHANGES.revisions} times since{" "}
-            {day(FEED.rounds[0]!.updated_at)}. BEA had published a new quarter {CHANGES.quarters} times. The other{" "}
-            {CHANGES.revisions} times it had revised one the feed had already answered.
+            <strong>{now.answer}</strong> updated {utc(now.updated_at)}
           </p>
         </div>
-        <p className="feed-key">
-          <span className="is-new">{CHANGES.quarters} new quarters</span>
-          <span className="is-revision">{CHANGES.revisions} revisions</span>
-          <span>the feed’s first answer</span>
-        </p>
-        <Bars chosen={chosen} choose={setChosen} />
-        <div className="feed-read" role="status">
-          <div>
-            <h3>The feed says</h3>
-            <p>
-              <strong>{now.answer}</strong> updated {utc(now.updated_at)}
-            </p>
-          </div>
-          <div className="feed-missing">
-            <h3>It doesn’t say</h3>
-            <p>
-              <strong>{source(now)}</strong>{" "}
-              {now.change === "revision" && before
-                ? `BEA had revised the ${before.answer} the feed gave before.`
-                : now.change
-                  ? "BEA had published a new quarter."
-                  : "This was the feed’s first answer."}
-            </p>
-          </div>
-        </div>
-        {stale && (
-          <p className="feed-stale">
-            The update time doesn’t help. Round {stale.round} came on {utc(stale.updated_at)}, minutes after the estimate that BEA
-            cancelled was due, and sent the quarter before’s {stale.answer} again. A contract that takes the first update after a
-            release would have settled on it. An answer from First Print names the estimate and its release time.
+        <div className="feed-missing">
+          <h3>It doesn’t say</h3>
+          <p>
+            <strong>{source(now)}</strong>{" "}
+            {now.change === "revision" && before
+              ? `BEA had revised the ${before.answer} the feed gave before.`
+              : now.change
+                ? "BEA had published a new quarter."
+                : "This was the feed’s first answer."}
           </p>
-        )}
-        <details>
-          <summary>All {FEED.rounds.length} rounds</summary>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="Every round of the feed">
-            <table>
-              <thead>
-                <tr>
-                  <th>Round</th>
-                  <th>Answer</th>
-                  <th>Updated</th>
-                  <th>What it was, from BEA’s documents</th>
-                </tr>
-              </thead>
-              <tbody>
-                {FEED.rounds.map((r, i) => (
-                  <tr key={r.round}>
-                    <td>{r.round}</td>
-                    <td>{r.answer}</td>
-                    <td>{utc(r.updated_at)}</td>
-                    <td>{r.change ? `${source(r)} (${r.change})` : i ? "The same answer again" : "The first answer"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-        <p className="quiet">
-          Read from <Ext href={`https://etherscan.io/address/${FEED.proxy}`}>the feed’s contract</Ext> at Ethereum block{" "}
-          {FEED.read_at_block.toLocaleString("en-US")}.
-        </p>
+        </div>
       </div>
-    </section>
+      {stale && (
+        <p className="feed-stale">
+          The update time doesn’t help. Round {stale.round} came on {utc(stale.updated_at)}, minutes after the estimate that BEA
+          cancelled was due, and sent the quarter before’s {stale.answer} again. A contract that takes the first update after a
+          release would have settled on it. An answer from First Print names the estimate and its release time.
+        </p>
+      )}
+      <details>
+        <summary>All {FEED.rounds.length} rounds</summary>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Every round of the feed">
+          <table>
+            <thead>
+              <tr>
+                <th>Round</th>
+                <th>Answer</th>
+                <th>Updated</th>
+                <th>What it was, from BEA’s documents</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FEED.rounds.map((r, i) => (
+                <tr key={r.round}>
+                  <td>{r.round}</td>
+                  <td>{r.answer}</td>
+                  <td>{utc(r.updated_at)}</td>
+                  <td>{r.change ? `${source(r)} (${r.change})` : i ? "The same answer again" : "The first answer"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p className="quiet">
+        Read from <Ext href={`https://etherscan.io/address/${FEED.proxy}`}>the feed’s contract</Ext> at Ethereum block{" "}
+        {FEED.read_at_block.toLocaleString("en-US")}.
+      </p>
+    </Fold>
   );
 }

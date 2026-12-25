@@ -1,10 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMMERCE_ACCOUNT } from "@first-print/core";
+import { screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { POSTINGS, type Posting } from "../src/data";
 
 export const ROOT = join(import.meta.dirname, "../../..");
+
+/** Opens a fold by its title. Its content can't be found by role while it is closed. */
+export function openFold(title: string): HTMLDetailsElement {
+  const fold = screen.getByRole("heading", { name: title }).closest("details")!;
+  fold.open = true;
+  return fold;
+}
 
 export function fixturePdf(file: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(readFileSync(join(ROOT, "fixtures/bea", file)));

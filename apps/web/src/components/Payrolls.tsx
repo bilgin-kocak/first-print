@@ -3,8 +3,10 @@ import kalshi from "../../../../fixtures/markets/jobs-june-2025.json";
 import { readPeriod } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, PAYEMS, PAYEMS_PERIOD, jobs, monthName, payrollRows, type Deployment, type PayrollRow } from "../data";
+import { JOBS } from "../figures";
+import { askLink } from "../links";
 import { versionStatus, type ChainView } from "./VersionCard";
-import { Ext, Hash, Stamp, Status, day, utc } from "./ui";
+import { Ext, Fold, Hash, Stamp, Status, day, utc } from "./ui";
 
 interface Row extends PayrollRow {
   value?: string;
@@ -112,10 +114,9 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
   const month = monthName(PAYEMS_PERIOD);
 
   return (
-    <section id="payrolls" className="band" aria-labelledby="payrolls-h">
-      <div className="wrap payrolls">
+    <Fold id="payrolls" title="Jobs figures flip too" say={`Four versions of ${month}, attested-only`}>
+      <div className="payrolls">
         <div>
-          <h2 id="payrolls-h">Jobs figures flip too</h2>
           {first !== undefined && last !== undefined && (
             <p>
               The first report for {month} was {jobs(first)} jobs. The latest is {jobs(last)}. Did payrolls grow that month? It
@@ -128,7 +129,7 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
             contracts. <Ext href={kalshi.growth.source_url}>Kalshi API record</Ext>
           </p>
           <p className="also">
-            <a href="#try">Ask the oracle about it</a>
+            <a href={askLink(JOBS, PAYEMS_PERIOD)}>Ask the oracle about it</a>
           </p>
           <p className="notice">
             <strong>These versions are attested-only.</strong> BLS posts no hash of its releases, so nothing ties these documents
@@ -155,6 +156,6 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
           ))}
         </div>
       </div>
-    </section>
+    </Fold>
   );
 }

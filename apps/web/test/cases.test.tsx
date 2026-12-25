@@ -1,0 +1,50 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import bond from "../../../fixtures/cases/mexico-storm-bond-2015.json";
+import { Cases } from "../src/components/Cases";
+import { DEPLOYMENTS, STORM_DOCS } from "../src/data";
+
+afterEach(cleanup);
+
+const card = (who: string) => screen.getByRole("listitem", { name: who });
+const WHO = ["Prediction markets", "Bonds linked to growth or inflation", "Storm insurance", "Contracts that follow an index"];
+
+describe("Cases", () => {
+  it("shows one real case for each kind of contract: two figures, and what each meant for the money", () => {
+    render(<Cases deployments={DEPLOYMENTS} />);
+    expect(WHO.map((who) => [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent))).toEqual([
+      ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
+      ["Target as Argentina read it3.22%Nothing owed", "Target as the courts read it1.26%€1.33 billion owed"],
+      ["Bulletin, Oct 23, 2015920 mbWould be $100 million", "Final report, Feb 4, 2016932 mbPaid $50 million"],
+      ["New index, old base$1.104Wrong for 11 days", "Both on one scale$1.166Fixed by a vote"],
+    ]);
+    expect(screen.getByText(/None of them used First Print\./)).toBeTruthy();
+  });
+
+  it("pays the storm bond by its own limits", () => {
+    const [bulletin, report] = STORM_DOCS;
+    expect(Number(bulletin!.value)).toBeLessThanOrEqual(bond.all_up_to_mb);
+    expect(Number(report!.value)).toBeGreaterThan(bond.all_up_to_mb);
+    expect(Number(report!.value)).toBeLessThanOrEqual(bond.half_up_to_mb);
+    expect(bond.usd_millions_paid).toBe(bond.usd_millions / 2);
+  });
+
+  it("links every case to its story, and the storm to the oracle", () => {
+    render(<Cases deployments={DEPLOYMENTS} />);
+    const links = (who: string) => within(card(who)).getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(links("Prediction markets")).toEqual(["#evidence"]);
+    expect(links("Bonds linked to growth or inflation")).toEqual(["#note", "#court", "#rules"]);
+    expect(links("Storm insurance")).toEqual(["#ask=NHC_LANDFALL_MB/2015220", bond.terms.version.source_url, bond.paid.confirmed.source_url]);
+    expect(links("Contracts that follow an index")).toEqual(["#revision"]);
+    for (const id of ["evidence", "court", "rules", "revision"]) expect(document.getElementById(id)).toBeTruthy();
+  });
+
+  it("says what our own notes paid only when they did", () => {
+    render(<Cases deployments={DEPLOYMENTS} />);
+    expect(card("Bonds linked to growth or inflation").textContent).toContain("two notes with the same terms paid 44 and 53 XLM");
+    cleanup();
+    render(<Cases deployments={[]} />);
+    expect(card("Bonds linked to growth or inflation").textContent).toContain("On First Print: FirstPrint is the rule the US Treasury wrote");
+    expect(card("Bonds linked to growth or inflation").textContent).not.toContain("XLM");
+  });
+});

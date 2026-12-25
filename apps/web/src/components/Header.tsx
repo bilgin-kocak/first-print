@@ -12,8 +12,8 @@ export function Header() {
           <a className="wide-only" href="#try">
             Try it
           </a>
-          <a className="wide-only" href="#revision">
-            Why
+          <a className="wide-only" href="#cases">
+            Who needs it
           </a>
           <a className="wide-only" href="#timeline">
             Proof
@@ -21,12 +21,9 @@ export function Header() {
           <a className="wide-only" href="#build">
             Developers
           </a>
-          <a className="wide-only" href="#markets">
-            Markets
-          </a>
           <a href={REPO_URL}>GitHub</a>
-          <a className="button button-small" href="#open">
-            Open a market
+          <a className="button button-small" href="#next">
+            Place a test bet
           </a>
         </nav>
       </div>

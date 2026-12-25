@@ -3,7 +3,7 @@ import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { commerceTx, explorer } from "../config";
 import { GDP, GDP_2025Q3, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "../data";
 import { settledAs } from "../question";
-import { Ext, Stamp, day } from "./ui";
+import { Ext, Fold, Stamp, day } from "./ui";
 
 const BEA_NOTICE = "https://www.bea.gov/news/blog/2025-12-10/economic-release-schedule-updates";
 
@@ -118,18 +118,13 @@ function Replay({ deployments }: { deployments: readonly Deployment[] }) {
 /** The case that shows why a contract should name its version in code, quoted from fixtures/markets/ (`pnpm fetch:evidence`). */
 export function Evidence({ deployments }: { deployments: readonly Deployment[] }) {
   return (
-    <section id="evidence" className="band" aria-labelledby="evidence-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="evidence-h">In 2025 a market settled before its number existed</h2>
-          <p>
-            Kalshi asked: “{cancelled.kalshi.flipped.question}” Its rule named BEA’s advance estimate. That estimate was cancelled,
-            and the market settled anyway, on the same figure BEA had last published for the quarter before.
-          </p>
-        </div>
-        <MissingEstimate />
-        <Replay deployments={deployments} />
-      </div>
-    </section>
+    <Fold id="evidence" title="In 2025 a market settled before its number existed" say="Day by day, and replayed on First Print">
+      <p className="fold-say">
+        Kalshi asked: “{cancelled.kalshi.flipped.question}” Its rule named BEA’s advance estimate. That estimate was cancelled, and the
+        market settled anyway, on the same figure BEA had last published for the quarter before.
+      </p>
+      <MissingEstimate />
+      <Replay deployments={deployments} />
+    </Fold>
   );
 }

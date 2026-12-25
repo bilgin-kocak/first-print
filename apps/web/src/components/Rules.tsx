@@ -8,7 +8,7 @@ import guide from "../../../../fixtures/rules/bls-price-adjustment.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
 import { BONDS, KALSHI_CONTRACTS, POLYMARKET } from "../demand";
-import { Ext, Stamp } from "./ui";
+import { Ext, Fold, Stamp } from "./ui";
 
 interface Rule {
   size: string;
@@ -99,7 +99,7 @@ function CourtCase() {
   const end = Math.ceil(Math.max(...figures));
   const at = (value: string) => `${((parseFloat(value) / end) * 100).toFixed(2)}%`;
   return (
-    <article className="court" aria-label="Argentina’s GDP-linked bonds">
+    <article id="court" className="court" aria-label="Argentina’s GDP-linked bonds">
       <div className="court-say">
         <h3>Official growth for 2013 was {growth.value}. Did Argentina owe its bondholders?</h3>
         <p>
@@ -151,42 +151,37 @@ function CourtCase() {
 /** The same choice in other people's contracts, quoted from fixtures/ (`pnpm fetch:evidence`), and what an unclear one cost. */
 export function Rules() {
   return (
-    <section id="rules" className="band tint" aria-labelledby="rules-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="rules-h">Today that rule is a sentence</h2>
-          <p>
-            Contracts on official statistics already say which figure counts. Someone has to read the sentence, and decide what to
-            do when it doesn’t fit what happened.
-          </p>
-        </div>
-        <ul className="sentences">
-          {rules().map((r) => (
-            <li key={r.who}>
-              <div>
-                <p className="sentence-size">{r.size}</p>
-                <p>{r.who}</p>
-                {r.onStellar && <p className="sentence-stellar">{r.onStellar}</p>}
-              </div>
-              <div>
-                <p>{r.words}</p>
-                <p className="quiet">
-                  <Ext href={r.source.href}>{r.source.name}</Ext>
-                </p>
-              </div>
-              <p className="sentence-policy">
-                <span>On First Print</span> {r.policy}
+    <Fold id="rules" title="Today that rule is a sentence" say="Six of them, and what an unclear one cost">
+      <p className="fold-say">
+        Contracts on official statistics already say which figure counts. Someone has to read the sentence, and decide what to do when it
+        doesn’t fit what happened.
+      </p>
+      <ul className="sentences">
+        {rules().map((r) => (
+          <li key={r.who}>
+            <div>
+              <p className="sentence-size">{r.size}</p>
+              <p>{r.who}</p>
+              {r.onStellar && <p className="sentence-stellar">{r.onStellar}</p>}
+            </div>
+            <div>
+              <p>{r.words}</p>
+              <p className="quiet">
+                <Ext href={r.source.href}>{r.source.name}</Ext>
               </p>
-            </li>
-          ))}
-        </ul>
-        <CourtCase />
-        <p className="takeaway">
-          On First Print that sentence is a contract parameter, <code>FirstPrint</code> or <code>Label(SECOND)</code>, fixed before
-          any money moves. Later figures can’t replace it. If the figure never comes out, the market refunds everyone after its
-          deadline. <span className="quiet">None of these contracts use First Print.</span>
-        </p>
-      </div>
-    </section>
+            </div>
+            <p className="sentence-policy">
+              <span>On First Print</span> {r.policy}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <CourtCase />
+      <p className="fold-end">
+        On First Print that sentence is a contract parameter, <code>FirstPrint</code> or <code>Label(SECOND)</code>, fixed before any money
+        moves. Later figures can’t replace it. If the figure never comes out, the market refunds everyone after its deadline.{" "}
+        <span className="quiet">None of these contracts use First Print.</span>
+      </p>
+    </Fold>
   );
 }

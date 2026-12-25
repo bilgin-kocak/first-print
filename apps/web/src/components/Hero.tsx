@@ -1,7 +1,8 @@
-import guide from "../../../../fixtures/rules/bls-price-adjustment.json";
+import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
+import { jobs } from "../../../../fixtures/markets/revised-answers.json";
 import { commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
-import { BOND_FUND, BONDS, KALSHI_CONTRACTS, POLYMARKET, THROWN_OFF_DAYS } from "../demand";
+import { BONDS } from "../demand";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp, day } from "./ui";
@@ -39,15 +40,15 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
       <div className="hero-say">
         <p>
           The US Commerce Department posts hashes of its GDP reports on Stellar, but a contract can’t read them. First Print
-          matches each report to its hash and keeps every version on chain, so a market, a bond or a swap can name the one it
-          pays on before any money moves.
+          matches each report to its hash and keeps every version on chain, so a market, a bond or an insurance policy can name
+          the one it pays on before any money moves.
         </p>
         <p className="actions">
           <a className="button" href="#try">
             Try it live
           </a>
+          <a href="#next">Bet on the next number</a>
           <a href="#attack">Try to cheat it</a>
-          <a href="#revision">Why it matters</a>
         </p>
       </div>
 
@@ -79,17 +80,23 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           </div>
         </div>
       )}
-      <div className="hero-more">
-        <p className="hero-uses">
-          <strong>{BONDS}</strong> of US inflation-protected bonds, <strong>{KALSHI_CONTRACTS.both}</strong> Kalshi contracts and{" "}
-          <strong>{POLYMARKET.volume}</strong> traded on Polymarket already depend on a choice like this, written as{" "}
-          <a href="#rules">a sentence</a>. The US Bureau of Labor Statistics <Ext href={guide.source_url}>tells contract writers</Ext> to make
-          it before they sign. A contract on Ethereum had no rule for it, and{" "}
-          <a href="#revision">a revision threw it off</a> for {THROWN_OFF_DAYS} days. On Stellar, a fund that tracks those bonds is already{" "}
-          <Ext href={BOND_FUND}>a token</Ext>.
-        </p>
-        <AlsoSettled demo={demo} />
-      </div>
+      <ul className="stakes">
+        <li>
+          <strong>
+            {jobs.changed.reports} of {jobs.followed.reports}
+          </strong>{" "}
+          US jobs reports were followed by a figure that changes an answer <a href="#often">Kalshi had already paid</a>.
+        </li>
+        <li>
+          <strong>${bond.usd_millions - bond.usd_millions_paid} million</strong> was the difference between two official pressures of one
+          hurricane, for <a href="#cases">Mexico’s storm bond</a>.
+        </li>
+        <li>
+          <strong>{BONDS}</strong> of US inflation-protected bonds say which version they pay on, in <a href="#rules">a sentence</a> of
+          their terms.
+        </li>
+      </ul>
+      <AlsoSettled demo={demo} />
     </section>
   );
 }

@@ -9,7 +9,7 @@ import { versionRows, type Deployment } from "../src/data";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
 import { flipOneByte } from "../src/tamper";
-import { fixturePdf, mockFetch, posting, postingRoutes } from "./helpers";
+import { fixturePdf, mockFetch, openFold, posting, postingRoutes } from "./helpers";
 
 const chain = vi.hoisted(() => ({
   readPeriod: vi.fn<(...args: unknown[]) => Promise<PeriodState>>(),
@@ -221,7 +221,7 @@ describe("App", () => {
 
   it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
     render(<App deployments={[deployment]} />);
-    const section = screen.getByRole("region", { name: "Jobs figures flip too" });
+    const section = openFold("Jobs figures flip too");
     const first = within(section).getByRole("article", { name: "FIRST 202506" });
     await within(first).findByText("Final");
     expect(within(first).getByText("+147K")).toBeTruthy();
@@ -237,6 +237,14 @@ describe("App", () => {
     expect(section.textContent).toContain("Kalshi asked the same thing, and its rule named that month’s own report. It paid YES on 147,000 the same day, after 151,476 contracts.");
     expect(within(section).getByRole("link", { name: /Kalshi API record/ }).getAttribute("href")).toMatch(/historical\/markets\/KXPAYROLLS-25JUN-T0$/);
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_PAYEMS_CHG", 202506);
+    expect(within(section).getByRole("link", { name: "Ask the oracle about it" }).getAttribute("href")).toBe("#ask=US_PAYEMS_CHG/202506");
+  });
+
+  it("keeps the records behind the page in folds, all closed at first", () => {
+    render(<App deployments={[deployment]} />);
+    const folds = [...document.querySelectorAll<HTMLDetailsElement>("#records .fold")];
+    expect(folds.map((f) => f.id)).toEqual(["markets", "feed", "payrolls", "config"]);
+    expect(folds.some((f) => f.open)).toBe(false);
   });
 
   it("switches quarters", async () => {
@@ -255,24 +263,6 @@ describe("App", () => {
     expect(screen.getAllByText("No oracle in this build").length).toBeGreaterThan(0);
   });
 
-  it("goes to the section that the address names", () => {
-    const visited: string[] = [];
-    // jsdom has no scrollIntoView.
-    Element.prototype.scrollIntoView = function (this: Element) {
-      visited.push(this.id);
-    };
-    try {
-      for (const hash of ["#tamper", "#no-such-section", ""]) {
-        window.location.hash = hash;
-        render(<App deployments={[deployment]} />);
-        cleanup();
-      }
-    } finally {
-      window.location.hash = "";
-      delete (Element.prototype as Partial<Element>).scrollIntoView;
-    }
-    expect(visited).toEqual(["tamper"]);
-  });
 });
 
 describe("TamperPanel", () => {

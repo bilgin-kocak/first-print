@@ -133,8 +133,8 @@ export function OpenMarket({
       <div>
         <h3>Open this market on testnet</h3>
         <p>
-          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Your browser makes two accounts, opens the market,
-          bets both sides, and lets the contract settle and pay. It takes about a minute, and you don’t need a wallet.
+          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Your browser makes two test accounts and bets both
+          sides, then the contract settles and pays. It takes about a minute, without a wallet.
         </p>
       </div>
       <div>
@@ -154,7 +154,7 @@ export function OpenMarket({
         <p className="open-note">
           {expected === "WAIT" && !busy
             ? "This rule has no final value yet, so the market should void and refund both sides."
-            : "Test XLM only, worth nothing. The keys never leave this tab and are gone when you close it."}
+            : "Test XLM only, worth nothing. The keys stay in this tab and are gone when you close it."}
         </p>
       </div>
       {runs.map((r, i) => (

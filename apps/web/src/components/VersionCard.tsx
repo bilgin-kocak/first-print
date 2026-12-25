@@ -106,7 +106,7 @@ export function VersionCard({
       </header>
 
       <div className="version-proof">
-        <HashPrint memo={checked?.memo ?? fx?.posting?.memo_hex} file={fx?.posting ? (checked?.memo ? checked.fileHash : undefined) : fx?.sha256} />
+        <HashPrint memo={checked?.memo ?? fx?.posting?.memo_hex} file={fx?.posting ? (checked?.memo ? checked.fileHash : undefined) : fx?.sha256} size={184} />
         {fx?.posting && (
           <button type="button" className="button button-line" onClick={() => void verify()} disabled={result === "running"}>
             {result === "running" ? "Verifying…" : result ? "Verify again" : "Verify in your browser"}
