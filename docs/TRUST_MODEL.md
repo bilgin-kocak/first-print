@@ -45,12 +45,13 @@ There is **no update and no delete**. A stored record only changes status:
 - **Proposed → Disputed** on a challenge.
 - **Disputed → Final or Voided** on the admin's ruling.
 
-The model-based property test (`contracts/oracle/src/invariants.rs`) and the fuzz target (`contracts/oracle/fuzz`) check these rules over random sequences of operations:
+The property test (`contracts/oracle/src/invariants.rs`) and the fuzz target (`contracts/oracle/fuzz`) send the oracle random sequences of operations. After each one they compare it with a separate model of these rules (`crates/fp-testkit/src/model.rs`):
+- a proposal is accepted exactly when the checks above allow it (only the fuzz target sends missing, repeated, unknown and invalid signatures);
 - records are append-only;
 - final and voided records never change;
 - there is at most one live record per label;
 - the escrowed bonds equal the disputed count × bond;
-- every policy answer matches its definition.
+- every policy answer is the model's answer.
 
 ## Settlement policies
 
@@ -101,7 +102,7 @@ The two [example contracts](EXAMPLES.md), [`examples/note`](../examples/note/src
 | **Submitter** (anyone) | Pay the fee to put a signed claim on chain | Alter a signed claim |
 | **Challenger** (anyone, with the bond) | Freeze a `Proposed` record inside its window. Markets on it then wait, and void at `resolve_by` if it is not ruled on. | Challenge a `Final` record or after the window |
 | **Admin** | <ul><li>Register series (immutable once registered, C9)</li><li>Skip a label (a cancelled release)</li><li>Replace the attestor set</li><li>Rule on disputes: keep, and the bond goes to the admin; or void, and the challenger is refunded</li></ul> | Edit or delete a record; move bettors' funds; touch the market contract |
-| **Market settler** (anyone) | Trigger settlement once the answer is known | Choose the answer |
+| **Market settler** (anyone) | Trigger settlement once the answer is known. For a late estimate the moment of that call can matter ([limits](#limits-worth-knowing)). | Settle on anything but the oracle's answer at that moment, or settle twice |
 
 `pnpm demo` runs into four of these limits on purpose, once with all three attestors' keys and once with the admin's. The [failed transactions](../README.md#what-was-refused) are on testnet.
 
@@ -126,6 +127,7 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 - **Annual updates.** Once a year BEA also revises earlier quarters. Its Sep 30, 2026 release moved Q1 2026 from 2.1% to 2.5% ([`gdp2q26-3rd.pdf`](../fixtures/bea/gdp2q26-3rd.pdf), page 1). The oracle stores the advance, second and third estimates only, so `AsOf` a later date still answers 2.1% for that quarter.
 - **Renamed releases.** A series' list of estimates is fixed when it is registered. For Q3 2025 BEA published an "initial" and an "updated" estimate instead of the usual three. `pnpm demo` replays that quarter on a series of its own, `US_GDP_2025Q3`, where the admin marks the advance estimate as cancelled, as BEA did. On the regular series the admin could only mark the missing estimates as cancelled, and every market on that quarter would refund.
 - **Late estimates.** After its deadline a market or a note settles on what the oracle says at the first call: a refund (or the base coupon) while the estimate is still pending, or the estimate itself if it has become final by then. Anyone can make that call.
+- **Late versions and `AsOf`.** Once `Ready`, an answer to `FirstPrint` or `Label` never changes. An answer to `AsOf(t)` can: if a version released by `t` is proposed after `t` + `as_of_grace`, the answer is `Pending` again and then the new figure. So a contract should store the first `Ready` answer, as the market, the note and the swap do. The price feed stores nothing, so its price for a bare `20263` can change this way.
 - **Old postings.** SDF's Horizon doesn't keep the oldest ones. `fp verify` reads them from Stellar's history archive.
 - **Market numbers.** Two `create` calls in the same ledger compete for the next market number, and the later one fails. The explorer retries, and other clients must too.
 

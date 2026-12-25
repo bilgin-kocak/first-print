@@ -214,6 +214,10 @@ fn resolve_label(state: &PeriodState, label: &Symbol, now: u64) -> Resolution {
 ///   latest non-voided record released at or before `t` when every such
 ///   record is final; `Pending` if any is proposed or disputed or none
 ///   exists, unless every label was skipped (`Unavailable`).
+///
+/// A `Ready` answer to `FirstPrint` or `Label` never changes. One to `AsOf(t)`
+/// does when a version released by `t` is proposed after the grace period, so a
+/// caller should store the first `Ready` answer.
 pub fn resolve_policy(
     cfg: &SeriesConfig,
     state: &PeriodState,

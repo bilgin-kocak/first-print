@@ -1228,6 +1228,32 @@ fn as_of_waits_for_grace_and_finality() {
     );
 }
 
+/// Why a caller has to keep the first `Ready` answer to `AsOf`.
+#[test]
+fn a_version_proposed_after_the_grace_period_changes_only_as_of() {
+    let s = setup();
+    let env = &s.env;
+    let policies = [
+        Policy::FirstPrint,
+        label(env, "ADV"),
+        Policy::AsOf(R_SECOND),
+    ];
+    let answers = || policies.clone().map(|p| s.resolve(p));
+    let adv = ready(env, 34, "ADV", R_ADV);
+
+    // The grace period is over, but nobody has proposed SECOND yet.
+    s.propose(Q3, &s.adv());
+    s.set_time(T0 + WINDOW);
+    assert_eq!(answers(), [adv.clone(), adv.clone(), adv.clone()]);
+
+    s.propose(Q3, &s.second());
+    assert_eq!(answers(), [adv.clone(), adv.clone(), Resolution::Pending]);
+
+    s.set_time(T0 + 2 * WINDOW);
+    let second = ready(env, 43, "SECOND", R_SECOND);
+    assert_eq!(answers(), [adv.clone(), adv, second]);
+}
+
 /// BEA's price index for two months, before and after BEA moved its base year
 /// from 2012 to 2017 (ALFRED, series PCEPI). A contract that keeps July 2019 as
 /// a constant divides across the two scales.
