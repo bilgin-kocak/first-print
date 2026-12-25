@@ -10,10 +10,17 @@ import { fileURLToPath } from "node:url";
 import { neverRun, ownLines, readLcov, type Lines } from "./lcov";
 
 /**
- * The rules in TypeScript. The other packages mostly talk to a network, which `pnpm demo:local`
- * tests.
+ * The lines, in percent, that the tests have to reach. `core` holds the rules. Most of what is
+ * left out elsewhere talks to a network, and `pnpm demo:local` runs that. It runs the scripts too,
+ * so they have no floor.
  */
-const FLOORS: Record<string, number> = { "packages/core": 98, "apps/watcher": 85, "apps/web": 90 };
+const FLOORS: Record<string, number> = {
+  "packages/core": 99,
+  "packages/chain": 80,
+  "apps/watcher": 90,
+  "apps/cli": 65,
+  "apps/web": 93,
+};
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "target/coverage");
