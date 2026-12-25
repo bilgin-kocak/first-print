@@ -169,9 +169,10 @@ export class FakeChain {
         ({ series, period: p, v }: { series: string; period: number; v: VintageInput }) =>
         () => {
           const held = period({ series, period: p }).vintages;
-          if (held.some((x) => x.input.label === v.label)) refuse("propose", "LabelExists");
+          const versions = held.filter((x) => x.input.label === v.label);
+          if (versions.some((x) => x.status.tag !== "Voided")) refuse("propose", "LabelExists");
           held.push({
-            attempt: 0,
+            attempt: versions.length,
             challenger: null,
             finalizes_at: 0n,
             input: v,

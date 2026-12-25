@@ -1,7 +1,10 @@
 /**
  * propose: submit an attested vintage to the oracle (SPEC §6.2). Idempotent:
  * a label that already holds the same document is reported, not resubmitted.
+ * A figure that was thrown out after a challenge isn't put back. The contract
+ * would take it, but whoever runs this unattended shouldn't.
  */
+import type { Vintage } from "@first-print/bindings/oracle";
 import { bytesToHex, networkId, type VintageInput } from "@first-print/core";
 import {
   ATTESTOR_THRESHOLD,
@@ -32,32 +35,34 @@ export async function proposeVintage(opts: {
   const { net, oracleId, series, period, vintage: v } = opts;
   const log = opts.log ?? (() => {});
   const oracle = oracleClient(net, oracleId, opts.submitter);
-  const state = await read("period", oracle.period({ series, period }));
+  const what = `${series} ${period} ${v.label}`;
   const docHex = bytesToHex(v.docSha256);
-  const live = state.vintages.find((x) => x.status.tag !== "Voided" && x.input.label === v.label);
+  const sameDocument = ({ input }: Vintage) => bytesToHex(input.doc_sha256) === docHex;
+  const sameReading = ({ input }: Vintage) =>
+    input.value === v.value && input.released_at === v.releasedAt;
+
+  const state = await read("period", oracle.period({ series, period }));
+  const versions = state.vintages.filter((x) => x.input.label === v.label);
+  const live = versions.find((x) => x.status.tag !== "Voided");
   if (live) {
-    const { doc_sha256, value, released_at } = live.input;
-    if (bytesToHex(doc_sha256) !== docHex)
-      throw new RefusedError(`${series} ${period} ${v.label} already holds a different document`);
-    if (value !== v.value || released_at !== v.releasedAt)
-      throw new RefusedError(
-        `${series} ${period} ${v.label} already holds another reading of this document`,
-      );
-    log(`${series} ${period} ${v.label}: already proposed with this document`);
+    if (!sameDocument(live)) throw new RefusedError(`${what} already holds a different document`);
+    if (!sameReading(live))
+      throw new RefusedError(`${what} already holds another reading of this document`);
+    log(`${what}: already proposed with this document`);
     return { status: "already-proposed", attempt: live.attempt };
   }
-  const attempt = state.vintages.filter(
-    (x) => x.status.tag === "Voided" && x.input.label === v.label,
-  ).length;
+  if (versions.some((x) => sameDocument(x) && sameReading(x)))
+    throw new RefusedError(`${what}: this figure was thrown out after a challenge`);
+  const attempt = versions.length;
   const ctx = { networkId: networkId(net.passphrase), oracle: oracleId, series, period, attempt };
   const { message, sigs } = attest(opts.attestorSeeds, ctx, v);
   if (sigs.length < ATTESTOR_THRESHOLD) throw new Error("not enough attestor keys");
   log(
-    `attested ${series} ${period} ${v.label} attempt ${attempt}: message ${bytesToHex(message)}, ${sigs.length} signatures`,
+    `attested ${what} attempt ${attempt}: message ${bytesToHex(message)}, ${sigs.length} signatures`,
   );
   const { record } = await send(
     net,
-    `propose ${series} ${period} ${v.label}`,
+    `propose ${what}`,
     oracle.propose({
       series,
       period,
@@ -65,6 +70,6 @@ export async function proposeVintage(opts: {
       sigs: sigs.map((s) => ({ index: s.index, sig: Buffer.from(s.sig) })),
     }),
   );
-  log(`proposed ${series} ${period} ${v.label}: ${record.hash}`);
+  log(`proposed ${what}: ${record.hash}`);
   return { status: "proposed", attempt, record };
 }

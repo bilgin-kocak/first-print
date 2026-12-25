@@ -322,6 +322,28 @@ describe("putting an attested-only figure on the oracle", () => {
     await expect(proposePayems(run(), doc)).rejects.toThrow("already holds a different document");
   });
 
+  it("doesn't put back a figure that was thrown out after a challenge, but does record a corrected one", async () => {
+    await proposePayems(run(), doc);
+    const { vintages } = held.chain.periods.get(`US_PAYEMS_CHG ${e.period}`)!;
+    vintages[0]!.status = { tag: "Voided", values: undefined };
+    await expect(proposePayems(run(), doc)).rejects.toThrow(
+      `US_PAYEMS_CHG ${e.period} FIRST: this figure was thrown out after a challenge`,
+    );
+    expect(held.chain.sent).toHaveLength(1);
+
+    // The reading that was thrown out was another one, so this one is new.
+    vintages[0]!.input.value = 146n;
+    await proposePayems(run(), doc);
+    expect(vintages.map((v) => [v.attempt, v.input.value])).toEqual([
+      [0, 146n],
+      [1, 147n],
+    ]);
+    expect(saved().vintages.map((v) => [v.attempt, v.propose_tx])).toEqual([
+      [0, "tx0"],
+      [1, "tx1"],
+    ]);
+  });
+
   it("refuses an archive page of another day than the release", async () => {
     await expect(
       proposePayems(run(), { ...doc, releasedAt: doc.releasedAt + 86_400 }),
