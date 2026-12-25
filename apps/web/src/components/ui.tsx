@@ -170,6 +170,11 @@ export function day(t: string | number | bigint): string {
   return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
+/** "Oct 29", in UTC. */
+export function monthDay(t: string | number | bigint): string {
+  return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 /** "14 days", "5 hours" or "12 minutes" from now. */
 export function until(seconds: number): string {
   const [n, unit] = seconds >= 172_800 ? [seconds / 86_400, "day"] : seconds >= 7_200 ? [seconds / 3_600, "hour"] : [seconds / 60, "minute"];

@@ -126,7 +126,11 @@ describe("runMarket", () => {
     };
     const run = await om.runMarket(f.chain, ask, () => {});
     expect(run.error).toBeUndefined();
-    expect(run.steps[1]!.txs.map((t) => t.hash)).toEqual(["lost-1", "lost-2", "t-create"]);
+    expect(run.steps[1]!.txs.map((t) => [t.hash, t.lost ?? false])).toEqual([
+      ["lost-1", true],
+      ["lost-2", true],
+      ["t-create", false],
+    ]);
   });
 
   it("stops creating after a few losses, and at once on a contract error", async () => {
@@ -209,7 +213,23 @@ describe("OpenMarket", () => {
     expect(within(card).getByText(/You lost your 100 XLM/)).toBeTruthy();
     expect(within(card).getByText("settled").closest("a")?.getAttribute("href")).toBe("https://stellar.expert/explorer/testnet/tx/t-settle");
     expect(within(card).getByText("other account: YES")).toBeTruthy();
+    expect(within(card).queryByText(/A try can fail/)).toBeNull();
     expect(screen.getByRole("button", { name: "Open another market" })).toBeTruthy();
+  });
+
+  it("says why it had to try twice", async () => {
+    let n = 0;
+    const f = fakeChain(ready(43n, "SECOND"));
+    const create = f.chain.create;
+    f.chain.create = async (kp, t) => {
+      if (++n === 1) throw new TransactionFailedError("create", "lost-1", "FAILED");
+      return create(kp, t);
+    };
+    render(<OpenMarket deployment={live} ask={ask} chainFor={() => f.chain} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open the market" }));
+    const card = await screen.findByRole("article", { name: "your market 7" });
+    expect(within(card).getByText("try 1 failed").closest("a")?.getAttribute("href")).toContain("lost-1");
+    expect(within(card).getByText("A try can fail when two markets open at the same moment, so it tries again.")).toBeTruthy();
   });
 
   it("keeps each run in its own card when a stopped one still reports something", async () => {

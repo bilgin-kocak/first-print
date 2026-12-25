@@ -80,11 +80,12 @@ function Replay({ deployments }: { deployments: readonly Deployment[] }) {
   const market = (policy: string) => d?.markets.find((m) => replayed(m) && m.policy === policy);
   const named = market("Label(ADV)");
   const first = market("FirstPrint");
-  if (!d || !named || !first) return null;
+  const doc = release(20253, "INITIAL");
+  if (!d || !named || !first || !doc) return null;
 
   const rows = [
     { m: named, code: "Label(ADV)", name: "the advance estimate, as in Kalshi’s rule", text: "The estimate was cancelled, so every stake went back." },
-    { m: first, code: "FirstPrint", name: "the first figure BEA publishes", text: "That was 4.3%, so YES was paid." },
+    { m: first, code: "FirstPrint", name: "the first figure BEA publishes", text: `That was ${percent(doc)}, so ${settledOutcome(first)} was paid.` },
   ];
   return (
     <div className="replay" role="group" aria-label="The same question on First Print">

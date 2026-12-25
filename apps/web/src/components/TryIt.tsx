@@ -332,7 +332,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
               </p>
               {figure.note && (
                 <p>
-                  <strong>{figure.note.lead}</strong> {figure.note.text}
+                  <strong>{figure.note.lead}.</strong> {figure.note.text}
                 </p>
               )}
               <p className="links">

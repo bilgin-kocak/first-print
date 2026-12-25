@@ -23,7 +23,7 @@ import {
 import { marketChain, type MarketChain } from "../open-market";
 import { verdictOf } from "../question";
 import { trouble, unclear } from "../trouble";
-import { Button, Copy, Ext, Hash, Stamp, day, until, useHandover, utc } from "./ui";
+import { Button, Copy, Ext, Hash, Stamp, monthDay, until, useHandover, utc } from "./ui";
 
 /** How often the pools are read again while the section is on screen, so that a bet from elsewhere shows up. */
 const EVERY_MS = 12_000;
@@ -44,8 +44,10 @@ interface Said {
   text: string;
   bad?: boolean;
   tx?: string;
+  /** Whether that is all there is to say about what the account has in the market. */
+  enough?: (now: Seen) => boolean;
   /** What to say instead once the contract shows more: that a call whose answer got lost went through, or that the market has settled. */
-  late?: (now: Seen) => string | undefined;
+  late?: (now: Seen) => Said | undefined;
 }
 
 const DOING: Record<Deed, string> = {
@@ -133,11 +135,8 @@ function ContestRow({
   const is = market && verdictOf(market);
   const yes = market && Math.round(chance(market));
   const due = market && position ? owed(market, position) : 0n;
-  const late = said?.late?.(seen);
-  const last: Said | undefined = late ? { text: late } : said;
-  const mine = holding(position, market);
-  // The message about a first bet already says all there is to say.
-  const more = last && [mine, mine.replace("You have", "You bet")].includes(last.text) ? "" : mine;
+  const last = said?.late?.(seen) ?? said;
+  const mine = last?.enough?.(seen) ? "" : holding(position, market);
   const side = (s: SideTag) => (
     <Button className="button next-bet" off={busy} onClick={() => onBet(s)}>
       <strong>Bet {s.toUpperCase()}</strong>
@@ -181,7 +180,7 @@ function ContestRow({
         {doing ?? (
           <>
             {last && <span className={last.bad ? "is-bad" : undefined}>{last.text}</span>}{" "}
-            {last?.tx && href(last.tx) && <Ext href={href(last.tx)}>See it on testnet</Ext>} {more}
+            {last?.tx && href(last.tx) && <Ext href={href(last.tx)}>See it on testnet</Ext>} {mine}
             {seen.failed && !last && " The contract couldn’t be read just now."}
           </>
         )}
@@ -275,7 +274,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
   const kept = keptAccount()?.publicKey();
 
   /** Runs one action with the visitor's account, made and funded first if it has to be. */
-  const act = async (id: number, what: Deed, call: (kp: Keypair) => Promise<Said>, late: (now: Seen, was?: Position) => string | undefined) => {
+  const act = async (id: number, what: Deed, call: (kp: Keypair) => Promise<Said>, late: (now: Seen, was?: Position) => Said | undefined) => {
     // Another tab may have made an account since this one was opened.
     const known = account ?? openAccount();
     const kp = known ?? Keypair.random();
@@ -299,12 +298,16 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
   };
 
   const bet = (id: number, side: SideTag) => {
-    const done = `You bet ${xlm(BET)} XLM on ${side.toUpperCase()}.`;
+    const only = { yes: side === "Yes" ? BET : 0n, no: side === "No" ? BET : 0n };
+    const done: Said = {
+      text: `You bet ${xlm(BET)} XLM on ${side.toUpperCase()}.`,
+      enough: ({ market, position: p }) => market?.state.tag === "Open" && p?.yes === only.yes && p.no === only.no,
+    };
     const staked = (p: Position | undefined) => (side === "Yes" ? p?.yes : p?.no);
     return act(
       id,
       "bet",
-      async (kp) => ({ text: done, tx: await chain.bet(kp, BigInt(id), { tag: side, values: undefined }, BET) }),
+      async (kp) => ({ ...done, tx: await chain.bet(kp, BigInt(id), { tag: side, values: undefined }, BET) }),
       (now, was) => {
         const [before, after] = [staked(was), staked(now.position)];
         return before !== undefined && after !== undefined && after > before ? done : undefined;
@@ -316,18 +319,20 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
       id,
       "settle",
       async (kp) => ({ text: "You settled this market.", tx: await chain.settle(kp, BigInt(id)) }),
-      (now) => (now.market && now.market.state.tag !== "Open" ? "This market has settled." : undefined),
+      (now) => (now.market && now.market.state.tag !== "Open" ? { text: "This market has settled." } : undefined),
     );
-  const collect = (id: number) =>
-    act(
+  const collect = (id: number) => {
+    const enough = ({ position }: Seen) => position?.claimed === true;
+    return act(
       id,
       "claim",
       async (kp) => {
         const { amount, tx } = await chain.claim(kp, BigInt(id));
-        return { text: `You collected ${about(amount)} XLM.`, tx };
+        return { text: `You collected ${about(amount)} XLM.`, tx, enough };
       },
-      (now) => (now.position?.claimed ? holding(now.position, now.market) : undefined),
+      (now) => (enough(now) ? { text: holding(now.position, now.market), enough } : undefined),
     );
+  };
 
   const visitors = pair.contests.reduce((t, c) => {
     const m = pools(c);
@@ -353,7 +358,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
         <div className="segments" role="group" aria-label="Figure">
           {pairs.map((p, i) => (
             <button key={p.question} type="button" aria-pressed={p === pair} onClick={() => setPicked(i)}>
-              {p.figure.series === PAYEMS ? "Jobs" : "GDP growth"}, {day(p.contests[0].releasedAt).replace(/, \d{4}$/, "")}
+              {p.figure.series === PAYEMS ? "Jobs" : "GDP growth"}, {monthDay(p.contests[0].releasedAt)}
             </button>
           ))}
         </div>
@@ -402,7 +407,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
           </li>
           {pair.figure.series === PAYEMS ? (
             <li>
-              <strong>{pair.figure.note!.lead.replace(/\.$/, "")}</strong> {pair.figure.note!.text}
+              <strong>{pair.figure.note!.lead}</strong> {pair.figure.note!.text}
             </li>
           ) : (
             settled < 2 && (

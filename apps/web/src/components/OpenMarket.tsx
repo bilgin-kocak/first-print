@@ -62,7 +62,7 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
             {s.id === "settle" && s.state === "doing" && (
               <span className="run-note">{left > 0 ? `Betting closes in ${left} s` : "Asking the contract"}</span>
             )}
-            {s.id === "create" && s.txs.some((t) => t.label.startsWith("try")) && (
+            {s.txs.some((t) => t.lost) && (
               <span className="run-note">A try can fail when two markets open at the same moment, so it tries again.</span>
             )}
             <span className="run-links">

@@ -58,7 +58,8 @@ export type StepId = "accounts" | "create" | "bets" | "settle" | "pay";
 export interface Step {
   id: StepId;
   state: "todo" | "doing" | "done" | "failed";
-  txs: Array<{ label: string; hash: string }>;
+  /** `lost`: a create that another market got ahead of, so it was tried again. */
+  txs: Array<{ label: string; hash: string; lost?: boolean }>;
 }
 
 export interface Run {
@@ -148,8 +149,8 @@ export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: 
   };
   const setStep = (id: StepId, change: Partial<Step>) =>
     set({ steps: run.steps.map((s) => (s.id === id ? { ...s, ...change } : s)) });
-  const landed = (id: StepId, label: string, hash: string) =>
-    setStep(id, { txs: [...run.steps.find((s) => s.id === id)!.txs, { label, hash }] });
+  const landed = (id: StepId, label: string, hash: string, lost?: boolean) =>
+    setStep(id, { txs: [...run.steps.find((s) => s.id === id)!.txs, { label, hash, lost }] });
   async function step<T>(id: StepId, work: () => Promise<T>): Promise<T> {
     setStep(id, { state: "doing" });
     const v = await work();
@@ -188,7 +189,7 @@ export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: 
           return { id: created.id, resolveBy: closes + RESOLVE_SECONDS };
         } catch (e) {
           if (!(e instanceof TransactionFailedError) || e.status !== "FAILED" || attempt >= CREATE_TRIES) throw e;
-          landed("create", `try ${attempt} failed`, e.hash);
+          landed("create", `try ${attempt} failed`, e.hash, true);
           await chain.sleep(1_000 + Math.random() * 6_000);
         }
       }

@@ -20,7 +20,7 @@ export interface Figure {
   room: number;
   /** Its documents don't all give an hour, so only the day is said. */
   daysOnly?: boolean;
-  /** Said next to the answers: what the figure is, or what stands behind it. */
+  /** Said next to the answers: what the figure is, or what stands behind it. `lead` has no full stop. */
   note?: { lead: string; text: string };
 }
 
@@ -45,7 +45,7 @@ const INFLATION: Figure = {
   name: "Inflation",
   ask: (p) => `Was ${periodName(p)} PCE inflation`,
   note: {
-    lead: "PCE prices, the quarter’s change at an annual rate.",
+    lead: "PCE prices, the quarter’s change at an annual rate",
     text: "BEA states them in the same document as GDP growth, so one government hash backs both figures.",
   },
 };
@@ -63,7 +63,7 @@ export const JOBS: Figure = {
   step: 5,
   room: 60,
   note: {
-    lead: "Jobs figures are attested-only.",
+    lead: "Jobs figures are attested-only",
     text: "BLS posts no hash of its releases, so only the attestors’ signatures stand behind these values.",
   },
 };
@@ -83,7 +83,7 @@ export const STORM: Figure = {
   room: 6,
   daysOnly: true,
   note: {
-    lead: "Hurricane figures are attested-only.",
+    lead: "Hurricane figures are attested-only",
     text: "The center posts no hash of its documents. The lower the pressure, the stronger the storm. Mexico had a bond that paid $100 million at 920 mb or less, and half of it up to 932 mb.",
   },
 };

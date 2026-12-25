@@ -565,6 +565,37 @@ describe("Next", () => {
     expect(await row("First print").findByText(/You have 10 XLM on YES and 10 XLM on NO\./)).toBeTruthy();
   });
 
+  it("adds what became of a bet to the message about it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    const f = fakeChain();
+    show(f.chain);
+    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    await row("First print").findByText("You bet 10 XLM on YES.");
+    f.markets.get(13n)!.state = resolved("No");
+    await vi.advanceTimersByTimeAsync(12_000);
+    await waitFor(() =>
+      expect(row("First print").getByRole("status").textContent).toBe("You bet 10 XLM on YES. See it on testnet You had 10 XLM on YES, and NO won."),
+    );
+  });
+
+  it("says once what was collected, when the answer got lost too", async () => {
+    const f = fakeChain();
+    const kp = Keypair.random();
+    keepAccount(kp);
+    await f.chain.bet(kp, 13n, tag("Yes") as Side, BET);
+    f.markets.get(13n)!.state = resolved("Yes");
+    const claim = f.chain.claim;
+    f.chain.claim = async (...args) => {
+      await claim(...args);
+      throw new Error("fetch failed");
+    };
+    show(f.chain, after);
+    fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
+    fireEvent.click(await row("First print").findByRole("button", { name: /Collect/ }));
+    await waitFor(() => expect(row("First print").getByRole("status").textContent!.trim()).toBe("You collected 18.3 XLM."));
+  });
+
   it("puts a refusal in words", async () => {
     show(fakeChain({ bet: async () => Promise.reject(new ContractCallError("bet", "BettingClosed")) }).chain);
     fireEvent.click(row("First print").getByRole("button", { name: /Bet NO/ }));
