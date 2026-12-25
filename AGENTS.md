@@ -70,8 +70,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, less than a minute. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in the documents, the interface reference, the quoted evidence and the web app (jsdom). It also damages a copy of the fixtures, one file at a time, and expects `pnpm verify:fixtures` to notice.
 
 ```
- Test Files  80 passed (80)
-      Tests  1257 passed (1257)
+ Test Files  81 passed (81)
+      Tests  1260 passed (1260)
 ```
 
 ### `pnpm test:rust`
@@ -185,6 +185,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm fetch:evidence [markets\|answers\|terms\|rules\|storm\|correction\|feeds\|contracts\|stellar\|open]` | Refetch what [docs/EVIDENCE.md](docs/EVIDENCE.md) and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `terms` reads the terms that most of Kalshi's trading is under, and the rules of Polymarket's most traded events, for what they say about later revisions (`fixtures/markets/revision-rules.json`). `storm` reads the terms of a bond that paid Mexico by a hurricane's pressure, and what it paid (`fixtures/cases/`). `correction` reads what the US did about its bonds and its pensions when it corrected its price index in 2000 (`fixtures/cases/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). `stellar` reads what the Stellar Development Foundation quoted as uses for Commerce's postings, and how much government debt has tokens on Stellar (`fixtures/markets/stellar-demand.json`). `open` reads Kalshi's markets on the questions ours ask about the next figures, and works until those close in January 2027. It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts` on Linux x86_64, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from. With `--interface`, other bytes with the same interface pass too, as a Mac builds them. |
 | `pnpm check:sdk [version …]` | Builds one small contract with nine versions of `soroban-sdk`, the newest release of every major version since 22 among them, and checks that each build gets the right answers from the oracle through [`examples/first_print.rs`](examples/first_print.rs), the file that other contracts copy. Expect ✅ in the last line. The first run takes about four minutes and 1.2 GB in `target/any-sdk/`. |
+| `pnpm coverage` | Runs both test suites and counts the lines they reach. It fails if a line of a contract is never run, or if a TypeScript package with rules in it falls below its floor. The first line of the result should be `✅ contracts: the tests run every line`. It needs `rustup component add llvm-tools` and `cargo install cargo-llvm-cov --version 0.9.4 --locked`. |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
 | `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |
@@ -205,7 +206,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 
 | Workflow | Runs when | What it does |
 |---|---|---|
-| `ci.yml` | on a push to `main`, unless only the records of live runs changed, and on pull requests | formatting, lints and tests in both languages, the contract build, the offline checks, `pnpm demo:local`, three minutes of fuzzing. Any of them can fail the run. |
+| `ci.yml` | on a push to `main`, unless only the records of live runs changed, and on pull requests | formatting, lints and tests in both languages, `pnpm coverage`, the contract build, the offline checks, `pnpm demo:local`, three minutes of fuzzing. Any of them can fail the run. |
 | `attest.yml` | the contracts or their toolchain change | builds the contracts and has GitHub sign the hash of each wasm. The README shows how to check the live oracle's code against it. |
 | `sdk.yml` | the file that other contracts copy, the oracle or its toolchain change | `pnpm check:sdk` |
 | `web.yml` | the site or its data change | tests the explorer, builds it and publishes it |

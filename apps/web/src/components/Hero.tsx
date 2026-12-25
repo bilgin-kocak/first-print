@@ -110,7 +110,8 @@ export function Hero({ deployments, betting }: { deployments: readonly Deploymen
         <p>
           <strong>Check it yourself,</strong> <a href="#timeline">in your browser</a> or with one command:{" "}
           <code>pnpm fp verify 2026-11-25</code> compares BEA’s report with the government’s hash and our live oracle. GitHub runs
-          more than 1,100 tests, and the whole demo on a local network, on every change to the code (
+          more than 1,400 tests, which reach every line of the contracts, and the whole demo on a local network, on every change
+          to the code (
           <Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>).
         </p>
       </div>

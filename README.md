@@ -21,7 +21,7 @@ The first three run against the live contracts from your browser, and you need n
 - **The oracle** keeps every version of an official figure as a record of its own and never overwrites one. For US growth and inflation, each record carries the hash that the US Department of Commerce itself posted on Stellar mainnet.
 - **A contract** names its version when it is created: the *first print* (the first figure the agency publishes), a *named estimate* such as the second, or the value *as of a date*.
 - **Our demo has settled** markets, two GDP-linked notes, a swap on the revision between them, and our own copy of a market that another author wrote for token prices. [Every transaction](#deployed-contracts-and-transactions) is linked.
-- **You can check it yourself.** `pnpm fp verify 2026-11-25` compares BEA's report with the government's hash and our live oracle, and needs no keys. GitHub runs more than 1,100 tests, and the whole demo on a local network, [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml).
+- **You can check it yourself.** `pnpm fp verify 2026-11-25` compares BEA's report with the government's hash and our live oracle, and needs no keys. GitHub runs more than 1,400 tests, which reach every line of the contracts, and the whole demo on a local network, [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml).
 
 ## The problem
 

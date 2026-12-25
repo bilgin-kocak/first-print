@@ -7,6 +7,7 @@ The programs behind `pnpm …`. [AGENTS.md](../AGENTS.md) says what each command
 | Command | File | Run by | Writes |
 |---|---|---|---|
 | `pnpm verify:fixtures` | `verify-fixtures.ts`; the checks are in `fixture-checks.ts` and `release-pages.ts` | anyone, CI | nothing |
+| `pnpm coverage` | `coverage.ts`; the reports are read in `lcov.ts` | anyone, CI | reports in `target/coverage/` |
 | `pnpm check:wasm` | `check-wasm.ts` | anyone, CI | nothing |
 | `pnpm check:sdk` | `check-sdk.ts` | anyone, `sdk.yml` | builds in `target/any-sdk/` |
 | `pnpm readme --check` | `readme.ts` | CI | nothing |

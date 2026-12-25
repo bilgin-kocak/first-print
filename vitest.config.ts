@@ -2,6 +2,13 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    // For `pnpm coverage`, which reads the report and knows how much each package needs.
+    coverage: {
+      include: ["packages/*/src/**/*.ts", "apps/*/src/**/*.{ts,tsx}", "scripts/**/*.ts"],
+      exclude: ["packages/bindings/**", "**/*.test.{ts,tsx}"],
+      reporter: ["lcovonly"],
+      reportsDirectory: "target/coverage/typescript",
+    },
     projects: [
       {
         test: {

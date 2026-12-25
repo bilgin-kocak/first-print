@@ -1,6 +1,7 @@
-# Every push: formatting, lints and tests in both languages, a reproducible
-# contract build, the offline fixture check, the whole demo on a local network
-# (`stellar container start local`) and three minutes of fuzzing.
+# Every push: formatting, lints and tests in both languages, the lines that the
+# tests reach, a reproducible contract build, the offline fixture check, the
+# whole demo on a local network (`stellar container start local`) and three
+# minutes of fuzzing.
 name: ci
 
 on:
@@ -55,6 +56,21 @@ jobs:
       - name: The tables in README.md and docs match deployments/*.json
         run: pnpm readme --check
       - run: pnpm build:web
+
+  # The tests once more, counting lines: every line of the contracts has to run,
+  # and the TypeScript packages with rules in them have a floor.
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-node
+      - name: Toolchain from rust-toolchain.toml, and cargo-llvm-cov
+        run: |
+          rustup toolchain install
+          rustup component add llvm-tools
+          cargo install cargo-llvm-cov --version 0.9.4 --locked
+      - run: pnpm coverage
 
   # Builds the contracts with the pinned CLI, checks the wasm is byte-for-byte
   # the one the committed bindings were generated from, then runs `pnpm demo`
