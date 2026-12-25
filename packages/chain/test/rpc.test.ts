@@ -8,7 +8,7 @@ import {
   Operation,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
-import { clientOptions, rpcServer, writeNetwork } from "../src";
+import { clientOptions, ledgerTime, rpcServer, writeNetwork } from "../src";
 
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
 
@@ -38,6 +38,24 @@ function node(...answers: Array<(signal: AbortSignal) => Response | Promise<Resp
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("ledgerTime", () => {
+  it("comes with an answer of 300 bytes, not with the whole ledger", async () => {
+    const { asked } = node(() =>
+      json({
+        result: {
+          latestLedger: 6437599,
+          latestLedgerCloseTime: "1798211654",
+          oldestLedger: 6316640,
+          oldestLedgerCloseTime: "1797606855",
+          status: "NOT_FOUND",
+        },
+      }),
+    );
+    expect(await ledgerTime(net)).toBe(1_798_211_654);
+    expect(asked).toEqual(["getTransaction"]);
+  });
+});
 
 describe("rpcServer", () => {
   it("asks again when the node is overloaded, and waits longer each time", async () => {

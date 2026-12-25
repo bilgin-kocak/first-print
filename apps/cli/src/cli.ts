@@ -15,7 +15,7 @@ import {
   marketClient,
   oracleClient,
   read,
-  rpcServer,
+  ledgerTime,
   send,
   writeNetwork,
   type Net,
@@ -171,7 +171,7 @@ program
       period: (series, period) => read("period", oracle.period({ series, period })),
       labels: async (id) => (await read("series", oracle.series({ id }))).labels,
       asOfGrace: async () => (await read("config", oracle.config())).as_of_grace,
-      now: async () => BigInt((await rpcServer(net).getLatestLedger()).closeTime),
+      now: async () => BigInt(await ledgerTime(net)),
     };
     console.log(`${o.deployment}: ${d.data.markets.length} market(s) on ${d.data.network}`);
     const described = d.data.markets.map(async (m) =>

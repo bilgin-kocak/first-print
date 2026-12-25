@@ -84,6 +84,18 @@ class PatientServer extends rpc.Server {
   }
 }
 
-export function rpcServer(net: Pick<Net, "rpcUrl" | "allowHttp">, o: Patience = {}): rpc.Server {
+type Node = Pick<Net, "rpcUrl" | "allowHttp">;
+
+export function rpcServer(net: Node, o: Patience = {}): rpc.Server {
   return new PatientServer(net.rpcUrl, { allowHttp: net.allowHttp }, o);
+}
+
+/**
+ * Close time of the latest ledger, in unix seconds: the time that contracts go by. It comes with
+ * every answer about a transaction, also about one that doesn't exist. `getLatestLedger` would send
+ * the whole ledger along with it, 400 KB on testnet.
+ */
+export async function ledgerTime(net: Node): Promise<number> {
+  const { latestLedgerCloseTime } = await rpcServer(net).getTransaction("0".repeat(64));
+  return Number(latestLedgerCloseTime);
 }

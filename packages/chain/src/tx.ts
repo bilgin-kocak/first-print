@@ -12,9 +12,9 @@ import {
 } from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
-import { rpcServer } from "./rpc";
+import { ledgerTime, rpcServer } from "./rpc";
 
-export { rpcServer };
+export { ledgerTime, rpcServer };
 
 export interface TxRecord {
   label: string;
