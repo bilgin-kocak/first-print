@@ -113,11 +113,14 @@ describe("Notes", () => {
     await screen.findByText(/The rates are read from the two contracts on testnet/);
     const first = screen.getByRole("group", { name: "Note on the first print" });
     expect(within(first).getByText("+$9,000").parentElement?.textContent).toBe("+$9,000 with a swap");
-    const said = screen.getByText(/On 1,000 XLM it paid the holder 9 XLM/).textContent;
-    expect(said).toContain("a swap from the first print to the second estimate");
-    expect(said).toContain("44 + 9 = 53 XLM");
-    expect(screen.getByRole("link", { name: "Swap settled" }).getAttribute("href")).toBe(
-      `https://stellar.expert/explorer/testnet/tx/${"c".repeat(64)}`,
+    // The settlement moves the deposits too, so the page says what the explorer shows for it.
+    const said = screen.getByText(/a swap from the first print to the second estimate/).textContent;
+    expect(said).toContain("Each paid in 50 XLM, the most it could lose, and the holder got 59 back.");
+    // The sum, with the transaction that paid each figure right under it.
+    const sum = screen.getByRole("link", { name: "First note" }).closest("p")!;
+    expect(sum.textContent).toBe("44 First note + 9 Swap = 53 XLM Second note");
+    expect(within(sum).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(
+      ["a", "c", "b"].map((c) => `https://stellar.expert/explorer/testnet/tx/${c.repeat(64)}`),
     );
     expect(screen.getByRole("link", { name: "Swap contract" }).getAttribute("href")).toMatch(/testnet\/contract\/CSWAP$/);
   });

@@ -23,6 +23,9 @@ export function closingSwap(d: Deployment, [first, second]: readonly PaidNote[])
   return { ...swap, settle: swap.settle };
 }
 
+/** What each side of a swap pays in when it opens: the most it can lose. */
+const deposit = (s: SwapRecord) => (BigInt(s.notional) * BigInt(s.cap_bps)) / 10_000n;
+
 /** "FirstPrint" → "the first print", as it stands in a sentence. */
 const inWords = (policy: string) => `the ${ruleName(policy).toLowerCase()}`;
 
@@ -116,13 +119,24 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
             <div id="swap">
               <h3>A swap pays exactly that difference</h3>
               <p>
-                The same two parties opened a swap from {inWords(swap.from)} to {inWords(swap.to)}, and each paid in the most it
-                could lose. On {xlm(swap.notional)} XLM it paid the holder {xlm(swap.settle.amount)} XLM, so the first note and
-                the swap paid what the second note did: {xlm(first!.pay.amount)} + {xlm(swap.settle.amount)} ={" "}
-                {xlm(second!.pay.amount)} XLM.
+                The same two parties opened a swap from {inWords(swap.from)} to {inWords(swap.to)}. Each paid in {xlm(deposit(swap))}{" "}
+                XLM, the most it could lose, and the holder got {xlm(deposit(swap) + BigInt(swap.settle.amount))} back. So the first
+                note and the swap paid what the second note did:
+              </p>
+              <p className="payouts">
+                <span className="payout-first">
+                  {xlm(first!.pay.amount)} <Ext href={ex.tx(first!.pay.tx)}>First note</Ext>
+                </span>{" "}
+                <i>+</i>{" "}
+                <span className="payout-swap">
+                  {xlm(swap.settle.amount)} <Ext href={ex.tx(swap.settle.tx)}>Swap</Ext>
+                </span>{" "}
+                <i>=</i>{" "}
+                <span className="payout-second">
+                  {xlm(second!.pay.amount)} XLM <Ext href={ex.tx(second!.pay.tx)}>Second note</Ext>
+                </span>
               </p>
               <p className="quiet links">
-                <Ext href={ex.tx(swap.settle.tx)}>Swap settled</Ext>
                 <Ext href={d.contracts?.swap && ex.contract(d.contracts.swap.id)}>Swap contract</Ext>
                 <Ext href={`${REPO_URL}/blob/main/examples/swap/src/lib.rs`}>Swap source</Ext>
               </p>
