@@ -16,7 +16,7 @@ import type { Deployment } from "../data";
 import { GDP_GROWTH } from "../figures";
 import { periodName, utc, xlm } from "../format";
 import { STAKE } from "../open-market";
-import { Button, Ext, Status, useHandover } from "./ui";
+import { Button, Ext, Section, Status, useHandover } from "./ui";
 
 interface Words {
   title: string;
@@ -196,62 +196,61 @@ export function Attack({
   const byAdmin = demo?.txs?.find((t) => t.refused === "NotDisputed")?.hash;
 
   return (
-    <section id="attack" className="band" aria-labelledby="attack-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="attack-h">Now try to cheat the contract</h2>
-          <p>
-            Pick a figure you’d rather see on record and try to get it in. A try simulates the call on the live contracts. Send it anyway,
-            no wallet needed, and {deployment.network}’s ledger keeps the failed transaction.
-          </p>
-        </div>
+    <Section
+      id="attack"
+      title="Now try to cheat the contract"
+      say={
+        <>
+          Pick a figure you’d rather see on record and try to get it in. A try simulates the call on the live contracts. Send it anyway,
+          no wallet needed, and {deployment.network}’s ledger keeps the failed transaction.
+        </>
+      }
+    >
+      <p className="attack-limit">
+        <strong>What would work today is the author’s own keys.</strong> One person holds all of them in this version:{" "}
+        {target.attestors.threshold} of the {target.attestors.count} attestor keys can publish a false new figure, and the admin’s key can
+        name new attestors. No key changes a figure that is already final, and anyone can check a new one against what Commerce
+        posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
+        <Ext href={explorer(deployment).contract(deployment.contracts.oracle.id)}>Oracle contract</Ext>
+      </p>
 
-        <p className="attack-limit">
-          <strong>What would work today is the author’s own keys.</strong> One person holds all of them in this version:{" "}
-          {target.attestors.threshold} of the {target.attestors.count} attestor keys can publish a false new figure, and the admin’s key can
-          name new attestors. No key changes a figure that is already final, and anyone can check a new one against what Commerce
-          posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
-          <Ext href={explorer(deployment).contract(deployment.contracts.oracle.id)}>Oracle contract</Ext>
+      <div className="attack-bar">
+        <label>
+          The figure you want{" "}
+          <input type="number" step="0.1" min="-99.9" max="99.9" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /> %
+        </label>
+        <Button off={!valid || seen.some((s) => s?.state === "asking")} onClick={() => go(ids)}>
+          Try all {ids.length}
+        </Button>
+        <p role="status">
+          {!valid
+            ? "Type a number between −99.9 and 99.9."
+            : answered < ids.length
+              ? ""
+              : refused === ids.length
+                ? `All ${ids.length} refused.`
+                : `${refused} of ${ids.length} refused.`}
         </p>
-
-        <div className="attack-bar">
-          <label>
-            The figure you want{" "}
-            <input type="number" step="0.1" min="-99.9" max="99.9" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /> %
-          </label>
-          <Button off={!valid || seen.some((s) => s?.state === "asking")} onClick={() => go(ids)}>
-            Try all {ids.length}
-          </Button>
-          <p role="status">
-            {!valid
-              ? "Type a number between −99.9 and 99.9."
-              : answered < ids.length
-                ? ""
-                : refused === ids.length
-                  ? `All ${ids.length} refused.`
-                  : `${refused} of ${ids.length} refused.`}
-          </p>
-        </div>
-
-        <ul className="attacks">
-          {ids.map((id, i) => {
-            const w = words(id, target, figure);
-            return (
-              <AttackRow key={id} w={w} is={seen[i]} off={!valid || seen[i]?.state === "asking"} onTry={() => go([id])}>
-                {id !== "admin" ? (
-                  <OnLedger is={sent[keyOf(id)]} tx={explorer(deployment).tx} name={w.title} send={() => send(id)} />
-                ) : (
-                  byAdmin && (
-                    <p>
-                      Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
-                    </p>
-                  )
-                )}
-              </AttackRow>
-            );
-          })}
-        </ul>
       </div>
-    </section>
+
+      <ul className="attacks">
+        {ids.map((id, i) => {
+          const w = words(id, target, figure);
+          return (
+            <AttackRow key={id} w={w} is={seen[i]} off={!valid || seen[i]?.state === "asking"} onTry={() => go([id])}>
+              {id !== "admin" ? (
+                <OnLedger is={sent[keyOf(id)]} tx={explorer(deployment).tx} name={w.title} send={() => send(id)} />
+              ) : (
+                byAdmin && (
+                  <p>
+                    Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
+                  </p>
+                )
+              )}
+            </AttackRow>
+          );
+        })}
+      </ul>
+    </Section>
   );
 }

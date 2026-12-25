@@ -1,6 +1,35 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 import type { Verdict } from "../question";
 import type { Check } from "../verify";
+
+/** A part of the page: its heading, a paragraph beside it and what follows. */
+export function Section({
+  id,
+  title,
+  say,
+  tint,
+  ref,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  say: ReactNode;
+  tint?: boolean;
+  ref?: Ref<HTMLElement>;
+  children?: ReactNode;
+}) {
+  return (
+    <section id={id} className={tint ? "band tint" : "band"} aria-labelledby={`${id}-h`} ref={ref}>
+      <div className="wrap">
+        <div className="say">
+          <h2 id={`${id}-h`}>{title}</h2>
+          <p>{say}</p>
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
 
 export function Ext({ href, children }: { href: string | undefined; children: ReactNode }) {
   if (!href) return <span>{children}</span>;
@@ -35,6 +64,31 @@ export function Fact({ name, bad, children }: { name: string; bad?: boolean; chi
 /** A button that keeps the keyboard's focus while it can't be pressed. One with `disabled` would lose it. */
 export function Button({ off, onClick, className = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean }) {
   return <button {...rest} type="button" className={className} aria-disabled={off || undefined} onClick={off ? undefined : onClick} />;
+}
+
+/** Buttons in a row, one of which is chosen. */
+export function Segments<T>({
+  options,
+  chosen,
+  name,
+  onChoose,
+  ...label
+}: {
+  options: readonly T[];
+  chosen: T | undefined;
+  /** What an option's button says. No two say the same. */
+  name: (option: T) => string;
+  onChoose: (option: T) => void;
+} & ({ "aria-label": string } | { "aria-labelledby": string })) {
+  return (
+    <div className="segments" role="group" {...label}>
+      {options.map((o) => (
+        <button key={name(o)} type="button" aria-pressed={o === chosen} onClick={() => onChoose(o)}>
+          {name(o)}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /**

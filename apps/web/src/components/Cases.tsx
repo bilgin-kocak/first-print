@@ -16,7 +16,7 @@ import { askablePeriods } from "../question";
 import { Evidence } from "./Evidence";
 import { Revision } from "./Revision";
 import { Rules } from "./Rules";
-import { Ext, Stamp } from "./ui";
+import { Ext, Section, Stamp } from "./ui";
 
 interface Side {
   name: string;
@@ -180,50 +180,51 @@ function OnStellar() {
 /** Who has the problem: one real case each, and the longer stories behind them. */
 export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
   return (
-    <section id="cases" className="band tint" aria-labelledby="cases-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="cases-h">Who needs this</h2>
-          <p>
-            Anyone whose contract pays on an official number. In each of these cases there were two figures to pay on, and two
-            outcomes. None of them used First Print.
-          </p>
-        </div>
-        <ul className="cases">
-          {cases(deployments).map((c) => (
-            <li key={c.who} aria-label={c.who}>
-              <div>
-                <h3>{c.who}</h3>
-                <p className="quiet">{c.size}</p>
-              </div>
-              <p className="case-question">{c.question}</p>
-              <div className="case-sides">
-                {c.sides.map((s, i) => (
-                  <div key={s.figure}>
-                    <p className="case-name">{s.name}</p>
-                    <p className="case-figure">{s.figure}</p>
-                    <Stamp is={i ? "YES" : "NO"}>{s.so}</Stamp>
-                  </div>
-                ))}
-              </div>
-              <p>{c.text}</p>
-              <div className="case-rule">
-                <p>
-                  <span>On First Print:</span> {c.rule}
-                </p>
-                <p className="links">{c.links}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <ByHand />
-        <OnStellar />
-        <div className="folds">
-          <Evidence deployments={deployments} />
-          <Revision />
-          <Rules />
-        </div>
+    <Section
+      id="cases"
+      tint
+      title="Who needs this"
+      say={
+        <>
+          Anyone whose contract pays on an official number. In each of these cases there were two figures to pay on, and two
+          outcomes. None of them used First Print.
+        </>
+      }
+    >
+      <ul className="cases">
+        {cases(deployments).map((c) => (
+          <li key={c.who} aria-label={c.who}>
+            <div>
+              <h3>{c.who}</h3>
+              <p className="quiet">{c.size}</p>
+            </div>
+            <p className="case-question">{c.question}</p>
+            <div className="case-sides">
+              {c.sides.map((s, i) => (
+                <div key={s.figure}>
+                  <p className="case-name">{s.name}</p>
+                  <p className="case-figure">{s.figure}</p>
+                  <Stamp is={i ? "YES" : "NO"}>{s.so}</Stamp>
+                </div>
+              ))}
+            </div>
+            <p>{c.text}</p>
+            <div className="case-rule">
+              <p>
+                <span>On First Print:</span> {c.rule}
+              </p>
+              <p className="links">{c.links}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ByHand />
+      <OnStellar />
+      <div className="folds">
+        <Evidence deployments={deployments} />
+        <Revision />
+        <Rules />
       </div>
-    </section>
+    </Section>
   );
 }

@@ -5,7 +5,7 @@ import { GDP, type Deployment } from "../data";
 import { LABEL_NAMES, periodName, ruleName, scaled, xlm } from "../format";
 import { closingSwap, deposit, paidNotes } from "../notes";
 import { useReadings } from "../readings";
-import { Ext } from "./ui";
+import { Ext, Section, Segments } from "./ui";
 
 const PRINCIPALS = [100_000, 1_000_000, 10_000_000];
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -40,99 +40,93 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const swap = closingSwap(d, paid);
 
   return (
-    <section id="note" className="band" aria-labelledby="note-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="note-h">One note, two coupons</h2>
-          <p>
-            Both notes below pay {percent(first.base_bps)} plus {periodName(first.period)} GDP growth. Issuer, holder and terms are
-            the same. Only the estimate that sets the coupon differs, and that was fixed before any figure was on chain.
+    <Section
+      id="note"
+      title="One note, two coupons"
+      say={
+        <>
+          Both notes below pay {percent(first.base_bps)} plus {periodName(first.period)} GDP growth. Issuer, holder and terms are
+          the same. Only the estimate that sets the coupon differs, and that was fixed before any figure was on chain.
+        </>
+      }
+    >
+      <div className="note-size">
+        <span id="note-principal">On a note of</span>
+        <Segments aria-labelledby="note-principal" options={PRINCIPALS} chosen={principal} name={usd} onChoose={setPrincipal} />
+      </div>
+      <div className="coupons">
+        {notes.map((n) => (
+          <div key={n.id} className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : "coupon-second"}`} role="group" aria-label={`Note on ${inWords(n.policy)}`}>
+            <p className="coupon-name">
+              <strong>Pays on {inWords(n.policy)}</strong>
+              {n.policy === "FirstPrint" && <span> {(LABEL_NAMES[n.pay.answer.label] ?? n.pay.answer.label).toLowerCase()}</span>}
+            </p>
+            <div className="coupon-track">
+              <div className="coupon-bar" style={{ width: `${(n.rate / most) * 100}%` }}>
+                <span className="coupon-base" style={{ width: `${(n.base_bps / n.rate) * 100}%` }}>
+                  <span aria-hidden="true">{percent(n.base_bps)} fixed</span>
+                </span>
+                <span className="coupon-growth">{scaled(n.pay.answer.value, GDP.scale)}% growth</span>
+              </div>
+              {swap && n === first && most - n.rate === swap.settle.revision_bps ? (
+                <span className="coupon-swap" aria-hidden="true">
+                  <strong>+{usd(coupon(principal, swap.settle.revision_bps))}</strong> with a swap
+                </span>
+              ) : (
+                n.rate < most && <span className="coupon-gap" aria-hidden="true">{usd(coupon(principal, most - n.rate))} less</span>
+              )}
+            </div>
+            <p className="coupon-sum">
+              <span>{percent(n.rate)}</span> <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>{" "}
+              <strong>{usd(coupon(principal, n.rate))}</strong>
+            </p>
+            <p className="quiet links">
+              <Ext href={ex.tx(n.pay.tx)}>
+                Paid {xlm(n.pay.amount)} XLM on a {xlm(n.principal)} XLM note
+              </Ext>
+              <Ext href={ex.contract(n.id)}>Note contract</Ext>
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="note-after">
+        <div>
+          <p className="note-gap" role="status">
+            The choice of estimate alone moves the coupon by {usd(gap)}.
+          </p>
+          <p className="quiet">
+            {source} The dollar amounts apply them to the note size you pick.{" "}
+            <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Note source</Ext>
           </p>
         </div>
-        <div className="note-size">
-          <span id="note-principal">On a note of</span>
-          <div className="segments" role="group" aria-labelledby="note-principal">
-            {PRINCIPALS.map((p) => (
-              <button key={p} type="button" aria-pressed={p === principal} onClick={() => setPrincipal(p)}>
-                {usd(p)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="coupons">
-          {notes.map((n) => (
-            <div key={n.id} className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : "coupon-second"}`} role="group" aria-label={`Note on ${inWords(n.policy)}`}>
-              <p className="coupon-name">
-                <strong>Pays on {inWords(n.policy)}</strong>
-                {n.policy === "FirstPrint" && <span> {(LABEL_NAMES[n.pay.answer.label] ?? n.pay.answer.label).toLowerCase()}</span>}
-              </p>
-              <div className="coupon-track">
-                <div className="coupon-bar" style={{ width: `${(n.rate / most) * 100}%` }}>
-                  <span className="coupon-base" style={{ width: `${(n.base_bps / n.rate) * 100}%` }}>
-                    <span aria-hidden="true">{percent(n.base_bps)} fixed</span>
-                  </span>
-                  <span className="coupon-growth">{scaled(n.pay.answer.value, GDP.scale)}% growth</span>
-                </div>
-                {swap && n === first && most - n.rate === swap.settle.revision_bps ? (
-                  <span className="coupon-swap" aria-hidden="true">
-                    <strong>+{usd(coupon(principal, swap.settle.revision_bps))}</strong> with a swap
-                  </span>
-                ) : (
-                  n.rate < most && <span className="coupon-gap" aria-hidden="true">{usd(coupon(principal, most - n.rate))} less</span>
-                )}
-              </div>
-              <p className="coupon-sum">
-                <span>{percent(n.rate)}</span> <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>{" "}
-                <strong>{usd(coupon(principal, n.rate))}</strong>
-              </p>
-              <p className="quiet links">
-                <Ext href={ex.tx(n.pay.tx)}>
-                  Paid {xlm(n.pay.amount)} XLM on a {xlm(n.principal)} XLM note
-                </Ext>
-                <Ext href={ex.contract(n.id)}>Note contract</Ext>
-              </p>
-            </div>
-          ))}
-        </div>
-        <div className="note-after">
-          <div>
-            <p className="note-gap" role="status">
-              The choice of estimate alone moves the coupon by {usd(gap)}.
+        {swap && (
+          <div id="swap">
+            <h3>A swap pays exactly that difference</h3>
+            <p>
+              The same two parties opened a swap from {inWords(swap.from)} to {inWords(swap.to)}. Each paid in {xlm(deposit(swap))}{" "}
+              XLM, the most it could lose, and the holder got {xlm(deposit(swap) + BigInt(swap.settle.amount))} back. So the first
+              note and the swap paid what the second note did:
             </p>
-            <p className="quiet">
-              {source} The dollar amounts apply them to the note size you pick.{" "}
-              <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Note source</Ext>
+            <p className="payouts">
+              <span className="payout-first">
+                {xlm(swap.between[0].pay.amount)} <Ext href={ex.tx(swap.between[0].pay.tx)}>First note</Ext>
+              </span>{" "}
+              <i>+</i>{" "}
+              <span className="payout-swap">
+                {xlm(swap.settle.amount)} <Ext href={ex.tx(swap.settle.tx)}>Swap</Ext>
+              </span>{" "}
+              <i>=</i>{" "}
+              <span className="payout-second">
+                {xlm(swap.between[1].pay.amount)} XLM <Ext href={ex.tx(swap.between[1].pay.tx)}>Second note</Ext>
+              </span>
+            </p>
+            <p className="quiet links">
+              <Ext href={d.contracts.swap && ex.contract(d.contracts.swap.id)}>Swap contract</Ext>
+              <Ext href={`${REPO_URL}/blob/main/examples/swap/src/lib.rs`}>Swap source</Ext>
             </p>
           </div>
-          {swap && (
-            <div id="swap">
-              <h3>A swap pays exactly that difference</h3>
-              <p>
-                The same two parties opened a swap from {inWords(swap.from)} to {inWords(swap.to)}. Each paid in {xlm(deposit(swap))}{" "}
-                XLM, the most it could lose, and the holder got {xlm(deposit(swap) + BigInt(swap.settle.amount))} back. So the first
-                note and the swap paid what the second note did:
-              </p>
-              <p className="payouts">
-                <span className="payout-first">
-                  {xlm(swap.between[0].pay.amount)} <Ext href={ex.tx(swap.between[0].pay.tx)}>First note</Ext>
-                </span>{" "}
-                <i>+</i>{" "}
-                <span className="payout-swap">
-                  {xlm(swap.settle.amount)} <Ext href={ex.tx(swap.settle.tx)}>Swap</Ext>
-                </span>{" "}
-                <i>=</i>{" "}
-                <span className="payout-second">
-                  {xlm(swap.between[1].pay.amount)} XLM <Ext href={ex.tx(swap.between[1].pay.tx)}>Second note</Ext>
-                </span>
-              </p>
-              <p className="quiet links">
-                <Ext href={d.contracts.swap && ex.contract(d.contracts.swap.id)}>Swap contract</Ext>
-                <Ext href={`${REPO_URL}/blob/main/examples/swap/src/lib.rs`}>Swap source</Ext>
-              </p>
-            </div>
-          )}
-        </div>
+        )}
       </div>
-    </section>
+    </Section>
   );
 }

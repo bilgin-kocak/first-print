@@ -22,7 +22,7 @@ import {
 } from "../question";
 import { useReadings, type Reading } from "../readings";
 import { OpenMarket } from "./OpenMarket";
-import { Ext, Stamp } from "./ui";
+import { Ext, Section, Segments, Stamp } from "./ui";
 
 type Answer = Reading<Resolution>;
 
@@ -185,7 +185,8 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
     [deployment],
   );
   const [chosen, setChosen] = useState<Asked>(asked ?? { figure: GDP_GROWTH, period: HEADLINE.period });
-  const { figure, periods } = subjects.find((s) => s.figure === chosen.figure) ?? subjects[0] ?? { figure: GDP_GROWTH, periods: [] };
+  const subject = subjects.find((s) => s.figure === chosen.figure) ?? subjects[0];
+  const { figure, periods } = subject ?? { figure: GDP_GROWTH, periods: [] };
   const period = periods.includes(chosen.period) ? chosen.period : (periods[0] ?? 0);
   /** What the visitor changed in the question that the period opened with. */
   const [changed, setChanged] = useState<{ cmp?: Cmp; threshold?: number }>({});
@@ -210,16 +211,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
     pick(asked);
   }
 
-  if (!deployment || !period) {
-    return (
-      <section id="try" className="band tint" aria-labelledby="try-h">
-        <div className="wrap">
-          <h2 id="try-h">{TITLE}</h2>
-          <p>No oracle in this build.</p>
-        </div>
-      </section>
-    );
-  }
+  if (!deployment || !period) return <Section id="try" tint title={TITLE} say="No oracle in this build." />;
 
   const results = [...onVersion, ...onDate].map((r) => ({ ...r, v: r.a.state === "ok" ? verdict(r.a.value, cmp, BigInt(threshold)) : undefined }));
   const decided = new Set(results.map((r) => r.v).filter((v) => v === "YES" || v === "NO"));
@@ -229,135 +221,124 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
   const firstDay = isoDay(known[0]?.releasedAt ?? 0);
 
   return (
-    <section id="try" className="band tint" aria-labelledby="try-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="try-h">{TITLE}</h2>
-          <p>
-            The oracle contract on {deployment.network} answers here, as it answers a market that settles. Pick a figure, move the
-            threshold and choose which version counts.
-          </p>
+    <Section
+      id="try"
+      tint
+      title={TITLE}
+      say={
+        <>
+          The oracle contract on {deployment.network} answers here, as it answers a market that settles. Pick a figure, move the
+          threshold and choose which version counts.
+        </>
+      }
+    >
+      <div className="ask">
+        <div className="ask-top">
+          <Segments
+            aria-label="Figure"
+            options={subjects}
+            chosen={subject}
+            name={(s) => s.figure.name}
+            onChoose={(s) => pick({ figure: s.figure, period: s.periods.find((p) => disagree(deployment, s.figure, p)) ?? s.periods[0]! })}
+          />
+          {periods.length > 1 && (
+            <Segments aria-label="Period" options={periods} chosen={period} name={(p) => figure.period(p)} onChoose={(p) => pick({ figure, period: p })} />
+          )}
         </div>
 
-        <div className="ask">
-          <div className="ask-top">
-            <div className="segments" role="group" aria-label="Figure">
-              {subjects.map((s) => (
-                <button
-                  key={s.figure.series.id}
-                  type="button"
-                  aria-pressed={s.figure === figure}
-                  onClick={() => pick({ figure: s.figure, period: s.periods.find((p) => disagree(deployment, s.figure, p)) ?? s.periods[0]! })}
-                >
-                  {s.figure.name}
+        <p className="question" data-testid="question">
+          {figure.ask(period)}{" "}
+          <button type="button" className="swap" title="Switch between above and at least" onClick={() => setChanged({ ...changed, cmp: cmp === "Gt" ? "Gte" : "Gt" })}>
+            {CMP_WORDS[cmp]}
+          </button>{" "}
+          {figure.threshold(threshold)}?
+        </p>
+        <Scale figure={figure} known={known} threshold={threshold} cmp={cmp} onChange={(t) => setChanged({ ...changed, threshold: t })} />
+
+        <div className="ask-body">
+          <div>
+            <div role="group" aria-label="Settlement rule">
+              {results.map((r) => (
+                <button key={r.key} type="button" aria-pressed={r.key === current.key} className="rule" onClick={() => setPicked(r.key)}>
+                  <span className="rule-name">{r.name}</span>
+                  <span className="rule-hint">{r.hint}</span>
+                  <span className="rule-why">{explain(figure, r)}</span>
+                  <Stamp is={r.v} failed={r.a.state === "failed"} />
                 </button>
               ))}
             </div>
-            {periods.length > 1 && (
-              <div className="segments" role="group" aria-label="Period">
-                {periods.map((p) => (
-                  <button key={p} type="button" aria-pressed={p === period} onClick={() => pick({ figure, period: p })}>
-                    {figure.period(p)}
-                  </button>
-                ))}
+            {current.key === "AsOf" && (
+              <div className="as-of">
+                <label>
+                  As of the end of{" "}
+                  <input
+                    key={period}
+                    type="date"
+                    defaultValue={day}
+                    min={firstDay}
+                    max="9999-12-31"
+                    // Half a typed year is a date too, such as 0202-12-01. Only one with something to answer is asked.
+                    onChange={({ target }) => {
+                      if (target.value.length === 10 && target.value >= firstDay) setDays((old) => ({ ...old, [period]: target.value }));
+                    }}
+                    onBlur={({ target }) => {
+                      target.value = day;
+                    }}
+                  />{" "}
+                  (UTC)
+                </label>
+                <p>
+                  The oracle gives this answer {until(oracle.as_of_grace)} later, after {oneLine(dayName(endOfDay(day) + BigInt(oracle.as_of_grace)))}, so
+                  that every version out by your date has time to reach it.
+                </p>
               </div>
             )}
+            <p className={`split ${decided.size > 1 ? "is-split" : ""}`} role="status">
+              {summary(results.map((r) => r.a), decided.size)}
+            </p>
           </div>
 
-          <p className="question" data-testid="question">
-            {figure.ask(period)}{" "}
-            <button type="button" className="swap" title="Switch between above and at least" onClick={() => setChanged({ ...changed, cmp: cmp === "Gt" ? "Gte" : "Gt" })}>
-              {CMP_WORDS[cmp]}
-            </button>{" "}
-            {figure.threshold(threshold)}?
-          </p>
-          <Scale figure={figure} known={known} threshold={threshold} cmp={cmp} onChange={(t) => setChanged({ ...changed, threshold: t })} />
-
-          <div className="ask-body">
-            <div>
-              <div role="group" aria-label="Settlement rule">
-                {results.map((r) => (
-                  <button key={r.key} type="button" aria-pressed={r.key === current.key} className="rule" onClick={() => setPicked(r.key)}>
-                    <span className="rule-name">{r.name}</span>
-                    <span className="rule-hint">{r.hint}</span>
-                    <span className="rule-why">{explain(figure, r)}</span>
-                    <Stamp is={r.v} failed={r.a.state === "failed"} />
-                  </button>
-                ))}
-              </div>
-              {current.key === "AsOf" && (
-                <div className="as-of">
-                  <label>
-                    As of the end of{" "}
-                    <input
-                      key={period}
-                      type="date"
-                      defaultValue={day}
-                      min={firstDay}
-                      max="9999-12-31"
-                      // Half a typed year is a date too, such as 0202-12-01. Only one with something to answer is asked.
-                      onChange={({ target }) => {
-                        if (target.value.length === 10 && target.value >= firstDay) setDays((old) => ({ ...old, [period]: target.value }));
-                      }}
-                      onBlur={({ target }) => {
-                        target.value = day;
-                      }}
-                    />{" "}
-                    (UTC)
-                  </label>
-                  <p>
-                    The oracle gives this answer {until(oracle.as_of_grace)} later, after {oneLine(dayName(endOfDay(day) + BigInt(oracle.as_of_grace)))}, so
-                    that every version out by your date has time to reach it.
-                  </p>
-                </div>
-              )}
-              <p className={`split ${decided.size > 1 ? "is-split" : ""}`} role="status">
-                {summary(results.map((r) => r.a), decided.size)}
-              </p>
-            </div>
-
-            <div className="call">
-              <h3>What the contract asks</h3>
-              <code>
-                oracle.resolve({figure.series.id}, {period}, {policyText(current.policy)})
-                <span className="call-answer">
-                  {current.a.state === "ok" ? resolutionCode(current.a.value) : current.a.state === "failed" ? `Couldn’t be read: ${current.a.why}` : "…"}
-                </span>
-              </code>
+          <div className="call">
+            <h3>What the contract asks</h3>
+            <code>
+              oracle.resolve({figure.series.id}, {period}, {policyText(current.policy)})
+              <span className="call-answer">
+                {current.a.state === "ok" ? resolutionCode(current.a.value) : current.a.state === "failed" ? `Couldn’t be read: ${current.a.why}` : "…"}
+              </span>
+            </code>
+            <p>
+              {ready
+                ? `${ready[0]} means ${figure.value(ready[0])}. ${figure.by} released it on ${(figure.daysOnly ? dayName : utc)(ready[2])}.`
+                : current.v === "WAIT"
+                  ? "A market on this rule keeps waiting. If its deadline passes first, it refunds everyone."
+                  : ""}
+            </p>
+            {figure.note && (
               <p>
-                {ready
-                  ? `${ready[0]} means ${figure.value(ready[0])}. ${figure.by} released it on ${(figure.daysOnly ? dayName : utc)(ready[2])}.`
-                  : current.v === "WAIT"
-                    ? "A market on this rule keeps waiting. If its deadline passes first, it refunds everyone."
-                    : ""}
+                <strong>{figure.note.lead}.</strong> {figure.note.text}
               </p>
-              {figure.note && (
-                <p>
-                  <strong>{figure.note.lead}.</strong> {figure.note.text}
-                </p>
-              )}
-              <p className="links">
-                <a href="#build">Use this call in your contract</a>
-                <Ext href={explorer(deployment).contract(oracle.id)}>Oracle contract</Ext>
-              </p>
-            </div>
+            )}
+            <p className="links">
+              <a href="#build">Use this call in your contract</a>
+              <Ext href={explorer(deployment).contract(oracle.id)}>Oracle contract</Ext>
+            </p>
           </div>
         </div>
-
-        <OpenMarket
-          key={deployment.file}
-          deployment={deployment}
-          ask={{
-            figure,
-            period,
-            cmp,
-            threshold: BigInt(threshold),
-            policy: current.policy,
-            rule: current.key === "AsOf" ? `As of ${inWords(day)}` : current.name,
-          }}
-          expected={current.v}
-        />
       </div>
-    </section>
+
+      <OpenMarket
+        key={deployment.file}
+        deployment={deployment}
+        ask={{
+          figure,
+          period,
+          cmp,
+          threshold: BigInt(threshold),
+          policy: current.policy,
+          rule: current.key === "AsOf" ? `As of ${inWords(day)}` : current.name,
+        }}
+        expected={current.v}
+      />
+    </Section>
   );
 }

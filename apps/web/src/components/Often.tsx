@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type PointerEvent } from "react";
 import { millions } from "@first-print/core";
 import { REPO_URL } from "../config";
 import { growth, jobs, told, type Answers } from "../revised-answers";
-import { Ext } from "./ui";
+import { Ext, Section } from "./ui";
 
 const minus = (s: string) => s.replace("-", "−");
 
@@ -125,40 +125,42 @@ export function Often() {
   const followed = jobs.followed.questions + growth.followed.questions;
   const contracts = millions(Number(jobs.changed.contracts) + Number(growth.changed.contracts));
   return (
-    <section id="often" className="band" aria-labelledby="often-h">
-      <div className="wrap">
-        <div className="say">
-          <h2 id="often-h">
-            After {jobs.changed.reports} of {jobs.followed.reports} jobs reports, a revision changed an answer that was already paid
-          </h2>
-          <p>
-            Kalshi pays on the first figure, as its rules say. We compared every question it has settled on US jobs and growth with the
-            next two official estimates. For {changed} of the {followed} ({Math.round((100 * changed) / followed)}%), at least one of them gives
-            the other answer. {contracts} contracts were traded on those. A sentence in the rules is enough where people settle a market.
-            A contract that settles by itself needs the version on chain.
-          </p>
-        </div>
-        <p className="often-key">
-          <span className="is-changed">
-            <i className="often-ring" /> The figure Kalshi paid on
-          </span>
-          <span className="is-changed">
-            <i className="often-dot" /> The next two official estimates
-          </span>
-          <span>
-            <i className="often-dot" /> In grey, every answer stood
-          </span>
-        </p>
-        <div className="often">
-          <Chart kind={JOBS} />
-          <Chart kind={GROWTH} />
-        </div>
-        <p className="quiet links often-links">
-          <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>Every question and figure</Ext>
-          <Ext href={jobs.questions_url}>Kalshi’s API</Ext>
-          <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">Past versions, from the St. Louis Fed</Ext>
-        </p>
+    <Section
+      id="often"
+      title={
+        <>
+          After {jobs.changed.reports} of {jobs.followed.reports} jobs reports, a revision changed an answer that was already paid
+        </>
+      }
+      say={
+        <>
+          Kalshi pays on the first figure, as its rules say. We compared every question it has settled on US jobs and growth with the
+          next two official estimates. For {changed} of the {followed} ({Math.round((100 * changed) / followed)}%), at least one of them gives
+          the other answer. {contracts} contracts were traded on those. A sentence in the rules is enough where people settle a market.
+          A contract that settles by itself needs the version on chain.
+        </>
+      }
+    >
+      <p className="often-key">
+        <span className="is-changed">
+          <i className="often-ring" /> The figure Kalshi paid on
+        </span>
+        <span className="is-changed">
+          <i className="often-dot" /> The next two official estimates
+        </span>
+        <span>
+          <i className="often-dot" /> In grey, every answer stood
+        </span>
+      </p>
+      <div className="often">
+        <Chart kind={JOBS} />
+        <Chart kind={GROWTH} />
       </div>
-    </section>
+      <p className="quiet links often-links">
+        <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>Every question and figure</Ext>
+        <Ext href={jobs.questions_url}>Kalshi’s API</Ext>
+        <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">Past versions, from the St. Louis Fed</Ext>
+      </p>
+    </Section>
   );
 }

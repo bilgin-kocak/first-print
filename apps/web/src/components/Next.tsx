@@ -24,7 +24,7 @@ import {
 import { marketChain, type MarketChain } from "../open-market";
 import { verdictOf } from "../question";
 import { trouble, unclear } from "../trouble";
-import { Button, Copy, Ext, Hash, Stamp, useHandover } from "./ui";
+import { Button, Copy, Ext, Hash, Section, Segments, Stamp, useHandover } from "./ui";
 
 /** How often the pools are read again while the section is on screen, so that a bet from elsewhere shows up. */
 const EVERY_MS = 12_000;
@@ -343,100 +343,100 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
   const start = first.record.bets[0] ? xlm(first.record.bets[0].amount) : "0";
 
   return (
-    <section id="next" className="band" aria-labelledby="next-h" ref={box}>
-      <div className="wrap">
-        <div className="say">
-          <h2 id="next-h">{anyOpen ? "Now bet on a number that isn’t out yet" : "One number, a market on each version"}</h2>
-          <p>
-            The US publishes each of these figures and revises it a month later. {pair.kalshi ? <Ext href={pair.kalshi}>Kalshi</Ext> : "Kalshi"}{" "}
-            takes real money on the first version only. Here each version has its own market, on {deployment.network}.{" "}
-            {anyOpen
-              ? "You don’t need a wallet: your first bet makes a test account in this browser."
-              : `Betting has closed.${settled < 2 ? " Once a version is final on the oracle, anyone can settle its market." : ""}`}
-          </p>
-        </div>
+    <Section
+      id="next"
+      title={anyOpen ? "Now bet on a number that isn’t out yet" : "One number, a market on each version"}
+      say={
+        <>
+          The US publishes each of these figures and revises it a month later. {pair.kalshi ? <Ext href={pair.kalshi}>Kalshi</Ext> : "Kalshi"}{" "}
+          takes real money on the first version only. Here each version has its own market, on {deployment.network}.{" "}
+          {anyOpen
+            ? "You don’t need a wallet: your first bet makes a test account in this browser."
+            : `Betting has closed.${settled < 2 ? " Once a version is final on the oracle, anyone can settle its market." : ""}`}
+        </>
+      }
+      ref={box}
+    >
+      <Segments
+        aria-label="Figure"
+        options={pairs}
+        chosen={pair}
+        name={(p) => `${p.figure.series === PAYEMS ? "Jobs" : "GDP growth"}, ${monthDay(p.contests[0].releasedAt)}`}
+        onChoose={(p) => setPicked(pairs.indexOf(p))}
+      />
+      <p className="question">{pair.question}</p>
 
-        <div className="segments" role="group" aria-label="Figure">
-          {pairs.map((p, i) => (
-            <button key={p.question} type="button" aria-pressed={p === pair} onClick={() => setPicked(i)}>
-              {p.figure.series === PAYEMS ? "Jobs" : "GDP growth"}, {monthDay(p.contests[0].releasedAt)}
-            </button>
-          ))}
-        </div>
-        <p className="question">{pair.question}</p>
-
-        <div className="next-board" style={both ? ({ "--first": `${chances[0]}%`, "--later": `${chances[1]}%` } as CSSProperties) : undefined}>
-          {pair.contests.map((c) => (
-            <ContestRow
-              key={c.record.id}
-              contest={c}
-              seen={seen[c.record.id] ?? {}}
-              position={seen[c.record.id]?.of === user ? seen[c.record.id]?.position : undefined}
-              open={open}
-              out={Number(now) * 1000 >= Date.parse(c.releasedAt)}
-              doing={work?.id === c.record.id ? work.text : undefined}
-              busy={work !== undefined}
-              said={said[c.record.id]}
-              href={ex.tx}
-              slope={both && c === first}
-              onBet={(side) => void bet(c.record.id, side)}
-              onSettle={() => void settle(c.record.id)}
-              onCollect={() => void collect(c.record.id)}
-            />
-          ))}
-        </div>
-        <p className="next-gap">
-          {both
-            ? settled === 0 && gap(chances[0]!, chances[1]!, later.version)
-            : pair.contests.some((c) => seen[c.record.id]?.failed)
-              ? ""
-              : "Reading the odds from the two markets…"}
-        </p>
-
-        <ul className="next-facts">
-          <li>
-            <strong>{open ? `Betting closes in ${until(pair.closesAt - Number(now))}` : "Betting is closed"}</strong> {utc(pair.closesAt)}, a
-            minute before the first print.
-          </li>
-          <li>
-            <strong>Winners share the pool</strong> Every later bet changes what yours pays. Each market settles on its own version, and
-            anyone can settle it. If that version never reaches the oracle, it refunds everyone a week after the release.
-          </li>
-          <li>
-            <strong>The odds started even</strong> The first {start} XLM on each side is ours.{" "}
-            {visitors > 0n ? `Visitors have added ${xlm(visitors)} XLM.` : "It is all test money."}
-          </li>
-          {pair.figure.series === PAYEMS ? (
-            <li>
-              <strong>{pair.figure.note!.lead}</strong> {pair.figure.note!.text}
-            </li>
-          ) : (
-            settled < 2 && (
-              <li>
-                <strong>These two may refund</strong> From January, BEA publishes this release only as a web page, and it isn’t known what
-                the Commerce Department will hash. Without a hash that matches BEA’s file, nothing is recorded.
-              </li>
-            )
-          )}
-        </ul>
-
-        {account && (
-          <p className="next-account">
-            {kept === user
-              ? "This browser keeps your test account"
-              : kept
-                ? "This browser keeps another test account. This one came with your link:"
-                : "This browser won’t store your test account"}{" "}
-            <Ext href={ex.account(account.publicKey())}>
-              <Hash value={account.publicKey()} chars={6} />
-            </Ext>
-            . {kept === user && "Safari deletes it a week after your last click here. "}Save{" "}
-            <a href={accountLink(account)}>the link to it</a> (<Copy text={accountLink(account)} label="copy" />){" "}
-            {kept ? "to be sure that you can collect" : "before you close this tab, or you can’t collect"}. It works on any device, and
-            whoever has it can use the account.
-          </p>
-        )}
+      <div className="next-board" style={both ? ({ "--first": `${chances[0]}%`, "--later": `${chances[1]}%` } as CSSProperties) : undefined}>
+        {pair.contests.map((c) => (
+          <ContestRow
+            key={c.record.id}
+            contest={c}
+            seen={seen[c.record.id] ?? {}}
+            position={seen[c.record.id]?.of === user ? seen[c.record.id]?.position : undefined}
+            open={open}
+            out={Number(now) * 1000 >= Date.parse(c.releasedAt)}
+            doing={work?.id === c.record.id ? work.text : undefined}
+            busy={work !== undefined}
+            said={said[c.record.id]}
+            href={ex.tx}
+            slope={both && c === first}
+            onBet={(side) => void bet(c.record.id, side)}
+            onSettle={() => void settle(c.record.id)}
+            onCollect={() => void collect(c.record.id)}
+          />
+        ))}
       </div>
-    </section>
+      <p className="next-gap">
+        {both
+          ? settled === 0 && gap(chances[0]!, chances[1]!, later.version)
+          : pair.contests.some((c) => seen[c.record.id]?.failed)
+            ? ""
+            : "Reading the odds from the two markets…"}
+      </p>
+
+      <ul className="next-facts">
+        <li>
+          <strong>{open ? `Betting closes in ${until(pair.closesAt - Number(now))}` : "Betting is closed"}</strong> {utc(pair.closesAt)}, a
+          minute before the first print.
+        </li>
+        <li>
+          <strong>Winners share the pool</strong> Every later bet changes what yours pays. Each market settles on its own version, and
+          anyone can settle it. If that version never reaches the oracle, it refunds everyone a week after the release.
+        </li>
+        <li>
+          <strong>The odds started even</strong> The first {start} XLM on each side is ours.{" "}
+          {visitors > 0n ? `Visitors have added ${xlm(visitors)} XLM.` : "It is all test money."}
+        </li>
+        {pair.figure.series === PAYEMS ? (
+          <li>
+            <strong>{pair.figure.note!.lead}</strong> {pair.figure.note!.text}
+          </li>
+        ) : (
+          settled < 2 && (
+            <li>
+              <strong>These two may refund</strong> From January, BEA publishes this release only as a web page, and it isn’t known what
+              the Commerce Department will hash. Without a hash that matches BEA’s file, nothing is recorded.
+            </li>
+          )
+        )}
+      </ul>
+
+      {account && (
+        <p className="next-account">
+          {kept === user
+            ? "This browser keeps your test account"
+            : kept
+              ? "This browser keeps another test account. This one came with your link:"
+              : "This browser won’t store your test account"}{" "}
+          <Ext href={ex.account(account.publicKey())}>
+            <Hash value={account.publicKey()} chars={6} />
+          </Ext>
+          . {kept === user && "Safari deletes it a week after your last click here. "}Save{" "}
+          <a href={accountLink(account)}>the link to it</a> (<Copy text={accountLink(account)} label="copy" />){" "}
+          {kept ? "to be sure that you can collect" : "before you close this tab, or you can’t collect"}. It works on any device, and
+          whoever has it can use the account.
+        </p>
+      )}
+    </Section>
   );
 }
