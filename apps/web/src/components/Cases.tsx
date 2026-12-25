@@ -11,7 +11,7 @@ import { Evidence } from "./Evidence";
 import { paidNotes } from "./Notes";
 import { Revision, target, worth } from "./Revision";
 import { Rules } from "./Rules";
-import { Ext, Stamp, day } from "./ui";
+import { Ext, Stamp, day, oneLine } from "./ui";
 
 interface Side {
   name: string;
@@ -87,8 +87,8 @@ function cases(deployments: readonly Deployment[]): Case[] {
       size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
       question: "What did Mexico’s bond pay after Hurricane Patricia?",
       sides: [
-        { name: `Bulletin, ${day(bulletin.released_at)}`, figure: `${bulletin.value} mb`, so: `Would be $${bond.usd_millions} million` },
-        { name: `Final report, ${day(report.released_at)}`, figure: `${report.value} mb`, so: `Paid $${bond.usd_millions_paid} million` },
+        { name: `Bulletin, ${oneLine(day(bulletin.released_at))}`, figure: `${bulletin.value} mb`, so: `Would be $${bond.usd_millions} million` },
+        { name: `Final report, ${oneLine(day(report.released_at))}`, figure: `${report.value} mb`, so: `Paid $${bond.usd_millions_paid} million` },
       ],
       text: "Its terms named the final report. Both figures are on the live oracle, as attested-only.",
       rule: (

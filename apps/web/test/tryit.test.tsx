@@ -219,7 +219,7 @@ describe("TryIt", () => {
     fireEvent.click(figure("Hurricanes"));
     expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
     await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
-    expect(rule("First print").textContent).toContain("Landfall bulletin, 920 mb");
+    expect(rule("First print").textContent).toContain("Landfall bulletin, 920\u00a0mb");
     expect(rule("Final report").textContent).toContain("YES");
     expect(chain.readResolution).toHaveBeenCalledWith(live, "NHC_LANDFALL_MB", 2015220, { tag: "Label", values: ["REPORT"] });
     expect(screen.getByText(/The center posts no hash/).textContent).toContain("attested-only");

@@ -15,7 +15,7 @@ describe("Cases", () => {
     expect(WHO.map((who) => [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent))).toEqual([
       ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
       ["Target as Argentina read it3.22%Nothing owed", "Target as the courts read it1.26%€1.33 billion owed"],
-      ["Bulletin, Oct 23, 2015920 mbWould be $100 million", "Final report, Feb 4, 2016932 mbPaid $50 million"],
+      ["Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million", "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million"],
       ["New index, old base$1.104Wrong for 11 days", "Both on one scale$1.166Fixed by a vote"],
     ]);
     expect(screen.getByText(/None of them used First Print\./)).toBeTruthy();

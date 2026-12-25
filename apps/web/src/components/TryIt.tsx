@@ -21,7 +21,7 @@ import {
   type Verdict,
 } from "../question";
 import { OpenMarket } from "./OpenMarket";
-import { Ext, Stamp, day as dayName, utc, type Answer as StampKind } from "./ui";
+import { Ext, Stamp, day as dayName, oneLine, utc, type Answer as StampKind } from "./ui";
 
 type Answer = { state: "loading" } | { state: "ok"; resolution: Resolution } | { state: "error"; error: string };
 
@@ -42,7 +42,7 @@ function defaultDay(known: readonly KnownValue[]): string {
 }
 
 function explain(figure: Figure, v: Verdict, r: Resolution): string {
-  if (r.tag === "Ready") return `${LABEL_NAMES[r.values[1]] ?? r.values[1]}, ${figure.value(r.values[0])}`;
+  if (r.tag === "Ready") return `${LABEL_NAMES[r.values[1]] ?? r.values[1]}, ${oneLine(figure.value(r.values[0]))}`;
   return v === "VOID" ? "This version was cancelled" : "No final version yet";
 }
 
@@ -158,7 +158,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
       {
         key: "AsOf",
         name: "As of a date",
-        hint: `The latest version out by ${dayName(`${day}T00:00:00Z`)}`,
+        hint: `The latest version out by ${oneLine(dayName(`${day}T00:00:00Z`))}`,
         policy: { tag: "AsOf", values: [endOfDay(day)] } as Policy,
       },
     ],

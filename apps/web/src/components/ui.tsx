@@ -115,3 +115,6 @@ export function utc(t: string | number | bigint): string {
 export function day(t: string | number | bigint): string {
   return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
+
+/** The same words, never broken across lines: a whole date, or a figure with its unit. */
+export const oneLine = (text: string): string => text.replaceAll(" ", "\u00a0");
