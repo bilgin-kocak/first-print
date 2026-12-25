@@ -7,6 +7,7 @@ import { triedLines } from "./bea";
 import { fetchTransaction } from "./horizon";
 import { HttpError } from "./http";
 import { matchMemo } from "./match";
+import { showJson } from "./ops";
 import { runScan } from "./scan";
 import { paths, readJson, type PostingsFile } from "./fixtures";
 
@@ -80,7 +81,7 @@ program
       process.exitCode = 1;
       return;
     }
-    console.log(JSON.stringify(r.extraction, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+    console.log(showJson(r.extraction, 2));
   });
 
 program.parseAsync().catch((e: unknown) => {

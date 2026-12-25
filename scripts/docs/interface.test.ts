@@ -20,7 +20,7 @@ describe.each([
 
   it("lists every function with its arguments", () => {
     const documented = [...chapter.matchAll(/^\| `(\w+\([^`]*\))` \|/gm)].map((m) => m[1]!);
-    const real = client.spec.funcs().map((f) => `${f.name}(${f.inputs.map((i) => i.name).join(", ")})`).filter((f) => !f.startsWith("__"));
+    const real = client.spec.funcs().map((f) => `${f.name.toString()}(${f.inputs.map((i) => i.name.toString()).join(", ")})`).filter((f) => !f.startsWith("__"));
     expect(documented.sort()).toEqual(real.sort());
   });
 

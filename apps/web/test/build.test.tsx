@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { wanted } from "../src/App";
 import { Build } from "../src/components/Build";
-import { DEPLOYMENTS, type Deployment } from "../src/data";
+import { DEPLOYMENTS } from "../src/data";
 import { NOTE_COUPON, askCommand, feedCommand } from "../src/snippets";
 import { live } from "./live";
 
@@ -43,7 +43,7 @@ describe("Build", () => {
     expect(command).toBe(
       [
         "stellar contract invoke --network testnet --send=no \\",
-        `  --id ${live.contracts!.feed!.id} \\`,
+        `  --id ${live.contracts.feed!.id} \\`,
         `  --source-account ${live.accounts.admin} \\`,
         `  -- lastprice --asset '{"Other":"20263_SECOND"}'`,
       ].join("\n"),
@@ -54,7 +54,7 @@ describe("Build", () => {
   });
 
   it("doesn't mention a feed that the deployment hasn't got", () => {
-    const { feed: _, ...contracts } = live.contracts!;
+    const { feed: _, ...contracts } = live.contracts;
     render(<Build deployment={{ ...live, contracts }} />);
     expect(screen.queryByText("Your contract already reads prices?")).toBeNull();
     expect(screen.getByLabelText("Ask the live oracle from a terminal")).toBeTruthy();
@@ -68,8 +68,8 @@ describe("Build", () => {
 
   it("offers no command for a build without a testnet oracle", () => {
     expect(askCommand(undefined)).toBeUndefined();
-    expect(askCommand({ ...live, network: "local" } as Deployment)).toBeUndefined();
-    expect(feedCommand({ ...live, network: "local" } as Deployment)).toBeUndefined();
+    expect(askCommand({ ...live, network: "local" })).toBeUndefined();
+    expect(feedCommand({ ...live, network: "local" })).toBeUndefined();
     render(<Build />);
     expect(screen.queryByRole("button")).toBeNull();
   });

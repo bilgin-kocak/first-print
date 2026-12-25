@@ -51,7 +51,9 @@ describe("the page's clock", () => {
     vi.useFakeTimers();
     page();
     const first = { ...parts.renders };
-    act(() => vi.advanceTimersByTime(5_000));
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
     const again = Object.keys(first).filter((name) => parts.renders[name] !== first[name]);
     expect(again).toEqual(expect.arrayContaining(["Next", "Timeline", "Markets", "Payrolls"]));
     for (const long of ["Hero", "Often", "Cases", "Feed", "OnChain"]) expect(again).not.toContain(long);

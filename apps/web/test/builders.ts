@@ -37,6 +37,6 @@ export function vintage(label: string, value: bigint, txHash: string, status: Vi
       doc_sha256: new Uint8Array(32),
       extractor: new Uint8Array(32),
       anchor: { ledger: 1, posted_at: 0n, tier: { tag: "GovAnchored", values: undefined }, tx_hash: hexToBytes(txHash) },
-    } as Vintage["input"],
+    },
   };
 }

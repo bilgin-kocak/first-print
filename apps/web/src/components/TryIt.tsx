@@ -54,12 +54,14 @@ const inWords = (day: string) => oneLine(dayName(endOfDay(day)));
 /** The rules that name a version of a figure. */
 const versionRules = (figure: Figure): Rule[] => [
   { key: "FirstPrint", name: "First print", hint: "The first version, revised or not", policy: { tag: "FirstPrint", values: undefined } },
-  ...figure.series.labels.slice(1).map((l) => ({
-    key: l,
-    name: LABEL_NAMES[l] ?? l,
-    hint: "This version and no other",
-    policy: { tag: "Label", values: [l] } as Policy,
-  })),
+  ...figure.series.labels.slice(1).map(
+    (l): Rule => ({
+      key: l,
+      name: LABEL_NAMES[l] ?? l,
+      hint: "This version and no other",
+      policy: { tag: "Label", values: [l] },
+    }),
+  ),
 ];
 
 /** The rule that names a day. */

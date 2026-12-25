@@ -58,7 +58,7 @@ describe("Cases", () => {
   it("says what is on Stellar already, in words its sources use", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     const group = screen.getByRole("group", { name: "On Stellar" });
-    const text = group.textContent!;
+    const text = group.textContent;
     const quoted = [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]!);
     expect(quoted).toHaveLength(2);
     for (const words of quoted) expect(`${demand.postings.uses} ${demand.postings.also}`).toContain(words);

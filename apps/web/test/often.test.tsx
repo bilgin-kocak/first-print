@@ -11,7 +11,7 @@ describe("Often", () => {
   it("leads with the count and says what was compared", () => {
     render(<Often />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("After 30 of 44 jobs reports, a revision changed an answer that was already paid");
-    const text = document.body.textContent!;
+    const text = document.body.textContent;
     expect(text).toContain("For 74 of the 601 (12%), at least one of them gives the other answer. 5.9 million contracts were traded on those.");
     expect(text).toContain("Kalshi pays on the first figure, as its rules say.");
     expect(text).toContain("A contract that settles by itself needs the version on chain.");

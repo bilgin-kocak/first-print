@@ -427,7 +427,7 @@ describe("TamperPanel", () => {
 
   it("says which memos count: the committed ones, and newer ones if Horizon has any", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const says = (text: string) => screen.findByText((_, e) => e?.tagName === "P" && e.textContent!.includes(`Commerce memos in this repo, ${text}.`));
+    const says = (text: string) => screen.findByText((_, e) => e?.tagName === "P" && e.textContent.includes(`Commerce memos in this repo, ${text}.`));
     render(<TamperPanel />);
     expect(await says("and Horizon shows nothing newer right now")).toBeTruthy();
     cleanup();

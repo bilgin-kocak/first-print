@@ -8,7 +8,6 @@ import { Header } from "../src/components/Header";
 import { Hero } from "../src/components/Hero";
 import { Markets } from "../src/components/Markets";
 import { Next } from "../src/components/Next";
-import { type Deployment } from "../src/data";
 import { BET, accountLink, betting, chance, fromVisitors, gap, holding, isNext, keepAccount, nextPairs, openAccount, owed, pays, startWith } from "../src/next";
 import type { MarketChain } from "../src/open-market";
 import { live } from "./live";
@@ -16,7 +15,7 @@ import { live } from "./live";
 const [jobs, growth] = nextPairs(live) as [ReturnType<typeof nextPairs>[number], ReturnType<typeof nextPairs>[number]];
 const START = 500_000_000n;
 const tag = <T extends string>(t: T) => ({ tag: t, values: undefined });
-const resolved = (side: Side["tag"]): State => ({ tag: "Resolved", values: [tag(side) as Side] });
+const resolved = (side: Side["tag"]): State => ({ tag: "Resolved", values: [tag(side)] });
 const nobody: Position = { yes: 0n, no: 0n, claimed: false };
 
 /** The market contract in memory. Every market starts with our two stakes. */
@@ -116,7 +115,7 @@ describe("the pairs of markets", () => {
   });
 
   it("aren't shown for a deployment without them", () => {
-    const { container } = render(<Next deployment={{ ...live, markets: [] } as Deployment} now={before} chainFor={() => fakeChain().chain} />);
+    const { container } = render(<Next deployment={{ ...live, markets: [] }} now={before} chainFor={() => fakeChain().chain} />);
     expect(container.textContent).toBe("");
   });
 
@@ -163,8 +162,8 @@ describe("what a bet pays", () => {
     expect(owed(m, { yes: BET, no: 0n, claimed: false })).toBe(pays(pools, "Yes"));
     expect(owed(m, { yes: BET, no: 0n, claimed: true })).toBe(0n);
     expect(owed(m, { yes: 0n, no: BET, claimed: false })).toBe(0n);
-    expect(owed({ ...m, state: tag("Open") as State }, { yes: BET, no: 0n, claimed: false })).toBe(0n);
-    expect(owed({ ...m, state: tag("Void") as State }, { yes: BET, no: BET, claimed: false })).toBe(2n * BET);
+    expect(owed({ ...m, state: tag("Open") }, { yes: BET, no: 0n, claimed: false })).toBe(0n);
+    expect(owed({ ...m, state: tag("Void") }, { yes: BET, no: BET, claimed: false })).toBe(2n * BET);
   });
 
   it("moves the odds", () => {
@@ -240,7 +239,7 @@ describe("the visitor's account", () => {
   it("shows up in a tab that was opened before another tab made it", async () => {
     const f = fakeChain();
     show(f.chain);
-    await f.chain.bet(b, 13n, tag("Yes") as Side, BET);
+    await f.chain.bet(b, 13n, tag("Yes"), BET);
     keepAccount(b);
     fireEvent(window, new StorageEvent("storage"));
     expect(await row("First print").findByText("You have 10 XLM on YES.")).toBeTruthy();
@@ -259,7 +258,7 @@ describe("the visitor's account", () => {
       return place(...args);
     };
     keepAccount(a);
-    await place(b, 13n, tag("No") as Side, BET);
+    await place(b, 13n, tag("No"), BET);
     show(f.chain);
     fireEvent.click(await row("First print").findByRole("button", { name: /Bet YES/ }));
     await row("First print").findByText("Placing the bet…");
@@ -274,8 +273,8 @@ describe("the visitor's account", () => {
   it("changes when a link to one is opened in the same tab, and the page says which one it is", async () => {
     const f = fakeChain();
     keepAccount(a);
-    await f.chain.bet(a, 13n, tag("Yes") as Side, BET);
-    await f.chain.bet(b, 13n, tag("No") as Side, BET);
+    await f.chain.bet(a, 13n, tag("Yes"), BET);
+    await f.chain.bet(b, 13n, tag("No"), BET);
     show(f.chain);
     expect(await row("First print").findByText("You have 10 XLM on YES.")).toBeTruthy();
     expect(screen.getByText(/This browser keeps your test account/)).toBeTruthy();
@@ -409,7 +408,7 @@ describe("Next", () => {
     const f = fakeChain();
     const kp = Keypair.random();
     keepAccount(kp);
-    await f.chain.bet(kp, 13n, tag("No") as Side, BET);
+    await f.chain.bet(kp, 13n, tag("No"), BET);
     show(f.chain);
     expect(await row("First print").findByText("You have 10 XLM on NO.")).toBeTruthy();
   });
@@ -446,7 +445,7 @@ describe("Next", () => {
     const f = fakeChain();
     const kp = Keypair.random();
     keepAccount(kp);
-    await f.chain.bet(kp, 13n, tag("Yes") as Side, BET);
+    await f.chain.bet(kp, 13n, tag("Yes"), BET);
     show(f.chain, after);
     fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
     fireEvent.click(await row("First print").findByRole("button", { name: /Settle/ }));
@@ -475,8 +474,8 @@ describe("Next", () => {
     const f = fakeChain();
     const kp = Keypair.random();
     keepAccount(kp);
-    await f.chain.bet(kp, 13n, tag("Yes") as Side, BET);
-    await f.chain.bet(kp, 14n, tag("Yes") as Side, BET);
+    await f.chain.bet(kp, 13n, tag("Yes"), BET);
+    await f.chain.bet(kp, 14n, tag("Yes"), BET);
     f.markets.get(13n)!.state = resolved("Yes");
     f.markets.get(14n)!.state = resolved("No");
     await f.chain.claim(kp, 13n);
@@ -490,9 +489,9 @@ describe("Next", () => {
     const f = fakeChain();
     const kp = Keypair.random();
     keepAccount(kp);
-    await f.chain.bet(kp, 13n, tag("Yes") as Side, BET);
-    await f.chain.bet(kp, 14n, tag("Yes") as Side, BET);
-    f.markets.get(13n)!.state = tag("Void") as State;
+    await f.chain.bet(kp, 13n, tag("Yes"), BET);
+    await f.chain.bet(kp, 14n, tag("Yes"), BET);
+    f.markets.get(13n)!.state = tag("Void");
     f.markets.get(14n)!.state = resolved("No");
     show(f.chain, after);
     fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
@@ -589,7 +588,7 @@ describe("Next", () => {
     const f = fakeChain();
     const kp = Keypair.random();
     keepAccount(kp);
-    await f.chain.bet(kp, 13n, tag("Yes") as Side, BET);
+    await f.chain.bet(kp, 13n, tag("Yes"), BET);
     f.markets.get(13n)!.state = resolved("Yes");
     const claim = f.chain.claim;
     f.chain.claim = async (...args) => {
@@ -599,7 +598,7 @@ describe("Next", () => {
     show(f.chain, after);
     fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
     fireEvent.click(await row("First print").findByRole("button", { name: /Collect/ }));
-    await waitFor(() => expect(row("First print").getByRole("status").textContent!.trim()).toBe("You collected 18.3 XLM."));
+    await waitFor(() => expect(row("First print").getByRole("status").textContent.trim()).toBe("You collected 18.3 XLM."));
   });
 
   it("puts a refusal in words", async () => {
@@ -633,10 +632,10 @@ describe("the words", () => {
   it("says what became of it once the market has settled", () => {
     const m = (state: State) => ({ yes_pool: START + BET, no_pool: START, state }) as Market;
     const p = { yes: BET, no: 0n, claimed: false };
-    expect(holding(p, m(tag("Open") as State))).toBe("You have 10 XLM on YES.");
+    expect(holding(p, m(tag("Open")))).toBe("You have 10 XLM on YES.");
     expect(holding(p, m(resolved("No")))).toBe("You had 10 XLM on YES, and NO won.");
-    expect(holding(p, m(tag("Void") as State))).toBe("You had 10 XLM on YES. Everyone gets their stake back.");
+    expect(holding(p, m(tag("Void")))).toBe("You had 10 XLM on YES. Everyone gets their stake back.");
     expect(holding({ ...p, claimed: true }, m(resolved("Yes")))).toBe("You collected 18.3 XLM.");
-    expect(holding({ ...p, claimed: true }, m(tag("Void") as State))).toBe("You collected 10 XLM.");
+    expect(holding({ ...p, claimed: true }, m(tag("Void")))).toBe("You collected 10 XLM.");
   });
 });

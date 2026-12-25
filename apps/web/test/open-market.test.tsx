@@ -20,14 +20,14 @@ const ask: om.MarketAsk = {
 };
 const tag = <T extends string>(t: T) => ({ tag: t, values: undefined });
 const ready = (value: bigint, label: string): OracleAnswer => ({ tag: "Answered", values: [{ tag: "Ready", values: [value, label, 1n] }] });
-const PENDING: OracleAnswer = { tag: "Answered", values: [tag("Pending")] } as OracleAnswer;
+const PENDING: OracleAnswer = { tag: "Answered", values: [tag("Pending")] };
 
 /** A market contract in memory, with a clock that moves only when the run sleeps. */
 function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
   const calls: string[] = [];
   let now = 1_000;
   let terms: Terms | undefined;
-  let state: State = tag("Open") as State;
+  let state: State = tag("Open");
   const bets = new Map<string, Side["tag"]>();
   const chain: om.MarketChain = {
     oracle: "CORACLE",
@@ -47,9 +47,9 @@ function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
     settle: async () => {
       if (now < Number(terms!.betting_closes_at)) throw new ContractCallError("settle", "NotReady");
       const r = answer.tag === "Answered" ? answer.values[0] : undefined;
-      if (r?.tag === "Ready") state = { tag: "Resolved", values: [tag(r.values[0] > terms!.threshold ? "Yes" : "No") as Side] };
+      if (r?.tag === "Ready") state = { tag: "Resolved", values: [tag(r.values[0] > terms!.threshold ? "Yes" : "No")] };
       else if (now < Number(terms!.resolve_by)) throw new ContractCallError("settle", "NotReady");
-      else state = tag("Void") as State;
+      else state = tag("Void");
       calls.push(`settle at ${now}`);
       return "t-settle";
     },

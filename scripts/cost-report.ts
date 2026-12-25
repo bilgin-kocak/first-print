@@ -9,6 +9,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DeploymentFile, rpcServer } from "@first-print/chain";
+import { rpc } from "@stellar/stellar-sdk";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const path = resolve(root, process.argv[2] ?? "deployments/testnet.json");
@@ -40,16 +41,15 @@ function operation(label: string): string {
   return words[0] ?? label;
 }
 
-// The SDK's XDR classes are loosely typed here on purpose: only these fields are read.
-/* eslint-disable @typescript-eslint/no-explicit-any */
 async function cost(label: string, hash: string): Promise<TxCost> {
-  const r: any = await server.getTransaction(hash);
-  if (r.status !== "SUCCESS") throw new Error(`${label} ${hash}: ${r.status} (older than RPC's retention window?)`);
+  const r = await server.getTransaction(hash);
+  if (r.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`${label} ${hash}: ${r.status} (older than RPC's retention window?)`);
   const env = r.envelopeXdr;
   const tx = env.type === "envelopeTypeTxFeeBump" ? env.value.tx.innerTx.value.tx : env.value.tx;
   const data = tx.ext?.type === "sorobanData" ? tx.ext.value : undefined;
-  const meta = r.resultMetaXdr.value.sorobanMeta?.ext;
-  const v1 = meta?.type === "v1" ? meta.value : undefined;
+  const meta = r.resultMetaXdr.value;
+  const paid = "sorobanMeta" in meta ? meta.sorobanMeta?.ext : undefined;
+  const v1 = paid?.type === "v1" ? paid.value : undefined;
   const resourceFee = v1 ? BigInt(v1.totalNonRefundableResourceFeeCharged) + BigInt(v1.totalRefundableResourceFeeCharged) : 0n;
   return {
     label,
@@ -64,7 +64,6 @@ async function cost(label: string, hash: string): Promise<TxCost> {
     rent_fee_stroops: v1 ? BigInt(v1.rentFeeCharged).toString() : "0",
   };
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 const xlm = (stroops: bigint) => (Number(stroops) / 1e7).toFixed(4);
 const n = (x: number) => x.toLocaleString("en-US");

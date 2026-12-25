@@ -6,7 +6,7 @@ import { live } from "./live";
 
 afterEach(cleanup);
 
-const answer = (question: string) => screen.getByText(question).nextElementSibling!.textContent!;
+const answer = (question: string) => screen.getByText(question).nextElementSibling!.textContent;
 
 describe("Limits", () => {
   it("says what stands between this version and real money", () => {

@@ -116,17 +116,17 @@ describe("versionFacts", () => {
   });
 
   it("points out an anchor that isn't the posting this build knows", () => {
-    expect(facts(sec!, onChain(vintage("SECOND", 43n, "cd".repeat(32), final))).otherAnchor).toBe("cd".repeat(32));
+    expect(facts(sec, onChain(vintage("SECOND", 43n, "cd".repeat(32), final))).otherAnchor).toBe("cd".repeat(32));
   });
 
   it("shows no memo for a document from before Commerce's first posting", () => {
-    expect(facts(versionRows(20251)[0]!)).toMatchObject({ known: true, memo: undefined, postingTx: undefined, postedAt: undefined });
+    expect(facts(versionRows(20251)[0])).toMatchObject({ known: true, memo: undefined, postingTx: undefined, postedAt: undefined });
   });
 
   it("waits for the hash only if the oracle was read and never had the figure", () => {
     expect(facts(third).out?.figure).toBe("4.3");
     expect([undefined, onChain(), loading, failed, onChain(vintage("THIRD", 99n, "aa", voided))].map((c) => facts(third, c).awaited)).toEqual([true, true, false, false, false]);
-    expect(facts(versionRows(20252)[0]!)).toMatchObject({ early: true, known: false });
-    expect(facts(adv!)).toMatchObject({ early: false, awaited: false });
+    expect(facts(versionRows(20252)[0])).toMatchObject({ early: true, known: false });
+    expect(facts(adv)).toMatchObject({ early: false, awaited: false });
   });
 });

@@ -45,7 +45,7 @@ describe("Revision", () => {
     expect(wrong.textContent).toMatch(/From Oct 3, 2023\$1\.104 instead of \$1\.166120\.551 ÷ 109\.195.*wrong for 11 daily runs\. In 6 of them.*898,851 tokens/);
     expect(after.textContent).toMatch(/From Oct 14, 2023\$1\.166120\.551 ÷ 103\.422/);
     for (const li of [before, wrong, after]) {
-      const [index, base] = li.querySelector(".gap-sum")!.textContent!.split(" ÷ ").map(Number) as [number, number];
+      const [index, base] = li.querySelector(".gap-sum")!.textContent.split(" ÷ ").map(Number) as [number, number];
       expect(li.querySelector(".gap-figure")!.textContent).toMatch((index / base).toFixed(3));
     }
     expect(within(after).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(
@@ -55,7 +55,7 @@ describe("Revision", () => {
 
   it("quotes the proposal word for word and claims no use of First Print", () => {
     const { container } = render(<Revision />);
-    const text = container.textContent!;
+    const text = container.textContent;
     expect(found.proposal.quotes.next).toContain(/“(alternative data sources[^”]*)”/.exec(text)![1]!);
     expect(text).toContain("then worth about $32 million");
     expect(text).toContain("Ampleforth doesn’t use First Print, and the live oracle carries this index’s quarterly change, not its level.");

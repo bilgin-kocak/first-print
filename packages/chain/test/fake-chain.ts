@@ -139,7 +139,7 @@ export class FakeChain {
       send: async (_net: unknown, label: string, call: Call<unknown>) => {
         const { hash, result } = this.submit(label, call);
         // The later a transaction, the later its answer: a caller that doesn't wait for all of them is found out.
-        for (let turns = 20 * this.sent.length; turns > 0; turns--) await undefined;
+        for (let turns = 20 * this.sent.length; turns > 0; turns--) await Promise.resolve();
         return { record: record(label, hash), result };
       },
       eventTx: async (_net: unknown, _contract: string, t: string[], label: string) => {

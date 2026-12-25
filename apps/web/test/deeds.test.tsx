@@ -79,7 +79,7 @@ function show(chain: MarketChain, now = before) {
   return view;
 }
 const row = (version: string) => within(screen.getByRole("article", { name: new RegExp(`^${version}`) }));
-const said = (version = "First print") => row(version).getByRole("status").textContent!.replace(/\s+/g, " ").trim();
+const said = (version = "First print") => row(version).getByRole("status").textContent.replace(/\s+/g, " ").trim();
 const press = (button: RegExp, version = "First print") => fireEvent.click(row(version).getByRole("button", { name: button }));
 const openLink = (hash: string) => {
   window.location.hash = hash;

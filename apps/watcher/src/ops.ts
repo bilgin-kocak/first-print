@@ -32,7 +32,8 @@ export interface OpsContext {
 }
 
 export const txLine = (r: TxRecord) => `${r.hash}${r.explorer ? ` ${r.explorer}` : ""}`;
-export const showJson = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
+export const showJson = (v: unknown, indent?: number) =>
+  JSON.stringify(v, (_k, x: unknown) => (typeof x === "bigint" ? x.toString() : x), indent);
 
 const sourceUrlFor = (root: string, docSha256: string) =>
   readJson<BeaIndexFile>(paths(root).beaIndex).entries.find((e) => e.sha256 === docSha256)?.url;

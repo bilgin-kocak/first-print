@@ -34,7 +34,7 @@ export function usePools(
 ): { seen: Readonly<Record<number, Seen>>; look: Look } {
   const [seen, setSeen] = useState<Readonly<Record<number, Seen>>>({});
   /** Reads can come back out of order, so they are counted: an older one never replaces the `newest` that a market has. */
-  const reads = useRef({ asked: 0, running: 0, newest: {} as Record<number, number> });
+  const reads = useRef<{ asked: number; running: number; newest: Record<number, number> }>({ asked: 0, running: 0, newest: {} });
 
   const look = useCallback<Look>(
     async (ids, user) => {

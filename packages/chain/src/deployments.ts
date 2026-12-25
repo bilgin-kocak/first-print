@@ -46,7 +46,7 @@ export class DeploymentFile {
   require<K extends keyof Deployment>(key: K): NonNullable<Deployment[K]> {
     const v = this.data[key];
     if (v === undefined || v === null) throw new Error(`${this.path} has no ${String(key)} yet`);
-    return v as NonNullable<Deployment[K]>;
+    return v;
   }
 
   /** One of our contracts, which has to be deployed already. */

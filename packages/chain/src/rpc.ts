@@ -67,7 +67,7 @@ class PatientServer extends rpc.Server {
     for (let i = 1; ; i++) {
       const r = await super.sendTransaction(tx);
       if (r.status === "PENDING") return r;
-      if (r.status === "DUPLICATE" || (await this._getTransaction(r.hash)).status !== "NOT_FOUND") return { ...r, status: "PENDING" };
+      if (r.status === "DUPLICATE" || (await this._getTransaction(r.hash)).status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return { ...r, status: "PENDING" };
       if (r.status === "ERROR" || i >= this.attempts) return r;
       await this.pause(i);
     }

@@ -1,4 +1,4 @@
-import { Asset, Contract, Operation, SorobanDataBuilder, TransactionBuilder, contract, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { Asset, Contract, Operation, SorobanDataBuilder, TransactionBuilder, contract, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
 import { rpcServer } from "./rpc";
@@ -144,15 +144,14 @@ type Call<T> = Promise<contract.AssembledTransaction<T | contract.Result<T>>>;
 function unwrapped<T>(what: string, value: T | contract.Result<T>): T {
   const wrapped = typeof value === "object" && value !== null && "isErr" in value && typeof value.isErr === "function";
   if (!wrapped) return value as T;
-  const result = value as contract.Result<T>;
-  if (result.isErr()) throw new ContractCallError(what, "unrecognised contract error");
-  return result.unwrap();
+  if (value.isErr()) throw new ContractCallError(what, "unrecognised contract error");
+  return value.unwrap();
 }
 
 /** Simulated read: returns the function's value, or throws the contract error's name. */
 export async function read<T>(what: string, call: Call<T>): Promise<T> {
   const t = await call;
-  const failure = simulatedError(t as contract.AssembledTransaction<unknown>);
+  const failure = simulatedError(t);
   if (failure) throw new ContractCallError(what, failure);
   return unwrapped(what, t.result);
 }
@@ -191,8 +190,8 @@ export async function send<T>(
   const hash = sent.sendTransactionResponse?.hash;
   if (!hash) throw new Error(`${label}: no transaction hash returned`);
   const got = sent.getTransactionResponse;
-  if (got && got.status !== "SUCCESS") throw new TransactionFailedError(label, hash, got.status);
-  const ledger = got && "ledger" in got ? (got.ledger as number) : undefined;
+  if (got && got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new TransactionFailedError(label, hash, got.status);
+  const ledger = got && "ledger" in got ? got.ledger : undefined;
   return {
     record: { label, hash, ledger, at: new Date().toISOString(), explorer: net.explorerTx(hash) },
     result: unwrapped(label, sent.result),
@@ -278,7 +277,7 @@ export async function sendRefused(
   const sent = await server.sendTransaction(tx);
   if (sent.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(sent.errorResult ?? sent.status)}`);
   const final = await server.pollTransaction(sent.hash, { attempts: VALID_S });
-  if (final.status !== "FAILED") throw new TransactionFailedError(label, sent.hash, final.status);
+  if (final.status !== rpc.Api.GetTransactionStatus.FAILED) throw new TransactionFailedError(label, sent.hash, final.status);
   const said = failure(final.diagnosticEventsXdr);
   if (said !== why) throw new Error(`${label}: transaction ${sent.hash} failed with ${said ?? "no reason given"}, the simulation with ${why}`);
   const code = /^Error\(Contract, #(\d+)\)$/.exec(why)?.[1];
@@ -329,6 +328,6 @@ async function submitOperation(net: Net, kp: Keypair, op: xdr.Operation, label: 
   const res = await server.sendTransaction(prepared);
   if (res.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult ?? res.status)}`);
   const final = await server.pollTransaction(res.hash, { attempts: VALID_S });
-  if (final.status !== "SUCCESS") throw new TransactionFailedError(label, res.hash, final.status);
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new TransactionFailedError(label, res.hash, final.status);
   return { label, hash: res.hash, ledger: final.ledger, at: new Date().toISOString(), explorer: net.explorerTx(res.hash) };
 }
