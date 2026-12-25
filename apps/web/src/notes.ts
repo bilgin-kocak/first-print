@@ -1,7 +1,7 @@
 /** The GDP-linked notes and the swap that the demo run settled (examples/note, examples/swap), from its deployment file. */
 import type { Deployment, NoteRecord, SwapRecord } from "./data";
 
-export type PaidNote = NoteRecord & { pay: NonNullable<NoteRecord["pay"]> };
+type PaidNote = NoteRecord & { pay: NonNullable<NoteRecord["pay"]> };
 
 export const paidNotes = (d: Deployment | undefined): PaidNote[] => (d?.notes ?? []).flatMap((n) => (n.pay ? [{ ...n, pay: n.pay }] : []));
 

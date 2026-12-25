@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { Market, Position } from "@first-print/bindings/market";
 import type { Pair } from "./next";
 import type { MarketChain } from "./open-market";
-import { trouble } from "./trouble";
 
 /** How often the pools are read again while the section is on screen, so that a bet from elsewhere shows up. */
 const EVERY_MS = 12_000;
@@ -53,7 +52,7 @@ export function usePools(
             const [market, position] = await Promise.all([chain.market(BigInt(id)), user ? chain.position(BigInt(id), user) : undefined]);
             put(() => ({ market, position, of: user }));
           } catch (e) {
-            trouble(e);
+            console.warn(e);
             put((old) => ({ ...old, failed: true }));
           }
         }),
