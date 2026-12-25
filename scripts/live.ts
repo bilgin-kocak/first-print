@@ -1,9 +1,9 @@
 /**
- * pnpm live <command>: deploys and runs the live testnet stack (PLAN M2/M3).
+ * pnpm live <command>: deploys and runs the live testnet stack (ops/README.md).
  * In GitHub Actions the keys come from the FP_MASTER_SEED secret; for a local
  * rehearsal pass --allow-file-keys with FP_KEYS_DIR, FP_DEPLOYMENT and
- * FP_CAPTURE_DIR set to scratch locations. Every id and hash this writes comes from a submitted
- * transaction.
+ * FP_CAPTURE_DIR set to scratch locations. Every id and hash this writes comes
+ * from a submitted transaction.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -28,7 +28,6 @@ import {
   send,
   writeNetwork,
   type MarketSpec,
-  type Net,
 } from "@first-print/chain";
 import type { ReleaseFigure } from "@first-print/core/extract";
 import type { DownloadedPdf } from "@first-print/watcher";
@@ -55,7 +54,7 @@ import { loadStormIndex } from "./storm-fixtures";
 const root = repoRoot();
 const XLM = 10_000_000n;
 
-/** The live market (PLAN §3 M2). SECOND printed 4.3; does THIRD hold at or above it? */
+/** The live market (SPEC §8, M2). The second estimate said 4.3%. Does the third hold it? */
 const THIRD_MARKET: MarketSpec = {
   name: "us-gdp-2026q3-third-gte-4.3",
   question: "Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?",
@@ -74,11 +73,10 @@ const THIRD_MARKET: MarketSpec = {
 };
 
 /**
- * Every GDP release Commerce has posted inside Horizon's retention window
- * (Q4 2025 to Q3 2026 SECOND), proposed through the full pipeline (SPEC M3:
- * "Q3 ADV and SECOND, and Q1/Q2 if verified"). Q2 2025 is left out: its
- * advance estimate predates the postings, and label order needs it. Q3 2025
- * used the INITIAL/UPDATED labels, which the series does not have.
+ * The GDP releases from Q4 2025 on that Commerce has posted a hash for. Two
+ * earlier quarters are left out: Q2 2025's advance estimate is older than the
+ * postings, and the oracle takes estimates in order. Q3 2025's estimates have
+ * other names, INITIAL and UPDATED, which this series doesn't have.
  */
 const LIVE_PDFS = [
   "gdp4q25-adv.pdf",
@@ -109,27 +107,23 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
  */
 const WATCH = { since: "2026-12-23T00:00:00Z", from: "2026-12-23T13:25:00Z", until: "2026-12-29T18:30:00Z" };
 
-function context(o: Opts) {
+/** What every command works with. Refuses a deployment file that belongs to another network or to other keys. */
+function open(o: Opts, create = false): OpsContext & { root: string } {
   const net = writeNetwork();
   const keys = Keys.fromEnv({ requireMaster: !o.allowFileKeys, root });
   const path = resolve(root, o.deployment);
-  return { net, keys, path };
-}
-
-function loadOrCreate(o: Opts, create = false): { file: DeploymentFile; net: ReturnType<typeof writeNetwork>; keys: Keys } {
-  const { net, keys, path } = context(o);
-  const kind = o.allowFileKeys ? "rehearsal" : "live";
+  const rest = { net, keys, horizon: o.horizon, root, log };
   if (DeploymentFile.exists(path)) {
     const file = DeploymentFile.load(path);
     if (file.data.network_passphrase !== net.passphrase) throw new Error(`${path} belongs to another network`);
     if (file.data.key_source !== keys.source) throw new Error(`${path} used ${file.data.key_source} keys, this run has ${keys.source}`);
     if (file.data.accounts.admin !== keys.publicKey("admin")) throw new Error(`${path} has another admin; wrong key source`);
-    return { file, net, keys };
+    return { ...rest, file };
   }
   if (!create) throw new Error(`${path} does not exist; run accounts or deploy first`);
   const accounts = Object.fromEntries(ACCOUNT_ROLES.map((r) => [r, keys.publicKey(r)]));
   const file = DeploymentFile.create(path, {
-    kind,
+    kind: o.allowFileKeys ? "rehearsal" : "live",
     network: net.name,
     network_passphrase: net.passphrase,
     rpc_url: net.rpcUrl,
@@ -138,19 +132,19 @@ function loadOrCreate(o: Opts, create = false): { file: DeploymentFile; net: Ret
     native_sac: nativeSac(net),
   });
   log(`created ${path}`);
-  return { file, net, keys };
+  return { ...rest, file };
 }
 
 async function cmdAccounts(o: Opts) {
-  const { file, net, keys } = loadOrCreate(o, true);
+  const { file, net, keys } = open(o, true);
   file.data.accounts = await fundAccounts(net, keys, ACCOUNT_ROLES, log);
   file.save();
 }
 
 async function cmdDeploy(o: Opts) {
-  const { file, net, keys } = loadOrCreate(o, true);
-  await fundAccounts(net, keys, ["admin"], log);
-  await deployStack({ net, keys, file, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, series: [SERIES.US_REAL_GDP_SAAR, SERIES.US_PAYEMS_CHG], log });
+  const ctx = open(o, true);
+  await fundAccounts(ctx.net, ctx.keys, ["admin"], log);
+  await deployStack({ ...ctx, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, series: [SERIES.US_REAL_GDP_SAAR, SERIES.US_PAYEMS_CHG] });
 }
 
 /**
@@ -160,34 +154,31 @@ async function cmdDeploy(o: Opts) {
  * feed for four months. Run the command again before they are over.
  */
 async function cmdFeed(o: Opts) {
-  const { file, net, keys } = loadOrCreate(o);
+  const ctx = open(o);
+  const { file, net, keys } = ctx;
   const series = SERIES.US_REAL_GDP_SAAR.id;
   const firstPeriod = Math.min(...file.data.vintages.filter((v) => v.series === series).map((v) => v.period));
-  const feed = await deployFeed({ net, keys, file, wasm: loadBuiltWasm(root).feed, series, firstPeriod, log });
+  const feed = await deployFeed({ ...ctx, wasm: loadBuiltWasm(root).feed, series, firstPeriod });
   const { record } = await send(net, "renew feed", feedClient(net, feed.id, keys.keypair("admin")).config());
   file.record(record);
   log(`feed ${feed.id}: renewed in ${record.hash}`);
 }
 
 async function cmdPropose(o: Opts, pdfs: string[], figure?: ReleaseFigure) {
-  const { file, net, keys } = loadOrCreate(o);
-  for (const p of pdfs) {
-    const pdf = new Uint8Array(readFileSync(resolve(root, p)));
-    await proposeDocument({ file, net, keys, horizon: o.horizon, root, log }, pdf, { name: basename(p), figure });
-  }
+  const ctx = open(o);
+  for (const p of pdfs) await proposeDocument(ctx, new Uint8Array(readFileSync(resolve(root, p))), { name: basename(p), figure });
 }
 
 /** The PCE price index from the same documents: a second series behind the same hashes. */
 async function cmdPrices(o: Opts) {
-  const { file, net, keys } = loadOrCreate(o);
-  await registerSeries({ net, admin: keys.keypair("admin"), file, series: [SERIES.US_PCE_PRICES_SAAR], log });
+  const ctx = open(o);
+  await registerSeries({ ...ctx, admin: ctx.keys.keypair("admin"), series: [SERIES.US_PCE_PRICES_SAAR] });
   await cmdPropose(o, LIVE_PDFS, "prices");
 }
 
 /** The four versions of June 2025's jobs figure. Attested-only: BLS posts no hash that could back them. */
 async function cmdLabor(o: Opts) {
-  const { file, net, keys } = loadOrCreate(o);
-  const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
+  const ctx = open(o);
   for (const e of loadLaborIndex(root).entries) {
     const csv = readFileSync(join(root, "fixtures/labor", e.file), "utf8");
     await proposePayems(ctx, { label: e.label, period: e.period, csv, releasedAt: e.released_at_unix, sourceUrl: e.url });
@@ -196,24 +187,23 @@ async function cmdLabor(o: Opts) {
 
 /** Hurricane Patricia's pressure at landfall, as given that evening and in the final report. Attested-only: NHC posts no hash either. */
 async function cmdStorm(o: Opts) {
-  const { file, net, keys } = loadOrCreate(o);
-  await registerSeries({ net, admin: keys.keypair("admin"), file, series: [SERIES.NHC_LANDFALL_MB], log });
-  const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
+  const ctx = open(o);
+  await registerSeries({ ...ctx, admin: ctx.keys.keypair("admin"), series: [SERIES.NHC_LANDFALL_MB] });
   for (const e of loadStormIndex(root).entries) await proposeLandfall(ctx, readFileSync(join(root, "fixtures/storms", e.file)), e.url);
 }
 
 async function cmdOpenMarket(o: Opts) {
-  const { file, net, keys } = loadOrCreate(o);
-  await fundAccounts(net, keys, THIRD_MARKET.bets.map((b) => b.role), log);
-  await openMarket({ net, keys, file, spec: THIRD_MARKET, log });
+  const ctx = open(o);
+  await fundAccounts(ctx.net, ctx.keys, THIRD_MARKET.bets.map((b) => b.role), log);
+  await openMarket({ ...ctx, spec: THIRD_MARKET });
 }
 
 /** The markets on the next official figures (PLAN C33), with our equal starting stakes. */
 async function cmdNext(o: Opts, schedule: string) {
-  const { file, net, keys } = loadOrCreate(o);
+  const ctx = open(o);
   const specs = nextMarkets(loadSchedule(root, schedule));
-  await fundAccounts(net, keys, [...new Set(specs.flatMap((s) => s.bets.map((b) => b.role)))], log);
-  for (const spec of specs) await openMarket({ net, keys, file, spec, log });
+  await fundAccounts(ctx.net, ctx.keys, [...new Set(specs.flatMap((s) => s.bets.map((b) => b.role)))], log);
+  for (const spec of specs) await openMarket({ ...ctx, spec });
 }
 
 /**
@@ -223,7 +213,7 @@ async function cmdNext(o: Opts, schedule: string) {
  * print gets the version after it. So settle what still waits for it first.
  */
 async function cmdSkip(o: Opts, series: string, period: number, label: string) {
-  const { file, net, keys } = loadOrCreate(o);
+  const { file, net, keys } = open(o);
   const oracle = oracleClient(net, file.contract("oracle").id, keys.keypair("admin"));
   if ((await read("period", oracle.period({ series, period }))).skipped.includes(label)) {
     log(`${series} ${period} ${label}: already skipped`);
@@ -235,12 +225,12 @@ async function cmdSkip(o: Opts, series: string, period: number, label: string) {
 }
 
 async function cmdStatus(o: Opts) {
-  const { path } = context(o);
+  const path = resolve(root, o.deployment);
   if (!DeploymentFile.exists(path)) {
     console.log(`${path}: no deployment yet`);
     return;
   }
-  const { file, net } = loadOrCreate(o);
+  const { file, net } = open(o);
   const c = file.require("contracts");
   console.log(JSON.stringify({ oracle: c.oracle?.id, market: c.market?.id, network: net.name }, null, 2));
   if (!c.oracle) return;
@@ -258,14 +248,14 @@ async function cmdStatus(o: Opts) {
 }
 
 /** The awaited record, if it is on chain and not voided. */
-async function thirdOnChain(net: Net, oracleId: string) {
-  const state = await read("period", oracleClient(net, oracleId).period({ series: AWAITED.series, period: AWAITED.period }));
+async function thirdOnChain({ net, file }: OpsContext) {
+  const state = await read("period", oracleClient(net, file.contract("oracle").id).period({ series: AWAITED.series, period: AWAITED.period }));
   return state.vintages.find((v) => v.status.tag !== "Voided" && v.input.label === AWAITED.label);
 }
 
 async function cmdSettle(o: Opts, waitUntil?: number) {
-  const { file, net, keys } = loadOrCreate(o);
-  await settleAll({ file, net, keys, horizon: o.horizon, root, log }, file.data.markets, waitUntil);
+  const ctx = open(o);
+  await settleAll(ctx, ctx.file.data.markets, waitUntil);
 }
 
 /** For watch-shift.yml: exit code 0 when a watch run would have nothing to do. */
@@ -310,14 +300,13 @@ async function recordJobs(ctx: OpsContext, r: Release) {
   const { bytes, meta } = download(url);
   log(`kept ${keep(`payems-${vintage}.csv`, bytes, { url, sha256: sha256Hex(bytes), size: bytes.length, ...meta })}`);
   const releasedAt = unixSeconds(r.released_at);
-  await proposePayems(ctx, { label: r.label, period: r.period, csv: bytes.toString("utf8"), releasedAt, sourceUrl: url });
+  await proposePayems(ctx, { label: r.label, period: r.period, csv: new TextDecoder().decode(bytes), releasedAt, sourceUrl: url });
 }
 
 /** One pass for .github/workflows/due.yml. */
 async function cmdDue(o: Opts, schedule: string) {
-  const { file, net, keys } = loadOrCreate(o);
-  const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
-  await duePass(file.data, loadSchedule(root, schedule), Date.now(), {
+  const ctx = open(o);
+  await duePass(ctx.file.data, loadSchedule(root, schedule), Date.now(), {
     record: (r) => (r.series === SERIES.US_PAYEMS_CHG.id ? recordJobs : recordGrowth)(ctx, r),
     settle: (markets) => settleAll(ctx, markets),
     log,
@@ -341,10 +330,8 @@ interface WatchOpts {
  * THIRD record once that is final, or at its `resolve_by` without it.
  */
 async function cmdWatch(o: Opts, w: WatchOpts) {
-  const { file, net, keys } = loadOrCreate(o);
-  const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
-  const oracleId = file.require("contracts").oracle?.id;
-  if (!oracleId) throw new Error("deploy first");
+  const ctx = open(o);
+  const { data } = ctx.file;
   const matcher = new PdfMatcher();
   const window = {
     since: w.since,
@@ -356,17 +343,17 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
   log(`watch: since ${w.since}, polling from ${w.from} to ${w.until}, this run stops by ${isoSeconds(Math.min(window.until, window.stop))}`);
   await watchLoop(window, {
     record: async () => {
-      const third = await thirdOnChain(net, oracleId);
+      const third = await thirdOnChain(ctx);
       if (!third) return undefined;
       const finalAt = Number(third.finalizes_at) * 1000;
       const summary = `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${isoSeconds(finalAt)}`;
-      return { summary, finalAt, saved: isRecorded(file.data, AWAITED) };
+      return { summary, finalAt, saved: isRecorded(data, AWAITED) };
     },
     postings: async () => (await officialPostingsSince(o.horizon, w.since)).postings,
     match: (p) => matcher.match(p.memo_hex, expectedGdpPdfUrls(AWAITED.period, AWAITED.label, [new Date(p.posted_at), new Date()])),
     propose: (p, pdf) => captureRelease(ctx, p, pdf),
-    settle: w.settle ? (waitUntil) => settleAll(ctx, watchedMarkets(file.data, window.until), waitUntil) : undefined,
-    deadlines: () => openDeadlines(file.data, window.until),
+    settle: w.settle ? (waitUntil) => settleAll(ctx, watchedMarkets(data, window.until), waitUntil) : undefined,
+    deadlines: () => openDeadlines(data, window.until),
     now: Date.now,
     sleep,
     log,
