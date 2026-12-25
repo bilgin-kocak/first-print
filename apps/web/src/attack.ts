@@ -11,6 +11,7 @@ import { claimMessage, encodeClaim, networkId, nextPeriod, sha256, signMessage, 
 import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
 import { idOf, netOf } from "./chain";
 import { GDP, type Deployment } from "./data";
+import { getJson } from "./horizon";
 import { STAKE } from "./open-market";
 import { trouble } from "./trouble";
 
@@ -29,13 +30,14 @@ export interface Target {
 
 export function targetOf(d: Deployment): Target | undefined {
   const first = d.vintages.filter((v) => v.series === GDP.id && v.label === GDP.labels[0] && !v.voided_tx).sort((a, b) => b.period - a.period)[0];
-  if (!first || !d.attestors) return undefined;
+  const next = first && nextPeriod(first.period);
+  if (!next || !d.attestors) return undefined;
   const m = d.markets[0];
   return {
     period: first.period,
     value: BigInt(first.value),
     proposeTx: first.propose_tx,
-    next: nextPeriod(first.period)!,
+    next,
     market: m && { id: m.id, question: m.question, closesAt: m.betting_closes_at },
     attestors: { threshold: d.attestors.threshold, count: d.attestors.public_keys_hex.length },
   };
@@ -96,9 +98,8 @@ export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
     },
     now: () => BigInt(Math.floor(Date.now() / 1000)),
     signatures: async (tx) => {
-      const res = await fetch(`${net.horizonUrl}/transactions/${tx}`);
-      if (!res.ok) throw new Error(`Horizon answered ${res.status} for the original transaction`);
-      return signaturesIn(((await res.json()) as { envelope_xdr: string }).envelope_xdr, net.passphrase);
+      const { envelope_xdr } = await getJson<{ envelope_xdr: string }>(`${net.horizonUrl}/transactions/${tx}`);
+      return signaturesIn(envelope_xdr, net.passphrase);
     },
     message: (period, v) =>
       claimMessage(
@@ -161,7 +162,10 @@ function invented(stored: VintageInput, value: bigint, now: bigint): VintageInpu
 export async function attack(chain: AttackChain, t: Target, id: AttackId, value: bigint): Promise<Outcome> {
   const call = async () => {
     if (id === "admin") return chain.throwOut(t.period);
-    if (id === "bet") return chain.bet(t.market!.id);
+    if (id === "bet") {
+      if (!t.market) throw new Error("this deployment has no market to bet on");
+      return chain.bet(t.market.id);
+    }
     const stored = await chain.stored(t.period);
     if (id === "overwrite") return chain.propose(t.period, { ...stored, value }, []);
     const v = invented(stored, value, chain.now());

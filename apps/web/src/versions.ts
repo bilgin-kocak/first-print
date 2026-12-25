@@ -1,7 +1,7 @@
 /** The versions of one figure: what this build's files have of each, and how each one stands on the oracle. */
 import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
-import type { Status } from "@first-print/core";
-import { chainStatus, hex } from "./chain";
+import { bytesToHex, type Status } from "@first-print/core";
+import { chainStatus } from "./chain";
 import type { Tone } from "./components/ui";
 import {
   FIRST_POSTING,
@@ -136,9 +136,9 @@ export function versionFacts(row: VersionRow, at: { deployment?: Deployment; cha
   const stored = live?.input;
   /** The posting that the oracle stored with the value. */
   const anchor = stored?.anchor.tier.tag === "GovAnchored" ? stored.anchor : undefined;
-  const docHash = fixture?.sha256 ?? record?.doc_sha256 ?? (stored && hex(stored.doc_sha256));
+  const docHash = fixture?.sha256 ?? record?.doc_sha256 ?? (stored && bytesToHex(stored.doc_sha256));
   /** The transaction of Commerce's posting. */
-  const postingTx = fixture?.posting?.tx_hash ?? record?.commerce_tx ?? (anchor && hex(anchor.tx_hash));
+  const postingTx = fixture?.posting?.tx_hash ?? record?.commerce_tx ?? (anchor && bytesToHex(anchor.tx_hash));
   const read = at.chain === undefined || at.chain.state === "ok";
   return {
     status,
@@ -156,6 +156,6 @@ export function versionFacts(row: VersionRow, at: { deployment?: Deployment; cha
     memo: fixture ? fixture.posting?.memo_hex : anchor && docHash,
     postedAt: fixture?.posting?.posted_at ?? anchor?.posted_at,
     /** The oracle stored another posting than the one this build knows. */
-    otherAnchor: anchor && hex(anchor.tx_hash) !== postingTx ? hex(anchor.tx_hash) : undefined,
+    otherAnchor: anchor && bytesToHex(anchor.tx_hash) !== postingTx ? bytesToHex(anchor.tx_hash) : undefined,
   };
 }

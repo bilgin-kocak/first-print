@@ -236,6 +236,13 @@ describe("Attack", () => {
     expect(row("Use the admin’s key").queryByRole("button", { name: /Send it anyway/ })).toBeNull();
   });
 
+  it("leaves out the bet where there is no market to bet on", () => {
+    render(<Attack deployment={{ ...live, markets: [] }} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Try all 5" })).toBeTruthy();
+    expect(screen.queryByText("Bet after the close")).toBeNull();
+  });
+
   it("isn't there without an oracle", () => {
     const { container } = render(<Attack />);
     expect(container.innerHTML).toBe("");

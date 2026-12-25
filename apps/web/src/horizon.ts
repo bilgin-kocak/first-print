@@ -7,7 +7,7 @@ import { HORIZON_URL } from "./config";
 
 export class HorizonNotFound extends Error {}
 
-async function getJson<T>(url: string): Promise<T> {
+export async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { accept: "application/json" } });
   if (res.status === 404) throw new HorizonNotFound(url);
   if (!res.ok) throw new Error(`Horizon answered ${res.status} for ${url}`);

@@ -106,7 +106,7 @@ function Replay({ deployments }: { deployments: readonly Deployment[] }) {
                 <code>{code}</code> <span>{name}</span>
               </p>
               <p>
-                {text} <Ext href={explorer(d).tx(m.settle!.tx!)}>See it settle</Ext>
+                {text} {m.settle?.tx && <Ext href={explorer(d).tx(m.settle.tx)}>See it settle</Ext>}
               </p>
             </div>
           </li>

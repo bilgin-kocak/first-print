@@ -26,7 +26,8 @@ interface Words {
   why: string;
 }
 
-function words(id: AttackId, t: Target, figure: string): Words {
+/** Nothing for a bet if there is no market to bet on. */
+function words(id: AttackId, t: Target, figure: string): Words | undefined {
   const first = GDP_GROWTH.value(t.value);
   const quarter = periodName(t.period);
   const next = periodName(t.next);
@@ -68,12 +69,14 @@ function words(id: AttackId, t: Target, figure: string): Words {
         why: "A signature covers the quarter, the figure and the document. Change one and it no longer fits.",
       };
     case "bet":
-      return {
-        title: "Bet after the close",
-        say: `Put ${xlm(STAKE)} XLM on YES in “${t.market!.question}”`,
-        code: "BettingClosed",
-        why: `Betting closed on ${utc(t.market!.closesAt)}. The time was fixed when the market opened.`,
-      };
+      return (
+        t.market && {
+          title: "Bet after the close",
+          say: `Put ${xlm(STAKE)} XLM on YES in “${t.market.question}”`,
+          code: "BettingClosed",
+          why: `Betting closed on ${utc(t.market.closesAt)}. The time was fixed when the market opened.`,
+        }
+      );
   }
 }
 
@@ -147,6 +150,12 @@ function AttackRow({ w, is, off, onTry, children }: { w: Words; is: State | unde
   );
 }
 
+/** One way to cheat with one figure. Its answers are kept under `key`. */
+interface Try {
+  id: AttackId;
+  key: string;
+}
+
 const START = "5.0";
 
 /** The visitor tries to cheat the deployed contracts. Every answer on the page is the contract's. */
@@ -172,23 +181,23 @@ export function Attack({
   const valid = text.trim() !== "" && Math.abs(wanted) < 100;
   const value = BigInt(valid ? Math.round(wanted * 10) : 0);
   const figure = GDP_GROWTH.value(value);
-  const ids = ATTACKS.filter((id) => id !== "bet" || target.market);
-  const keyOf = (id: AttackId) => `${deployment.file}/${id}/${value}`;
-  const seen = ids.map((id) => states[keyOf(id)]);
-  const answered = seen.filter((s) => s && s.state !== "asking").length;
-  const refused = seen.filter((s) => s?.state === "refused").length;
+  const tries = ATTACKS.flatMap((id) => {
+    const w = words(id, target, figure);
+    const key = `${deployment.file}/${id}/${value}`;
+    return w ? [{ id, key, w, is: states[key] }] : [];
+  });
+  const answered = tries.filter((t) => t.is && t.is.state !== "asking").length;
+  const refused = tries.filter((t) => t.is?.state === "refused").length;
 
-  const go = (which: readonly AttackId[]) => {
+  const go = (which: readonly Try[]) => {
     const chain = chainFor(deployment);
-    for (const id of which) {
-      const key = keyOf(id);
+    for (const { id, key } of which) {
       setStates((old) => ({ ...old, [key]: { state: "asking" } }));
       void attack(chain, target, id, value).then((o) => setStates((old) => ({ ...old, [key]: o })));
     }
   };
 
-  const send = (id: AttackId) => {
-    const key = keyOf(id);
+  const send = ({ id, key }: Try) => {
     setSent((old) => ({ ...old, [key]: { state: "sending" } }));
     void sendFor(deployment, target, id, value).then((o) => setSent((old) => ({ ...old, [key]: o })));
   };
@@ -219,37 +228,34 @@ export function Attack({
           The figure you want{" "}
           <input type="number" step="0.1" min="-99.9" max="99.9" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /> %
         </label>
-        <Button off={!valid || seen.some((s) => s?.state === "asking")} onClick={() => go(ids)}>
-          Try all {ids.length}
+        <Button off={!valid || tries.some((t) => t.is?.state === "asking")} onClick={() => go(tries)}>
+          Try all {tries.length}
         </Button>
         <p role="status">
           {!valid
             ? "Type a number between −99.9 and 99.9."
-            : answered < ids.length
+            : answered < tries.length
               ? ""
-              : refused === ids.length
-                ? `All ${ids.length} refused.`
-                : `${refused} of ${ids.length} refused.`}
+              : refused === tries.length
+                ? `All ${tries.length} refused.`
+                : `${refused} of ${tries.length} refused.`}
         </p>
       </div>
 
       <ul className="attacks">
-        {ids.map((id, i) => {
-          const w = words(id, target, figure);
-          return (
-            <AttackRow key={id} w={w} is={seen[i]} off={!valid || seen[i]?.state === "asking"} onTry={() => go([id])}>
-              {id !== "admin" ? (
-                <OnLedger is={sent[keyOf(id)]} tx={explorer(deployment).tx} name={w.title} send={() => send(id)} />
-              ) : (
-                byAdmin && (
-                  <p>
-                    Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
-                  </p>
-                )
-              )}
-            </AttackRow>
-          );
-        })}
+        {tries.map((t) => (
+          <AttackRow key={t.id} w={t.w} is={t.is} off={!valid || t.is?.state === "asking"} onTry={() => go([t])}>
+            {t.id !== "admin" ? (
+              <OnLedger is={sent[t.key]} tx={explorer(deployment).tx} name={t.w.title} send={() => send(t)} />
+            ) : (
+              byAdmin && (
+                <p>
+                  Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
+                </p>
+              )
+            )}
+          </AttackRow>
+        ))}
       </ul>
     </Section>
   );

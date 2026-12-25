@@ -6,7 +6,7 @@ import { explorer } from "../config";
 import type { Deployment, MarketRecord } from "../data";
 import { inUnits } from "../figures";
 import { ruleName, utc, xlm } from "../format";
-import { isNext } from "../next";
+import { chance, isNext } from "../next";
 import { settledOn, verdictOf, type Verdict } from "../question";
 import { useReadings, type Reading } from "../readings";
 import { Ext, Fold, Stamp, Unread } from "./ui";
@@ -43,12 +43,10 @@ function standing(m: MarketRecord, chain: Reading<Market>, now: bigint): { is?: 
 
 /** What each side staked, and every transaction of the market. */
 export function MarketSide({ yes, no, txs }: { yes: bigint; no: bigint; txs: ReadonlyArray<{ href?: string; text: string }> }) {
-  const total = yes + no;
-  const pct = total > 0n ? Number((yes * 1000n) / total) / 10 : 50;
   return (
     <div className="market-side">
       <div className="pools" aria-hidden="true">
-        <span className="pool-yes" style={{ width: `${pct}%` }} />
+        <span className="pool-yes" style={{ width: `${chance({ yes_pool: yes, no_pool: no })}%` }} />
         <span className="pool-no" />
       </div>
       <p className="pool-labels">

@@ -50,5 +50,3 @@ export function chainStatus(v: Vintage, nowSeconds: bigint): Status {
     nowSeconds,
   );
 }
-
-export const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");

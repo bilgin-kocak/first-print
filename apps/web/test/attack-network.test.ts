@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import original from "../../../fixtures/live/propose-2026q3-adv.json";
 import recorded from "../../../fixtures/live/refused-2026q3-adv.json";
 import { BAD_SIGNATURE, attack, attackChain, attackForReal, targetOf } from "../src/attack";
+import { HorizonNotFound } from "../src/horizon";
 import { live } from "./live";
 
 const target = targetOf(live)!;
@@ -46,6 +48,15 @@ describe("a try on testnet", () => {
   it("says that a signature failed, which stops the host before the contract can name an error", async () => {
     testnet({ refused: { error: "HostError: Error(Crypto, InvalidInput)", latestLedger: 1 } });
     expect(await attack(attackChain(live), target, "forge", 50n)).toEqual({ state: "refused", code: BAD_SIGNATURE });
+  });
+
+  it("borrows the signatures from the transaction on Horizon, and doesn't wait for it forever", async () => {
+    const asked = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify(original)));
+    vi.stubGlobal("fetch", asked);
+    expect(await attackChain(live).signatures(target.proposeTx)).toHaveLength(3);
+    expect(asked).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(`/transactions/${target.proposeTx}$`), expect.objectContaining({ signal: expect.any(AbortSignal) }));
+    asked.mockResolvedValue(new Response("", { status: 404 }));
+    await expect(attackChain(live).signatures(target.proposeTx)).rejects.toBeInstanceOf(HorizonNotFound);
   });
 
   it("sent anyway, comes from a new account and leaves a failed transaction", async () => {

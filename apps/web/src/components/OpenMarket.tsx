@@ -113,16 +113,17 @@ export function OpenMarket({
   chainFor?: (d: Deployment) => MarketChain;
 }) {
   const [side, setSide] = useState<MarketAsk["side"]>("Yes");
-  const [runs, setRuns] = useState<Run[]>([]);
-  const busy = runs[0] !== undefined && !finished(runs[0]);
+  /** Newest first. */
+  const [runs, setRuns] = useState<ReadonlyArray<{ id: number; run: Run }>>([]);
+  const busy = runs[0] !== undefined && !finished(runs[0].run);
   if (!deployment.contracts.market) return null;
 
   function open() {
     const full: MarketAsk = { ...ask, side };
-    // A run that has stopped can still report a transaction that lands late, so each run keeps to its own place.
-    const older = runs.length;
-    setRuns((old) => [newRun(full), ...old]);
-    void runMarket(chainFor(deployment), full, (r) => setRuns((old) => old.with(-1 - older, r)));
+    const id = runs.length;
+    setRuns((old) => [{ id, run: newRun(full) }, ...old]);
+    // A run that has stopped can still report a transaction that lands late.
+    void runMarket(chainFor(deployment), full, (run) => setRuns((old) => old.map((r) => (r.id === id ? { id, run } : r))));
   }
 
   return (
@@ -154,8 +155,8 @@ export function OpenMarket({
             : "Test XLM only, worth nothing. The keys stay in this tab and are gone when you close it."}
         </p>
       </div>
-      {runs.map((r, i) => (
-        <RunCard key={runs.length - i} run={r} deployment={deployment} />
+      {runs.map(({ id, run }) => (
+        <RunCard key={id} run={run} deployment={deployment} />
       ))}
     </div>
   );
