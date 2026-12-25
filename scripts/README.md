@@ -26,8 +26,8 @@ These need the keys that only GitHub Actions has. [ops/README.md](../ops/README.
 | Command | File | Run by | Writes |
 |---|---|---|---|
 | `pnpm live <action>` | `live.ts` | `live.yml` | `deployments/testnet-live.json` |
-| `pnpm live watch` | `live.ts`; what it still waits for is in `live-state.ts` | `watch.yml` | the same, and the captured document in `ops/live/captured/` |
-| `pnpm live due` | `due.ts`; the markets and release times are in `next-markets.ts` | `due.yml`, hourly around a release | the same |
+| `pnpm live watch` | `live.ts`; what it still waits for is in `live-state.ts`, and how a release gets onto the oracle in `record-release.ts` | `watch.yml` | the same, and the captured document in `ops/live/captured/` |
+| `pnpm live due` | `due.ts`, with `record-release.ts`; the markets and release times are in `next-markets.ts` | `due.yml`, hourly around a release | the same |
 | | `ci/commit-results.sh` | these three workflows | a commit with the results |
 
 ## Write the generated parts of the documents

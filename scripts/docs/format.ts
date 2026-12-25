@@ -96,7 +96,7 @@ export const shortContract = (d: Deployment, id: string) =>
 /** "YES", "NO", "VOID" or "not settled". */
 export const outcome = (m: MarketRecord): string => settledOutcome(m) ?? "not settled";
 
-/** The oracle's answer stored on the market: "ADV 3.4%", "Pending" or "Unavailable". */
+/** The oracle's answer stored on the market: "ADV 3.4%", or why there was none, as "Pending". */
 export function answer(m: MarketRecord): string {
   const a = settledAnswer(m);
   if (!a) return "—";

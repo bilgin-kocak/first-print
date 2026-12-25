@@ -27,7 +27,7 @@ Every TypeScript part also uses `packages/core`. The oracle, the market and the 
 | Part | What it does |
 |---|---|
 | `crates/fp-types` | The types that the oracle, the market and the feed share, the bytes that attestors sign, and the answer to each policy. Pure functions, without storage or calls. |
-| `crates/fp-testkit` | For tests only: fixed keys, signed claims, and a second, independent answer to each policy to compare the oracle with |
+| `crates/fp-testkit` | For tests only: fixed keys, signed claims, a check of how long storage is kept, and a second, independent answer to each policy to compare the oracle with |
 | `contracts/oracle` | Checks a signed figure, stores it as a new version, and handles disputes |
 | `contracts/market` | Yes/no markets that ask the oracle which side won |
 | `contracts/feed` | One of the oracle's series in the shape of a price feed (SEP-40), for contracts that read prices |
@@ -35,7 +35,7 @@ Every TypeScript part also uses `packages/core`. The oracle, the market and the 
 | `examples/note`, `examples/swap` | Two contracts that ask the oracle through that file |
 | `packages/core` | The same rules in TypeScript, plus the filter for Commerce's postings and the readers for each kind of document. No network access, so it runs in Node.js and in a browser. |
 | `packages/bindings` | A typed client for each contract, written by `pnpm gen:bindings` |
-| `packages/chain` | Networks, keys, transactions and the deployment files |
+| `packages/chain` | Networks, keys, transactions and the deployment files, and the setup of contracts, markets, notes and swaps |
 | `apps/watcher` | From a posting to a figure on the oracle, and the settlement of what waits for it |
 | `apps/cli` | `fp`, and in it the independent check `fp verify` |
 | `apps/web` | The explorer |
@@ -65,7 +65,7 @@ One page without a server. The figures and links come from committed files (`fix
 | 1. Read the committed records and documents | [`apps/web/src/data.ts`](../apps/web/src/data.ts) |
 | 2. Ask the contracts by simulated calls, without a signature or a fee | [`chain.ts`](../apps/web/src/chain.ts), kept under each question by [`readings.ts`](../apps/web/src/readings.ts) |
 | 3. Turn an answer into an outcome: YES, NO, refund or wait | [`question.ts`](../apps/web/src/question.ts) |
-| 4. Send what a visitor does, from an account their browser made | [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
+| 4. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
 | 5. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
 
 Each section of the page is a component in [`apps/web/src/components`](../apps/web/src/components) with a stylesheet of its own. If one fails, a sentence stands in its place and the others stay.
@@ -131,6 +131,6 @@ Stellar archives an entry whose time has run out. A transaction that touches one
 
 ## Networks and records
 
-Commerce's postings are read from Stellar's **mainnet**, from Horizon and, for the oldest, from the history archive. Nothing is ever written there. The contracts are on **testnet**. [`packages/chain/src/network.ts`](../packages/chain/src/network.ts) knows testnet and a local network to write to, and no other.
+Commerce's postings are read from Stellar's **mainnet**, from Horizon and, once they are about 13 months old, from the history archive. Nothing is ever written there. The contracts are on **testnet**. [`packages/chain/src/network.ts`](../packages/chain/src/network.ts) knows testnet and a local network to write to, and no other.
 
 A script that sends a transaction writes it to a file in `deployments/`. The tables in the README and in `docs/`, and the site, are made from these files, so each number in them leads to a transaction.
