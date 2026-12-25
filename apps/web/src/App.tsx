@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { DEPLOYMENTS, type Deployment } from "./data";
 import { useLinks } from "./links";
 import { betting } from "./next";
@@ -15,6 +15,9 @@ import { Often } from "./components/Often";
 import { Records } from "./components/Records";
 import { Timeline } from "./components/Timeline";
 import { TryIt } from "./components/TryIt";
+
+/** The clock renders the page again every five seconds. These parts are long and don't show the time, so they sit it out. */
+const Still = { Hero: memo(Hero), Often: memo(Often), Cases: memo(Cases) };
 
 function useNow(): bigint {
   const [now, setNow] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
@@ -46,16 +49,16 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
       <Header betting={bets} />
       <main>
         <Boundary>
-          <Hero deployments={deployments} betting={bets} />
+          <Still.Hero deployments={deployments} betting={bets} />
         </Boundary>
         <Boundary id="try">
           <TryIt deployment={deployment} asked={asked} />
         </Boundary>
         <Boundary id="often">
-          <Often />
+          <Still.Often />
         </Boundary>
         <Boundary id="cases">
-          <Cases deployments={deployments} />
+          <Still.Cases deployments={deployments} />
         </Boundary>
         <Boundary id="next">
           <Next deployment={deployment} now={now} />

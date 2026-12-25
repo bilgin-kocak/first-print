@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Deployment } from "../data";
 import { Feed } from "./Feed";
 import { Limits } from "./Limits";
@@ -5,6 +6,9 @@ import { Markets } from "./Markets";
 import { OnChain } from "./OnChain";
 import { Outside } from "./Outside";
 import { Payrolls } from "./Payrolls";
+
+/** The two longest of these don't show the time, so the page's clock doesn't render them again. */
+const Still = { Feed: memo(Feed), OnChain: memo(OnChain) };
 
 /** What stands behind the page, for anyone who would rather read the chain than the page. */
 export function Records({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
@@ -21,9 +25,9 @@ export function Records({ deployments, now }: { deployments: readonly Deployment
         <div className="folds">
           <Markets deployments={deployments} now={now} />
           <Outside deployments={deployments} />
-          <Feed />
+          <Still.Feed />
           <Payrolls deployments={deployments} now={now} />
-          <OnChain deployments={deployments} />
+          <Still.OnChain deployments={deployments} />
           <Limits deployment={deployments.find((d) => d.kind === "live") ?? deployments[0]} />
         </div>
       </div>

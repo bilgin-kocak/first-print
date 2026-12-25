@@ -1,19 +1,21 @@
-/** The frame of the page: what is left of it when one part fails. */
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+/** The frame of the page: what the clock renders again, and what is left when one part fails. */
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import { deploymentOf } from "./builders";
 
-/** Stands in for every part of the page, and fails where a test wants that. */
+/** Stands in for every part of the page: counts its renders, and fails where a test wants that. */
 const parts = vi.hoisted(() => {
+  const renders: Record<string, number> = {};
   const broken = new Set<string>();
   const part = (name: string) => ({
     [name]: () => {
+      renders[name] = (renders[name] ?? 0) + 1;
       if (broken.has(name)) throw new Error(`${name} is broken`);
       return <p data-testid={name} />;
     },
   });
-  return { broken, part };
+  return { renders, broken, part };
 });
 vi.mock("../src/components/Hero", () => parts.part("Hero"));
 vi.mock("../src/components/TryIt", () => parts.part("TryIt"));
@@ -33,11 +35,27 @@ vi.mock("../src/components/Limits", () => parts.part("Limits"));
 
 const page = () => render(<App deployments={[deploymentOf()]} />);
 
-beforeEach(() => parts.broken.clear());
+beforeEach(() => {
+  for (const name of Object.keys(parts.renders)) delete parts.renders[name];
+  parts.broken.clear();
+});
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe("the page's clock", () => {
+  it("renders the parts that show the time again, and leaves the long ones that don't", () => {
+    vi.useFakeTimers();
+    page();
+    const first = { ...parts.renders };
+    act(() => vi.advanceTimersByTime(5_000));
+    const again = Object.keys(first).filter((name) => parts.renders[name] !== first[name]);
+    expect(again).toEqual(expect.arrayContaining(["Next", "Timeline", "Markets", "Payrolls"]));
+    for (const long of ["Hero", "Often", "Cases", "Feed", "OnChain"]) expect(again).not.toContain(long);
+  });
 });
 
 describe("a part that can't be rendered", () => {
