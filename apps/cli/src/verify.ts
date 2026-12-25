@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Vintage } from "@first-print/bindings/oracle";
-import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, sha256Hex, type OfficialPosting } from "@first-print/core";
+import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, scaled, sha256Hex, type OfficialPosting } from "@first-print/core";
 import { extractReleaseFromPdf, type ExtractResult, type GdpExtraction } from "@first-print/core/extract";
 import {
   HttpError,
@@ -180,7 +180,7 @@ async function readDocument(memo: string, o: VerifyOptions): Promise<{ row: Row;
   return { bytes: m.pdf.bytes, name: m.pdf.url, row: { ok: true, check, detail: `sha256(${m.pdf.url}) = memo ${memo}` } };
 }
 
-const pct = (v: bigint) => `${v < 0n ? "-" : ""}${(v < 0n ? -v : v) / 10n}.${(v < 0n ? -v : v) % 10n}%`;
+const pct = (tenths: bigint) => `${scaled(tenths, 1)}%`;
 
 const storedExtractor = (ex: GdpExtraction) => bytesToHex(extractorHash(ex.extractor));
 const sameFigure = (rec: OracleRecordView, ex: GdpExtraction) =>

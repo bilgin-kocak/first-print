@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isoSeconds } from "@first-print/core";
 
 export interface Download {
   bytes: Buffer;
@@ -21,7 +22,7 @@ export function download(url: string): Download {
     return {
       bytes: readFileSync(join(tmp, "b")),
       meta: {
-        retrieved_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+        retrieved_at: isoSeconds(),
         http: { status, content_type: header("content-type"), last_modified: header("last-modified") },
       },
     };

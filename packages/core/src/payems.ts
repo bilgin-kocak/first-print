@@ -10,6 +10,8 @@
  * Fail closed: any header, row or month sequence other than the expected one
  * is refused, never repaired.
  */
+import { easternOffsetHours, utcDay } from "./calendar";
+
 export const PAYEMS_EXTRACTOR_ID = "alfred-payems-change/1";
 
 /** ALFRED's CSV of PAYEMS as published on `vintage` (YYYY-MM-DD), starting at `from` (YYYY-MM-01). */
@@ -90,22 +92,11 @@ export function checkPayemsLabel(label: string, monthsAfter: number): string | u
   return ok(monthsAfter) ? undefined : `${label} doesn't fit a vintage with ${monthsAfter} later month(s)`;
 }
 
-/**
- * 08:30 America/New_York on `date` (YYYY-MM-DD), as unix seconds: BLS's
- * Employment Situation release time. US daylight time runs from the second
- * Sunday of March to the first Sunday of November.
- */
+/** 08:30 in New York on `date` (YYYY-MM-DD), as unix seconds: when the Employment Situation comes out. */
 export function blsReleaseTime(date: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!m) throw new Error(`bad date ${date}`);
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const nthSunday = (month: number, n: number) => {
-    const first = new Date(Date.UTC(y, month - 1, 1)).getUTCDay();
-    return 1 + ((7 - first) % 7) + 7 * (n - 1);
-  };
-  const day = Date.UTC(y, mo - 1, d);
-  const dstStart = Date.UTC(y, 2, nthSunday(3, 2));
-  const dstEnd = Date.UTC(y, 10, nthSunday(11, 1));
-  const offsetHours = day >= dstStart && day < dstEnd ? 4 : 5;
-  return Date.UTC(y, mo - 1, d, 8 + offsetHours, 30) / 1000;
+  const [y, mo, d] = [Number(m?.[1]), Number(m?.[2]) - 1, Number(m?.[3])];
+  const midnight = m ? utcDay(y, mo, d) : undefined;
+  if (midnight === undefined) throw new Error(`bad date ${date}`);
+  return midnight / 1000 + (8 + easternOffsetHours(y, mo, d)) * 3600 + 30 * 60;
 }

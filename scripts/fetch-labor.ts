@@ -14,6 +14,7 @@ import {
   blsReleaseTime,
   checkPayemsLabel,
   extractPayemsChange,
+  isoSeconds,
   sha256Hex,
   utf8,
 } from "@first-print/core";
@@ -65,7 +66,7 @@ for (const s of src.sources) {
     label: s.label,
     vintage: s.vintage,
     bls_release: s.bls_release,
-    released_at: new Date(releasedAt * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+    released_at: isoSeconds(releasedAt * 1000),
     released_at_unix: releasedAt,
     expected: s.expected,
     extraction: ex.ok

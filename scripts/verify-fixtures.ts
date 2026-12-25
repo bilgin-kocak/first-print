@@ -16,7 +16,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkPayemsLabel, extractPayemsChange, formatPeriod, formatQuarterPeriod, sha256Hex } from "@first-print/core";
+import { checkPayemsLabel, extractPayemsChange, formatPeriod, formatQuarterPeriod, scaled, sha256Hex } from "@first-print/core";
 import { extractLandfall, extractReleaseFromPdf, type ReleaseFigures } from "@first-print/core/extract";
 import { paths, readJson, repoRoot, type BeaIndexFile, type BeaSource, type PostingsFile } from "@first-print/watcher";
 import { loadLaborIndex } from "./labor-fixtures";
@@ -28,12 +28,7 @@ const index = readJson<BeaIndexFile>(p.beaIndex);
 const postings = readJson<PostingsFile>(p.postings);
 const { sources } = readJson<{ sources: BeaSource[] }>(p.beaSources);
 
-const pct = (scaled: string | bigint) => {
-  const v = BigInt(scaled);
-  const sign = v < 0n ? "-" : "";
-  const a = v < 0n ? -v : v;
-  return `${sign}${a / 10n}.${a % 10n}%`;
-};
+const pct = (tenths: bigint) => `${scaled(tenths, 1)}%`;
 const short = (iso: string) => iso.replace("T", " ").replace(/:\d{2}Z$/, "");
 
 interface Row {

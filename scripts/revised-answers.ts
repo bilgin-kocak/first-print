@@ -5,6 +5,7 @@
  * kept them. Pure functions; scripts/fetch-evidence.ts does the downloads.
  * Anything that doesn't read as expected is refused, never skipped.
  */
+import { MONTHS } from "@first-print/core";
 import { type KalshiMarket, volume } from "./market-evidence";
 
 /** A series as it stood on one release day: period ("2025-06", "2025-Q2") to figure. */
@@ -50,7 +51,6 @@ export interface RevisedAnswers {
   growth: SeriesAnswers;
 }
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const JOBS = new RegExp(`^Will above (-?\\d+) jobs be added in (${MONTHS.join("|")}) (\\d{4})\\?$`);
 const GROWTH = /^Will real GDP increase by more than (-?\d+(?:\.\d+)?)%(?: in (.+))?\?$/;
 const LATER = 2;
@@ -114,7 +114,7 @@ export function asked(m: KalshiMarket): { period: string; above: string } {
   const above = jobs?.[1] ?? growth?.[1];
   if (above === undefined) throw new Error(`Kalshi ${m.ticker} asks something else: ${title}`);
   if (m.floor_strike !== undefined && m.floor_strike !== Number(above)) throw new Error(`Kalshi ${m.ticker} has the threshold ${m.floor_strike}, not ${above}`);
-  if (jobs) return { period: `${jobs[3]}-${String(MONTHS.indexOf(jobs[2]!) + 1).padStart(2, "0")}`, above };
+  if (jobs) return { period: `${jobs[3]}-${String(MONTHS.findIndex((name) => name === jobs[2]) + 1).padStart(2, "0")}`, above };
   // The oldest titles leave the quarter or its year out. It is the last one that ended before betting did.
   const closed = new Date(m.close_time);
   const period = quarterOf(new Date(Date.UTC(closed.getUTCFullYear(), closed.getUTCMonth() - 3, 1)).toISOString());

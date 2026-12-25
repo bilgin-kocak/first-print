@@ -4,6 +4,7 @@
  * from. A round is a number and a time, so the match goes through BEA's
  * documents in fixtures/bea/. A round that matches none is refused.
  */
+import { isoSeconds } from "@first-print/core";
 export interface Release {
   file: string;
   period: number;
@@ -53,7 +54,7 @@ export function decodeRound(hex: string): { round: number; answer: string; updat
   return {
     round: Number(id & 0xffffffffffffffffn),
     answer: (Number(answer) / 10).toFixed(1),
-    updated_at: new Date(Number(updated) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+    updated_at: isoSeconds(Number(updated) * 1000),
   };
 }
 

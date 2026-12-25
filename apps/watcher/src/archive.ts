@@ -5,7 +5,7 @@
  * (core `classifyTransaction`) decides whether it is an official posting.
  */
 import { gunzipSync } from "node:zlib";
-import { bytesToHex, type HorizonOperation, type HorizonTransaction } from "@first-print/core";
+import { bytesToHex, isoSeconds, type HorizonOperation, type HorizonTransaction } from "@first-print/core";
 import { FeeBumpTransaction, Networks, TransactionBuilder, xdr, type Transaction } from "@stellar/stellar-sdk";
 import { fetchWithRetry, HttpError } from "./http";
 
@@ -116,7 +116,7 @@ export async function archiveTransaction(
   const tx: HorizonTransaction = {
     hash: want,
     ledger: found.ledger,
-    created_at: new Date(Number(closeTime) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+    created_at: isoSeconds(Number(closeTime) * 1000),
     source_account: t.source,
     source_account_sequence: t.sequence,
     memo_type: memo.type,

@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { type ThirdPartySource, rpcServer, writeNetwork } from "@first-print/chain";
+import { isoSeconds } from "@first-print/core";
 import { pdfToPages } from "@first-print/core/extract";
 import { type BeaIndexFile, paths, readJson, repoRoot, writeJson } from "@first-print/watcher";
 import { EVENTS, type Log, toRevisionCase } from "./ampleforth";
@@ -87,7 +88,6 @@ async function document(url: string): Promise<{ url: string; sha256: string; tex
   const pdf = curl(url);
   return { url, sha256: createHash("sha256").update(pdf).digest("hex"), text: (await pdfToPages(new Uint8Array(pdf))).join(" ") };
 }
-const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
 /** Lists of plain values stay on one line, so a table of them reads as rows. */
 function write(path: string, value: object): void {
@@ -168,7 +168,7 @@ async function markets(): Promise<void> {
   const settled = toEvidence(
     { url: q3.kalshi, body: (await kalshi<{ market: KalshiMarket }>("historical/markets/KXGDP-26OCT30-T4.0")).market },
     { url: q3.polymarket, body: json<PolymarketEvent[]>(q3.polymarket)[0] },
-    now(),
+    isoSeconds(),
   );
   const gdp = await kalshiSeries("KXGDP");
   const event = "KXGDP-25OCT30";
@@ -177,18 +177,18 @@ async function markets(): Promise<void> {
     { url: `${KALSHI}/events/${event}`, marketUrl, markets: gdp.markets.filter((m) => m.event_ticker === event) },
     { url: polymarket, body: json<PolymarketEvent[]>(polymarket)[0] },
     releases.filter((r) => r.period === 20253),
-    now(),
+    isoSeconds(),
   );
   const payrolls = await kalshiSeries("KXPAYROLLS");
   const june = "KXPAYROLLS-25JUN";
   const jobs = toJobsReport(
     { url: `${KALSHI}/events/${june}`, marketUrl, markets: payrolls.markets.filter((m) => m.event_ticker === june) },
     loadLaborIndex(repoRoot()).entries.map(({ label, extraction: x }) => ({ label, value: x.ok ? x.value : "not extracted" })),
-    now(),
+    isoSeconds(),
   );
   const revisions = [await kalshiSeries("KXJOBREVISION"), await kalshiSeries("KXJOBREVISIONS"), await kalshiSeries("KXPAYROLLSREV")];
-  const totals = toKalshiTotals({ gdp, payrolls, revisions }, now());
-  const onChain = toPolymarketTotals({ urls: POLYMARKET_TAGS, events: polymarketTagged() }, now());
+  const totals = toKalshiTotals({ gdp, payrolls, revisions }, isoSeconds());
+  const onChain = toPolymarketTotals({ urls: POLYMARKET_TAGS, events: polymarketTagged() }, isoSeconds());
   write("markets/gdp-q3-2026.json", settled);
   write("markets/gdp-q3-2025.json", cancelled);
   write("markets/jobs-june-2025.json", jobs);
@@ -208,7 +208,7 @@ async function open(): Promise<void> {
     const { market } = await kalshi<{ market: KalshiMarket }>(`markets/${ticker}`);
     found.push({ url: `${KALSHI}/markets/${ticker}`, body: market, closesAt });
   }
-  const file = toOpenQuestions(found, now());
+  const file = toOpenQuestions(found, isoSeconds());
   write("markets/kalshi-open-questions.json", file);
   for (const q of file.questions) console.log(`Kalshi ${q.ticker}: open until ${q.closes_at}, ${q.volume_contracts} contracts`);
 }
@@ -224,7 +224,7 @@ async function answers(): Promise<void> {
   checkReleases(levels.vintages, 1, "2025-10");
   checkReleases(growth.vintages, 3, "2025-Q3");
   const file: RevisedAnswers = {
-    retrieved_at: now(),
+    retrieved_at: isoSeconds(),
     jobs: toSeriesAnswers({ questions_url: payrolls.url, figures_url: levels.url }, toReports(payrolls.markets, levels.vintages.map(jobsAdded))),
     growth: toSeriesAnswers({ questions_url: gdp.url, figures_url: growth.url }, toReports(gdp.markets, growth.vintages)),
   };
@@ -253,9 +253,9 @@ async function rules(): Promise<void> {
       outstanding: { url: outstanding, rows: json<{ data: TreasurySources["outstanding"]["rows"] }>(outstanding).data },
       asset: { url: asset, records, toml: curl(records[0]!._links.toml.href).toString("utf8") },
     },
-    now(),
+    isoSeconds(),
   );
-  const indices = toSwapIndices({ list: { url: swaps.list, xml: curl(swaps.list).toString("utf8") }, note: await document(swaps.note) }, now());
+  const indices = toSwapIndices({ list: { url: swaps.list, xml: curl(swaps.list).toString("utf8") }, note: await document(swaps.note) }, isoSeconds());
   write("rules/us-tips.json", rule);
   write("rules/inflation-swaps.json", indices);
   console.log(`US Treasury: index number ${rule.notice.index_number} on ${rule.notice.date}, ${rule.outstanding.usd_millions} million USD outstanding`);
@@ -276,7 +276,7 @@ async function storm(): Promise<void> {
       report: await document("https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf"),
       worldBank: await document("https://documents1.worldbank.org/curated/en/799241548872273775/insuring-the-philippines-against-natural-disasters-case-study.pdf"),
     },
-    now(),
+    isoSeconds(),
   );
   write("cases/mexico-storm-bond-2015.json", bond);
   console.log(`${bond.bond}: ${bond.usd_millions_paid} of ${bond.usd_millions} million USD paid`);
@@ -319,10 +319,10 @@ async function ampleforth(): Promise<void> {
   if (made?.length !== 1 || done?.length !== 1) throw new Error("the proposal's logs aren't in the blocks they were in");
   const numbers = [created, executed, ...runs].map(hex);
   const blocks = rpc<{ timestamp: string }>(source, numbers.map((n) => ({ method: "eth_getBlockByNumber", params: [n, false] })), batch);
-  const times = new Map(numbers.map((n, i) => [n, new Date(Number(blocks[i]!.timestamp) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z")]));
+  const times = new Map(numbers.map((n, i) => [n, isoSeconds(Number(blocks[i]!.timestamp) * 1000)]));
   const timeOf = (block: string) => times.get(hex(Number(block))) ?? "";
   const on = { source, policy, token, governor, bea: { url, sha256, date, quote } };
-  const found = toRevisionCase(on, { created: made[0]!, executed: done[0]!, runs: daily.flat() }, timeOf, now());
+  const found = toRevisionCase(on, { created: made[0]!, executed: done[0]!, runs: daily.flat() }, timeOf, isoSeconds());
   write("feeds/ampleforth-bea-revision.json", found);
   console.log(`Ampleforth: ${found.wrong.runs} runs aimed at $${found.wrong.target} instead of $${found.wrong.corrected}, ${found.needless.runs} of them added ${found.needless.ampl} AMPL`);
 }
@@ -344,7 +344,7 @@ function chainlink(): void {
     Array.from({ length: decodeRound(latest).round }, (_, i) => call(`0x9a6fc8f5${((1n << 64n) | BigInt(i + 1)).toString(16).padStart(64, "0")}`)),
   ).map(decodeRound);
   const history: FeedHistory = {
-    retrieved_at: now(),
+    retrieved_at: isoSeconds(),
     source: ETHEREUM,
     proxy: FEED,
     description: abiString(description),
@@ -369,7 +369,7 @@ async function contracts(): Promise<void> {
   if (!license.includes("MIT License")) throw new Error("its licence isn't MIT any more");
   for (const { file, code } of fetched) writeFileSync(join(dir, file), code);
   writeFileSync(join(dir, "LICENSE"), license);
-  writeJson(join(dir, "source.json"), { ...source, retrieved_at: now() });
+  writeJson(join(dir, "source.json"), { ...source, retrieved_at: isoSeconds() });
   console.log(`${source.project}: ${fetched.map((c) => `${c.file} ${c.code.length} bytes`).join(", ")}`);
 }
 
@@ -377,7 +377,7 @@ async function contracts(): Promise<void> {
 async function stellar(): Promise<void> {
   const post = "https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar";
   const report = await document("https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf");
-  const demand = toStellarDemand({ post: { url: post, html: curl(post).toString("utf8") }, report }, now());
+  const demand = toStellarDemand({ post: { url: post, html: curl(post).toString("utf8") }, report }, isoSeconds());
   write("markets/stellar-demand.json", demand);
   console.log(`${demand.debt.quarter}: tokens on Stellar for ${demand.debt.us.usd_millions} million USD of US Treasury debt and ${demand.debt.other.usd_millions} million USD of other government debt`);
 }

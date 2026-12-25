@@ -1,6 +1,7 @@
 import {
   COMMERCE_ACCOUNT,
   classifyTransaction,
+  isoSeconds,
   sequenceGaps,
   type HorizonOperation,
   type HorizonTransaction,
@@ -118,7 +119,7 @@ export async function scanAccount(horizon: string, account: string = COMMERCE_AC
   return {
     account,
     horizon,
-    scanned_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    scanned_at: isoSeconds(),
     root: {
       horizon_version: root.horizon_version,
       core_version: root.core_version,

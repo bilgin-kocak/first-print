@@ -7,7 +7,7 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sha256Hex } from "@first-print/core";
+import { isoSeconds, sha256Hex } from "@first-print/core";
 import { BEA_BASE, fetchWithRetry, readJson, repoRoot, writeJson } from "@first-print/watcher";
 import type { ReleasePagesFile } from "./release-pages";
 
@@ -53,7 +53,7 @@ for (const [release, path] of Object.entries(PAGES)) {
     file,
     pdf: `${release}.pdf`,
     url,
-    retrieved_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    retrieved_at: isoSeconds(),
     size: bytes.length,
     sha256: sha256Hex(bytes),
   });

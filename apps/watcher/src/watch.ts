@@ -6,7 +6,7 @@
  * Everything that touches a network or the clock is passed in, so tests can
  * drive it.
  */
-import { EXPLORER, type OfficialPosting } from "@first-print/core";
+import { EXPLORER, isoSeconds, type OfficialPosting } from "@first-print/core";
 import type { DownloadedPdf } from "./bea";
 import type { LiveMatch } from "./poll";
 
@@ -47,8 +47,6 @@ export interface WatchSteps {
   sleep(ms: number): Promise<unknown>;
   log(msg: string): void;
 }
-
-const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 
 export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
   const handled = new Set<string>();
@@ -111,7 +109,7 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
           return;
         }
         if (ready > s.now()) {
-          s.log(`waiting for ${ready === final ? "the challenge window to close" : ready === settleRetryAt ? "another try" : "a deadline to pass"} at ${iso(ready)}`);
+          s.log(`waiting for ${ready === final ? "the challenge window to close" : ready === settleRetryAt ? "another try" : "a deadline to pass"} at ${isoSeconds(ready)}`);
           await s.sleep(ready - s.now());
         }
         if (ready < final) {
@@ -138,7 +136,7 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
     }
     if (now < w.from) {
       const wake = Math.min(w.from, w.stop);
-      s.log(`waiting until ${iso(wake)}`);
+      s.log(`waiting until ${isoSeconds(wake)}`);
       await s.sleep(Math.min(wake - now, 30 * MINUTE));
       continue;
     }

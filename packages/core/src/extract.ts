@@ -13,17 +13,18 @@
  *    only from the page-1 title block that precedes the headline;
  *  - pdfjs-dist 6 detaches the buffer it is given, so it always receives a copy.
  */
+import { MONTHS, WEEKDAYS, easternOffsetHours, isoSeconds, utcDay } from "./calendar";
 import {
   BEA_GDP_EXTRACTOR_ID,
   BEA_PCE_EXTRACTOR_ID,
   BEA_TITLE_LABELS,
   SERIES,
   gdpSeries,
-  quarterPeriod,
   type BEA_GDP_HTML_EXTRACTOR_ID,
   type BEA_PCE_HTML_EXTRACTOR_ID,
 } from "./constants";
 import { type LandfallExtraction, extractLandfallReport, extractLandfallUpdate } from "./nhc";
+import { quarterPeriod } from "./periods";
 
 /** One figure from a GDP release. */
 export interface GdpExtraction {
@@ -73,21 +74,6 @@ const EMBARGO_RE =
 const BEA_RELEASE_RE = /\bBEA (\d{2})[\u2013\u2014-](\d{2,3})\b/;
 
 const QUARTER_WORDS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4 };
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** Unicode NFKC, soft hyphens removed, end-of-line hyphenation joined, whitespace collapsed. */
 export function normalizeText(raw: string): string {
@@ -102,18 +88,6 @@ export function normalizeText(raw: string): string {
     .trim();
 }
 
-/** US daylight-saving rule since 2007: second Sunday of March 07:00 UTC to first Sunday of November 06:00 UTC. */
-function isUsEasternDst(year: number, month: number, day: number): boolean {
-  const nthSunday = (m: number, n: number) => {
-    const first = new Date(Date.UTC(year, m, 1)).getUTCDay();
-    return 1 + ((7 - first) % 7) + 7 * (n - 1);
-  };
-  const start = nthSunday(2, 2);
-  const end = nthSunday(10, 1);
-  const md = month * 100 + day;
-  return md > 2 * 100 + start - 1 && md < 10 * 100 + end;
-}
-
 /** Parse the embargo line into a unix timestamp; refuses on anything inconsistent. */
 export function parseEmbargo(page1: string): { ok: true; releasedAt: number } | { ok: false; reason: string } {
   const matches = [...page1.matchAll(EMBARGO_RE)];
@@ -124,19 +98,18 @@ export function parseEmbargo(page1: string): { ok: true; releasedAt: number } | 
   const ampm = m[3];
   const zone = m[4]!;
   const weekday = m[5]!;
-  const month = MONTHS.indexOf(m[6]!);
+  const month = MONTHS.findIndex((name) => name === m[6]);
   const day = Number(m[7]);
   const year = Number(m[8]);
   if (hour < 1 || hour > 12 || minute > 59) return { ok: false, reason: "invalid embargo time" };
   if (ampm === "p" && hour !== 12) hour += 12;
   if (ampm === "a" && hour === 12) hour = 0;
-  const date = new Date(Date.UTC(year, month, day));
-  if (date.getUTCMonth() !== month || date.getUTCDate() !== day) return { ok: false, reason: "invalid embargo date" };
-  if (WEEKDAYS[date.getUTCDay()] !== weekday) return { ok: false, reason: "embargo weekday does not match its date" };
-  const dst = isUsEasternDst(year, month, day);
-  if ((zone === "EDT") !== dst) return { ok: false, reason: `embargo zone ${zone} is wrong for that date` };
-  const offsetHours = zone === "EDT" ? 4 : 5;
-  return { ok: true, releasedAt: Date.UTC(year, month, day, hour + offsetHours, minute) / 1000 };
+  const midnight = utcDay(year, month, day);
+  if (midnight === undefined) return { ok: false, reason: "invalid embargo date" };
+  if (WEEKDAYS[new Date(midnight).getUTCDay()] !== weekday) return { ok: false, reason: "embargo weekday does not match its date" };
+  const behind = easternOffsetHours(year, month, day);
+  if (zone !== (behind === 4 ? "EDT" : "EST")) return { ok: false, reason: `embargo zone ${zone} is wrong for that date` };
+  return { ok: true, releasedAt: midnight / 1000 + (hour + behind) * 3600 + minute * 60 };
 }
 
 function scaleOneDecimal(text: string, negative: boolean): bigint {
@@ -202,7 +175,7 @@ export function extractGdpFromPages(pages: readonly string[]): ExtractResult {
       value,
       valueText: `${negative && value !== 0n ? "-" : ""}${h[2]}`,
       releasedAt: embargo.releasedAt,
-      releasedAtIso: new Date(embargo.releasedAt * 1000).toISOString().replace(".000Z", "Z"),
+      releasedAtIso: isoSeconds(embargo.releasedAt * 1000),
       beaRelease: rel ? `BEA ${rel[1]}\u2013${rel[2]}` : null,
       title,
       headline: h[0],

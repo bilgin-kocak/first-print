@@ -1,4 +1,4 @@
-import { sha256Hex } from "@first-print/core";
+import { isoSeconds, sha256Hex } from "@first-print/core";
 import { HttpError, fetchWithRetry } from "./http";
 
 export const BEA_BASE = "https://www.bea.gov";
@@ -25,7 +25,7 @@ export async function downloadPdf(url: string): Promise<DownloadedPdf> {
     url,
     bytes,
     sha256,
-    retrieved_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    retrieved_at: isoSeconds(),
     http: {
       status: res.status,
       content_length: len === null ? null : Number(len),

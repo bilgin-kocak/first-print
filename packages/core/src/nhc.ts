@@ -9,7 +9,8 @@
  * Fail closed: the document's title gives the label, the figure has to be stated exactly once, and in the report the
  * text and the table have to agree. Anything else is refused, never repaired.
  */
-import { stormPeriod } from "./constants";
+import { MONTHS, WEEKDAYS, utcDay } from "./calendar";
+import { stormPeriod } from "./periods";
 
 export const NHC_EXTRACTOR_ID = "nhc-landfall-pressure/1";
 
@@ -30,8 +31,8 @@ export type LandfallExtraction =
     }
   | { ok: false; reason: string };
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+/** The bulletins shorten the names of days and months: OCT, FRI. */
+const short = (name: string) => name.slice(0, 3).toUpperCase();
 /** Hours behind UTC, for the zones in the center's bulletins. */
 const ZONES: Readonly<Record<string, number>> = { AST: 4, EDT: 4, EST: 5, CDT: 5, CST: 6, MDT: 6, MST: 7, PDT: 7, PST: 8, HST: 10 };
 
@@ -55,12 +56,6 @@ function only(text: string, re: RegExp): RegExpExecArray | undefined {
   return all.length === 1 ? all[0] : undefined;
 }
 
-/** A date that exists, at 00:00 UTC in milliseconds. */
-function utcDay(year: number, month: number, day: number): number | undefined {
-  const at = new Date(Date.UTC(year, month, day));
-  return month >= 0 && at.getUTCMonth() === month && at.getUTCDate() === day ? at.getTime() : undefined;
-}
-
 /** The bulletin's text file, as the center's archive serves it. */
 export function extractLandfallUpdate(text: string): LandfallExtraction {
   const title = only(text, UPDATE_TITLE);
@@ -71,11 +66,11 @@ export function extractLandfallUpdate(text: string): LandfallExtraction {
   if (!time) return refuse("the bulletin doesn't give one time");
   const [, hour, minute, half, zone, weekday, month, day, year] = time as unknown as string[];
   const behind = ZONES[zone!];
-  const midnight = utcDay(Number(year), MONTHS.findIndex((m) => m.slice(0, 3).toUpperCase() === month), Number(day));
+  const midnight = utcDay(Number(year), MONTHS.findIndex((m) => short(m) === month), Number(day));
   if (behind === undefined || midnight === undefined || Number(hour) < 1 || Number(hour) > 12 || Number(minute) > 59) {
     return refuse(`can't read the time "${time[0]}"`);
   }
-  if (WEEKDAYS[new Date(midnight).getUTCDay()] !== weekday) return refuse("the weekday doesn't match its date");
+  if (short(WEEKDAYS[new Date(midnight).getUTCDay()]!) !== weekday) return refuse("the weekday doesn't match its date");
   if (!/\bmade landfall\b/.test(text)) return refuse("the bulletin doesn't report a landfall");
   const pressure = only(text, UPDATE_PRESSURE)?.[1];
   if (!pressure) return refuse("the bulletin doesn't give one central pressure");
@@ -100,7 +95,7 @@ export function extractLandfallReport(pages: readonly string[]): LandfallExtract
   const title = only(cover, REPORT_TITLE);
   if (!title) return refuse("this isn't the cover of one Tropical Cyclone Report on a hurricane");
   const date = only(cover, REPORT_DATE);
-  const midnight = date && utcDay(Number(date[3]), MONTHS.indexOf(date[2]!), Number(date[1]));
+  const midnight = date && utcDay(Number(date[3]), MONTHS.findIndex((m) => m === date[2]), Number(date[1]));
   if (midnight === undefined) return refuse("the cover doesn't give one date");
   const flat = pages.join("\n").replace(/\s+/g, " ");
   const said = only(flat, REPORT_SENTENCE)?.[1];

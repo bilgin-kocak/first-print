@@ -7,7 +7,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { NHC_EXTRACTOR_ID, SERIES, sha256Hex } from "@first-print/core";
+import { NHC_EXTRACTOR_ID, SERIES, isoSeconds, sha256Hex } from "@first-print/core";
 import { extractLandfall } from "@first-print/core/extract";
 import { repoRoot } from "@first-print/watcher";
 import { download } from "./download";
@@ -45,7 +45,7 @@ for (const { url, label, expected } of SOURCES) {
     storm: x.storm,
     name: x.name,
     value: x.value.toString(),
-    released_at: new Date(x.releasedAt * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+    released_at: isoSeconds(x.releasedAt * 1000),
   });
   console.log(`✅ ${label} ${file}: ${x.value} mb, out ${entries.at(-1)!.released_at}`);
 }

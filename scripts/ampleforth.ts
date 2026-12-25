@@ -7,6 +7,7 @@
  * proposal that corrected it are event logs, so all of it is read from the
  * chain. Logs that don't add up are refused.
  */
+import { isoSeconds } from "@first-print/core";
 import { words } from "./feed-history";
 
 export interface Log {
@@ -131,7 +132,7 @@ export function toRevisionCase(
     if (supply === undefined || (i > 0 && supply - before! !== signed(change))) throw new Error(`run ${epoch} didn't change the supply as it asked`);
     return {
       epoch,
-      at: old ? new Date(Number(at) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z") : timeOf(l.blockNumber),
+      at: old ? isoSeconds(Number(at) * 1000) : timeOf(l.blockNumber),
       tx: l.transactionHash,
       price,
       index: old ? second : undefined,
