@@ -1,0 +1,118 @@
+/* Bands, columns and folds, used all over the page. */
+
+.wrap {
+  max-width: calc(1240px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.band {
+  padding-block: clamp(60px, 6.6vw, 104px);
+}
+
+.tint {
+  --rule: #c3cedd;
+  background: var(--tint);
+}
+
+.ink {
+  background: var(--ink);
+  color: #fff;
+}
+
+.ink :focus-visible,
+.open :focus-visible,
+.film :focus-visible,
+.bottom :focus-visible {
+  outline-color: #fff;
+}
+
+.quiet {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+/** A heading with its paragraph beside it. */
+.say {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px clamp(32px, 6vw, 88px);
+  align-items: end;
+  margin-bottom: clamp(28px, 3.2vw, 46px);
+}
+
+.say p {
+  max-width: 54ch;
+}
+
+/* Long stories and records, closed until someone wants them. */
+
+.folds {
+  border-bottom: 1px solid var(--rule);
+}
+
+.fold {
+  border-top: 1px solid var(--rule);
+}
+
+.fold > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) 12px;
+  gap: 2px clamp(24px, 3.4vw, 52px);
+  align-items: baseline;
+  margin: 0;
+  padding-block: 20px;
+  text-decoration: none;
+}
+
+.fold > summary span {
+  color: var(--ink-2);
+}
+
+.fold > summary:hover h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+.fold > summary::after {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  border-width: 0 2px 2px 0;
+}
+
+.fold-body {
+  padding-block: 10px clamp(44px, 5vw, 72px);
+}
+
+.limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px clamp(32px, 6vw, 88px);
+}
+
+.limits dt {
+  margin-bottom: 4px;
+  font-weight: 680;
+}
+
+.fold-say {
+  max-width: 74ch;
+  margin-bottom: clamp(26px, 3vw, 42px);
+}
+
+.fold-end {
+  max-width: 74ch;
+  margin-top: clamp(30px, 3.6vw, 50px);
+}
+
+.fold-end .quiet {
+  font-size: inherit;
+}

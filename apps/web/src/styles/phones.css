@@ -1,0 +1,248 @@
+/* Phones. */
+
+/* The footer links to GitHub too. */
+@media (max-width: 350px) {
+  .top nav a:not(.button),
+  .actions > a:last-of-type {
+    display: none;
+  }
+
+  .feed-chart {
+    gap: 6px;
+  }
+
+  .feed-quarter p {
+    font-size: 12px;
+  }
+
+  .feed-bar span {
+    padding-inline: 1px;
+    font-size: 11px;
+    letter-spacing: -0.03em;
+  }
+}
+
+@media (max-width: 680px) {
+  /* Room for a finger, without moving anything. */
+  summary,
+  .copy,
+  .attack-send {
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+
+  body {
+    font-size: 16.5px;
+  }
+
+  .topbar {
+    gap: 12px;
+    height: 62px;
+  }
+
+  .top nav {
+    gap: 14px;
+  }
+
+  .top .button-small {
+    padding: 9px 12px;
+  }
+
+  .versions,
+  .stakes,
+  .limits,
+  .attacks,
+  .readings,
+  .feed-read {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-say,
+  .fork {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+  }
+
+  .fork-why,
+  .watch-time {
+    display: none;
+  }
+
+  .print {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .prints {
+    grid-template-rows: repeat(4, auto);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .prints-line span {
+    display: none;
+  }
+
+  .print .links {
+    flex-direction: column;
+  }
+
+  .replay li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .print-name span {
+    display: block;
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .ask,
+  .open,
+  .cases,
+  .wide-card,
+  .replay,
+  .tamper,
+  .court {
+    margin-inline: calc(var(--gutter) * -0.5);
+  }
+
+  .wide-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .on-stellar > div:first-child {
+    grid-column: auto;
+  }
+
+  .next-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .next-bet {
+    padding-inline: 2px;
+  }
+
+  .next-gap {
+    font-size: 17px;
+  }
+
+  .rule {
+    grid-template: "dot name stamp" auto "dot why stamp" auto "dot hint stamp" auto / 32px minmax(0, 1fr) 82px;
+  }
+
+  .rule-why,
+  .rule-hint {
+    padding: 0 12px 0 0;
+  }
+
+  .attack-why {
+    min-height: 0;
+  }
+
+  .case-sides {
+    column-gap: 12px;
+  }
+
+  .case-sides .stamp {
+    font-size: 14px;
+  }
+
+  /* The pattern stands beside the figure. */
+  .version {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 16px;
+  }
+
+  .version-proof {
+    display: contents;
+  }
+
+  .version .hash-print {
+    grid-area: 1 / 2;
+    max-width: 132px;
+  }
+
+  .version-proof > :not(.hash-print),
+  .version > :not(header) {
+    grid-column: 1 / -1;
+  }
+
+  .version-proof > .button {
+    justify-self: start;
+  }
+
+  .tamper-see {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .close {
+    --lifted: 1;
+  }
+
+  .call {
+    padding: 22px;
+  }
+
+  .call code {
+    font-size: 13.5px;
+  }
+
+  .coupon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coupon-sum {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .coupon-gap,
+  .coupon-base span {
+    display: none;
+  }
+
+  .coupon-swap {
+    font-size: 0;
+  }
+
+  .coupon-swap strong {
+    font-size: 11.5px;
+  }
+
+  .market-kind {
+    display: block;
+    margin: 0;
+  }
+
+  .market {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .market .stamp {
+    justify-self: start;
+    min-height: 0;
+    font-size: 24px;
+  }
+
+  .market-side {
+    grid-column: 1;
+  }
+
+  .payroll {
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+
+  .payroll-bar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .payroll .stamp {
+    grid-row: 2;
+  }
+}

@@ -1,0 +1,89 @@
+/* The versions of a quarter and their hash patterns: Timeline.tsx, VersionCard.tsx, HashPrint.tsx. */
+
+.versions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px clamp(28px, 4.4vw, 68px);
+  margin-top: 32px;
+}
+
+.version {
+  padding-top: 18px;
+  border-top: 3px solid var(--ink);
+}
+
+.version.pending {
+  border-top-style: dashed;
+  border-top-color: #9fb0c8;
+}
+
+.version-value {
+  margin-top: 4px;
+  font-size: clamp(50px, 5.4vw, 76px);
+  font-weight: 780;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.pending .version-value {
+  color: #71839d;
+}
+
+.version-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 10px;
+}
+
+.version-proof {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  margin-block: 20px 22px;
+}
+
+.hash-print {
+  display: block;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.hash-print.none {
+  border: 2px dashed #b3c0d3;
+  border-radius: 50%;
+}
+
+.version-result {
+  margin-bottom: 14px;
+  font-size: 19px;
+  font-weight: 680;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+}
+
+.checks {
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.checks strong {
+  display: block;
+}
+
+.checks .detail {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.checks code {
+  font-size: 13px;
+}

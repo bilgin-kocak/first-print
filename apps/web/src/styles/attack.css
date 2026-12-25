@@ -1,0 +1,87 @@
+/* Trying to cheat the contracts: Attack.tsx. */
+
+.attack-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.attack-bar label,
+.attack-bar p {
+  font-weight: 640;
+}
+
+.attack-bar input {
+  width: 5em;
+  margin-left: 8px;
+  padding: 10px 6px 10px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-weight: 760;
+}
+
+.attacks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(24px, 3.4vw, 52px);
+}
+
+/* The buttons of one row stand level. */
+.attacks li {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 12px;
+  padding-block: 18px 22px;
+  border-top: 3px solid var(--ink);
+}
+
+.attacks h3 {
+  margin-bottom: 4px;
+}
+
+.attack-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-content: start;
+  align-items: center;
+}
+
+.attack-do .button {
+  padding: 9px 16px;
+  font-size: 15px;
+}
+
+.attack-do code {
+  margin-left: 4px;
+  font-weight: 700;
+}
+
+/* Room for most of what comes here, so the page hardly moves when the answers come in. */
+.attack-why {
+  min-height: 3em;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.attack-why p + p {
+  margin-top: 6px;
+}
+
+.attack-why a {
+  white-space: nowrap;
+}
+
+.attack-limit {
+  max-width: 92ch;
+  margin-bottom: 28px;
+}
+
+.attack-limit a {
+  margin-right: 14px;
+}

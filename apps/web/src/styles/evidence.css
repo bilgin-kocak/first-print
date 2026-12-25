@@ -1,0 +1,149 @@
+/* The stories told on a dated line: Evidence.tsx, Revision.tsx. */
+
+/* One column per event, as wide as the days until the next, so the yellow stretch is the time without a figure. */
+.gap-line {
+  --bar: 40px;
+  display: grid;
+  grid-template-columns: var(--columns);
+}
+
+.gap-line li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: calc(var(--bar) + 20px) 28px 0 0;
+}
+
+.gap-line li:last-child {
+  padding-right: 0;
+}
+
+.gap-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bar);
+  padding-left: 14px;
+  background: var(--line);
+  font-size: 15px;
+  font-weight: 640;
+  line-height: var(--bar);
+  white-space: nowrap;
+}
+
+.gap-empty .gap-bar {
+  background: var(--yellow);
+}
+
+.gap-known .gap-bar {
+  background: var(--blue);
+  color: #fff;
+}
+
+.targets .gap-figure {
+  font-size: clamp(46px, 5.6vw, 78px);
+}
+
+.gap-figure span {
+  font-size: clamp(17px, 1.7vw, 22px);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.gap-wrong .gap-bar {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* The settlement stands in the middle of the yellow. */
+.gap-settled::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  z-index: 1;
+  width: 6px;
+  height: calc(var(--bar) + 20px);
+  background: var(--red);
+}
+
+.gap-day {
+  font-weight: 640;
+}
+
+.gap-figure {
+  margin: 0 0 2px -0.03em;
+  font-size: clamp(46px, 6.4vw, 88px);
+  font-weight: 780;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+.gap-sum {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 560;
+}
+
+.gap-empty .gap-figure {
+  color: #6f7f95;
+}
+
+.gap-settled .gap-figure {
+  color: var(--red-text);
+}
+
+.gap-known .gap-figure {
+  color: var(--blue);
+}
+
+.replay {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 28px clamp(32px, 5vw, 80px);
+  align-items: center;
+  margin-top: clamp(36px, 4vw, 56px);
+  padding: clamp(24px, 3.6vw, 52px);
+  border-radius: 20px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.replay h3 {
+  margin-bottom: 12px;
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+}
+
+/* The outline of VOID takes the text colour. */
+.replay .stamp-void {
+  color: #fff;
+}
+
+.replay li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 6px 20px;
+  align-items: start;
+  padding-block: 18px;
+}
+
+.replay li + li {
+  border-top: 1px solid #33445f;
+}
+
+.replay li code {
+  font-size: 1.06em;
+  font-weight: 640;
+}
+
+.replay li span:not(.stamp) {
+  color: #b9c4d6;
+}
+
+.replay li a {
+  white-space: nowrap;
+}

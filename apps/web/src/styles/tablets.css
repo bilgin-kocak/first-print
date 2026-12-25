@@ -1,0 +1,141 @@
+/* Narrower than a laptop: columns move below each other. */
+
+@media (max-width: 960px) {
+  .say,
+  .ask-body,
+  .open,
+  .court,
+  .replay,
+  .note-after,
+  .outside-after,
+  .tamper,
+  .cases,
+  .build,
+  .often,
+  .payrolls,
+  .bottom-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wide-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .fold > summary {
+    grid-template-columns: minmax(0, 1fr) 12px;
+  }
+
+  .fold > summary span {
+    grid-row: 2;
+  }
+
+  .attacks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .run-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .run-steps li {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+
+  .run-note,
+  .run-links {
+    grid-column: 2;
+  }
+
+  .run-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .next-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .next-row {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 60px minmax(58px, auto) auto;
+    row-gap: 10px;
+  }
+
+  .next-row + .next-row {
+    margin-top: 14px;
+  }
+
+  .next-name,
+  .odds {
+    grid-column: 1 / -1;
+  }
+
+  .odds {
+    grid-row: 2;
+  }
+
+  .next-bet,
+  .next-row .stamp {
+    grid-row: 3;
+  }
+
+  .next-mine {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    min-height: 40px;
+  }
+
+  .next-slope {
+    display: none;
+  }
+
+  .market {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .market-side {
+    grid-column: 2;
+  }
+}
+
+/* The dated line runs down the page once its columns get too narrow for a figure. */
+
+@media (max-width: 860px) {
+  .gap-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gap-line li {
+    padding: 0 0 32px 30px;
+  }
+
+  .gap-bar {
+    inset: 0 auto 0 0;
+    width: 10px;
+    height: auto;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .gap-settled::before {
+    top: 0;
+    left: -5px;
+    width: 20px;
+    height: 6px;
+  }
+
+  .sentences li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sentence-policy span {
+    display: inline;
+  }
+}

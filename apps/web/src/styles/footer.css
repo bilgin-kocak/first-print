@@ -1,0 +1,33 @@
+/* The end of the page: Footer.tsx. */
+
+.bottom {
+  padding-block: clamp(52px, 5.4vw, 84px) 48px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.bottom-line {
+  max-width: 17em;
+  font-size: clamp(30px, 3.9vw, 54px);
+  font-weight: 680;
+  line-height: 1.04;
+  letter-spacing: -0.036em;
+  text-wrap: balance;
+}
+
+.bottom-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 32px clamp(32px, 6vw, 88px);
+  margin-top: clamp(36px, 4vw, 56px);
+  color: #b9c4d6;
+  font-size: 15px;
+}
+
+.bottom nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  align-content: start;
+  color: #fff;
+}

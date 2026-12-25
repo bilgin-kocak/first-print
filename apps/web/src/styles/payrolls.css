@@ -1,0 +1,82 @@
+/* June 2025's jobs figures: Payrolls.tsx. */
+
+.payrolls {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+
+.also {
+  margin-top: 14px;
+}
+
+.notice {
+  margin-top: 20px;
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: var(--tint);
+  font-size: 15.5px;
+}
+
+.payroll {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 72px;
+  gap: 8px 20px;
+  align-items: center;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.payroll:first-child {
+  padding-top: 0;
+}
+
+.payroll .quiet span + span {
+  margin-left: 8px;
+}
+
+.payroll-bar {
+  --room: calc(100% - 100px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.payroll-bar > span {
+  position: absolute;
+  left: calc(var(--room) * var(--zero));
+  width: calc(var(--room) * var(--size));
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--blue);
+}
+
+.payroll-bar.is-no > span {
+  left: calc(var(--room) * (var(--zero) - var(--size)));
+  border-radius: 4px 0 0 4px;
+  background: var(--red);
+}
+
+.payroll-bar strong {
+  position: relative;
+  margin-left: calc(var(--room) * (var(--zero) + var(--size)) + 10px);
+  font-size: 24px;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+}
+
+.payroll-bar.is-no strong {
+  margin-left: calc(var(--room) * var(--zero) + 10px);
+}
+
+.payroll details {
+  grid-column: 1 / -1;
+  font-size: 15px;
+}
+
+.payroll details .facts,
+.payroll details p {
+  margin-top: 10px;
+}

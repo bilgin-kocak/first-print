@@ -32,7 +32,7 @@ interface Rule {
   policy: Policy;
 }
 
-/** Width of the slider's handle in px, as in styles.css. Its centre never reaches the ends of the track. */
+/** Width of the slider's handle in px, as in styles/try-it.css. Its centre never reaches the ends of the track. */
 const THUMB = 28;
 
 /** Whether a period has versions to choose between. */

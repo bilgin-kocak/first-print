@@ -1,0 +1,302 @@
+/* The opening, and the demo video that plays over the page: Hero.tsx, Watch.tsx. */
+
+.hero {
+  /* The two opening figures. "3.4%" is 2.4em wide, and everything on the right starts where its figure starts. */
+  --figure: clamp(48px, 15vw, 216px);
+  --right: max(290px, 2.4 * var(--figure));
+  padding-block: clamp(20px, 3.4vh, 48px) clamp(48px, 5vw, 76px);
+}
+
+h1 {
+  font-size: clamp(36px, 4.7vw, 66px);
+  font-weight: 680;
+  line-height: 1.02;
+  letter-spacing: -0.038em;
+}
+
+.hero-say,
+.fork {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--right);
+  column-gap: var(--gap);
+}
+
+.hero-say {
+  align-items: center;
+  margin-top: clamp(18px, 2.8vh, 30px);
+}
+
+.hero-say p {
+  text-wrap: balance;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  font-weight: 600;
+}
+
+.actions-main {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.watch svg {
+  width: 11px;
+  height: 13px;
+  margin-right: 6px;
+  fill: currentColor;
+}
+
+.watch-time {
+  margin-left: 4px;
+  font-weight: 480;
+  opacity: 0.72;
+}
+
+/* The demo video, over the page. */
+.film {
+  width: min(1180px, 100vw - 2 * var(--gutter), (100dvh - 150px) * 16 / 9);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  overflow: visible;
+}
+
+.film::backdrop {
+  background: rgb(14 27 46 / 0.94);
+  backdrop-filter: blur(12px);
+}
+
+/* YouTube asks for a player of at least 200 by 200 pixels. */
+.film iframe {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
+}
+
+.film-close {
+  display: block;
+  margin: 0 0 12px auto;
+}
+
+.film-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+
+/* On a phone the video goes from edge to edge. */
+@media (max-width: 680px) {
+  .film {
+    width: 100vw;
+  }
+
+  .film iframe {
+    border-radius: 0;
+  }
+
+  .film-close {
+    margin-right: var(--gutter);
+  }
+
+  .film-links {
+    padding-inline: var(--gutter);
+  }
+}
+
+/* On a phone's side it takes the height, and the button stands beside it. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .film {
+    width: min(100vw - 200px, (100dvh - 24px) * 16 / 9);
+  }
+
+  .film-close {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+  }
+
+  .film-links {
+    display: none;
+  }
+}
+
+.fork {
+  row-gap: clamp(20px, 3.2vh, 36px);
+  align-items: end;
+  margin-top: clamp(32px, 5vh, 84px);
+}
+
+.fork-question {
+  font-size: clamp(20px, 2.2vw, 31px);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.fork-why {
+  text-wrap: balance;
+}
+
+.stakes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px var(--gap);
+  margin-top: clamp(32px, 5vh, 56px);
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.stakes strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: clamp(26px, 2.5vw, 35px);
+  font-weight: 760;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.actions-note {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 480;
+}
+
+.hero-also {
+  display: grid;
+  gap: 8px;
+  max-width: 96ch;
+  margin-top: 26px;
+  color: var(--ink-2);
+}
+
+.hero-also strong {
+  color: var(--ink);
+}
+
+/*
+ * A figure left of the line answers NO and one right of it YES. The rows are the names, the figures and the answers,
+ * so the threshold stands level with the figures.
+ */
+.prints {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: repeat(3, auto);
+  grid-template-columns: calc(2.4 * var(--figure)) minmax(0, 1fr) var(--right);
+}
+
+.prints-line,
+.print {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.prints-line {
+  grid-column: 2;
+  justify-items: center;
+}
+
+.prints-line::before {
+  content: "";
+  grid-area: 1 / 1 / -1 / 1;
+  width: 2px;
+  background: var(--ink);
+}
+
+.prints-line span {
+  grid-area: 2 / 1;
+  align-self: center;
+  padding-block: 0.35em;
+  background: var(--paper);
+  font-size: clamp(16px, 2.1vw, 30px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.print {
+  grid-column: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 18px;
+  align-items: center;
+}
+
+.print + .print {
+  grid-column: 3;
+}
+
+.print-name,
+.print-value {
+  grid-column: 1 / -1;
+}
+
+.print-name {
+  font-weight: 640;
+}
+
+.print-name span {
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.print-value {
+  margin: 0.05em 0 0.09em -0.03em;
+  font-size: var(--figure);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+}
+
+.print-no .print-value {
+  color: var(--red);
+}
+
+.print-yes .print-value {
+  color: var(--blue);
+}
+
+.print .stamp {
+  font-size: 26px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .print-value {
+    animation: print 0.5s cubic-bezier(0.3, 0.6, 0.2, 1) backwards;
+  }
+
+  .print + .print .print-value {
+    animation-delay: 0.45s;
+  }
+}
+
+@keyframes print {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -10% -10% 0);
+  }
+}

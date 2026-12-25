@@ -1,0 +1,52 @@
+/* The bar at the top: Header.tsx. */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--paper);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 72px;
+}
+
+.brand,
+.top nav a {
+  white-space: nowrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.brand img {
+  display: block;
+  border-radius: 7px;
+}
+
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 32px);
+  font-size: 15.5px;
+  font-weight: 540;
+}
+
+.top nav a:not(.button) {
+  text-decoration-color: transparent;
+}
+
+.top nav a:not(.button):hover {
+  text-decoration-color: currentColor;
+}

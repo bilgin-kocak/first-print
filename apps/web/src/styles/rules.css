@@ -1,0 +1,153 @@
+/* The sentences that say which figure counts, and the case about Argentina's bonds: Rules.tsx. */
+
+.sentences li {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 11fr) minmax(0, 4fr);
+  gap: 14px clamp(24px, 3.4vw, 52px);
+  padding-block: 26px;
+  border-top: 1px solid var(--rule);
+}
+
+.sentence-size {
+  margin-bottom: 6px;
+  font-size: clamp(32px, 3.5vw, 48px);
+  font-weight: 780;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.sentence-stellar {
+  margin-top: 12px;
+}
+
+.sentences .quiet {
+  margin-top: 6px;
+}
+
+.sentence-policy span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.sentence-policy code {
+  font-weight: 640;
+}
+
+.court {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px clamp(32px, 5vw, 80px);
+  margin-top: clamp(32px, 4vw, 56px);
+  padding: clamp(22px, 3.6vw, 52px);
+  border-radius: 20px;
+  background: var(--paper);
+}
+
+.court h3 {
+  margin-bottom: 16px;
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+}
+
+.court-say .quiet {
+  margin-top: 16px;
+}
+
+.line-chart {
+  position: relative;
+  height: 142px;
+  margin-bottom: 26px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.line-bar {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: var(--growth);
+  height: 46px;
+  padding-right: 14px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+.line-target {
+  position: absolute;
+  bottom: 0;
+  width: 4px;
+  height: 106px;
+  margin-left: -2px;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.line-target.is-yes {
+  background: var(--blue);
+}
+
+.line-target span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding-bottom: 4px;
+  font-size: 19px;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.line-zero,
+.line-end {
+  position: absolute;
+  top: calc(100% + 6px);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.line-zero {
+  left: 0;
+}
+
+.line-end {
+  right: 0;
+}
+
+.readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 48px;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  align-content: start;
+  align-items: center;
+  justify-items: start;
+}
+
+.side-name,
+.side-owed,
+.side .quiet {
+  grid-column: 1 / -1;
+}
+
+.side-value {
+  font-size: 34px;
+  font-weight: 780;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.side-owed {
+  font-weight: 660;
+}

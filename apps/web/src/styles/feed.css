@@ -1,0 +1,140 @@
+/* What a price feed answered: Feed.tsx. */
+
+.feed-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-weight: 600;
+}
+
+.feed-key span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--fill, #b7c4d7);
+  vertical-align: -1px;
+}
+
+.is-new {
+  --fill: var(--red);
+}
+
+.is-revision {
+  --fill: var(--blue);
+}
+
+.feed-chart {
+  display: flex;
+  gap: clamp(10px, 2.6vw, 36px);
+  margin-top: 52px;
+}
+
+.feed-quarter {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.feed-quarter p {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 15px;
+  text-align: center;
+}
+
+.feed-bars {
+  position: relative;
+  display: flex;
+  height: clamp(180px, 20vw, 250px);
+}
+
+.feed-bars::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 var(--zero);
+  height: 2px;
+  background: var(--ink);
+}
+
+/* The whole column answers the pointer, not only the bar. */
+.feed-bar {
+  position: relative;
+  flex: 1 1 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.feed-bar::before {
+  content: "";
+  position: absolute;
+  inset-inline: max(1px, 50% - 22px);
+  bottom: var(--from);
+  height: var(--size);
+  border-radius: 4px 4px 0 0;
+  background: var(--fill, #b7c4d7);
+}
+
+.feed-bar span {
+  position: absolute;
+  bottom: calc(var(--from) + var(--size) + 4px);
+  left: 50%;
+  padding: 0.12em 0.3em;
+  border-radius: 4px;
+  font-size: clamp(12.5px, 1.5vw, 18px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  transform: translateX(-50%);
+}
+
+.feed-bar[aria-pressed="true"] span {
+  z-index: 1;
+  background: var(--ink);
+  color: #fff;
+}
+
+.feed-read {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.feed-read > div {
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--tint);
+}
+
+/* What isn't in the feed has only an outline. */
+.feed-read > .feed-missing {
+  background: none;
+  outline: 2px dashed #9fb0c7;
+  outline-offset: -2px;
+}
+
+.feed-read h3 {
+  margin-bottom: 4px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.feed-read strong {
+  margin-right: 6px;
+  font-size: 23px;
+  letter-spacing: -0.02em;
+}
+
+.feed-stale {
+  max-width: 68ch;
+  margin-block: 28px;
+}
+
+#feed .quiet {
+  margin-top: 16px;
+}

@@ -1,0 +1,229 @@
+/* Buttons, stamps, status marks and other small pieces: ui.tsx. */
+
+.button {
+  display: inline-block;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 640;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.button:hover:not([aria-disabled="true"]) {
+  background: #23395a;
+}
+
+.button[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
+.button-small {
+  padding: 9px 16px;
+  font-size: 15px;
+}
+
+.button-line {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.button-line:hover:not([aria-disabled="true"]) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A sentence beside a group of buttons. */
+.segments-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.segments button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.segments button:hover:not([aria-disabled="true"]) {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.segments [aria-pressed="true"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: #fff;
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2em 0.5em 0.18em;
+  border-radius: 5px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.stamp-yes {
+  background: var(--blue);
+  color: #fff;
+}
+
+.stamp-no {
+  background: var(--red);
+  color: #fff;
+}
+
+.stamp-wait {
+  background: var(--yellow);
+}
+
+.stamp-void {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.status {
+  font-weight: 640;
+}
+
+.read-failed {
+  margin-top: 16px;
+}
+
+.status::before {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+
+.status-good::before {
+  background: var(--ink);
+}
+
+.status-info::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.status-warn::before {
+  background: var(--yellow);
+}
+
+.status-bad::before {
+  background: var(--red);
+}
+
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-failed {
+  color: var(--red);
+}
+
+.icon-waiting {
+  opacity: 0.4;
+}
+
+.icon-running circle {
+  stroke-dasharray: 16 40;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-running circle {
+    animation: turn 0.9s linear infinite;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.is-bad {
+  color: var(--red-text);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 18px;
+  font-size: 15px;
+}
+
+.facts dt {
+  color: var(--ink-2);
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.22em;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron in place of the browser's triangle. It points up while the list is open. */
+summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+details[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}

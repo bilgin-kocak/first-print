@@ -1,0 +1,174 @@
+/* How often a revision changed an answer: Often.tsx. */
+
+.often {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 48px clamp(28px, 4vw, 64px);
+}
+
+.often-chart {
+  --axis: 56px;
+  margin: 0;
+}
+
+.often-chart figcaption {
+  margin-bottom: 22px;
+}
+
+.often-chart figcaption p {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.often-chart figcaption strong {
+  color: var(--ink);
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+
+.often-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  height: 320px;
+  margin-left: var(--axis);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+/* The pointer picks a column directly. This control is for the keyboard and for screen readers. */
+.often-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.often-plot:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.often-line {
+  position: absolute;
+  inset-inline: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.often-line span {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: -0.75em;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.often-zero {
+  border-color: var(--ink-2);
+}
+
+.often-column {
+  position: relative;
+}
+
+.often-column.is-picked {
+  background: color-mix(in srgb, var(--line) 62%, transparent);
+}
+
+.often-stem,
+.often-column .often-dot,
+.often-column .often-ring {
+  position: absolute;
+  left: 50%;
+}
+
+.often-stem {
+  width: 2px;
+  margin-left: -1px;
+  background: #b4c0d0;
+}
+
+.often-dot,
+.often-ring {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b4c0d0;
+}
+
+.often-ring {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2.5px #b4c0d0;
+}
+
+.often-column .often-dot,
+.often-column .often-ring {
+  transform: translate(-50%, 50%);
+}
+
+.is-changed .often-stem {
+  background: var(--ink);
+}
+
+.is-changed .often-dot {
+  background: var(--blue);
+}
+
+.is-changed .often-ring {
+  width: 11px;
+  height: 11px;
+  box-shadow: inset 0 0 0 3px var(--red);
+}
+
+.often-years {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  margin: 8px 0 0 var(--axis);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.often-years span {
+  grid-row: 1;
+  white-space: nowrap;
+}
+
+.often-told {
+  min-height: 7.8em;
+  margin-top: 18px;
+  font-size: 15.5px;
+}
+
+.often-told strong {
+  display: block;
+  font-size: 17px;
+}
+
+.often-told b {
+  font-weight: 640;
+}
+
+.often-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin-bottom: 36px;
+  font-size: 15px;
+}
+
+.often-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.often-links {
+  margin-top: 20px;
+}
