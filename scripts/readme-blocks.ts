@@ -192,6 +192,16 @@ export function codeBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/** What the oracle's two sides cost in network fees: writing a figure down, and settling on it. In XLM, rounded up. */
+export function feesBlock(i: Inputs): string {
+  const most = (operation: string) => {
+    const fees = i.costs?.transactions.filter((t) => t.operation === operation).map((t) => Number(t.fee_charged_stroops)) ?? [];
+    if (fees.length === 0) throw new Error(`docs/costs.json has no “${operation}”`);
+    return (Math.ceil(Math.max(...fees) / 1e5) / 100).toFixed(2);
+  };
+  return `In the last \`pnpm demo\` run, the network charged at most **${most("propose")} XLM** to record a figure and **${most("settle")} XLM** to settle a market on it ([every operation](docs/COSTS.md)).`;
+}
+
 export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   problem: problemBlock(i),
   coupons: couponsBlock(i),
@@ -202,6 +212,7 @@ export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   integration: snippet(i.examples.note, "examples/note/src/lib.rs"),
   series: seriesBlock(i),
   ask: askBlock(i),
+  fees: feesBlock(i),
   contracts: contractsBlock(i),
   settled: settledBlock(i),
   refused: refusedBlock(i),

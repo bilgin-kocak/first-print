@@ -35,8 +35,8 @@ export function Build({ deployment }: { deployment?: Deployment }) {
         <div className="build-say">
           <h2 id="build-h">Settle your own contract with one call</h2>
           <p>
-            Any Soroban contract can read First Print. This is how the GDP-linked note above works out its coupon, and the
-            highlighted line is all it needs from us.
+            Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into your Soroban contract and make
+            one call. This is how the GDP-linked note above works out its coupon, and the highlighted line is that call.
           </p>
           <dl>
             {ANSWERS.map((a) => (

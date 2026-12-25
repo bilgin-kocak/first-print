@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
 import { casesBlock, couponsBlock, oftenBlock, policiesBlock, problemBlock, stellarBlock } from "./docs/overview";
-import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, refusedBlock, seriesBlock, settledBlock } from "./readme-blocks";
+import { askBlock, codeBlock, contractsBlock, feesBlock, openBlock, readmeBlocks, refusedBlock, seriesBlock, settledBlock } from "./readme-blocks";
 
 const files = readInputs(resolve(__dirname, ".."));
 const demo = files.demo!;
@@ -147,6 +147,16 @@ describe("README.md", () => {
     expect(ask).toContain(`-- lastprice --asset '{"Other":"20263_SECOND"}'\n`);
     expect(ask).toContain("`430000000000000`: 4.3%, in 14 decimals");
     expect(askBlock({ ...inputs, live: undefined })).toBe("The live oracle doesn't hold both estimates yet.");
+  });
+
+  it("says what a figure and a settlement cost at most, rounded up", () => {
+    const [example] = inputs.costs!.transactions;
+    const charged = (operation: string, stroops: string) => ({ ...example!, operation, fee_charged_stroops: stroops });
+    const transactions = [charged("propose", "1000001"), charged("propose", "900000"), charged("settle", "100000"), charged("claim", "90000000")];
+    const block = (some: typeof transactions) => feesBlock({ ...inputs, costs: { source: "", transactions: some } });
+    expect(block(transactions)).toContain("**0.11 XLM** to record a figure and **0.01 XLM** to settle a market");
+    expect(() => block(transactions.slice(0, 2))).toThrow(/no “settle”/);
+    expect(() => feesBlock({ ...inputs, costs: undefined })).toThrow(/no “propose”/);
   });
 
   it("leads from the live oracle's code to the build GitHub signed", () => {

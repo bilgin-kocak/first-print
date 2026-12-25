@@ -120,7 +120,9 @@ A market pays on `value > threshold` (or ≥, <, ≤). It **refunds every stake*
 
 ### Use it in your contract
 
-One cross-contract call is enough. This is how the [GDP-linked note](docs/EXAMPLES.md#a-gdp-linked-note) computes its coupon ([full contract](examples/note/src/lib.rs), tested by `pnpm test:rust`):
+**Copy one file and make one call.** [`examples/first_print.rs`](examples/first_print.rs) goes into your contract's `src/` and needs nothing but the `soroban-sdk` you already use. We built the same small contract with the newest release of every major version since 22, and each build read the oracle ([`pnpm check:sdk`](.github/workflows/sdk.yml)).
+
+This is how the [GDP-linked note](docs/EXAMPLES.md#a-gdp-linked-note) works out its coupon ([full contract](examples/note/src/lib.rs)):
 
 <!-- BEGIN generated:integration -->
 
@@ -128,7 +130,7 @@ One cross-contract call is enough. This is how the [GDP-linked note](docs/EXAMPL
 /// Base rate plus GDP growth, in basis points, between zero and the cap.
 fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
     let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
-    match OracleClient::new(env, &t.oracle).resolve(&gdp, &t.period, &t.policy) {
+    match FirstPrintClient::new(env, &t.oracle).resolve(&gdp, &t.period, &t.policy) {
         // 43 is 4.3%, so one unit is 10 basis points.
         Resolution::Ready(growth, _label, _released_at) => {
             Ok((t.base_bps + growth * 10).clamp(0, t.cap_bps))
@@ -142,13 +144,6 @@ fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
 ```
 
 <!-- END generated:integration -->
-
-Add the shared types (`OracleClient`, `Policy`, `Resolution`) next to `soroban-sdk`, build with `stellar contract build`, and pass the live oracle's contract ID:
-
-```toml
-soroban-sdk = "=30.0.0"
-fp-types = { git = "https://github.com/bilgin-kocak/first-print", rev = "1907d3d" }
-```
 
 This is what the live oracle can be asked:
 
@@ -190,6 +185,12 @@ stellar contract invoke --network testnet --send=no \
 The `price` it answers is `430000000000000`: 4.3%, in 14 decimals.
 
 <!-- END generated:ask -->
+
+<!-- BEGIN generated:fees -->
+
+In the last `pnpm demo` run, the network charged at most **0.14 XLM** to record a figure and **0.02 XLM** to settle a market on it ([every operation](docs/COSTS.md)).
+
+<!-- END generated:fees -->
 
 ## Trust model, stated honestly
 
@@ -327,7 +328,7 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 **Simplified:**
 - One operator holds all attestor keys and the admin key.
 - Stakes are testnet XLM.
-- We deployed and funded our own copy of Stellar Hedge. Nobody else has pointed a contract at the feed yet.
+- No outside project uses First Print yet. We deployed and funded our own copy of Stellar Hedge, and [Fermata](#who-its-for) is the author's own.
 - The demo markets are replays on releases that are already out. The live ones aren't: betting on each closes before its figure is published.
 - The demo's challenge window is 30 s and the live oracle's is 1 h. A production deployment would use 24 h.
 
@@ -338,6 +339,8 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 - **Parametric insurance.** A storm's pressure at landfall is estimated twice too.
 - **Contracts with a price adjustment clause.** The US statistics agency tells their writers to [name the version](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) of the price index they follow. First Print has no producer price series yet.
 - **Tokenized funds** that need a trail from an agency's document to the value on chain. A fund of US inflation-protected bonds is [already a token on Stellar mainnet](docs/EVIDENCE.md#the-rule-is-usually-a-sentence).
+
+The first other project to build on it is the author's own. [Fermata](https://github.com/bilgin-kocak/fermata-stellar) holds an AI agent's payment until there is proof of delivery, and its new contract asks First Print whether a figure that the agent bought is right. In a test on testnet, the question was the second estimate of Q3 2026. The answer 4.3% [paid the vendor](https://stellar.expert/explorer/testnet/tx/d3316a6c42367df10419456e07d0d65244cf0dc4870ad89fa9009fcdc7cb1d3e), and the outdated 3.4% [refunded the agent](https://stellar.expert/explorer/testnet/tx/c0c6781dc1e83f79cd5a1de94cd6b3d0e1a1842bf1b988738e8c5f95f4a2c3f5). The contract's code isn't in Fermata's repository yet.
 
 ## Limitations and roadmap
 

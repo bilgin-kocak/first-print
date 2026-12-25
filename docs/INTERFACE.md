@@ -1,6 +1,6 @@
 # Contract interface
 
-Every function, error and event of the three contracts that First Print runs. A test compares this page with the contracts' own specification (`scripts/docs/interface.test.ts`). Addresses are in [DEPLOYMENTS.md](DEPLOYMENTS.md), and an example of a call is in the [README](../README.md#use-it-in-your-contract).
+Every function, error and event of the three contracts that First Print runs. A test compares this page with the contracts' own specification (`scripts/docs/interface.test.ts`). Addresses are in [DEPLOYMENTS.md](DEPLOYMENTS.md). In Rust, most contracts need only the two calls in [`examples/first_print.rs`](../examples/first_print.rs), and the [README](../README.md#use-it-in-your-contract) shows how to use that file.
 
 - A **period** is a number: `20263` is the third quarter of 2026, and `202506` is June 2025.
 - A **value** is a whole number with the series' decimals: with one decimal, `43` is 4.3%.
