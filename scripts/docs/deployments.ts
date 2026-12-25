@@ -88,7 +88,7 @@ function marketsTable(d: Deployment, markets: MarketRecord[]): string {
       unixUtc(m.betting_closes_at),
       answer(m),
       outcome(m),
-      m.settle ? (m.settle.tx ? writeTx(d, m.settle.tx) : "another account") : "—",
+      m.settle ? (m.settle.tx ? writeTx(d, m.settle.tx) : "not recorded") : "—",
     ]),
   );
 }

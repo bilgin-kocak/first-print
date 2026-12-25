@@ -103,7 +103,7 @@ describe("README.md", () => {
     expect(rows).toHaveLength(live.markets.length);
     expect(rows[0]).toMatch(/^\| 0 \| Will BEA's third estimate .* \| `Label\(THIRD\)` \| 2026-12-23 13:29 UTC \| 2026-12-28 12:00 UTC \|/);
     const settled = { ...live, markets: [{ ...live.markets[0]!, settle: { state: '{"tag":"Void"}', answer: '{"tag":"Answered","values":[{"tag":"Pending"}]}' } }] };
-    expect(openBlock({ ...inputs, live: settled })).toMatch(/\| \*\*VOID\*\* in another account's transaction \|$/);
+    expect(openBlock({ ...inputs, live: settled })).toMatch(/\| \*\*VOID\*\* in a transaction that wasn't recorded \|$/);
     expect(openBlock({ ...inputs, live: undefined })).toBe("No live markets yet.");
   });
 

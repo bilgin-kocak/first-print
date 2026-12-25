@@ -148,7 +148,7 @@ export function openBlock(i: Inputs): string {
       `\`${policy(m.policy)}\``,
       unixUtc(m.betting_closes_at),
       unixUtc(m.resolve_by),
-      m.settle ? `**${outcome(m)}** in ${m.settle.tx ? writeTx(d, m.settle.tx) : "another account's transaction"}` : outcome(m),
+      m.settle ? `**${outcome(m)}** in ${m.settle.tx ? writeTx(d, m.settle.tx) : "a transaction that wasn't recorded"}` : outcome(m),
     ]),
   );
 }

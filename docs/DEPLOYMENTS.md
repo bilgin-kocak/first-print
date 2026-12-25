@@ -12,7 +12,7 @@ Every contract, version, market and document on record, with a link to each tran
 
 The live deployment has its own oracle with a 1 h challenge window. Its estimates went through the real pipeline. Its first market asks *"Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?"* (`Label(THIRD)`). It opened on Dec 21, 2026, and betting closed on Dec 23 at 13:29 UTC, one minute before BEA's release. The third estimate is proposed only once Commerce has posted its hash. The watcher settles the market as soon as that estimate is final, or on Dec 28 at 12:00 UTC without it: then every stake is refunded. The watcher's timestamped log is in [LIVE_CAPTURE.md](LIVE_CAPTURE.md).
 
-Four more markets wait for figures that nobody has yet, and [anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next) from a browser, without a wallet:
+Four more markets opened on Dec 24, 2026, before the figures they ask about were out. Until betting closes, [anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next) from a browser, without a wallet:
 - Each question has two markets. One pays on the first print, the other on the next estimate, a month later. Kalshi [takes real money](../fixtures/markets/kalshi-open-questions.json) on the same two questions, on the first version only.
 - An hourly job records the figures and settles the markets ([`due.yml`](../.github/workflows/due.yml)), but anyone can call `settle`.
 - The jobs figures are attested-only. From January, BEA publishes its GDP release only as a web page, and what Commerce will hash isn't known: without a hash that matches BEA's file, the two GDP markets refund everyone.

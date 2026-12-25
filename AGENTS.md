@@ -71,7 +71,7 @@ Vitest, offline, a few seconds. It covers the extractors on every committed PDF 
 
 ```
  Test Files  58 passed (58)
-      Tests  1011 passed (1011)
+      Tests  1028 passed (1028)
 ```
 
 ### `pnpm test:rust`
@@ -142,14 +142,14 @@ It writes `deployments/local.json`, which is gitignored. Local runs have no expl
 
 The independent check. It needs no keys.
 
-1. Reads the posting from Horizon mainnet, or from Stellar's history archive when Horizon no longer has it.
+1. Reads the posting from Horizon mainnet, or from Stellar's history archive when Horizon no longer has it. A date that the committed postings don't have is looked up on Horizon.
 2. Downloads the PDF from bea.gov. If bea.gov is unreachable or now serves different bytes, it uses the committed copy and says so.
 3. Hashes and extracts the PDF.
 4. Compares the estimate, value, release time, extractor ID and Commerce posting with the oracle's stored version. The document's PCE price figure is a series of its own, so it gets a row of its own.
 
 The oracle comes from `deployments/testnet-live.json` if that exists, else `deployments/testnet.json`. Choose another with `--deployment`, skip the oracle with `--no-oracle`, or use only committed files with `--offline`.
 
-The live oracle holds GDP growth and PCE prices from Q4 2025 on, the four June 2025 jobs figures, and Hurricane Patricia's two landfall pressures. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
+On Dec 25, 2026 the live oracle held GDP growth and PCE prices from Q4 2025 on, the four June 2025 jobs figures, and Hurricane Patricia's two landfall pressures. An hourly job adds the figures that the open markets wait for. An older posting, such as `2025-08-28`, was never proposed to it, so its oracle row fails and says so; add `--no-oracle` to check only the posting, the PDF and the extraction.
 
 ```bash
 pnpm fp verify 2026-11-25

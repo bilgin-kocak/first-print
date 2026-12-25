@@ -102,7 +102,7 @@ export function renderLiveCapture(live: Deployment | undefined, logs: LogFile[])
     for (const m of markets) {
       out.push(
         `- **Market #${m.id}**: "${m.question}". Pools: ${m.bets.map((b) => `${b.side.toUpperCase()} ${xlm(b.amount)} XLM`).join(", ") || "none"}.`,
-        `  - Outcome: ${outcome(m)}${m.settle ? `, oracle answer ${answer(m)}, settled in ${m.settle.tx ? tx(m.settle.tx) : "a transaction by another account"}` : ""}`,
+        `  - Outcome: ${outcome(m)}${m.settle ? `, oracle answer ${answer(m)}, settled in ${m.settle.tx ? tx(m.settle.tx) : "a transaction that wasn't recorded"}` : ""}`,
         ...m.claims.map((c) => `  - ${c.role} claimed ${xlm(c.amount)} XLM in ${tx(c.tx)}`),
       );
     }
