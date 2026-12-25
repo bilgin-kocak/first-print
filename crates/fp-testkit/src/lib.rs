@@ -1,6 +1,8 @@
-//! What the contracts' tests and the fuzz target share: test keys, and claims
-//! signed with them. It is only ever a dev-dependency, so none of it gets
-//! into a contract's wasm.
+//! What the contracts' tests and the fuzz target share: test keys, claims
+//! signed with them, and a model of the policy rules. It is only ever a
+//! dev-dependency, so none of it gets into a contract's wasm.
+
+pub mod model;
 
 use ed25519_dalek::Signer;
 use fp_types::{canonical_claim, claim_message, Anchor, AttestorSig, Tier, VintageInput};
