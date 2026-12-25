@@ -42,8 +42,8 @@ Kalshi asked whether growth in Q3 2025 would be more than 4.0%. Its rule named t
 | [Chainlink's US GDP feed](https://etherscan.io/address/0x1e9cb00c0AC8d2a171f44E63bE7532AD7224F6D1), round 5 | updated 2025-10-30 12:34 UTC | 3.8% | NO |
 | Kalshi [`KXGDP-25OCT30-T4.0`](https://api.elections.kalshi.com/trade-api/v2/historical/markets/KXGDP-25OCT30-T4.0) | settled 2025-11-24 20:42 UTC | 3.8% | **NO** |
 | BEA's first figure for the quarter ([`fab6243979…`](https://stellar.expert/explorer/public/tx/fab624397944aae476db256b60cd39ea46b244e60d43d70907f5b3a59b47d4a2): its hash, on Stellar) | released 2025-12-23 13:30 UTC | **4.3%** | **YES** |
-| The same question on First Print, `Label(ADV)` | settled in [`6b401c27ab…`](https://stellar.expert/explorer/testnet/tx/6b401c27ab6df7fadcf549534f3602030bcbe93821aea8339935e35fe19725a4) | none: `Unavailable` | **VOID**, every stake refunded |
-| The same question on First Print, `FirstPrint` | settled in [`e7e9c8f092…`](https://stellar.expert/explorer/testnet/tx/e7e9c8f092cd842a7c918a775cb5aeb72c954a02add86b7997fe559888aee57d) | INITIAL 4.3% | **YES** |
+| The same question on First Print, `Label(ADV)` | settled in [`28683c7e79…`](https://stellar.expert/explorer/testnet/tx/28683c7e7992e31497db821b5e24d91848fef3a043f476d466498831e33fb62f) | none: `Unavailable` | **VOID**, every stake refunded |
+| The same question on First Print, `FirstPrint` | settled in [`85f0d1f42e…`](https://stellar.expert/explorer/testnet/tx/85f0d1f42ec1d76e4841b2e45ea125d539b1cb8245a797b99f547257b48901b2) | INITIAL 4.3% | **YES** |
 
 Kalshi settled all 9 of its markets on that release at 3.8%, 2,240,243 contracts in total. [Polymarket's market](https://polymarket.com/event/us-gdp-growth-in-q3-2025) on the same quarter, with $764,541 traded, had named the same estimate. It waited, and closed on 2025-12-23 16:40 UTC, after BEA's first figure.
 
