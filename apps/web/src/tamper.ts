@@ -1,17 +1,20 @@
 /** The tamper panel's check: does this file's hash appear in any Commerce memo? */
 import type { OfficialPosting } from "@first-print/core";
 import { FIXTURES, POSTINGS, fixtureForMemo, type FixtureDoc } from "./data";
-import { sha256Hex } from "./hash";
 
-export interface TamperResult {
-  name: string;
-  sha256: string;
+/** One Commerce posting, as far as the panel shows it. */
+interface Posted {
+  tx_hash: string;
+  posted_at: string;
+}
+
+export interface Comparison {
   /** The posting whose memo equals the hash, if any. */
-  match?: { tx_hash: string; posted_at: string; doc?: FixtureDoc };
+  match?: Posted & { doc?: FixtureDoc };
+  /** The file is BEA's own copy of a release whose posting has a different memo. */
+  mismatch?: Posted & { doc: FixtureDoc; memo_hex: string };
   /** How many memos the hash was compared with. */
   compared: number;
-  /** The file is BEA's own copy of a release whose posting has a different memo. */
-  mismatch?: { doc: FixtureDoc; memo_hex: string; tx_hash: string; posted_at: string };
 }
 
 /** BEA files in fixtures/ that don't hash to the memo Commerce posted for the same release. */
@@ -19,36 +22,19 @@ export const REFUSED: readonly FixtureDoc[] = FIXTURES.filter(
   (f) => f.posting && f.memo_match === false,
 );
 
-export async function checkDocument(
-  name: string,
-  bytes: ArrayBuffer | Uint8Array,
-  latest: readonly OfficialPosting[] = [],
-): Promise<TamperResult> {
-  const sha256 = await sha256Hex(bytes);
-  const memos = new Map(
-    [...latest, ...POSTINGS].map((p) => [
-      p.memo_hex,
-      { tx_hash: p.tx_hash, posted_at: p.posted_at },
-    ]),
-  );
+/** Looks for a file's hash among the committed memos and the `latest` ones from Horizon. */
+export function compare(sha256: string, latest: readonly OfficialPosting[] = []): Comparison {
+  const memos = new Map([...latest, ...POSTINGS].map((p) => [p.memo_hex, p]));
+  const compared = memos.size;
   const hit = memos.get(sha256);
-  const refused = REFUSED.find((f) => f.sha256 === sha256);
-  return {
-    name,
-    sha256,
-    compared: memos.size,
-    ...(hit ? { match: { ...hit, doc: fixtureForMemo(sha256) } } : {}),
-    ...(!hit && refused?.posting
-      ? {
-          mismatch: {
-            doc: refused,
-            memo_hex: refused.posting.memo_hex,
-            tx_hash: refused.posting.tx_hash,
-            posted_at: refused.posting.posted_at,
-          },
-        }
-      : {}),
-  };
+  if (hit) {
+    const { tx_hash, posted_at } = hit;
+    return { compared, match: { tx_hash, posted_at, doc: fixtureForMemo(sha256) } };
+  }
+  const doc = REFUSED.find((f) => f.sha256 === sha256);
+  if (!doc?.posting) return { compared };
+  const { memo_hex, tx_hash, posted_at } = doc.posting;
+  return { compared, mismatch: { doc, memo_hex, tx_hash, posted_at } };
 }
 
 /** A copy of `bytes` with one byte flipped in the middle: the smallest possible edit. */

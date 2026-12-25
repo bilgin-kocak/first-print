@@ -9,6 +9,7 @@ import { Markets } from "../src/components/Markets";
 import { Timeline } from "../src/components/Timeline";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
+import { sha256Hex } from "../src/hash";
 import { flipOneByte } from "../src/tamper";
 import { versionRows, type VersionRow } from "../src/versions";
 import { deploymentOf, vintage } from "./builders";
@@ -566,6 +567,75 @@ describe("App", () => {
 });
 
 describe("TamperPanel", () => {
+  const input = () => document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const choose = (...files: File[]) => fireEvent.change(input(), { target: { files } });
+  const text = (name: string, content: string) => new File([content], name);
+  const newer = async (content: string) => ({
+    ...second,
+    tx_hash: "ab".repeat(32),
+    memo_hex: await sha256Hex(new TextEncoder().encode(content)),
+  });
+
+  it("asks Horizon again with every file, so a posting made since the page was opened counts", async () => {
+    render(<TamperPanel />);
+    choose(text("third.pdf", "a release that this repo doesn’t have"));
+    await screen.findByText("No match");
+    horizon.latestPostings.mockResolvedValueOnce([
+      await newer("a release that this repo doesn’t have"),
+    ]);
+    choose(text("other.pdf", "something else"));
+    await screen.findByRole("heading", { name: "other.pdf" });
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain("No match among 16 Commerce memos"),
+    );
+    // The earlier file is compared with the new list too.
+    expect(screen.getByText("third.pdf").closest("li")?.textContent).toContain("Matches");
+  });
+
+  it("doesn't refuse a file for good as long as it hasn't seen Horizon's list", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    let answer: (postings: unknown[]) => void = () => {};
+    horizon.latestPostings.mockReturnValue(new Promise((r) => (answer = r)));
+    render(<TamperPanel />);
+    choose(text("third.pdf", "new"));
+    const says = () => screen.getByRole("status").textContent;
+    await screen.findByText("No match so far");
+    expect(says()).toContain("The latest postings are still loading from Horizon.");
+    expect(says()).not.toContain("refuses");
+    answer([await newer("new")]);
+    await screen.findByText("Matches");
+    cleanup();
+
+    horizon.latestPostings.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<TamperPanel />);
+    choose(text("third.pdf", "new"));
+    await waitFor(() => expect(says()).toContain("a newer posting could still have it"));
+    horizon.latestPostings.mockReset().mockResolvedValue([]);
+  });
+
+  it("names every file it couldn't read, also when others in the same drop were fine", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const broken = (name: string) =>
+      Object.assign(text(name, ""), { arrayBuffer: () => Promise.reject(new Error("moved")) });
+    render(<TamperPanel />);
+    fireEvent.drop(input().closest("label")!, {
+      dataTransfer: { files: [broken("a.pdf"), text("b.pdf", "b"), broken("c.pdf")] },
+    });
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "a.pdf, c.pdf couldn’t be read. Try again.",
+    );
+    expect(screen.getByRole("heading", { name: "b.pdf" })).toBeTruthy();
+  });
+
+  it("empties the field after each choice, so that the same file can be chosen again", async () => {
+    const value = vi.spyOn(HTMLInputElement.prototype, "value", "set");
+    render(<TamperPanel />);
+    choose(text("third.pdf", "new"));
+    await screen.findByText("No match");
+    expect(value.mock.contexts.at(-1)).toBe(input());
+    expect(value).toHaveBeenLastCalledWith("");
+  });
+
   it("rejects an edited PDF and accepts BEA's original", async () => {
     render(<TamperPanel />);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;

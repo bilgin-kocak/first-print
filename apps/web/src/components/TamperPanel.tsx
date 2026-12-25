@@ -2,37 +2,46 @@ import { useState, type DragEvent } from "react";
 import type { OfficialPosting } from "@first-print/core";
 import { useAction } from "../action";
 import { commerceTx } from "../config";
-import { FIXTURES, POSTINGS } from "../data";
-import { LABEL_NAMES, day, periodName, utc } from "../format";
+import { FIXTURES, POSTINGS, type FixtureDoc } from "../data";
+import { day, labelName, periodName, utc } from "../format";
+import { sha256Hex } from "../hash";
 import { latestPostings } from "../horizon";
 import { loadPdf } from "../pdf";
 import { useReadings, type Reading } from "../readings";
-import { REFUSED, checkDocument, flipOneByte, type TamperResult } from "../tamper";
+import { REFUSED, compare, flipOneByte, type Comparison } from "../tamper";
 import { HashPrint } from "./HashPrint";
 import { Button, Ext, Hash, Status } from "./ui";
 
 const SAMPLE = FIXTURES.find((f) => f.file === "gdp3q26-2nd.pdf") ?? FIXTURES.at(-1);
 const MISMATCH = REFUSED[0];
 
+/** Which release a document is: "second estimate for Q3 2026". */
+const estimate = ({ extraction: { label = "", period = 0 } }: FixtureDoc) =>
+  `${labelName(label).toLowerCase()} for ${periodName(period)}`;
+
 /** The server's date for a refused file, when it is later than the posting. */
-function replacedAfter(m: NonNullable<TamperResult["mismatch"]>): string | undefined {
+function replacedAfter(m: NonNullable<Comparison["mismatch"]>): string | undefined {
   const at = Date.parse(m.doc.http?.last_modified ?? "");
   return at > Date.parse(m.posted_at) ? utc(new Date(at).toISOString()) : undefined;
 }
 
 /** One try, and the memo its file should have had, when the visitor picked a sample. */
 interface Try {
-  result: TamperResult;
+  name: string;
+  sha256: string;
   expected?: string;
 }
 
 /** The posting behind the sample, which the panel shows before anyone tries a file. */
 const POSTED = SAMPLE?.posting;
 
-const HORIZON = { latest: () => latestPostings() };
+type Latest = Reading<readonly OfficialPosting[]>;
+
+/** A new one of these asks Horizon again. */
+const askHorizon = () => ({ latest: () => latestPostings() });
 
 /** Which memos a file is compared with besides the committed ones. */
-function andNewer(latest: Reading<readonly OfficialPosting[]>): string {
+function andNewer(latest: Latest): string {
   if (latest.state === "loading") return "and the latest ones, still loading from Horizon";
   if (latest.state === "failed") return "and Horizon can’t be reached, so only those count here";
   const fresh = latest.value.filter((p) => !POSTINGS.some((c) => c.tx_hash === p.tx_hash)).length;
@@ -40,83 +49,111 @@ function andNewer(latest: Reading<readonly OfficialPosting[]>): string {
   return `plus ${fresh} newer posting${fresh === 1 ? "" : "s"} read from Horizon just now`;
 }
 
-function Verdict({ r }: { r: TamperResult }) {
+/** No memo has the hash. Only with Horizon's latest postings at hand is that the last word. */
+function noMatch(latest: Latest): { tone: "bad" | "info"; text: string; but: string } {
+  if (latest.state === "ok")
+    return {
+      tone: "bad",
+      text: "No match",
+      but: ", so First Print’s pipeline refuses to attest this file",
+    };
+  return {
+    tone: "info",
+    text: "No match so far",
+    but:
+      latest.state === "loading"
+        ? ". The latest postings are still loading from Horizon."
+        : ". Horizon can’t be reached, so a newer posting could still have it.",
+  };
+}
+
+function Verdict({ r, latest }: { r: Comparison; latest: Latest }) {
   if (r.match) {
     return (
       <p>
         <Status tone="good">Matches</Status> the memo Commerce posted on{" "}
         <Ext href={commerceTx(r.match.tx_hash)}>{utc(r.match.posted_at)}</Ext>
-        {r.match.doc?.extraction.label && r.match.doc.extraction.period && (
-          <span>
-            , BEA’s {LABEL_NAMES[r.match.doc.extraction.label]?.toLowerCase()} for{" "}
-            {periodName(r.match.doc.extraction.period)}
-          </span>
-        )}
+        {r.match.doc && <span>, BEA’s {estimate(r.match.doc)}</span>}
       </p>
     );
   }
+  const { tone, text, but } = noMatch(latest);
   return (
     <p>
-      <Status tone="bad">No match</Status> among {r.compared} Commerce memos, so First Print’s
-      pipeline refuses to attest this file
+      <Status tone={tone}>{text}</Status> among {r.compared} Commerce memos{but}
     </p>
   );
 }
 
-function Mismatch({ m }: { m: NonNullable<TamperResult["mismatch"]> }) {
+function Mismatch({ m }: { m: NonNullable<Comparison["mismatch"]> }) {
   const later = replacedAfter(m);
   return (
     <p>
       Nobody edited this one here. It is the file <Ext href={m.doc.url}>bea.gov served</Ext> on{" "}
-      {day(m.doc.retrieved_at)} for its {m.doc.extraction.label?.toLowerCase()} estimate of{" "}
-      {m.doc.extraction.period && periodName(m.doc.extraction.period)}. Commerce posted a different
-      hash for that release on {utc(m.posted_at)}.
+      {day(m.doc.retrieved_at)} as its {estimate(m.doc)}. Commerce posted a different hash for that
+      release on {utc(m.posted_at)}.
       {later && ` BEA’s server dates this copy ${later}, after the posting.`}
     </p>
   );
 }
 
 export function TamperPanel() {
-  const latest = useReadings(HORIZON)("latest");
+  const [horizon, setHorizon] = useState(askHorizon);
+  const latest: Latest = useReadings(horizon)("latest");
   const [tries, setTries] = useState<Try[]>([]);
   const [over, setOver] = useState(false);
   const { busy, failed, run } = useAction();
 
-  const check = (name: string, load: () => Promise<ArrayBuffer | Uint8Array>, expected?: string) =>
-    run(async () => {
-      const result = await checkDocument(
-        name,
-        await load(),
-        latest.state === "ok" ? latest.value : [],
-      );
-      setTries((old) => [{ result, expected }, ...old].slice(0, 5));
-    }, `${name} couldn’t be read. Try again.`);
+  /** Hashes these files, one after the other, and says which of them couldn't be read. */
+  const check = (
+    files: ReadonlyArray<{ name: string; load: () => Promise<ArrayBuffer | Uint8Array> }>,
+    expected?: string,
+  ) => {
+    // Commerce may have posted since the page was opened.
+    setHorizon(askHorizon);
+    return run(async () => {
+      const unread: string[] = [];
+      for (const { name, load } of files) {
+        try {
+          const sha256 = await sha256Hex(await load());
+          setTries((old) => [{ name, sha256, expected }, ...old].slice(0, 5));
+        } catch (e) {
+          console.warn(e);
+          unread.push(name);
+        }
+      }
+      if (unread.length) return `${unread.join(", ")} couldn’t be read. Try again.`;
+    });
+  };
 
-  async function onFiles(files: FileList | null) {
-    for (const f of Array.from(files ?? [])) await check(f.name, () => f.arrayBuffer());
-  }
+  const onFiles = (files: FileList | null) => {
+    const chosen = Array.from(files ?? []);
+    if (chosen.length)
+      void check(chosen.map((f) => ({ name: f.name, load: () => f.arrayBuffer() })));
+  };
 
-  const sample = (file: string) => check(file, () => loadPdf(file), POSTED?.memo_hex);
+  const sample = (file: string) =>
+    check([{ name: file, load: () => loadPdf(file) }], POSTED?.memo_hex);
   const edited = (file: string) =>
     check(
-      `${file}, one byte changed`,
-      async () => flipOneByte(await loadPdf(file)),
+      [{ name: `${file}, one byte changed`, load: async () => flipOneByte(await loadPdf(file)) }],
       POSTED?.memo_hex,
     );
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
     setOver(false);
-    void onFiles(e.dataTransfer.files);
+    onFiles(e.dataTransfer.files);
   }
 
-  const [last, ...older] = tries;
-  const r = last?.result;
-  const memo = r
-    ? r.match
-      ? r.sha256
-      : (r.mismatch?.memo_hex ?? last.expected)
-    : POSTED?.memo_hex;
+  // Worked out anew whenever the list from Horizon changes.
+  const compared = tries.map((t) => ({
+    ...t,
+    ...compare(t.sha256, latest.state === "ok" ? latest.value : []),
+  }));
+  const [r, ...older] = compared;
+  const memo = r ? (r.match ? r.sha256 : (r.mismatch?.memo_hex ?? r.expected)) : POSTED?.memo_hex;
+  const none = noMatch(latest);
 
   return (
     <article id="tamper" className="tamper" aria-labelledby="tamper-h">
@@ -166,7 +203,11 @@ export function TamperPanel() {
             type="file"
             accept="application/pdf,.pdf"
             multiple
-            onChange={(e) => void onFiles(e.target.files)}
+            onChange={(e) => {
+              onFiles(e.target.files);
+              // Or the same file, edited and chosen again, would change nothing.
+              e.target.value = "";
+            }}
           />
           <span>{busy ? "Hashing…" : "Or drop any PDF here, or click to choose one"}</span>
         </label>
@@ -183,7 +224,7 @@ export function TamperPanel() {
           {r ? (
             <>
               <h4>{r.name}</h4>
-              <Verdict r={r} />
+              <Verdict r={r} latest={latest} />
               {r.mismatch && <Mismatch m={r.mismatch} />}
               <dl className="hashes">
                 <dt className="is-file">File</dt>
@@ -212,9 +253,7 @@ export function TamperPanel() {
               <>
                 <h4>What Commerce posted on {day(POSTED.posted_at)}</h4>
                 <p>
-                  This pattern is the hash of {SAMPLE.file}, BEA’s{" "}
-                  {SAMPLE.extraction.label?.toLowerCase()} estimate for{" "}
-                  {SAMPLE.extraction.period && periodName(SAMPLE.extraction.period)}. Try a file
+                  This pattern is the hash of {SAMPLE.file}, BEA’s {estimate(SAMPLE)}. Try a file
                   against it.
                 </p>
               </>
@@ -225,12 +264,10 @@ export function TamperPanel() {
       {older.length > 0 && (
         <ul className="tried">
           {older.map((o, i) => (
-            <li key={`${o.result.sha256}-${i}`}>
-              <strong>{o.result.name}</strong>
-              <Status tone={o.result.match ? "good" : "bad"}>
-                {o.result.match ? "Matched" : "Refused"}
-              </Status>
-              <Hash value={o.result.sha256} chars={16} />
+            <li key={`${o.sha256}-${i}`}>
+              <strong>{o.name}</strong>
+              <Status tone={o.match ? "good" : none.tone}>{o.match ? "Matches" : none.text}</Status>
+              <Hash value={o.sha256} chars={16} />
             </li>
           ))}
         </ul>
