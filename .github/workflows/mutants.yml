@@ -1,0 +1,46 @@
+# Do the tests notice a mistake in a contract? cargo-mutants makes one at a time,
+# in every place it can find, and fails if all tests still pass. The settings are
+# in .cargo/mutants.toml.
+name: broken on purpose
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - contracts/**
+      - crates/**
+      - examples/**
+      - Cargo.lock
+      - rust-toolchain.toml
+      - .cargo/mutants.toml
+      - .github/workflows/mutants.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
+jobs:
+  mutants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Toolchain from rust-toolchain.toml, and cargo-mutants
+        run: |
+          rustup toolchain install
+          cargo install cargo-mutants --version 27.1.0 --locked
+      - name: A third of the changes
+        run: cargo mutants -j 2 --shard ${{ matrix.shard }}/3

@@ -1,0 +1,18 @@
+# `cargo mutants -j 3` breaks the contracts on purpose, in one place at a time,
+# and expects a test to fail each time. `>` becomes `>=`, a sum a difference, or
+# a function returns a fixed value. It takes about 15 minutes on four cores.
+examine_globs = ["contracts/*/src/lib.rs", "crates/fp-types/src/lib.rs", "examples/*/src/lib.rs"]
+
+# Four changes that no test can notice.
+exclude_re = [
+    # 99999 is no quarter, so the feed never writes that number.
+    'contracts/feed/src/lib\.rs:\d+:29: replace > with >= in name',
+    # A label never meets its own record here, as the comment above the line says.
+    'contracts/oracle/src/lib\.rs:\d+:35: replace < with <= in Oracle::propose',
+    'contracts/oracle/src/lib\.rs:\d+:27: replace > with >= in Oracle::propose',
+    # Two records of a period that both count never have the same release time.
+    'crates/fp-types/src/lib\.rs:\d+:52: replace > with >= in resolve_policy',
+]
+
+minimum_test_timeout = 60
+output = "target"
