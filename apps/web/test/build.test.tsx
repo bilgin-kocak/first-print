@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { wanted } from "../src/App";
 import { Build } from "../src/components/Build";
 import { DEPLOYMENTS, type Deployment } from "../src/data";
-import { NOTE_COUPON, askCommand } from "../src/snippets";
+import { NOTE_COUPON, askCommand, feedCommand } from "../src/snippets";
 import { live } from "./live";
 
 const root = join(import.meta.dirname, "../../..");
@@ -32,9 +32,32 @@ describe("Build", () => {
     expect(command).toContain(`--id ${live.contracts!.oracle!.id}`);
     expect(command).toContain("--period 20263");
     expect(screen.getByLabelText("Ask the live oracle from a terminal").textContent).toBe(command);
-    fireEvent.click(screen.getByRole("button", { name: "Copy command" }));
-    await screen.findByRole("button", { name: "Copied" });
+    fireEvent.click(screen.getByRole("button", { name: "Copy command: Ask the live oracle from a terminal" }));
+    await screen.findByRole("button", { name: "Copied: Ask the live oracle from a terminal" });
     expect(writeText).toHaveBeenCalledWith(command);
+  });
+
+  it("shows the feed to whoever has a contract that already reads prices", () => {
+    render(<Build deployment={live} />);
+    const command = screen.getByLabelText("Ask the live feed for the second estimate").textContent;
+    expect(command).toBe(
+      [
+        "stellar contract invoke --network testnet --send=no \\",
+        `  --id ${live.contracts!.feed!.id} \\`,
+        `  --source-account ${live.accounts.admin} \\`,
+        `  -- lastprice --asset '{"Other":"20263_SECOND"}'`,
+      ].join("\n"),
+    );
+    // The README gives the same command.
+    expect(readFileSync(join(root, "README.md"), "utf8")).toContain(command);
+    expect(screen.getByRole("link", { name: "another author’s market" }).getAttribute("href")).toBe("#outside");
+  });
+
+  it("doesn't mention a feed that the deployment hasn't got", () => {
+    const { feed: _, ...contracts } = live.contracts!;
+    render(<Build deployment={{ ...live, contracts }} />);
+    expect(screen.queryByText("Your contract already reads prices?")).toBeNull();
+    expect(screen.getByLabelText("Ask the live oracle from a terminal")).toBeTruthy();
   });
 
   it("doesn't call the oracle of a demo run live", () => {
@@ -46,6 +69,7 @@ describe("Build", () => {
   it("offers no command for a build without a testnet oracle", () => {
     expect(askCommand(undefined)).toBeUndefined();
     expect(askCommand({ ...live, network: "local" } as Deployment)).toBeUndefined();
+    expect(feedCommand({ ...live, network: "local" } as Deployment)).toBeUndefined();
     render(<Build />);
     expect(screen.queryByRole("button")).toBeNull();
   });

@@ -154,7 +154,7 @@ stellar contract invoke --network testnet --send=no \
 
 It answers `{"Ready":["34","ADV",1793277000]}` (3.4%). With `--policy '{"Label":"SECOND"}'` the same question answers `{"Ready":["43","SECOND",1795613400]}` (4.3%).
 
-A contract that already reads SEP-40 prices, as Reflector's feeds give them, needs no new code ([how that was tested](docs/EXAMPLES.md#a-market-built-for-token-prices)). Point it at the live price feed and ask for the estimate by name:
+A contract that already reads SEP-40 prices, as Reflector's feeds give them, needs no new code if you can set its price source ([how that was tested](docs/EXAMPLES.md#a-market-built-for-token-prices)). Point it at the live price feed and ask for the estimate by name:
 
 ```bash
 stellar contract invoke --network testnet --send=no \

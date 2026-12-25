@@ -4,9 +4,8 @@ import { readFeed } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { LABEL_NAMES, periodName, scaled, xlm, type Deployment, type HedgeRecord } from "../data";
 import { useReadings, type Reading } from "../readings";
-import { feedCommand } from "../snippets";
 import { MarketSide } from "./Markets";
-import { Ext, Fold, Stamp, Terminal, type Answer } from "./ui";
+import { Ext, Fold, Stamp, type Answer } from "./ui";
 
 type Settled = HedgeRecord["markets"][number] & { resolve: NonNullable<HedgeRecord["markets"][number]["resolve"]> };
 
@@ -46,7 +45,6 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
   const ex = explorer(d);
   const above = figure(d.hedge.threshold);
   const feed = deployments.find((x) => x.kind === "live" && x.contracts?.feed) ?? d;
-  const command = feedCommand(feed);
   const staked = (m: Settled, side: "Yes" | "No") => m.stakes.filter((s) => s.side === side).reduce((t, s) => t + BigInt(s.amount), 0n);
 
   return (
@@ -86,23 +84,13 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
         })}
       </div>
       <div className="outside-after">
-        <div>
-          <h3>Use it from any contract that reads prices</h3>
-          <p>
-            The feed answers SEP-40, the calls Reflector’s feeds answer, in the same 14 decimals. Point your contract at it and
-            ask for an estimate by name.
-          </p>
-          <p>
-            Until an estimate is final, and whenever it is disputed or cancelled, the feed has no price for it. The market
-            above would then refund everyone.
-          </p>
-        </div>
-        <div>
-          {command && <Terminal title={`Ask the ${feed.kind === "live" ? "live " : ""}feed from a terminal`} command={command} />}
-          <p className="quiet">
-            {source.project}’s author isn’t involved in First Print. We ran our own copy of the code published on testnet.
-          </p>
-          <p className="quiet links">
+        <p>
+          Until an estimate is final, and whenever it is disputed or cancelled, the feed has no price for it. This market would
+          then refund everyone. <a href="#build">Use the feed in your own contract</a>.
+        </p>
+        <div className="quiet">
+          <p>{source.project}’s author isn’t involved in First Print. We ran our own copy of the code published on testnet.</p>
+          <p className="links">
             <Ext href={source.site}>{source.project}</Ext>
             <Ext href={ex.contract(d.hedge.market.id)}>Our copy of its market</Ext>
             <Ext href={explorer(feed).contract(feed.contracts!.feed!.id)}>Feed contract</Ext>

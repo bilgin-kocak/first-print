@@ -74,24 +74,16 @@ describe("Outside", () => {
     expect(screen.getByRole("link", { name: "Feed contract" }).getAttribute("href")).toMatch(/contract\/CDEMOFEED$/);
   });
 
-  it("offers the live oracle's feed once there is one", () => {
+  it("links the live oracle's feed once there is one", () => {
     const live: Deployment = {
       ...deployment,
       kind: "live",
       hedge: undefined,
-      accounts: { admin: "GADMIN" },
       contracts: { feed: { id: "CLIVEFEED", deploy_tx: "d", series: "US_REAL_GDP_SAAR" } },
     };
     render(<Outside deployments={[live, deployment]} />);
     expect(screen.getByRole("link", { name: "Feed contract" }).getAttribute("href")).toMatch(/contract\/CLIVEFEED$/);
-    expect(screen.getByLabelText("Ask the live feed from a terminal").textContent).toBe(
-      [
-        "stellar contract invoke --network testnet --send=no \\",
-        "  --id CLIVEFEED \\",
-        "  --source-account GADMIN \\",
-        `  -- lastprice --asset '{"Other":"20263_SECOND"}'`,
-      ].join("\n"),
-    );
+    expect(screen.getByRole("link", { name: "Use the feed in your own contract" }).getAttribute("href")).toBe("#build");
   });
 
   it("keeps to what the feed told the market, whatever it says now", async () => {

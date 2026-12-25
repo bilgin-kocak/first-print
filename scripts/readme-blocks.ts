@@ -172,7 +172,7 @@ export function askBlock(i: Inputs): string {
   const feed = i.live.contracts?.feed?.id;
   if (feed) {
     parts.push(
-      `A contract that already reads SEP-40 prices, as Reflector's feeds give them, needs no new code (${link("how that was tested", HEDGE)}). Point it at the live price feed and ask for the estimate by name:`,
+      `A contract that already reads SEP-40 prices, as Reflector's feeds give them, needs no new code if you can set its price source (${link("how that was tested", HEDGE)}). Point it at the live price feed and ask for the estimate by name:`,
       invoke(feed, `lastprice --asset '{"Other":"${ASKED.period}_SECOND"}'`),
       `The \`price\` it answers is \`${BigInt(second.value) * 10n ** 13n}\`: ${formatValue(second.series, second.value)}, in 14 decimals.`,
     );

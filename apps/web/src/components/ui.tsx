@@ -115,8 +115,11 @@ export function Checks({ checks }: { checks: readonly Check[] }) {
   );
 }
 
-/** Copies `text`. The label answers for two seconds, so the visitor sees that it worked. */
-export function Copy({ text, label }: { text: string; label: string }) {
+/**
+ * Copies `text`. The label answers for two seconds, so the visitor sees that it
+ * worked. `of` says what is copied to someone who hears the button on its own.
+ */
+export function Copy({ text, label, of }: { text: string; label: string; of?: string }) {
   const [said, setSaid] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -132,7 +135,7 @@ export function Copy({ text, label }: { text: string; label: string }) {
     timer.current = setTimeout(() => setSaid(undefined), 2000);
   }
   return (
-    <button type="button" className="copy" onClick={() => void copy()}>
+    <button type="button" className="copy" aria-label={of && `${said ?? label}: ${of}`} onClick={() => void copy()}>
       {said ?? label}
     </button>
   );
@@ -144,7 +147,7 @@ export function Terminal({ title, command }: { title: string; command: string })
     <div className="terminal">
       <p>
         <span>{title}</span>
-        <Copy text={command} label="Copy command" />
+        <Copy text={command} label="Copy command" of={title} />
       </p>
       <pre className="code" tabIndex={0} role="region" aria-label={title}>
         <code>{command}</code>
