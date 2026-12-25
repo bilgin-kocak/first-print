@@ -183,6 +183,7 @@ button[aria-disabled="true"] {
 
 .ink :focus-visible,
 .open :focus-visible,
+.film :focus-visible,
 .bottom :focus-visible {
   outline-color: #fff;
 }
@@ -598,6 +599,104 @@ h1 {
   align-items: center;
   gap: 12px 22px;
   font-weight: 600;
+}
+
+.actions-main {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.watch svg {
+  width: 11px;
+  height: 13px;
+  margin-right: 6px;
+  fill: currentColor;
+}
+
+.watch-time {
+  margin-left: 4px;
+  font-weight: 480;
+  opacity: 0.72;
+}
+
+/* The demo video, over the page. */
+.film {
+  width: min(1180px, 100vw - 2 * var(--gutter), (100dvh - 150px) * 16 / 9);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  overflow: visible;
+}
+
+.film::backdrop {
+  background: rgb(14 27 46 / 0.94);
+  backdrop-filter: blur(12px);
+}
+
+/* YouTube asks for a player of at least 200 by 200 pixels. */
+.film iframe {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
+}
+
+.film-close {
+  display: block;
+  margin: 0 0 12px auto;
+}
+
+.film-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+
+/* On a phone the video goes from edge to edge. */
+@media (max-width: 680px) {
+  .film {
+    width: 100vw;
+  }
+
+  .film iframe {
+    border-radius: 0;
+  }
+
+  .film-close {
+    margin-right: var(--gutter);
+  }
+
+  .film-links {
+    padding-inline: var(--gutter);
+  }
+}
+
+/* On a phone's side it takes the height, and the button stands beside it. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .film {
+    width: min(100vw - 200px, (100dvh - 24px) * 16 / 9);
+  }
+
+  .film-close {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+  }
+
+  .film-links {
+    display: none;
+  }
 }
 
 .fork {
@@ -1093,12 +1192,14 @@ h1 {
   background: var(--red);
 }
 
-.open .button {
+.open .button,
+.film .button {
   background: #fff;
   color: var(--ink);
 }
 
-.open .button:hover:not([aria-disabled="true"]) {
+.open .button:hover:not([aria-disabled="true"]),
+.film .button:hover {
   background: #d6e0ee;
 }
 
@@ -2951,7 +3052,8 @@ td:last-child {
 
 /* The footer links to GitHub too. */
 @media (max-width: 350px) {
-  .top nav a:not(.button) {
+  .top nav a:not(.button),
+  .actions > a:last-of-type {
     display: none;
   }
 
@@ -3012,7 +3114,7 @@ td:last-child {
   }
 
   .fork-why,
-  .actions a:last-of-type {
+  .watch-time {
     display: none;
   }
 

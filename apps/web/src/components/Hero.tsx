@@ -6,6 +6,7 @@ import { BONDS } from "../demand";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp, day } from "./ui";
+import { Watch } from "./Watch";
 
 /** The first estimate is what the FirstPrint rule picks, so the page calls it by that name from the start. */
 const NAMES: Record<string, string> = { ...LABEL_NAMES, ADV: "First print" };
@@ -44,9 +45,12 @@ export function Hero({ deployments, betting }: { deployments: readonly Deploymen
           name the one it pays on before any money moves.
         </p>
         <p className="actions">
-          <a className="button" href="#try">
-            Try it live
-          </a>
+          <span className="actions-main">
+            <a className="button" href="#try">
+              Try it live
+            </a>
+            <Watch />
+          </span>
           {betting === "open" && <a href="#next">Bet on the next number</a>}
           <a href="#attack">Try to cheat it</a>
           <span className="actions-note">Runs on Stellar testnet. You don’t need a wallet.</span>

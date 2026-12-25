@@ -3,6 +3,10 @@ import type { Deployment } from "./data";
 
 export const REPO_URL = "https://github.com/bilgin-kocak/first-print";
 
+/** The 90-second demo. README.md and docs/DEMO.md link to it too. */
+export const VIDEO_ID = "Be2tVrXFwQE";
+export const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;
+
 export const HORIZON_URL = (import.meta.env.VITE_HORIZON_URL ?? DEFAULT_HORIZON.pubnet).replace(/\/$/, "");
 
 export function rpcUrl(d: Deployment): string {
