@@ -1,7 +1,7 @@
 import { HORIZON_URL, REPO_URL, explorer, rpcUrl } from "../config";
 import type { Deployment } from "../data";
 import { utc } from "../format";
-import { Ext, Fold } from "./ui";
+import { Ext, Fact, Fold } from "./ui";
 
 const KIND_NAMES: Record<Deployment["kind"], string> = { live: "Live deployment", demo: "Demo run", rehearsal: "Rehearsal" };
 const KIND_NOTES: Record<Deployment["kind"], string> = {
@@ -9,6 +9,13 @@ const KIND_NOTES: Record<Deployment["kind"], string> = {
   demo: "One run of pnpm demo, which plays the whole story and tries to cheat it.",
   rehearsal: "A practice run.",
 };
+
+const CONTRACTS = [
+  ["oracle", "Oracle"],
+  ["market", "Market"],
+  ["feed", "Price feed"],
+  ["swap", "Swap"],
+] as const;
 
 function DemoRun({ d }: { d: Deployment }) {
   const ex = explorer(d);
@@ -60,58 +67,23 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
               <h3>{KIND_NAMES[d.kind]}</h3>
               <p>{KIND_NOTES[d.kind]}</p>
               <dl className="facts">
-                {d.contracts.oracle && (
-                  <>
-                    <dt>Oracle</dt>
-                    <dd>
-                      <Ext href={ex.contract(d.contracts.oracle.id)}>
-                        <code>{d.contracts.oracle.id}</code>
-                      </Ext>
-                    </dd>
-                  </>
-                )}
-                {d.contracts.market && (
-                  <>
-                    <dt>Market</dt>
-                    <dd>
-                      <Ext href={ex.contract(d.contracts.market.id)}>
-                        <code>{d.contracts.market.id}</code>
-                      </Ext>
-                    </dd>
-                  </>
-                )}
-                {d.contracts.feed && (
-                  <>
-                    <dt>Price feed</dt>
-                    <dd>
-                      <Ext href={ex.contract(d.contracts.feed.id)}>
-                        <code>{d.contracts.feed.id}</code>
-                      </Ext>
-                    </dd>
-                  </>
-                )}
-                {d.contracts.swap && (
-                  <>
-                    <dt>Swap</dt>
-                    <dd>
-                      <Ext href={ex.contract(d.contracts.swap.id)}>
-                        <code>{d.contracts.swap.id}</code>
-                      </Ext>
-                    </dd>
-                  </>
-                )}
-                {d.contracts.oracle && (
-                  <>
-                    <dt>Challenges</dt>
-                    <dd>open for {d.contracts.oracle.challenge_window.toLocaleString("en-US")} s after each value</dd>
-                  </>
-                )}
-                <dt>Read from</dt>
-                <dd>{rpcUrl(d)}</dd>
-                <dt>Updated</dt>
-                <dd>
+                {CONTRACTS.map(([contract, name]) => {
+                  const id = d.contracts[contract]?.id;
+                  return (
+                    <Fact key={contract} name={name}>
+                      {id && (
+                        <Ext href={ex.contract(id)}>
+                          <code>{id}</code>
+                        </Ext>
+                      )}
+                    </Fact>
+                  );
+                })}
+                <Fact name="Challenges">open for {d.contracts.oracle.challenge_window.toLocaleString("en-US")} s after each value</Fact>
+                <Fact name="Read from">{rpcUrl(d)}</Fact>
+                <Fact name="Updated">
                   {utc(d.updated_at)}, <Ext href={`${REPO_URL}/blob/main/deployments/${d.file}`}>{d.file}</Ext>
-                </dd>
+                </Fact>
               </dl>
             </div>
           );

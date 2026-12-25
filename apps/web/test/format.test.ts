@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { day, monthDay, oneLine, ruleName, scaled, until, utc, xlm } from "../src/format";
+import { day, jobs, monthDay, monthName, oneLine, periodName, ruleName, scaled, until, utc, xlm } from "../src/format";
 
 describe("format", () => {
   it("writes times in UTC, from an ISO time or from the ledger's unix seconds", () => {
@@ -29,6 +29,12 @@ describe("format", () => {
     expect(xlm("1000000000")).toBe("100");
     expect(xlm(15_000_000n)).toBe("1.5");
     expect(xlm(12_345_678_901_234_567n)).toBe("1,234,567,890.1234567");
+  });
+
+  it("writes jobs with their sign, and months by name", () => {
+    expect(["147", "-13", 0n].map(jobs)).toEqual(["+147K", "−13K", "0K"]);
+    expect(monthName(202506)).toBe("June 2025");
+    expect(periodName(20263)).toBe("Q3 2026");
   });
 
   it("names the policies the scripts record", () => {

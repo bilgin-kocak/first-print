@@ -1,3 +1,5 @@
+import type { Vintage } from "@first-print/bindings/oracle";
+import { hexToBytes } from "@first-print/core";
 import type { Deployment } from "../src/data";
 
 type Parts = Partial<Omit<Deployment, "contracts">> & { contracts?: Partial<Deployment["contracts"]> };
@@ -17,5 +19,24 @@ export function deploymentOf({ contracts, ...parts }: Parts = {}): Deployment {
     vintages: [],
     markets: [],
     ...parts,
+  };
+}
+
+/** What the oracle stores for one version, anchored to the Commerce posting `txHash`. */
+export function vintage(label: string, value: bigint, txHash: string, status: Vintage["status"], finalizesAt = 1n): Vintage {
+  return {
+    attempt: 0,
+    challenger: null,
+    finalizes_at: finalizesAt,
+    proposed_at: 0n,
+    status,
+    input: {
+      label,
+      value,
+      released_at: 0n,
+      doc_sha256: new Uint8Array(32),
+      extractor: new Uint8Array(32),
+      anchor: { ledger: 1, posted_at: 0n, tier: { tag: "GovAnchored", values: undefined }, tx_hash: hexToBytes(txHash) },
+    } as Vintage["input"],
   };
 }

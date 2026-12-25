@@ -43,7 +43,7 @@ export interface FixtureDoc {
 }
 
 /** One ALFRED vintage of PAYEMS (fixtures/labor/index.json). Attested-only: no government hash exists. */
-interface LaborDoc {
+export interface LaborDoc {
   file: string;
   url: string;
   sha256: string;
@@ -105,52 +105,6 @@ export const PAYEMS_PERIOD = 202506;
 /** BEA's document for one estimate of one quarter, when it could be read. */
 export function release(period: number, label: string): FixtureDoc | undefined {
   return FIXTURES.find((f) => f.extraction.ok && f.extraction.period === period && f.extraction.label === label);
-}
-
-/** One label of one period: the release, its Commerce posting, and what the oracle recorded. */
-export interface VersionRow {
-  series: string;
-  period: number;
-  label: string;
-  fixture?: FixtureDoc;
-  /** Every record proposed for this label, oldest first (voided ones too). */
-  records: VintageRecord[];
-}
-
-export function gdpPeriods(deployment?: Deployment): number[] {
-  const periods = new Set<number>();
-  for (const f of FIXTURES) {
-    if (f.extraction.ok && f.extraction.period && f.extraction.label && (GDP.labels as readonly string[]).includes(f.extraction.label)) {
-      periods.add(f.extraction.period);
-    }
-  }
-  for (const v of deployment?.vintages ?? []) if (v.series === GDP.id) periods.add(v.period);
-  return [...periods].sort((a, b) => b - a);
-}
-
-export function versionRows(period: number, deployment?: Deployment): VersionRow[] {
-  return GDP.labels.map((label) => ({
-    series: GDP.id,
-    period,
-    label,
-    fixture: release(period, label),
-    records: (deployment?.vintages ?? []).filter((v) => v.series === GDP.id && v.period === period && v.label === label),
-  }));
-}
-
-/** One payroll label: its ALFRED vintage and what the oracle recorded. */
-export interface PayrollRow {
-  label: string;
-  doc?: LaborDoc;
-  records: VintageRecord[];
-}
-
-export function payrollRows(deployment?: Deployment, period = PAYEMS_PERIOD): PayrollRow[] {
-  return PAYEMS.labels.map((label) => ({
-    label,
-    doc: LABOR.find((d) => d.extraction.ok && d.period === period && d.label === label),
-    records: (deployment?.vintages ?? []).filter((v) => v.series === PAYEMS.id && v.period === period && v.label === label),
-  }));
 }
 
 /** The storm that a period of STORMS stands for: 2015220 → { name: "Patricia", year: 2015 }. */

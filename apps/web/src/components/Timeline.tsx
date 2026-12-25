@@ -2,12 +2,13 @@ import { useMemo, useState } from "react";
 import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { readPeriod } from "../chain";
 import { commerceAccount } from "../config";
-import { GDP, gdpPeriods, versionRows, type Deployment } from "../data";
+import { GDP, type Deployment } from "../data";
 import { periodName } from "../format";
 import { useReadings } from "../readings";
+import { gdpPeriods, recordsOf, versionRows } from "../versions";
 import { TamperPanel } from "./TamperPanel";
 import { Ext, Unread } from "./ui";
-import { VersionCard, recordsOf } from "./VersionCard";
+import { VersionCard } from "./VersionCard";
 
 /** The quarter whose estimates had other names, so the series on the live oracle has no place for them. */
 const CANCELLED = 20253;

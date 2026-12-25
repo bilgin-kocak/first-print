@@ -21,6 +21,17 @@ export function Hash({ value, chars = 10 }: { value: string; chars?: number }) {
   );
 }
 
+/** One line in a list of facts (`dl`). Without a value there is no line. */
+export function Fact({ name, bad, children }: { name: string; bad?: boolean; children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <>
+      <dt>{name}</dt>
+      <dd className={bad ? "is-bad" : undefined}>{children}</dd>
+    </>
+  );
+}
+
 /** A button that keeps the keyboard's focus while it can't be pressed. One with `disabled` would lose it. */
 export function Button({ off, onClick, className = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean }) {
   return <button {...rest} type="button" className={className} aria-disabled={off || undefined} onClick={off ? undefined : onClick} />;

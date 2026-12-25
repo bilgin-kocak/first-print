@@ -2,27 +2,21 @@ import { useMemo, type CSSProperties } from "react";
 import kalshi from "../../../../fixtures/markets/jobs-june-2025.json";
 import { readPeriod } from "../chain";
 import { explorer } from "../config";
-import { PAYEMS, PAYEMS_PERIOD, payrollRows, type Deployment, type PayrollRow } from "../data";
+import { PAYEMS, PAYEMS_PERIOD, type Deployment } from "../data";
 import { JOBS } from "../figures";
 import { LABEL_NAMES, day, jobs, monthName, utc } from "../format";
 import { askLink } from "../links";
 import { askablePeriods, yesNo } from "../question";
 import { useReadings } from "../readings";
-import { recordsOf, standing, type Records } from "./VersionCard";
-import { Ext, Fold, Hash, Stamp, Status, Unread } from "./ui";
+import { payrollRows, recordsOf, standing, type PayrollRow, type Records } from "../versions";
+import { Ext, Fact, Fold, Hash, Stamp, Status, Unread } from "./ui";
 
-interface Row extends PayrollRow {
-  value?: string;
-}
-
-function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low: number; high: number; deployment?: Deployment; chain?: Records; now: bigint }) {
-  const ex = explorer(deployment);
+function PayrollLine({ row, low, high, deployment, chain, now }: { row: PayrollRow; low: number; high: number; deployment?: Deployment; chain?: Records; now: bigint }) {
   const { doc } = row;
   const record = row.records.at(-1);
-  const status = standing({ chain, recorded: Boolean(record), released: Boolean(doc || record), deployment, now });
-  const { live, voided } = status;
-  const value = live ? live.input.value.toString() : voided.length ? doc?.extraction.value : row.value;
-  const anchored = live?.input.anchor.tier.tag === "GovAnchored";
+  const status = standing({ chain, record, doc, deployment, now });
+  const { value } = status;
+  const anchored = status.live?.input.anchor.tier.tag === "GovAnchored";
   const n = Number(value ?? 0);
   const span = high - low;
   const bar = { "--zero": -low / span, "--size": Math.abs(n) / span } as CSSProperties;
@@ -38,47 +32,38 @@ function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low
       </div>
       <div className={`payroll-bar ${n > 0 ? "is-yes" : "is-no"}`} style={bar}>
         <span aria-hidden="true" />
-        <strong>{value !== undefined ? jobs(value) : voided.length ? "No record" : "Not yet"}</strong>
+        <strong>{value !== undefined ? jobs(value) : status.thrownOut ? "No record" : "Not yet"}</strong>
       </div>
       {value !== undefined && <Stamp is={yesNo(n > 0)} />}
       <details>
         <summary>Source</summary>
         <dl className="facts">
-          <dt>Status</dt>
-          <dd>
+          <Fact name="Status">
             <Status tone={status.tone}>{status.text}</Status>
-          </dd>
-          <dt>Government hash</dt>
-          <dd>none published</dd>
+          </Fact>
+          <Fact name="Government hash">none published</Fact>
           {doc && (
             <>
-              <dt>Released</dt>
-              <dd>{utc(doc.released_at)}</dd>
-              <dt>BLS release</dt>
-              <dd>{doc.bls_release}</dd>
-              <dt>Document</dt>
-              <dd>
+              <Fact name="Released">{utc(doc.released_at)}</Fact>
+              <Fact name="BLS release">{doc.bls_release}</Fact>
+              <Fact name="Document">
                 <Ext href={doc.url}>ALFRED vintage {doc.vintage}</Ext>
-              </dd>
-              <dt>SHA-256</dt>
-              <dd>
+              </Fact>
+              <Fact name="SHA-256">
                 <Hash value={doc.sha256} />
-              </dd>
+              </Fact>
             </>
           )}
           {record && (
-            <>
-              <dt>Oracle</dt>
-              <dd>
-                <Ext href={ex.tx(record.propose_tx)}>
-                  <Hash value={record.propose_tx} chars={8} />
-                </Ext>
-              </dd>
-            </>
+            <Fact name="Oracle">
+              <Ext href={explorer(deployment).tx(record.propose_tx)}>
+                <Hash value={record.propose_tx} chars={8} />
+              </Ext>
+            </Fact>
           )}
         </dl>
         {status.note && <p>{status.note}</p>}
-        {voided.map((v) => (
+        {status.voided.map((v) => (
           <p key={v.attempt}>
             Attempt {v.attempt}: {jobs(v.input.value)}, voided after a challenge
           </p>
@@ -91,16 +76,13 @@ function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low
 /** The payroll versions, from the first deployment that holds them. */
 export function Payrolls({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
   const deployment = deployments.find((d) => d.vintages.some((v) => v.series === PAYEMS.id)) ?? deployments[0];
-  const rows = useMemo<Row[]>(
-    () => payrollRows(deployment).map((r) => ({ ...r, value: r.records.at(-1)?.value ?? r.doc?.extraction.value })),
-    [deployment],
-  );
+  const rows = useMemo(() => payrollRows(deployment), [deployment]);
   const calls = useMemo(() => deployment && { [PAYEMS_PERIOD]: () => readPeriod(deployment, PAYEMS.id, PAYEMS_PERIOD) }, [deployment]);
   const read = useReadings(calls)(PAYEMS_PERIOD);
   // The question box above asks the first deployment.
   const askable = deployments[0] && askablePeriods(deployments[0], PAYEMS).includes(PAYEMS_PERIOD);
 
-  const values = rows.flatMap((r) => (r.value === undefined ? [] : [r.value]));
+  const values = rows.flatMap((r) => r.records.at(-1)?.value ?? r.doc?.extraction.value ?? []);
   const numbers = values.map(Number);
   const [first, last] = [values[0], values.at(-1)];
   const month = monthName(PAYEMS_PERIOD);

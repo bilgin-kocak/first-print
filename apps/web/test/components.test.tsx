@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market } from "@first-print/bindings/market";
 import type { PeriodState, Resolution, Vintage } from "@first-print/bindings/oracle";
 import { App } from "../src/App";
-import { versionRows, type VersionRow } from "../src/data";
 import { Markets } from "../src/components/Markets";
 import { Timeline } from "../src/components/Timeline";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
 import { flipOneByte } from "../src/tamper";
-import { deploymentOf } from "./builders";
+import { versionRows, type VersionRow } from "../src/versions";
+import { deploymentOf, vintage } from "./builders";
 import { fixturePdf, mockFetch, openFold, posting, postingRoutes } from "./helpers";
 
 const chain = vi.hoisted(() => ({
@@ -23,26 +23,6 @@ vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<ob
 
 const horizon = vi.hoisted(() => ({ latestPostings: vi.fn(async (): Promise<unknown[]> => []) }));
 vi.mock("../src/horizon", async (importOriginal) => ({ ...(await importOriginal<object>()), ...horizon }));
-
-const hexBytes = (h: string) => Uint8Array.from(h.match(/../g)!.map((b) => parseInt(b, 16)));
-
-function vintage(label: string, value: bigint, txHash: string, status: Vintage["status"], finalizesAt = 1n): Vintage {
-  return {
-    attempt: 0,
-    challenger: null,
-    finalizes_at: finalizesAt,
-    proposed_at: 0n,
-    status,
-    input: {
-      label,
-      value,
-      released_at: 0n,
-      doc_sha256: new Uint8Array(32),
-      extractor: new Uint8Array(32),
-      anchor: { ledger: 1, posted_at: 0n, tier: { tag: "GovAnchored", values: undefined }, tx_hash: hexBytes(txHash) },
-    } as Vintage["input"],
-  };
-}
 
 function attested(label: string, value: bigint): Vintage {
   const v = vintage(label, value, "00".repeat(32), { tag: "Proposed", values: undefined }, 1n);
