@@ -145,10 +145,7 @@ function refusal(t: contract.AssembledTransaction<unknown>, code: number): strin
     const err = reported(e, "error");
     return err?.type === "sceContract" && err.contractCode === code;
   })?.event.contractId;
-  return errorName(
-    id ? Address.contract(Buffer.from(id.value)).toString() : t.options.contractId,
-    code,
-  );
+  return errorName(id ? Address.contract(id.value).toString() : t.options.contractId, code);
 }
 
 /**
@@ -374,12 +371,7 @@ export async function uploadWasm(
   wasm: Uint8Array,
   label: string,
 ): Promise<{ wasmHash: string; record: TxRecord }> {
-  const record = await submitOperation(
-    net,
-    kp,
-    Operation.uploadContractWasm({ wasm: Buffer.from(wasm) }),
-    label,
-  );
+  const record = await submitOperation(net, kp, Operation.uploadContractWasm({ wasm }), label);
   return { wasmHash: bytesToHex(sha256(wasm)), record };
 }
 
