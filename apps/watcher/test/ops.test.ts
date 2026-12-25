@@ -216,9 +216,9 @@ describe("putting an attested-only figure on the oracle", () => {
     await proposePayems(run(), doc);
     const [v] = held.chain.periods.get(`US_PAYEMS_CHG ${e.period}`)!.vintages;
     v!.input.value = 146n;
-    await expect(proposePayems(run(), doc)).rejects.toThrow("already holds another reading of this document; refusing");
+    await expect(proposePayems(run(), doc)).rejects.toThrow("already holds another reading of this document");
     v!.input.doc_sha256 = new Uint8Array(32);
-    await expect(proposePayems(run(), doc)).rejects.toThrow("already holds a different document; refusing");
+    await expect(proposePayems(run(), doc)).rejects.toThrow("already holds a different document");
   });
 
   it("refuses an archive page of another day than the release", async () => {
@@ -250,7 +250,7 @@ describe("putting a GDP release on the oracle", () => {
 
   it("records growth whatever happens to the prices, and only the prices the next time", async () => {
     held.chain.periods.set(`${PCE} 20263`, { skipped: [], vintages: [{ input: { label: "ADV", doc_sha256: new Uint8Array(32) }, status: { tag: "Final" } }] as never });
-    await expect(proposeRelease(withPrices(), posting, pdf)).rejects.toThrow(`growth is recorded, PCE prices aren't: ${PCE} 20263 ADV already holds a different document; refusing`);
+    await expect(proposeRelease(withPrices(), posting, pdf)).rejects.toThrow(`growth is recorded, PCE prices aren't: refused: ${PCE} 20263 ADV already holds a different document`);
     expect(saved().vintages.map((v) => v.series)).toEqual([GDP]);
 
     held.chain.periods.delete(`${PCE} 20263`);

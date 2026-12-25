@@ -6,6 +6,7 @@ import { bytesToHex, networkId, type VintageInput } from "@first-print/core";
 import { ATTESTOR_THRESHOLD, oracleClient, read, send, type Net, type TxRecord } from "@first-print/chain";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { attest, toContractInput } from "./attest";
+import { RefusedError } from "./pipeline";
 
 export type ProposeOutcome =
   | { status: "proposed"; attempt: number; record: TxRecord }
@@ -29,8 +30,8 @@ export async function proposeVintage(opts: {
   const live = state.vintages.find((x) => x.status.tag !== "Voided" && x.input.label === v.label);
   if (live) {
     const { doc_sha256, value, released_at } = live.input;
-    if (bytesToHex(doc_sha256) !== docHex) throw new Error(`${series} ${period} ${v.label} already holds a different document; refusing`);
-    if (value !== v.value || released_at !== v.releasedAt) throw new Error(`${series} ${period} ${v.label} already holds another reading of this document; refusing`);
+    if (bytesToHex(doc_sha256) !== docHex) throw new RefusedError(`${series} ${period} ${v.label} already holds a different document`);
+    if (value !== v.value || released_at !== v.releasedAt) throw new RefusedError(`${series} ${period} ${v.label} already holds another reading of this document`);
     log(`${series} ${period} ${v.label}: already proposed with this document`);
     return { status: "already-proposed", attempt: live.attempt };
   }

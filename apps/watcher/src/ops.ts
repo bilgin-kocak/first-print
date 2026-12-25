@@ -2,8 +2,7 @@
  * Operations shared by `pnpm live` and `pnpm demo`: propose a document's
  * figures through the full pipeline and write down what the oracle then holds.
  */
-import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import {
   EXPLORER,
   SERIES,
@@ -18,8 +17,8 @@ import { extractLandfall, type GdpExtraction, type ReleaseFigure } from "@first-
 import { eventTx, oracleClient, type DeploymentFile, type Keys, type Net, type TxRecord, type VintageRecord } from "@first-print/chain";
 import { type AttestedFigure, attestedOnlyVintage, gdpVintage } from "./attest";
 import type { DownloadedPdf } from "./bea";
-import { repoRoot } from "./fixtures";
-import { prepareGdp } from "./pipeline";
+import { paths, readJson, repoRoot, type BeaIndexFile } from "./fixtures";
+import { RefusedError, prepareGdp } from "./pipeline";
 import { proposeVintage, type ProposeOutcome } from "./propose";
 
 export interface OpsContext {
@@ -35,12 +34,8 @@ export interface OpsContext {
 export const txLine = (r: TxRecord) => `${r.hash}${r.explorer ? ` ${r.explorer}` : ""}`;
 export const showJson = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
 
-function sourceUrlFor(root: string, docSha256: string): string | undefined {
-  const index = JSON.parse(readFileSync(join(root, "fixtures/bea/index.json"), "utf8")) as {
-    entries: Array<{ sha256: string; url: string }>;
-  };
-  return index.entries.find((e) => e.sha256 === docSha256)?.url;
-}
+const sourceUrlFor = (root: string, docSha256: string) =>
+  readJson<BeaIndexFile>(paths(root).beaIndex).entries.find((e) => e.sha256 === docSha256)?.url;
 
 /**
  * Writes a version that the oracle holds into the deployment file, once. A
@@ -155,10 +150,10 @@ export async function proposePayems(
   doc: { label: string; period: number; csv: string; releasedAt: number; sourceUrl: string },
 ): Promise<{ outcome: ProposeOutcome; value: bigint; docSha256: string }> {
   const ex = extractPayemsChange(doc.csv, doc.period);
-  if (!ex.ok) throw new Error(`refusing ${doc.sourceUrl}: ${ex.reason}`);
-  if (blsReleaseTime(ex.vintage) !== doc.releasedAt) throw new Error(`refusing ${doc.sourceUrl}: it is of ${ex.vintage}, another day than the release`);
+  if (!ex.ok) throw new RefusedError(`${doc.sourceUrl}: ${ex.reason}`);
+  if (blsReleaseTime(ex.vintage) !== doc.releasedAt) throw new RefusedError(`${doc.sourceUrl}: it is of ${ex.vintage}, another day than the release`);
   const misfit = checkPayemsLabel(doc.label, ex.monthsAfter);
-  if (misfit) throw new Error(`refusing ${doc.sourceUrl}: ${misfit}`);
+  if (misfit) throw new RefusedError(`${doc.sourceUrl}: ${misfit}`);
   const docSha256 = sha256Hex(utf8(doc.csv));
   const series = SERIES.US_PAYEMS_CHG.id;
   const { label, period, releasedAt } = doc;
@@ -170,7 +165,7 @@ export async function proposePayems(
 /** A hurricane's pressure at landfall from one of the National Hurricane Center's documents, for NHC_LANDFALL_MB. */
 export async function proposeLandfall(ctx: OpsContext, bytes: Uint8Array, sourceUrl: string): Promise<ProposeOutcome> {
   const ex = await extractLandfall(bytes);
-  if (!ex.ok) throw new Error(`refusing ${sourceUrl}: ${ex.reason}`);
+  if (!ex.ok) throw new RefusedError(`${sourceUrl}: ${ex.reason}`);
   const series = SERIES.NHC_LANDFALL_MB.id;
   ctx.log(`${series} ${ex.storm} ${ex.label} = ${ex.value} mb (attested-only)`);
   return proposeAttestedOnly(ctx, { ...ex, series, docSha256: sha256Hex(bytes) }, sourceUrl);

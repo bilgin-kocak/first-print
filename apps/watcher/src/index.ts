@@ -1,3 +1,10 @@
+/**
+ * What `fp`, `pnpm live`, `pnpm demo` and the unattended jobs share, in the
+ * order a figure takes: read Commerce's postings (horizon, archive, poll,
+ * scan), find the document (bea, match), check and extract it (pipeline),
+ * sign it (attest), put it on the oracle (propose, ops) and settle what waits
+ * for it (settle, watch).
+ */
 export * from "./bea";
 export * from "./fixtures";
 export * from "./horizon";

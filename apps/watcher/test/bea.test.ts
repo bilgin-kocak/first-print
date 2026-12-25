@@ -91,7 +91,7 @@ describe("matchMemo", () => {
   it("searches bea.gov for any other memo, past a document that it can't get", async () => {
     serve({ ...SITE, [NEWEST]: 403 });
     expect(await matchMemo(memoOf(OLDEST), { online: true, root })).toMatchObject({ matched: true, source: "bea", pdf: { url: OLDEST } });
-    expect(await matchMemo(memoOf(OLDEST), { root })).toMatchObject({ matched: false, reason: expect.stringContaining("use --online") });
+    expect(await matchMemo(memoOf(OLDEST), { root })).toMatchObject({ matched: false, reason: "no committed PDF has this hash, and bea.gov wasn't searched" });
   });
 
   it("says how much of the search failed when nothing matches", async () => {

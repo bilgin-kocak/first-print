@@ -29,7 +29,7 @@ export async function matchMemo(memoHex: string, opts: { online?: boolean; root?
     return { matched: true, source: "fixture", entry, bytes };
   }
 
-  if (!opts.online) return { matched: false, reason: "no fixture has this hash (use --online to search bea.gov)", tried: [] };
+  if (!opts.online) return { matched: false, reason: "no committed PDF has this hash, and bea.gov wasn't searched", tried: [] };
 
   // A new matcher downloads every candidate, also those we have a copy of: BEA sometimes replaces a file after its release.
   const m = await new PdfMatcher(() => discoverGdpPdfs({ includeArchive: true })).match(memo);
