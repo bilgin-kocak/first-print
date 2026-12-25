@@ -146,7 +146,7 @@ export function Terminal({ title, command }: { title: string; command: string })
         <span>{title}</span>
         <Copy text={command} label="Copy command" />
       </p>
-      <pre className="code" tabIndex={0} aria-label={title}>
+      <pre className="code" tabIndex={0} role="region" aria-label={title}>
         <code>{command}</code>
       </pre>
     </div>

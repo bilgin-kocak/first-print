@@ -20,7 +20,7 @@ describe("Build", () => {
     render(<Build deployment={live} />);
     expect(NOTE_COUPON).toContain(".resolve(&gdp, &t.period, &t.policy)");
     expect(readFileSync(join(root, "README.md"), "utf8")).toContain(NOTE_COUPON);
-    expect(screen.getByLabelText("Rust source").textContent).toBe(`${NOTE_COUPON}\n`);
+    expect(screen.getByRole("region", { name: "Rust source" }).textContent).toBe(`${NOTE_COUPON}\n`);
   });
 
   it("gives a command that asks the live oracle without a key, and copies it", async () => {

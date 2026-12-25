@@ -6,7 +6,7 @@ import { Ext, Terminal } from "./ui";
 /** Marks the oracle call, which is the only line a contract needs from First Print, and quiets the comments. */
 function Rust({ code }: { code: string }) {
   return (
-    <pre className="code" tabIndex={0} aria-label="Rust source">
+    <pre className="code" tabIndex={0} role="region" aria-label="Rust source">
       <code>
         {code.split("\n").map((line, i) => (
           <span key={i} className={line.includes(".resolve(") ? "code-key" : line.trim().startsWith("//") ? "code-quiet" : undefined}>
