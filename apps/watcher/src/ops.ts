@@ -16,7 +16,9 @@ import {
 import { extractLandfall, type GdpExtraction, type ReleaseFigure } from "@first-print/core/extract";
 import {
   eventTx,
+  isVersion,
   oracleClient,
+  versionName,
   type DeploymentFile,
   type Keys,
   type Net,
@@ -63,32 +65,26 @@ async function recordVintage(
   let tx: TxRecord | undefined;
   if (outcome.status === "proposed") tx = outcome.record;
   else {
-    if (
-      file.data.vintages.some(
-        (x) =>
-          x.series === series && x.period === period && x.label === label && x.attempt === attempt,
-      )
-    )
-      return;
+    if (file.data.vintages.some((x) => isVersion(v)(x) && x.attempt === attempt)) return;
     tx = await eventTx(
       net,
       oracleId,
       oracleClient(net, oracleId).proposedEventFilter({ series, period, label }),
-      `propose ${series} ${period} ${label}`,
+      `propose ${versionName(v)}`,
     );
     if (!tx)
       throw new Error(
-        `${series} ${period} ${label} is on the oracle, but not in ${file.path}, and the network has forgotten its transaction`,
+        `${versionName(v)} is on the oracle, but not in ${file.path}, and the network has forgotten its transaction`,
       );
-    log(`${series} ${period} ${label}: ${file.path} lacked it; found ${txLine(tx)}`);
+    log(`${versionName(v)}: ${file.path} lacked it; found ${txLine(tx)}`);
   }
   file.data.vintages.push({ series, period, label, attempt, ...rest, propose_tx: tx.hash });
   file.record(tx);
 }
 
 /**
- * Hash → posting → Horizon re-check → extraction → attest → propose, then record it. One figure per
- * call: growth unless told otherwise.
+ * Hash → posting, read again from mainnet → extraction → attest → propose, then record it. One
+ * figure per call: growth unless told otherwise.
  */
 export async function proposeDocument(
   ctx: OpsContext,

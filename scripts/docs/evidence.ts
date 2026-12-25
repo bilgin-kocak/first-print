@@ -2,6 +2,7 @@
  * docs/EVIDENCE.md: who already pays on a version of an official figure, and what happened when the
  * version changed.
  */
+import { isVersion } from "@first-print/chain";
 import { EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { FeedRound } from "../feed-history";
 import type { SeriesAnswers, Tally } from "../revised-answers";
@@ -230,9 +231,7 @@ export function stormBlock(i: Inputs): string {
   if (!last || owed(Number(last.value)) !== bond.usd_millions_paid)
     throw new Error("the bond didn't pay by the center's last figure");
   const onChain = (s: Inputs["storms"][number]) => {
-    const v = i.live?.vintages
-      .filter((x) => x.series === s.series && x.period === s.period && x.label === s.label)
-      .at(-1);
+    const v = i.live?.vintages.findLast(isVersion(s));
     return i.live && v ? `\`${s.label}\` in ${writeTx(i.live, v.propose_tx)}` : "—";
   };
   const { all, half, version, fallback } = bond.terms;

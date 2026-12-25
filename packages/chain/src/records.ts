@@ -6,10 +6,21 @@
 import type { Policy } from "@first-print/bindings/oracle";
 import type { TxRecord } from "./tx";
 
-export interface VintageRecord {
+/** One version of a figure, whether or not it exists. */
+export interface VersionKey {
   series: string;
   period: number;
   label: string;
+}
+
+/** Whether a record is of this version. */
+export const isVersion = (v: VersionKey) => (x: VersionKey) =>
+  x.series === v.series && x.period === v.period && x.label === v.label;
+
+/** "US_REAL_GDP_SAAR 20263 SECOND" */
+export const versionName = (v: VersionKey) => `${v.series} ${v.period} ${v.label}`;
+
+export interface VintageRecord extends VersionKey {
   attempt: number;
   value: string;
   released_at: number;
@@ -43,6 +54,14 @@ export interface MarketRecord {
   settle?: { state: string; answer: string; tx?: string };
   /** `tx` is absent when its answer got lost and the network had forgotten it by the next try. */
   claims: Array<{ role: string; amount: string; tx?: string }>;
+}
+
+/**
+ * A version that will never come, as the admin told the oracle. `tx` is absent when its answer got
+ * lost and the network had forgotten it by the next try.
+ */
+export interface SkipRecord extends VersionKey {
+  tx?: string;
 }
 
 /** A GDP-linked note (examples/note): its own contract, funded by the issuer, paid once. */
@@ -144,6 +163,7 @@ export interface Deployment {
   contracts?: Contracts;
   series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
   vintages: VintageRecord[];
+  skipped?: SkipRecord[];
   markets: MarketRecord[];
   notes?: NoteRecord[];
   swaps?: SwapRecord[];

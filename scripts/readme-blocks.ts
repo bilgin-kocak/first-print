@@ -3,7 +3,7 @@
  * deployed, what has settled on it, and how to ask it. The longer tables are in the documents next
  * to this file, in docs/.
  */
-import type { Deployment, VintageRecord } from "@first-print/chain";
+import { isVersion, type Deployment, type VintageRecord } from "@first-print/chain";
 import { SERIES, nextPeriod } from "@first-print/core";
 import { HEDGE_OUTCOMES, feedFigure, snippet } from "./docs/examples";
 import {
@@ -238,9 +238,7 @@ export function askBlock(i: Inputs): string {
   const oracle = i.live?.contracts?.oracle?.id;
   // The last record of a label is the one that counts: a voided version is proposed again.
   const [adv, second] = ["ADV", "SECOND"].map((label) =>
-    i.live?.vintages
-      .filter((v) => v.series === ASKED.series && v.period === ASKED.period && v.label === label)
-      .at(-1),
+    i.live?.vintages.findLast(isVersion({ ...ASKED, label })),
   );
   if (!i.live || !oracle || !adv || !second)
     return "The live oracle doesn't hold both estimates yet.";

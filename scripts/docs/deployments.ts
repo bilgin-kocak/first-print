@@ -2,7 +2,13 @@
  * docs/DEPLOYMENTS.md: every contract, version, market and document on record, with its
  * transactions.
  */
-import type { Deployment, MarketRecord, TxRecord, VintageRecord } from "@first-print/chain";
+import {
+  isVersion,
+  type Deployment,
+  type MarketRecord,
+  type TxRecord,
+  type VintageRecord,
+} from "@first-print/chain";
 import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { LaborIndexEntry } from "../labor-fixtures";
 import {
@@ -238,9 +244,7 @@ function signedJobs(value: string): string {
 export function laborBlock(i: Inputs): string {
   if (i.labor.length === 0) return "No payroll fixtures: run `pnpm fetch:labor`.";
   const proposed = (d: Deployment | undefined, e: LaborIndexEntry) => {
-    const v = d?.vintages
-      .filter((v) => v.series === e.series && v.period === e.period && v.label === e.label)
-      .at(-1);
+    const v = d?.vintages.findLast(isVersion(e));
     return d && v ? writeTx(d, v.propose_tx) : "—";
   };
   const change = (e: LaborIndexEntry) =>
