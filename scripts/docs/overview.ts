@@ -1,5 +1,5 @@
 /** The README's first half: the problem in numbers, how often it decides, and one real case for each kind of contract. */
-import { of } from "./evidence";
+import { of, part } from "./evidence";
 import { ESTIMATES, answer, formatPeriod, formatValue, isoUtc, link, mainnetTx, millions, outcome, scaled, table, trillions, writeTx, xlm } from "./format";
 import type { Inputs } from "./inputs";
 
@@ -55,6 +55,17 @@ export function oftenBlock(i: Inputs): string {
   const { jobs, growth } = i.answers;
   const [changed, followed] = [jobs.changed.questions + growth.changed.questions, jobs.followed.questions + growth.followed.questions];
   return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is ${changed} of ${followed}, or ${Math.round((100 * changed) / followed)}% ([every question and figure](${STORY.often})).`;
+}
+
+/** What the Stellar Development Foundation quoted as uses for Commerce's postings, and the government debt already on Stellar. */
+export function stellarBlock({ demand: { postings, debt } }: Inputs): string {
+  const us = (debt.us.usd_millions / 1000).toFixed(2);
+  return [
+    `Of Commerce's first posting, the Stellar Development Foundation ${link("wrote", postings.source_url)}: “${postings.available}”`,
+    `Among the uses it quoted are ${part(postings.uses, "real-time prediction markets for macroeconomic developments")} and ${part(postings.also, "tokenized government bonds")}.`,
+    `Government debt is there already: when ${debt.quarter} closed, ${link("Blockworks counted", debt.source_url)} tokens for **$${us} billion** of US Treasury debt and **$${debt.other.usd_millions} million** of other governments' debt.`,
+    "A bond that pays by growth or inflation, like a market on either, has to say which version of the figure counts.",
+  ].join(" ");
 }
 
 /** One real case for each kind of contract that pays on an official number, with both figures it could have paid on. */

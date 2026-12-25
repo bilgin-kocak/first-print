@@ -64,8 +64,14 @@ None of them used First Print. $2.19 trillion of US inflation-protected bonds, 3
 
 ## Why Stellar
 
+<!-- BEGIN generated:stellar -->
+
+Of Commerce's first posting, the Stellar Development Foundation [wrote](https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar): “Having this data onchain also makes real-world data available for DeFi.” Among the uses it quoted are “real-time prediction markets for macroeconomic developments” and “tokenized government bonds”. Government debt is there already: when Q3 2026 closed, [Blockworks counted](https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf) tokens for **$1.12 billion** of US Treasury debt and **$319 million** of other governments' debt. A bond that pays by growth or inflation, like a market on either, has to say which version of the figure counts.
+
+<!-- END generated:stellar -->
+
 - **The government's hashes are already here.** Since August 2025 the Commerce Department ([`GAZT5K…XWTY2`](https://stellar.expert/explorer/public/account/GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2)) has posted the SHA-256 of BEA's GDP releases on Stellar mainnet, as `MEMO_HASH` payments to itself. They are buried under spam payments from other accounts.
-- **A hash alone can't settle anything.** The Stellar Development Foundation [wrote](https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar) of the first posting: “Having this data onchain also makes real-world data available for DeFi.” But a Soroban contract can't read a payment's memo, and the memo is a fingerprint, not a figure. First Print supplies the missing step: it filters out the spam, matches each memo to BEA's document, and stores the figure where a contract can read it.
+- **A hash alone can't settle anything.** A Soroban contract can't read a payment's memo, and the memo is a fingerprint, not a figure. First Print supplies the missing step: it filters out the spam, matches each memo to BEA's document, and stores the figure where a contract can read it.
 - **A price feed answers another question.** Chainlink and Pyth distribute the latest values on some chains. A feed of the latest value [doesn't say which estimate it holds](docs/EVIDENCE.md#a-feed-gives-the-latest-number-not-the-estimate). First Print adds settlement policies that name the version, evidence tied to the government's own postings, and challenges: a value disputed in time is frozen, and a market on it refunds everyone unless the dispute is settled in the value's favour before the market's deadline.
 - **Soroban fits the job.** The oracle checks the attestors' Ed25519 signatures on chain and keeps every version in persistent storage. A contract reads it with one call.
 

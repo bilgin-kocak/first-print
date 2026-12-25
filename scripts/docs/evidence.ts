@@ -152,7 +152,7 @@ export function courtBlock(i: Inputs): string {
 }
 
 /** Part of a stored sentence, in quotes. Throws if the sentence doesn't have those words. */
-function part(sentence: string, words: string): string {
+export function part(sentence: string, words: string): string {
   if (!sentence.includes(words)) throw new Error(`the stored sentence doesn't say “${words}”`);
   return `“${words}”`;
 }

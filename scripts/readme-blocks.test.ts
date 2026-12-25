@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
-import { casesBlock, couponsBlock, oftenBlock, problemBlock } from "./docs/overview";
+import { casesBlock, couponsBlock, oftenBlock, problemBlock, stellarBlock } from "./docs/overview";
 import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, refusedBlock, seriesBlock, settledBlock } from "./readme-blocks";
 
 const files = readInputs(resolve(__dirname, ".."));
@@ -31,6 +31,16 @@ describe("README.md", () => {
     const swap = demo.swaps![0]!;
     const wrong = { ...demo, swaps: [{ ...swap, settle: { ...swap.settle!, amount: "80000000" } }] };
     for (const run of [wrong, { ...demo, swaps: undefined }, undefined]) expect(() => couponsBlock({ ...inputs, demo: run })).toThrow(/aren't on record/);
+  });
+
+  it("says what the data is for on Stellar in its foundation's words, and how much government debt is there", () => {
+    const block = stellarBlock(inputs);
+    const { postings, debt } = inputs.demand;
+    expect(block).toContain(`“${postings.available}”`);
+    expect(block).toContain("**$1.12 billion** of US Treasury debt and **$319 million** of other governments' debt");
+    for (const url of [postings.source_url, debt.source_url]) expect(block).toContain(`](${url})`);
+    const changed = { ...inputs, demand: { ...inputs.demand, postings: { ...postings, also: "Stablecoins stand to benefit." } } };
+    expect(() => stellarBlock(changed)).toThrow(/doesn't say “tokenized government bonds”/);
   });
 
   it("says how often a later estimate changed a paid answer", () => {

@@ -6,7 +6,7 @@
  * access; needs no account. Any record that doesn't read as expected is
  * refused, and its file stays as it was.
  *
- *   pnpm fetch:evidence [markets|answers|rules|storm|feeds|contracts|open]
+ *   pnpm fetch:evidence [markets|answers|rules|storm|feeds|contracts|stellar|open]
  */
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -22,6 +22,7 @@ import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, wo
 import { loadLaborIndex } from "./labor-fixtures";
 import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toOpenQuestions, toPolymarketTotals } from "./market-evidence";
 import { type RevisedAnswers, type Vintage, checkReleases, jobsAdded, monthOf, parseVintages, quarterOf, toReports, toSeriesAnswers } from "./revised-answers";
+import { toStellarDemand } from "./stellar-demand";
 import { toStormBond } from "./storm-bond";
 import { toSwapIndices } from "./swap-indices";
 import { type TreasurySources, toTreasuryRule } from "./treasury-rule";
@@ -372,8 +373,17 @@ async function contracts(): Promise<void> {
   console.log(`${source.project}: ${fetched.map((c) => `${c.file} ${c.code.length} bytes`).join(", ")}`);
 }
 
+/** Who could use official figures on Stellar: the uses its foundation quoted, and the government debt that has tokens there. */
+async function stellar(): Promise<void> {
+  const post = "https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar";
+  const report = await document("https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf");
+  const demand = toStellarDemand({ post: { url: post, html: curl(post).toString("utf8") }, report }, now());
+  write("markets/stellar-demand.json", demand);
+  console.log(`${demand.debt.quarter}: tokens on Stellar for ${demand.debt.us.usd_millions} million USD of US Treasury debt and ${demand.debt.other.usd_millions} million USD of other government debt`);
+}
+
 /** `open` comes last: once its markets have closed it refuses, and by then the others are written. */
-const all = { markets, answers, rules, storm, feeds, contracts, open };
+const all = { markets, answers, rules, storm, feeds, contracts, stellar, open };
 const asked = process.argv.slice(2);
 for (const name of asked.length ? asked : Object.keys(all)) {
   if (!(name in all)) throw new Error(`unknown evidence "${name}": use ${Object.keys(all).join(", ")}`);

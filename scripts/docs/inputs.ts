@@ -9,6 +9,7 @@ import type { CancelledEstimate, JobsReport, KalshiTotals, MarketEvidence, Polym
 import type { RevisedAnswers } from "../revised-answers";
 import type { StormBond } from "../storm-bond";
 import type { StormDocument } from "../storm-fixtures";
+import type { StellarDemand } from "../stellar-demand";
 import type { SwapIndices } from "../swap-indices";
 import type { TreasuryRule } from "../treasury-rule";
 import { DEMO_PATH, LIVE_PATH } from "./format";
@@ -86,6 +87,8 @@ export interface Inputs {
   totals: KalshiTotals;
   /** fixtures/markets/polymarket-totals.json */
   onChain: PolymarketTotals;
+  /** fixtures/markets/stellar-demand.json */
+  demand: StellarDemand;
   /** fixtures/rules/us-tips.json */
   treasury: TreasuryRule;
   /** fixtures/rules/inflation-swaps.json */
@@ -128,6 +131,7 @@ export function readInputs(root: string): Inputs {
     jobs: read<"jobs">("fixtures/markets/jobs-june-2025.json"),
     totals: read<"totals">("fixtures/markets/kalshi-totals.json"),
     onChain: read<"onChain">("fixtures/markets/polymarket-totals.json"),
+    demand: read<"demand">("fixtures/markets/stellar-demand.json"),
     treasury: read<"treasury">("fixtures/rules/us-tips.json"),
     indices: read<"indices">("fixtures/rules/inflation-swaps.json"),
     guide: read<"guide">("fixtures/rules/bls-price-adjustment.json"),

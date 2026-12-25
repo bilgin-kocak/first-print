@@ -1,0 +1,23 @@
+{
+  "retrieved_at": "2026-12-25T08:57:58Z",
+  "postings": {
+    "source_url": "https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar",
+    "date": "2025-08-29",
+    "available": "Having this data onchain also makes real-world data available for DeFi.",
+    "uses": "These include automated trading strategies that execute based on changing government data, real-time prediction markets for macroeconomic developments and risk-management strategies for decentralized finance (DeFi) protocols.",
+    "also": "Stablecoins, tokenized government bonds, perpetual futures contracts, real-world tokenized assets (RWAs) and other digital financial instruments reliant on macroeconomic inputs also stand to benefit from onchain government economic data."
+  },
+  "debt": {
+    "source_url": "https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf",
+    "sha256": "a67c4dabc77f15a560833c7e58eb1419a0c4ef1b3a89850637d81af0fcd2afad",
+    "quarter": "Q3 2026",
+    "us": {
+      "quote": "At quarter close, active strategies were the largest asset class at $1.34 billion across 6 instruments, followed by US Treasury debt at $1.12 billion across 16.",
+      "usd_millions": 1120
+    },
+    "other": {
+      "quote": "Private credit stood at $548 million, with Tradable adding 24 instruments in September, while corporate credit held $538 million across 7 instruments and non-US government debt held $319 million across 6.",
+      "usd_millions": 319
+    }
+  }
+}
