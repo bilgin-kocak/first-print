@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, SERIES, alfredPayemsUrl, sha256Hex, type OfficialPosting } from "@first-print/core";
+import { DEFAULT_HORIZON, SERIES, alfredPayemsUrl, isoSeconds, sha256Hex, type OfficialPosting } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   DeploymentFile,
@@ -102,7 +102,6 @@ interface Opts {
 
 const log = (msg: string) => console.log(`[${new Date().toISOString()}] ${msg}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
-const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 
 /**
  * The watch window. Commerce has posted 0.5–28.5 h after a release (SPEC §3.3), but US federal
@@ -225,7 +224,7 @@ async function cmdNext(o: Opts, schedule: string) {
  */
 async function cmdSkip(o: Opts, series: string, period: number, label: string) {
   const { file, net, keys } = loadOrCreate(o);
-  const oracle = oracleClient(net, file.require("contracts").oracle!.id, keys.keypair("admin"));
+  const oracle = oracleClient(net, file.contract("oracle").id, keys.keypair("admin"));
   if ((await read("period", oracle.period({ series, period }))).skipped.includes(label)) {
     log(`${series} ${period} ${label}: already skipped`);
     return;
@@ -354,13 +353,13 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
     stop: w.deadline ? Date.parse(w.deadline) : Infinity,
     intervalMs: Number(w.interval) * 1000,
   };
-  log(`watch: since ${w.since}, polling from ${w.from} to ${w.until}, this run stops by ${iso(Math.min(window.until, window.stop))}`);
+  log(`watch: since ${w.since}, polling from ${w.from} to ${w.until}, this run stops by ${isoSeconds(Math.min(window.until, window.stop))}`);
   await watchLoop(window, {
     record: async () => {
       const third = await thirdOnChain(net, oracleId);
       if (!third) return undefined;
       const finalAt = Number(third.finalizes_at) * 1000;
-      const summary = `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${iso(finalAt)}`;
+      const summary = `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${isoSeconds(finalAt)}`;
       return { summary, finalAt, saved: isRecorded(file.data, AWAITED) };
     },
     postings: async () => (await officialPostingsSince(o.horizon, w.since)).postings,

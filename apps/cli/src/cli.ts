@@ -29,9 +29,6 @@ const DEFAULT_DEPLOYMENT =
 const DEMO_DEPLOYMENT = process.env.FP_DEPLOYMENT ?? "deployments/testnet.json";
 const show = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
 
-/** The value inside a contract call's Result (send throws on an Err). */
-const okValue = <T>(r: unknown): T => (r as { unwrap?: () => T }).unwrap?.() ?? (r as T);
-
 /** A contract enum as text: {tag: "Resolved", values: [{tag: "No"}]} → "Resolved(No)". */
 function enumText(v: unknown): string {
   if (v && typeof v === "object" && "tag" in v) {
@@ -48,8 +45,7 @@ function deployment(path: string): DeploymentFile | undefined {
 
 function oracleReader(d: DeploymentFile) {
   const net = writeNetwork({ ...process.env, WRITE_NETWORK: d.data.network });
-  const id = d.require("contracts").oracle?.id;
-  if (!id) throw new Error(`${d.path} has no oracle`);
+  const { id } = d.contract("oracle");
   const oracle = oracleClient(net, id);
   return {
     name: `${d.data.network} oracle ${id}`,
@@ -114,7 +110,7 @@ program
     const d = deployment(o.deployment);
     if (!d) throw new Error(`${o.deployment} does not exist`);
     const net = writeNetwork({ ...process.env, WRITE_NETWORK: d.data.network });
-    const market = marketClient(net, d.require("contracts").market!.id);
+    const market = marketClient(net, d.contract("market").id);
     console.log(`${o.deployment}: ${d.data.markets.length} market(s) on ${d.data.network}`);
     for (const m of d.data.markets) {
       const s = await read("market", market.market({ id: BigInt(m.id) }));
@@ -139,8 +135,8 @@ program
     const d = deployment(o.deployment);
     if (!d) throw new Error(`${o.deployment} does not exist`);
     const net = writeNetwork({ ...process.env, WRITE_NETWORK: d.data.network });
-    const { record, result } = await send(net, `settle #${id}`, marketClient(net, d.require("contracts").market!.id, signer(d, o.role)).settle({ id: BigInt(id) }));
-    console.log(`settled #${id}: ${enumText(okValue(result))} ${record.explorer ?? record.hash}`);
+    const { record, result } = await send(net, `settle #${id}`, marketClient(net, d.contract("market").id, signer(d, o.role)).settle({ id: BigInt(id) }));
+    console.log(`settled #${id}: ${enumText(result)} ${record.explorer ?? record.hash}`);
   });
 
 program
@@ -154,8 +150,8 @@ program
     if (!d) throw new Error(`${o.deployment} does not exist`);
     const net = writeNetwork({ ...process.env, WRITE_NETWORK: d.data.network });
     const user = signer(d, o.role);
-    const { record, result } = await send(net, `claim #${id}`, marketClient(net, d.require("contracts").market!.id, user).claim({ user: user.publicKey(), id: BigInt(id) }));
-    console.log(`claimed #${id} for ${o.role}: ${xlm(okValue<bigint>(result))} XLM ${record.explorer ?? record.hash}`);
+    const { record, result } = await send(net, `claim #${id}`, marketClient(net, d.contract("market").id, user).claim({ user: user.publicKey(), id: BigInt(id) }));
+    console.log(`claimed #${id} for ${o.role}: ${xlm(result)} XLM ${record.explorer ?? record.hash}`);
   });
 
 program.parseAsync().catch((e: unknown) => {

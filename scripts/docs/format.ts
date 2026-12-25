@@ -1,8 +1,8 @@
 /** How the generated documents write values, times, links and outcomes. */
-import type { Deployment, MarketRecord } from "@first-print/chain";
-import { EXPLORER, SERIES, formatPeriod, xlm, type SeriesDefinition } from "@first-print/core";
+import { parsePolicy, settledAnswer, settledOutcome, type Deployment, type MarketRecord } from "@first-print/chain";
+import { EXPLORER, SERIES, formatPeriod, scaled, xlm, type SeriesDefinition } from "@first-print/core";
 
-export { formatPeriod, xlm };
+export { formatPeriod, scaled, xlm };
 
 export const DEMO_PATH = "deployments/testnet.json";
 
@@ -31,15 +31,6 @@ const utc = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`
 export const unixUtc = (s: number) => utc(new Date(s * 1000));
 
 export const isoUtc = (s: string) => utc(new Date(s));
-
-/** "43" at scale 1 → "4.3". */
-export function scaled(value: string, scale: number): string {
-  const v = BigInt(value);
-  if (scale === 0) return v.toString();
-  const neg = v < 0n;
-  const digits = (neg ? -v : v).toString().padStart(scale + 1, "0");
-  return `${neg ? "-" : ""}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
-}
 
 function definition(series: string): SeriesDefinition {
   const def = (SERIES as Record<string, SeriesDefinition>)[series];
@@ -76,29 +67,20 @@ export function contract(d: Deployment, id: string, shown = id): string {
 
 export const shortContract = (d: Deployment, id: string) => contract(d, id, `${id.slice(0, 6)}…${id.slice(-4)}`);
 
-/** `{"tag":"Resolved","values":[{"tag":"No"}]}` → "NO"; `{"tag":"Void"}` → "VOID". */
-export function outcome(m: MarketRecord): string {
-  if (!m.settle) return "not settled";
-  const s = JSON.parse(m.settle.state) as { tag: string; values?: Array<{ tag: string }> };
-  if (s.tag === "Resolved") return (s.values?.[0]?.tag ?? "?").toUpperCase();
-  return s.tag.toUpperCase();
-}
+/** "YES", "NO", "VOID" or "not settled". */
+export const outcome = (m: MarketRecord): string => settledOutcome(m) ?? "not settled";
 
 /** The oracle's answer stored on the market: "ADV 3.4%", "Pending" or "Unavailable". */
 export function answer(m: MarketRecord): string {
-  if (!m.settle) return "—";
-  const a = JSON.parse(m.settle.answer) as { tag: string; values?: Array<{ tag: string; values?: string[] }> };
-  const r = a.tag === "Answered" ? a.values?.[0] : undefined;
-  if (!r) return a.tag;
-  if (r.tag !== "Ready") return r.tag;
-  const [value, label] = r.values ?? [];
-  return value !== undefined && label ? `${label} ${formatValue(m.series, value)}` : "Ready";
+  const a = settledAnswer(m);
+  if (!a) return "—";
+  return a.tag === "Ready" ? `${a.label} ${formatValue(m.series, a.value)}` : a.tag;
 }
 
 /** "FirstPrint", "Label(SECOND)", "AsOf(1797800000)" → AsOf with a date. */
-export function policy(p: string): string {
-  const asOf = /^AsOf\((\d+)\)$/.exec(p);
-  return asOf ? `AsOf(${unixUtc(Number(asOf[1]))})` : p;
+export function policy(text: string): string {
+  const p = parsePolicy(text);
+  return p.tag === "AsOf" ? `AsOf(${unixUtc(Number(p.values[0]))})` : text;
 }
 
 export function duration(seconds: number): string {

@@ -1,5 +1,5 @@
 /** What the live deployment still waits for, read from its deployment file. */
-import type { Deployment, MarketRecord } from "@first-print/chain";
+import { settledOutcome, type Deployment, type MarketRecord } from "@first-print/chain";
 import { SERIES } from "@first-print/core";
 
 /** The release the live watch is for: BEA's third estimate of Q3 2026. */
@@ -16,9 +16,9 @@ export function isRecorded(d: Deployment, r: { series: string; period: number; l
 
 /** Settled, with every stake it owes paid out. A void market owes all of them. */
 export function marketClosed(m: MarketRecord): boolean {
-  const state = m.settle?.state ?? "";
-  if (!/Void|Resolved/.test(state)) return false;
-  const owed = m.bets.filter((b) => state.includes("Void") || state.includes(b.side));
+  const outcome = settledOutcome(m);
+  if (!outcome) return false;
+  const owed = m.bets.filter((b) => outcome === "VOID" || outcome === b.side.toUpperCase());
   return owed.every((b) => m.claims.some((c) => c.role === b.role));
 }
 

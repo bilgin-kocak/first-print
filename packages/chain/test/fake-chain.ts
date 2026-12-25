@@ -3,12 +3,11 @@
  * ones: enough of their rules to run our side of them, to lose the answer to a
  * transaction that went through, and to look its event up afterwards.
  */
-import type * as Chain from "@first-print/chain";
-import type { Market, Position } from "@first-print/bindings/market";
+import type { Market, Position, Side, Terms } from "@first-print/bindings/market";
 import type { PeriodState, VintageInput } from "@first-print/bindings/oracle";
+import type { ContractCallError } from "../src/tx";
 
 type Call<T> = () => T;
-type FakeMarket = Pick<Market, "state" | "answer" | "yes_pool" | "no_pool">;
 
 export class FakeChain {
   /** Labels of the transactions that went through, in order. A hash is `tx` and its place in this list. */
@@ -21,17 +20,23 @@ export class FakeChain {
   behind = 0;
   /** How a market will settle. Without an entry, or before `from`, it answers NotReady. */
   outcomes = new Map<bigint, { state: Market["state"]; from?: number }>();
-  markets = new Map<bigint, FakeMarket>();
+  markets = new Map<bigint, Market>();
   positions = new Map<string, Position>();
   periods = new Map<string, PeriodState>();
   private events: Array<{ topics: string; hash: string }> = [];
   private emitted: string[] = [];
 
-  /** Adds a market with these stakes, given in whole units. */
-  open(id: number, stakes: Array<{ user: string; yes?: bigint; no?: bigint }>): void {
+  /** Adds a market with these stakes. */
+  open(id: number, stakes: Array<{ user: string; yes?: bigint; no?: bigint }>, by = "somebody", terms = {} as Terms): void {
     const sum = (side: "yes" | "no") => stakes.reduce((n, s) => n + (s[side] ?? 0n), 0n);
-    this.markets.set(BigInt(id), { state: { tag: "Open", values: undefined }, answer: { tag: "NotAsked", values: undefined }, yes_pool: sum("yes"), no_pool: sum("no") });
+    const fresh = { state: { tag: "Open", values: undefined }, answer: { tag: "NotAsked", values: undefined }, settled_at: 0n } as const;
+    this.markets.set(BigInt(id), { ...fresh, creator: by, terms, yes_pool: sum("yes"), no_pool: sum("no") });
     for (const { user, yes = 0n, no = 0n } of stakes) this.positions.set(`${id} ${user}`, { yes, no, claimed: false });
+  }
+
+  /** Forgets everything that happened. */
+  reset(): void {
+    Object.assign(this, new FakeChain());
   }
 
   /** Runs a call as a transaction. One that the contract refuses is never sent. */
@@ -49,12 +54,13 @@ export class FakeChain {
     return this.forgetful ? undefined : this.events.findLast((e) => e.topics === topics.join())?.hash;
   }
 
-  /** The functions of packages/chain that reach a network. */
-  functions(actual: typeof Chain) {
+  /** The functions of packages/chain that reach a network. A refusal is thrown as `CallError`. */
+  functions(CallError: typeof ContractCallError) {
     const refuse = (what: string, error: string): never => {
-      throw new actual.ContractCallError(what, error);
+      throw new CallError(what, error);
     };
     const market = (id: bigint) => this.markets.get(id) ?? refuse("market", "MarketNotFound");
+    const position = (id: bigint, user: string) => this.positions.get(`${id} ${user}`) ?? { yes: 0n, no: 0n, claimed: false };
     const period = ({ series, period: p }: { series: string; period: number }) => {
       const key = `${series} ${p}`;
       if (!this.periods.has(key)) this.periods.set(key, { skipped: [], vintages: [] });
@@ -62,18 +68,36 @@ export class FakeChain {
     };
     const topics = (name: string, ...values: unknown[]) => [name, ...values.map(String)];
     const emit = (t: string[]) => this.emitted.push(t.join());
-    const claimed = ({ id, user }: { id: bigint; user: string }) => topics("claimed", id, user);
+    type Who = { id: bigint; user: string };
+    const created = ({ id }: { id: bigint }) => topics("created", id);
+    const bet = ({ id, user }: Who) => topics("bet", id, user);
+    const claimed = ({ id, user }: Who) => topics("claimed", id, user);
     const settled = ({ id }: { id: bigint }) => topics("settled", id);
     const proposed = (k: { series: string; period: number; label: string }) => topics("proposed", k.series, k.period, k.label);
 
     const marketClient = () => ({
+      market_count: () => () => BigInt(this.markets.size),
+      create: ({ creator, terms }: { creator: string; terms: Terms }) => () => {
+        const id = BigInt(this.markets.size);
+        this.open(Number(id), [], creator, terms);
+        emit(created({ id }));
+        return id;
+      },
+      bet: ({ id, user, side, amount }: Who & { side: Side; amount: bigint }) => () => {
+        const m = market(id);
+        const p = position(id, user);
+        const [stake, pool] = side.tag === "Yes" ? (["yes", "yes_pool"] as const) : (["no", "no_pool"] as const);
+        this.positions.set(`${id} ${user}`, { ...p, [stake]: p[stake] + amount });
+        m[pool] += amount;
+        emit(bet({ id, user }));
+      },
       market: ({ id }: { id: bigint }) => () => {
         const m = market(id);
         if (m.state.tag === "Open" || this.behind === 0) return { ...m };
         this.behind--;
         return { ...m, state: { tag: "Open" } };
       },
-      position: ({ id, user }: { id: bigint; user: string }) => () => ({ ...this.positions.get(`${id} ${user}`)! }),
+      position: ({ id, user }: Who) => () => ({ ...position(id, user) }),
       settle: ({ id }: { id: bigint }) => () => {
         const m = market(id);
         if (m.state.tag !== "Open") refuse("settle", "AlreadySettled");
@@ -82,17 +106,18 @@ export class FakeChain {
         m.state = out.state;
         emit(settled({ id }));
       },
-      claim: ({ id, user }: { id: bigint; user: string }) => () => {
-        const p = this.positions.get(`${id} ${user}`)!;
+      claim: ({ id, user }: Who) => () => {
+        const p = position(id, user);
         if (p.claimed) refuse("claim", "AlreadyClaimed");
-        p.claimed = true;
+        this.positions.set(`${id} ${user}`, { ...p, claimed: true });
         emit(claimed({ id, user }));
         const m = market(id);
         const stake = m.state.tag === "Void" ? p.yes + p.no : m.state.tag === "Resolved" && m.state.values[0].tag === "Yes" ? p.yes : p.no;
         const pool = m.state.tag === "Resolved" && m.state.values[0].tag === "Yes" ? m.yes_pool : m.no_pool;
-        const amount = m.state.tag === "Void" ? stake : (stake * (m.yes_pool + m.no_pool)) / pool;
-        return { unwrap: () => amount };
+        return m.state.tag === "Void" ? stake : (stake * (m.yes_pool + m.no_pool)) / pool;
       },
+      createdEventFilter: created,
+      betEventFilter: bet,
       settledEventFilter: settled,
       claimedEventFilter: claimed,
     });
@@ -113,6 +138,8 @@ export class FakeChain {
       read: async (_what: string, call: Call<unknown>) => call(),
       send: async (_net: unknown, label: string, call: Call<unknown>) => {
         const { hash, result } = this.submit(label, call);
+        // The later a transaction, the later its answer: a caller that doesn't wait for all of them is found out.
+        for (let turns = 20 * this.sent.length; turns > 0; turns--) await undefined;
         return { record: record(label, hash), result };
       },
       eventTx: async (_net: unknown, _contract: string, t: string[], label: string) => {

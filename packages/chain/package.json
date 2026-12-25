@@ -8,6 +8,9 @@
     ".": "./src/index.ts",
     "./clients": "./src/clients.ts",
     "./network": "./src/network.ts",
+    "./payout": "./src/payout.ts",
+    "./records": "./src/records.ts",
+    "./testing": "./test/fake-chain.ts",
     "./tx": "./src/tx.ts"
   },
   "dependencies": {

@@ -8,10 +8,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bytesToHex, sha256 } from "@first-print/core";
 import { contract, type Keypair } from "@stellar/stellar-sdk";
-import type { DeploymentFile, HedgeRecord } from "./deployments";
+import type { DeploymentFile } from "./deployments";
 import type { Keys } from "./keys";
 import type { Net } from "./network";
-import { askUntil, clientOptions, read, registerErrorNames, rpcServer, send, uploadWasm } from "./tx";
+import type { HedgeRecord } from "./records";
+import { askUntil, clientOptions, deployContract, read, registerErrorNames, rpcServer, send, uploadWasm } from "./tx";
 
 /** fixtures/third-party/<project>/source.json: where another author's contracts came from. */
 export interface ThirdPartySource {
@@ -69,9 +70,9 @@ async function deploy(opts: { net: Net; kp: Keypair; file: DeploymentFile; root:
     },
   );
   if (!uploaded) file.record((await uploadWasm(net, kp, code, `hedge upload ${name}`)).record);
-  const { record, result } = await send(net, `hedge deploy ${name}`, contract.Client.deploy(args, { ...clientOptions(net, kp), wasmHash, format: "hex" }));
+  const { id, record } = await deployContract(net, `hedge deploy ${name}`, contract.Client.deploy(args, { ...clientOptions(net, kp), wasmHash, format: "hex" }));
   file.record(record);
-  return { id: result.options.contractId, wasm_sha256: wasmHash, deploy_tx: record.hash };
+  return { id, wasm_sha256: wasmHash, deploy_tx: record.hash };
 }
 
 export interface HedgeSpec {
@@ -86,8 +87,7 @@ export interface HedgeSpec {
 export async function openHedge(opts: { net: Net; keys: Keys; file: DeploymentFile; root: string; spec: HedgeSpec; log: (msg: string) => void }): Promise<HedgeRecord> {
   const { net, keys, file, root, spec, log } = opts;
   const kp = keys.keypair("admin");
-  const feed = file.require("contracts").feed?.id;
-  if (!feed) throw new Error("deploy the feed first");
+  const feed = file.contract("feed").id;
   const guard = await deploy({ net, kp, file, root, name: "price_guard", args: { admin: kp.publicKey() } });
   const market = await deploy({ net, kp, file, root, name: "market", args: { config: { ...MARKET_CONFIG, guard: guard.id, token: file.require("native_sac") } } });
   log(`Stellar Hedge: price guard ${guard.id}, market ${market.id}`);
@@ -113,7 +113,7 @@ export async function openHedge(opts: { net: Net; keys: Keys; file: DeploymentFi
       `hedge create ${asset}`,
       marketClient.create({ creator: kp.publicKey(), asset, threshold: spec.threshold, direction: { tag: "Above" }, ...times }),
     );
-    hedge.markets.push({ id: Number(result.unwrap()), asset, resolves_from: Number(times.resolve_time), add_asset_tx: added.get(asset)!, create_tx: record.hash, stakes: [], claims: [] });
+    hedge.markets.push({ id: Number(result), asset, resolves_from: Number(times.resolve_time), add_asset_tx: added.get(asset)!, create_tx: record.hash, stakes: [], claims: [] });
     file.record(record);
   }
   await Promise.all(

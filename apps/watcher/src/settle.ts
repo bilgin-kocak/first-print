@@ -3,20 +3,11 @@
  * still to do. A call can go through although its answer gets lost, so a run
  * that was cut off is just repeated: what it finds done, it only writes down.
  */
-import type { Market, Position } from "@first-print/bindings/market";
-import { ContractCallError, askUntil, eventTx, marketClient, read, send, type MarketRecord, type TxRecord } from "@first-print/chain";
+import { ContractCallError, askUntil, eventTx, marketClient, payout, read, send, type MarketRecord, type TxRecord } from "@first-print/chain";
 import { showJson, txLine, type OpsContext } from "./ops";
 
 const ASK_AGAIN_MS = 10_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
-
-/** What the market contract pays a position: winners share both pools, and a void market gives every stake back. */
-export function payout(m: Pick<Market, "state" | "yes_pool" | "no_pool">, p: Pick<Position, "yes" | "no">): bigint {
-  if (m.state.tag === "Open") return 0n;
-  if (m.state.tag === "Void") return p.yes + p.no;
-  const [stake, winning] = m.state.values[0].tag === "Yes" ? [p.yes, m.yes_pool] : [p.no, m.no_pool];
-  return stake === 0n ? 0n : (stake * (m.yes_pool + m.no_pool)) / winning;
-}
 
 /**
  * Settles one recorded market, asking again until `waitUntil` while the
@@ -25,8 +16,7 @@ export function payout(m: Pick<Market, "state" | "yes_pool" | "no_pool">, p: Pic
  */
 export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { waitUntil?: number } = {}): Promise<void> {
   const { file, net, keys, log } = ctx;
-  const contract = file.require("contracts").market?.id;
-  if (!contract) throw new Error("deploy first");
+  const contract = file.contract("market").id;
   const id = BigInt(m.id);
   const reader = marketClient(net, contract);
   const ask = () => read("market", reader.market({ id }));
@@ -75,7 +65,7 @@ export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { w
     else {
       const sent = await send(net, label, marketClient(net, contract, user).claim(who));
       tx = sent.record;
-      amount = sent.result.unwrap();
+      amount = sent.result;
     }
     m.claims.push({ role, amount: amount.toString(), ...(tx ? { tx: tx.hash } : {}) });
     if (tx) file.record(tx);

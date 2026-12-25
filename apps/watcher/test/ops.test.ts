@@ -1,18 +1,18 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ACCOUNT_ROLES, DeploymentFile, Keys, writeNetwork, type Deployment, type MarketRecord } from "@first-print/chain";
+import { ACCOUNT_ROLES, DeploymentFile, Keys, writeNetwork, type MarketRecord } from "@first-print/chain";
+import type { FakeChain } from "@first-print/chain/testing";
 import { COMMERCE_ACCOUNT, SERIES, hexToBytes, sha256Hex, type OfficialPosting } from "@first-print/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FakeChain } from "./fake-chain";
-import { payout, proposePayems, proposeRelease, repoRoot, settleAll, settleAndClaim, type DownloadedPdf, type OpsContext } from "../src/index";
+import { proposePayems, proposeRelease, repoRoot, settleAll, settleAndClaim, type DownloadedPdf, type OpsContext } from "../src/index";
 
 const held = vi.hoisted(() => ({ chain: undefined as unknown as FakeChain }));
 vi.mock("@first-print/chain", async (original) => {
   const actual = await original<typeof import("@first-print/chain")>();
-  const { FakeChain } = await import("./fake-chain");
+  const { FakeChain } = await import("@first-print/chain/testing");
   held.chain = new FakeChain();
-  return { ...actual, ...held.chain.functions(actual) };
+  return { ...actual, ...held.chain.functions(actual.ContractCallError) };
 });
 
 const root = repoRoot();
@@ -25,19 +25,10 @@ const VOID = { tag: "Void", values: undefined } as const;
 let dir: string;
 let lines: string[];
 
-const reset = () => {
-  const c = held.chain;
-  c.sent = [];
-  c.losesAnswerTo = undefined;
-  c.forgetful = false;
-  c.behind = 0;
-  for (const m of [c.outcomes, c.markets, c.positions, c.periods]) m.clear();
-};
-
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "fp-ops-"));
   lines = [];
-  reset();
+  held.chain.reset();
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -78,25 +69,6 @@ const openBoth = () => {
   for (const id of [0, 1]) held.chain.open(id, [{ user: keys.publicKey("bettor-yes"), yes: 120n * XLM }, { user: keys.publicKey("bettor-no"), no: 80n * XLM }]);
 };
 const saved = (name = "live.json") => DeploymentFile.load(join(dir, name)).data;
-
-describe("what a market pays", () => {
-  const demo = JSON.parse(readFileSync(join(root, "deployments/testnet.json"), "utf8")) as Deployment;
-  const claims = demo.markets.flatMap((m) => m.claims.map((c) => ({ m, c, name: `#${m.id} ${c.role}` })));
-
-  it.each(claims)("is what the contract paid in the demo's market $name", ({ m, c }) => {
-    const pool = (side: "Yes" | "No", role?: string) =>
-      m.bets.filter((b) => b.side === side && (!role || b.role === role)).reduce((n, b) => n + BigInt(b.amount), 0n);
-    const market = { state: JSON.parse(m.settle!.state), yes_pool: pool("Yes"), no_pool: pool("No") };
-    expect(payout(market, { yes: pool("Yes", c.role), no: pool("No", c.role) })).toBe(BigInt(c.amount));
-  });
-
-  it("is nothing before it settles, or for the losing side", () => {
-    const pools = { yes_pool: 3n, no_pool: 7n };
-    expect(payout({ state: { tag: "Open", values: undefined }, ...pools }, { yes: 3n, no: 0n })).toBe(0n);
-    expect(payout({ state: YES, ...pools }, { yes: 0n, no: 7n })).toBe(0n);
-    expect(payout({ state: YES, ...pools }, { yes: 2n, no: 7n })).toBe(6n); // 2 × 10 / 3, rounded down
-  });
-});
 
 describe("settling our markets", () => {
   it("claims for the winner, and for everybody when the market is void", async () => {
@@ -221,7 +193,7 @@ describe("putting an attested-only figure on the oracle", () => {
 
   it("writes the version down once, also in a run after the one whose answer got lost", async () => {
     await proposePayems(run("undisturbed.json"), doc);
-    reset();
+    held.chain.reset();
     held.chain.losesAnswerTo = 0;
     await expect(proposePayems(run(), doc)).rejects.toThrow("socket hang up");
     expect(saved().vintages).toEqual([]);

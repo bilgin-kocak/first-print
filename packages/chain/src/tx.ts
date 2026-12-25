@@ -50,7 +50,7 @@ export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Pr
     await rpcServer(net, { sleep: o.sleep }).getAccount(publicKey);
     return "exists";
   } catch {
-    // not found: ask friendbot
+    // Not there, or the node didn't say. Friendbot knows either way.
   }
   const get = o.fetch ?? fetch;
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
@@ -117,15 +117,6 @@ function simulatedError(t: contract.AssembledTransaction<unknown>): string | und
   return errorName(t.options.contractId, err.contractCode);
 }
 
-interface ResultLike {
-  isErr(): boolean;
-  unwrap(): unknown;
-}
-
-function isResult(v: unknown): v is ResultLike {
-  return typeof v === "object" && v !== null && typeof (v as ResultLike).isErr === "function";
-}
-
 export class ContractCallError extends Error {
   constructor(
     readonly what: string,
@@ -146,20 +137,24 @@ export class TransactionFailedError extends Error {
   }
 }
 
-function checked<T>(t: contract.AssembledTransaction<T | contract.Result<T>>, what: string): T {
-  const failure = simulatedError(t as contract.AssembledTransaction<unknown>);
-  if (failure) throw new ContractCallError(what, failure);
-  const value = t.result;
-  if (isResult(value)) {
-    if (value.isErr()) throw new ContractCallError(what, "unrecognised contract error");
-    return value.unwrap() as T;
-  }
-  return value as T;
+/** A call of a contract function that gives a `T`. The SDK wraps it in a Result when the function can fail. */
+type Call<T> = Promise<contract.AssembledTransaction<T | contract.Result<T>>>;
+
+/** The function's own value, without the SDK's wrapper. */
+function unwrapped<T>(what: string, value: T | contract.Result<T>): T {
+  const wrapped = typeof value === "object" && value !== null && "isErr" in value && typeof value.isErr === "function";
+  if (!wrapped) return value as T;
+  const result = value as contract.Result<T>;
+  if (result.isErr()) throw new ContractCallError(what, "unrecognised contract error");
+  return result.unwrap();
 }
 
-/** Simulated read: returns the unwrapped value or throws the contract error's name. */
-export async function read<T>(what: string, tx: Promise<contract.AssembledTransaction<T | contract.Result<T>>>): Promise<T> {
-  return checked(await tx, what);
+/** Simulated read: returns the function's value, or throws the contract error's name. */
+export async function read<T>(what: string, call: Call<T>): Promise<T> {
+  const t = await call;
+  const failure = simulatedError(t as contract.AssembledTransaction<unknown>);
+  if (failure) throw new ContractCallError(what, failure);
+  return unwrapped(what, t.result);
 }
 
 /**
@@ -183,11 +178,11 @@ export async function askUntil<T>(ask: () => Promise<T>, shows: (answer: T) => b
 export async function send<T>(
   net: Net,
   label: string,
-  tx: Promise<contract.AssembledTransaction<T>>,
+  call: Call<T>,
   cosigners: readonly Keypair[] = [],
 ): Promise<{ record: TxRecord; result: T }> {
-  const t = await tx;
-  checked(t as contract.AssembledTransaction<unknown>, label);
+  const t = await call;
+  await read(label, call);
   for (const kp of cosigners) {
     await t.signAuthEntries({ address: kp.publicKey(), signAuthEntry: contract.basicNodeSigner(kp, net.passphrase).signAuthEntry });
   }
@@ -200,8 +195,18 @@ export async function send<T>(
   const ledger = got && "ledger" in got ? (got.ledger as number) : undefined;
   return {
     record: { label, hash, ledger, at: new Date().toISOString(), explorer: net.explorerTx(hash) },
-    result: sent.result,
+    result: unwrapped(label, sent.result),
   };
+}
+
+/** Sends a contract's deployment, which the clients' `deploy` functions assemble, and returns the new contract's id. */
+export async function deployContract(
+  net: Net,
+  label: string,
+  deployment: Promise<contract.AssembledTransaction<contract.Client>>,
+): Promise<{ id: string; record: TxRecord }> {
+  const { record, result } = await send<contract.Client>(net, label, deployment);
+  return { id: result.options.contractId, record };
 }
 
 /** How a call failed, as the host writes it: `Error(Contract, #4)`, `Error(Crypto, InvalidInput)`. */
@@ -324,6 +329,6 @@ async function submitOperation(net: Net, kp: Keypair, op: xdr.Operation, label: 
   const res = await server.sendTransaction(prepared);
   if (res.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult ?? res.status)}`);
   const final = await server.pollTransaction(res.hash, { attempts: VALID_S });
-  if (final.status !== "SUCCESS") throw new Error(`${label}: transaction ${res.hash} ended ${final.status}`);
+  if (final.status !== "SUCCESS") throw new TransactionFailedError(label, res.hash, final.status);
   return { label, hash: res.hash, ledger: final.ledger, at: new Date().toISOString(), explorer: net.explorerTx(res.hash) };
 }

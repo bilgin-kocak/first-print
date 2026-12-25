@@ -1,0 +1,190 @@
+/**
+ * What a deployment file holds (deployments/*.json), and how to read the parts
+ * that are stored as text. The scripts write these files and the web app
+ * bundles them, so nothing here may need Node.
+ */
+import type { Policy } from "@first-print/bindings/oracle";
+import type { TxRecord } from "./tx";
+
+export interface VintageRecord {
+  series: string;
+  period: number;
+  label: string;
+  attempt: number;
+  value: string;
+  released_at: number;
+  doc_sha256: string;
+  tier: "GovAnchored" | "AttestedOnly";
+  commerce_tx?: string;
+  source_url?: string;
+  propose_tx: string;
+  /** The transaction that threw it out after a challenge. */
+  voided_tx?: string;
+}
+
+export interface MarketRecord {
+  name: string;
+  id: number;
+  question: string;
+  series: string;
+  period: number;
+  policy: string;
+  cmp: string;
+  threshold: string;
+  betting_closes_at: number;
+  resolve_by: number;
+  create_tx: string;
+  bets: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
+  /**
+   * The contract's own state and answer as JSON: `settledOutcome` and `settledAnswer` read them. `tx` is absent when
+   * the network had forgotten the transaction before a run of ours looked: anyone may settle a market.
+   */
+  settle?: { state: string; answer: string; tx?: string };
+  /** `tx` is absent when its answer got lost and the network had forgotten it by the next try. */
+  claims: Array<{ role: string; amount: string; tx?: string }>;
+}
+
+/** A GDP-linked note (examples/note): its own contract, funded by the issuer, paid once. */
+export interface NoteRecord {
+  name: string;
+  id: string;
+  series: string;
+  period: number;
+  policy: string;
+  base_bps: number;
+  cap_bps: number;
+  principal: string;
+  fallback_at: number;
+  issue_tx: string;
+  /** The oracle's answer, the coupon it gave and what the holder received. */
+  pay?: { answer: { label: string; value: string }; coupon_bps: number; amount: string; tx: string };
+}
+
+/** A swap on a revision (examples/swap): funded by both sides, settled once. */
+export interface SwapRecord {
+  name: string;
+  /** Its number in the swap contract, `contracts.swap`. */
+  id: number;
+  series: string;
+  period: number;
+  from: string;
+  to: string;
+  /** Roles in `accounts`. */
+  long: string;
+  short: string;
+  notional: string;
+  cap_bps: number;
+  fallback_at: number;
+  open_tx: string;
+  /** Both answers, how far they are apart, and what the long side gained (negative: lost). */
+  settle?: {
+    from: { label: string; value: string };
+    to: { label: string; value: string };
+    revision_bps: number;
+    amount: string;
+    tx: string;
+  };
+}
+
+/** Markets in another author's contracts (fixtures/third-party/stellar-hedge), which read GDP from the feed. */
+export interface HedgeRecord {
+  guard: { id: string; wasm_sha256: string; deploy_tx: string };
+  market: { id: string; wasm_sha256: string; deploy_tx: string };
+  /** YES wins above it. 14 decimals, like the feed. */
+  threshold: string;
+  markets: Array<{
+    /** Its number in their market contract. */
+    id: number;
+    /** The feed's name for the figure. */
+    asset: string;
+    resolves_from: number;
+    add_asset_tx: string;
+    create_tx: string;
+    stakes: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
+    resolve?: { status: string; price: string; tx: string };
+    claims: Array<{ role: string; amount: string; tx: string }>;
+  }>;
+}
+
+export interface Contracts {
+  oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
+  market?: { id: string; deploy_tx: string };
+  /** One series of the oracle as a SEP-40 price feed. */
+  feed?: { id: string; deploy_tx: string; series: string; first_period: number };
+  swap?: { id: string; deploy_tx: string };
+}
+
+export interface Deployment {
+  kind: "live" | "demo" | "rehearsal";
+  network: string;
+  network_passphrase: string;
+  rpc_url: string;
+  created_at: string;
+  updated_at: string;
+  key_source: "master-seed" | "files";
+  accounts: Record<string, string>;
+  attestors?: { threshold: number; public_keys_hex: string[] };
+  native_sac?: string;
+  wasm?: Record<string, { sha256: string; upload_tx: string }>;
+  contracts?: Contracts;
+  series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
+  vintages: VintageRecord[];
+  markets: MarketRecord[];
+  notes?: NoteRecord[];
+  swaps?: SwapRecord[];
+  hedge?: HedgeRecord;
+  txs: TxRecord[];
+  /** `pnpm demo`: one line per step of the SPEC §2 story. */
+  demo_steps?: DemoStep[];
+}
+
+export interface DemoStep {
+  step: string;
+  what: string;
+  outcome: string;
+  tx?: string;
+  explorer?: string;
+}
+
+/** How a market came out. */
+export type Outcome = "YES" | "NO" | "VOID";
+
+/** How a market settled, or nothing while it hasn't. */
+export function settledOutcome(m: Pick<MarketRecord, "settle">): Outcome | undefined {
+  if (!m.settle) return undefined;
+  const { tag, values } = JSON.parse(m.settle.state) as { tag: string; values?: Array<{ tag: string }> };
+  const side = tag === "Resolved" ? values?.[0]?.tag : undefined;
+  if (tag === "Open") return undefined;
+  if (tag === "Void") return "VOID";
+  if (side === "Yes") return "YES";
+  if (side === "No") return "NO";
+  throw new Error(`can't read the market state ${m.settle.state}`);
+}
+
+/** What the oracle told a market when it settled: a version, or why there was none. */
+export type SettledAnswer = { tag: "Ready"; value: string; label: string } | { tag: "Pending" | "Unavailable" | "NotAsked" };
+
+export function settledAnswer(m: Pick<MarketRecord, "settle">): SettledAnswer | undefined {
+  if (!m.settle) return undefined;
+  const stored = JSON.parse(m.settle.answer) as { tag: string; values?: Array<{ tag: string; values?: string[] }> };
+  const { tag, values } = stored.tag === "Answered" ? stored.values![0]! : { tag: stored.tag };
+  if (tag === "Pending" || tag === "Unavailable" || tag === "NotAsked") return { tag };
+  const [value, label] = values ?? [];
+  if (tag !== "Ready" || value === undefined || label === undefined) throw new Error(`can't read the oracle's answer ${m.settle.answer}`);
+  return { tag, value, label };
+}
+
+/** A policy as the files store it: `FirstPrint`, `Label(SECOND)`, `AsOf(1797800000)`. */
+export function policyText(p: Policy): string {
+  return p.tag === "FirstPrint" ? p.tag : `${p.tag}(${p.values[0]})`;
+}
+
+/** The policy behind such a text. */
+export function parsePolicy(text: string): Policy {
+  if (text === "FirstPrint") return { tag: "FirstPrint", values: undefined };
+  const label = /^Label\((\w+)\)$/.exec(text)?.[1];
+  if (label) return { tag: "Label", values: [label] };
+  const at = /^AsOf\((\d+)\)$/.exec(text)?.[1];
+  if (at) return { tag: "AsOf", values: [BigInt(at)] };
+  throw new Error(`unknown policy ${text}`);
+}

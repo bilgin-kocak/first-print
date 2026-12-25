@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { COMMERCE_ACCOUNT, DEFAULT_HORIZON, SERIES, networkId, sha256, sha256Hex, utf8 } from "@first-print/core";
+import { COMMERCE_ACCOUNT, DEFAULT_HORIZON, SERIES, networkId, scaled, sha256, sha256Hex, utf8 } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   ContractCallError,
@@ -32,6 +32,8 @@ import {
   sendRefused,
   settleHedge,
   settleSwap,
+  settledAnswer,
+  settledOutcome,
   writeNetwork,
   type DemoStep,
   type MarketSpec,
@@ -71,7 +73,7 @@ const t = () => new Date().toISOString().slice(11, 19);
 const log = (msg: string) => console.log(`  ${t()} ${msg}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const now = () => Math.floor(Date.now() / 1000);
-const pct = (v: bigint) => `${v < 0n ? "-" : ""}${(v < 0n ? -v : v) / 10n}.${(v < 0n ? -v : v) % 10n}%`;
+const pct = (tenths: string | bigint) => `${scaled(tenths, 1)}%`;
 const bpsPct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 const pdf = (name: string) => new Uint8Array(readFileSync(join(root, "fixtures/bea", name)));
 
@@ -142,10 +144,9 @@ async function main() {
 
   section("2", "A fresh demo deployment (30 s challenge window)");
   await fundAccounts(net, keys, ROLES, log);
-  const { oracle: oracleId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, series: Object.values(SERIES), log });
-  const c = file.require("contracts");
-  step("2", "Oracle deployed", oracleId, c.oracle!.deploy_tx);
-  step("2", "Market contract deployed", c.market!.id, c.market!.deploy_tx);
+  const { oracle: oracleId, market: marketId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, series: Object.values(SERIES), log });
+  step("2", "Oracle deployed", oracleId, file.contract("oracle").deploy_tx);
+  step("2", "Market contract deployed", marketId, file.contract("market").deploy_tx);
 
   section("3", "Two identical questions, two settlement policies; bets placed before any value is on chain");
   const t0 = now();
@@ -286,7 +287,7 @@ async function main() {
 
   section("5c", "The market that named the cancelled estimate refunds everyone at once");
   await settleAndClaim(ctx, named);
-  step("5c", `Market #${named.id} [${named.name}]`, `${named.settle!.state.includes("Void") ? "VOID" : named.settle!.state}: the number it named will never exist`, named.settle!.tx);
+  step("5c", `Market #${named.id} [${named.name}]`, `${settledOutcome(named)}: the number it named will never exist`, named.settle!.tx);
   for (const cl of named.claims) step("5c", `  ${cl.role} refunded from market #${named.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
 
   section("4b", "Tamper: overwrite the advance estimate");
@@ -309,7 +310,7 @@ async function main() {
   section("4e", "Cheat: bet once the figure is known");
   const marketA = { id: BigInt(file.data.markets.find((m) => m.name === "A-first-print")!.id) };
   const bettor = keys.keypair("bettor-no");
-  const market = marketClient(net, c.market!.id, bettor);
+  const market = marketClient(net, marketId, bettor);
   const late = await refused(
     "bet after the close",
     "bettor-no",
@@ -322,9 +323,8 @@ async function main() {
   await waitUntil(final, `for the ${DEMO_PARAMS.challengeWindow} s challenge window (last proposal ${last.label} ${last.period})`);
   for (const m of file.data.markets.filter((x) => x.name !== "C-challenged" && x !== named)) {
     await settleAndClaim(ctx, m, { waitUntil: Date.now() + 120_000 });
-    const answer = JSON.parse(m.settle!.answer) as { values?: [{ values?: [string, string] }] };
-    const v = answer.values?.[0]?.values;
-    step("6", `Market #${m.id} [${m.name}]`, `${m.settle!.state.includes("Yes") ? "YES" : m.settle!.state.includes("No") ? "NO" : m.settle!.state} on ${v ? `${v[1]} ${pct(BigInt(v[0]))}` : "?"}`, m.settle!.tx);
+    const a = settledAnswer(m)!;
+    step("6", `Market #${m.id} [${m.name}]`, `${settledOutcome(m)} on ${a.tag === "Ready" ? `${a.label} ${pct(a.value)}` : a.tag}`, m.settle!.tx);
     for (const cl of m.claims) step("6", `  ${cl.role} claims market #${m.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
   }
 
@@ -336,14 +336,14 @@ async function main() {
   for (const spec of noteSpecs) {
     const n = await payNote({ net, keys, file, note: file.data.notes!.find((x) => x.name === spec.name)!, policy: spec.policy, log });
     const p = n.pay!;
-    step("6b", `Note on ${n.policy} pays its holder`, `${bpsPct(p.coupon_bps)} on ${p.answer.label} ${pct(BigInt(p.answer.value))}: ${BigInt(p.amount) / XLM} XLM`, p.tx);
+    step("6b", `Note on ${n.policy} pays its holder`, `${bpsPct(p.coupon_bps)} on ${p.answer.label} ${pct(p.answer.value)}: ${BigInt(p.amount) / XLM} XLM`, p.tx);
   }
   const s = (await settleSwap({ net, keys, file, swap, ...revision, log })).settle!;
   const [onFirst, onSecond] = file.data.notes!.map((n) => BigInt(n.pay!.amount));
   const both = onFirst! + BigInt(s.amount);
   step(
     "6b",
-    `Swap pays the first note's holder the revision, ${pct(BigInt(s.from.value))} to ${pct(BigInt(s.to.value))}`,
+    `Swap pays the first note's holder the revision, ${pct(s.from.value)} to ${pct(s.to.value)}`,
     `${BigInt(s.amount) / XLM} XLM; with that coupon ${both / XLM} XLM${both === onSecond ? ", the same as the second note paid" : ""}`,
     s.tx,
   );
@@ -384,7 +384,7 @@ async function main() {
   const cm = file.data.markets.find((x) => x.name === "C-challenged")!;
   await waitUntil(cm.resolve_by, "for Market C's resolve_by while its value stays disputed");
   await settleAndClaim(ctx, cm, { waitUntil: Date.now() + 120_000 });
-  step("4d", `Market #${cm.id} [C-challenged]`, `${cm.settle!.state.includes("Void") ? "VOID" : cm.settle!.state}: nobody is paid on a disputed value`, cm.settle!.tx);
+  step("4d", `Market #${cm.id} [C-challenged]`, `${settledOutcome(cm)}: nobody is paid on a disputed value`, cm.settle!.tx);
   for (const cl of cm.claims) step("4d", `  ${cl.role} refunded from market #${cm.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
   const { record: rd } = await send(net, "resolve dispute", oracle.resolve_dispute({ series: GDP, period: 20262, label: "ADV", keep: false }));
   file.data.vintages.find((v) => v.series === GDP && v.period === 20262 && v.label === "ADV")!.voided_tx = rd.hash;
