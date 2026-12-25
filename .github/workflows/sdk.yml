@@ -1,0 +1,37 @@
+# Does the file that other contracts copy, examples/first_print.rs, work with
+# their version of soroban-sdk? Builds one small contract with every major
+# version since 22 and lets each build ask the oracle.
+name: any SDK version
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - examples/first_print.rs
+      - contracts/oracle/**
+      - crates/**
+      - Cargo.lock
+      - rust-toolchain.toml
+      - scripts/check-sdk.ts
+      - .github/workflows/sdk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-contracts
+      - uses: ./.github/actions/setup-node
+      - run: pnpm check:sdk

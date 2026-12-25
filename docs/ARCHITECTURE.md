@@ -27,9 +27,11 @@ Every TypeScript part also uses `packages/core`, and every contract `crates/fp-t
 | Part | What it does |
 |---|---|
 | `crates/fp-types` | The types all contracts share, the bytes that attestors sign, and the answer to each policy. Pure functions, without storage or calls. |
+| `crates/fp-testkit` | For tests only: fixed keys, signed claims, and a second, independent answer to each policy to compare the oracle with |
 | `contracts/oracle` | Checks a signed figure, stores it as a new version, and handles disputes |
 | `contracts/market` | Yes/no markets that ask the oracle which side won |
 | `contracts/feed` | One of the oracle's series in the shape of a price feed (SEP-40), for contracts that read prices |
+| `examples/first_print.rs` | The oracle's interface in one file, for contracts elsewhere to copy |
 | `examples/note`, `examples/swap` | Two more contracts that ask the oracle |
 | `packages/core` | The same rules in TypeScript, plus the filter for Commerce's postings and the readers for each kind of document. No network access, so it runs in Node.js and in a browser. |
 | `packages/bindings` | A typed client for each contract, written by `pnpm gen:bindings` |
@@ -112,6 +114,8 @@ The contracts decide. TypeScript works the same things out again, so that anyone
 | The answer to a policy | `resolve_policy` | [`packages/core/src/policy.ts`](../packages/core/src/policy.ts) | Both test suites, on [`fixtures/vectors/policy.json`](../fixtures/vectors/policy.json), and `pnpm fp markets`, on the live oracle |
 | What a market pays | `payout` | [`packages/chain/src/payout.ts`](../packages/chain/src/payout.ts) | The TypeScript tests, on the claims that the contract paid in the last `pnpm demo` |
 | The contracts' interfaces | the wasm | `packages/bindings` | `pnpm check:wasm`, in CI |
+
+The types that other contracts need from `crates/fp-types` stand a second time in [`examples/first_print.rs`](../examples/first_print.rs), so that an author can copy one file and needs no crate of ours. `pnpm check:sdk` builds a contract on that file with every major version of the SDK since 22 and lets each build ask the oracle.
 
 ## What the contracts store
 

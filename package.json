@@ -29,6 +29,7 @@
     "web": "pnpm --filter @first-print/web dev",
     "build:web": "pnpm --filter @first-print/web build",
     "check:wasm": "tsx scripts/check-wasm.ts",
+    "check:sdk": "tsx scripts/check-sdk.ts",
     "cost-report": "tsx scripts/cost-report.ts",
     "readme": "tsx scripts/readme.ts",
     "fetch:labor": "tsx scripts/fetch-labor.ts",

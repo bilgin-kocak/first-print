@@ -8,6 +8,7 @@ The programs behind `pnpm …`. [AGENTS.md](../AGENTS.md) says what each command
 |---|---|---|---|
 | `pnpm verify:fixtures` | `verify-fixtures.ts`; the checks are in `fixture-checks.ts` and `release-pages.ts` | anyone, CI | nothing |
 | `pnpm check:wasm` | `check-wasm.ts` | anyone, CI | nothing |
+| `pnpm check:sdk` | `check-sdk.ts` | anyone, `sdk.yml` | builds in `target/any-sdk/` |
 | `pnpm readme --check` | `readme.ts` | CI | nothing |
 
 ## Run the story
