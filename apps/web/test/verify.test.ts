@@ -10,7 +10,10 @@ const doc = (file: string) => {
   return d;
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("verifyInBrowser", () => {
   const second = doc("gdp3q26-2nd.pdf");
@@ -42,11 +45,35 @@ describe("verifyInBrowser", () => {
     expect(r.checks.at(-1)?.detail).toContain("not an official posting");
   });
 
-  it("fails when Horizon is unreachable for a Horizon-era posting", async () => {
-    mockFetch((u) => (u.endsWith(`pdf/${second.file}`) ? new Response(fixturePdf(second.file).slice().buffer) : undefined));
-    const r = await verifyInBrowser(second, "https://horizon.test");
-    expect(r.ok).toBe(false);
-    expect(r.checks.at(-1)?.check).toBe("Commerce posting");
+  it("fails without a memo when Horizon doesn't have a Horizon-era posting or doesn't answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const pdf = (u: string) => (u.endsWith(`pdf/${second.file}`) ? new Response(fixturePdf(second.file).slice().buffer) : undefined);
+    const offline = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const answers = [
+      [() => undefined, "couldn’t be read: Horizon has no record of that transaction"],
+      [() => new Response("", { status: 503 }), "couldn’t be read: the network gave no clear answer"],
+      [offline, "couldn’t be read: the network gave no clear answer"],
+    ] as const;
+    for (const [horizon, detail] of answers) {
+      mockFetch(pdf, horizon);
+      const r = await verifyInBrowser(second, "https://horizon.test");
+      expect(r).toMatchObject({ ok: false, memo: undefined });
+      expect(r.checks.at(-1)).toEqual({ ok: false, check: "Commerce posting", detail });
+    }
+  });
+
+  it("has nothing to compare a document with that Commerce never posted a hash for", async () => {
+    mockFetch(...postingRoutes(second.file, fixturePdf(second.file), p));
+    const r = await verifyInBrowser({ ...second, posting: null }, "https://horizon.test");
+    expect(r).toMatchObject({ ok: false, memo: undefined });
+    expect(r.checks.at(-1)?.detail).toBe("no Commerce posting carries this document’s hash");
+  });
+
+  it("throws when the page's copy of the PDF can't be loaded", async () => {
+    mockFetch();
+    await expect(verifyInBrowser(second, "https://horizon.test")).rejects.toThrow(/404/);
   });
 
   it("falls back to the committed memo for a posting older than Horizon's history", async () => {

@@ -21,7 +21,7 @@ const chain = vi.hoisted(() => ({
 }));
 vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<object>()), ...chain }));
 
-const horizon = vi.hoisted(() => ({ latestPostings: vi.fn(async () => []) }));
+const horizon = vi.hoisted(() => ({ latestPostings: vi.fn(async (): Promise<unknown[]> => []) }));
 vi.mock("../src/horizon", async (importOriginal) => ({ ...(await importOriginal<object>()), ...horizon }));
 
 const hexBytes = (h: string) => Uint8Array.from(h.match(/../g)!.map((b) => parseInt(b, 16)));
@@ -128,13 +128,29 @@ describe("VersionCard", () => {
   });
 
   it("doesn't call a check that couldn't finish a mismatch", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const file = "gdp3q26-2nd.pdf";
     mockFetch((u) => (u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined));
-    render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
+    const { container } = render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
     fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
     await screen.findByText("Not verified: the check couldn’t finish");
-    expect(screen.getByText(/Horizon lookup failed/)).toBeTruthy();
+    expect(screen.getByText("Commerce posting").nextElementSibling?.textContent).toBe("couldn’t be read: Horizon has no record of that transaction");
     expect(screen.queryByText(/match/i)).toBeNull();
+    expect(container.textContent).not.toMatch(/https?:/);
+  });
+
+  it("says so when the PDF can't be loaded, and verifies it at the next try", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const file = "gdp3q26-2nd.pdf";
+    let answers = 0;
+    mockFetch((u) => (u.endsWith(`pdf/${file}`) && ++answers === 1 ? new Response("", { status: 503 }) : undefined), ...postingRoutes(file, fixturePdf(file), second));
+    render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
+    fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
+    await screen.findByText("Not verified: the PDF couldn’t be read. Try again.");
+    fireEvent.click(screen.getByRole("button", { name: "Verify again" }));
+    expect(screen.getByRole("button", { name: "Verifying…" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.queryByText(/^Not verified/)).toBeNull();
+    await screen.findByText("Matches the Commerce Department’s posting");
   });
 
   it("calls a changed file a mismatch", async () => {
@@ -427,6 +443,21 @@ describe("TamperPanel", () => {
     expect(screen.getByText("d63fc0840287f50502d90431aceb411a8e197b7c0b2e6d44ea0a165f0a06dd10")).toBeTruthy();
     expect(screen.getByText("posting").getAttribute("href")).toBe(`https://stellar.expert/explorer/public/tx/${p.tx_hash}`);
     expect(screen.getByText(/BEA’s server dates this copy Jan 22, 2026, 16:24 UTC, after the posting/)).toBeTruthy();
+  });
+
+  it("says which memos count: the committed ones, and newer ones if Horizon has any", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const says = (text: string) => screen.findByText((_, e) => e?.tagName === "P" && e.textContent!.includes(`Commerce memos in this repo, ${text}.`));
+    render(<TamperPanel />);
+    expect(await says("and Horizon shows nothing newer right now")).toBeTruthy();
+    cleanup();
+    horizon.latestPostings.mockResolvedValueOnce([second, { ...second, tx_hash: "ab".repeat(32) }]);
+    render(<TamperPanel />);
+    expect(await says("plus 1 newer posting read from Horizon just now")).toBeTruthy();
+    cleanup();
+    horizon.latestPostings.mockRejectedValueOnce(new Error("Horizon answered 503 for https://horizon.stellar.org/accounts"));
+    render(<TamperPanel />);
+    expect(await says("and Horizon can’t be reached, so only those count here")).toBeTruthy();
   });
 
   it("says so when a file can't be loaded, and lets the visitor try again", async () => {

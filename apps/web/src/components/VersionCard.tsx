@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
 import type { Status } from "@first-print/core";
+import { useAction } from "../action";
 import { chainStatus, hex } from "../chain";
 import { commerceTx, explorer } from "../config";
-import { FIRST_POSTING, GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type VersionRow } from "../data";
+import { FIRST_POSTING, GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type FixtureDoc, type VersionRow } from "../data";
 import type { Reading } from "../readings";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { HashPrint } from "./HashPrint";
@@ -80,7 +81,8 @@ export function VersionCard({
   chain?: Records;
   now: bigint;
 }) {
-  const [result, setResult] = useState<VerifyResult | "running" | "failed">();
+  const [checked, setChecked] = useState<VerifyResult>();
+  const { busy, failed, run } = useAction();
   const ex = explorer(deployment);
   const fx = row.fixture;
   const record = row.records.at(-1);
@@ -101,18 +103,12 @@ export function VersionCard({
   /** Nothing on the oracle but BEA's figure is out, and that sentence says it all. */
   const awaited = out !== undefined && !live && !thrownOut && !unread;
 
-  async function verify() {
-    if (!fx) return;
-    setResult("running");
-    try {
-      setResult(await verifyInBrowser(fx));
-    } catch (e) {
-      console.warn(e);
-      setResult("failed");
-    }
-  }
+  const verify = (doc: FixtureDoc) =>
+    run(async () => {
+      setChecked(undefined);
+      setChecked(await verifyInBrowser(doc));
+    }, "Not verified: the PDF couldn’t be read. Try again.");
 
-  const checked = typeof result === "object" ? result : undefined;
   return (
     <article className={`version ${known ? "" : "pending"}`} aria-label={`${row.label} ${row.period}`}>
       <header>
@@ -131,8 +127,8 @@ export function VersionCard({
           size={184}
         />
         {fx?.posting && (
-          <Button className="button button-line" off={result === "running"} onClick={() => void verify()}>
-            {result === "running" ? "Verifying…" : result ? "Verify again" : "Verify in your browser"}
+          <Button className="button button-line" off={busy} onClick={() => void verify(fx)}>
+            {busy ? "Verifying…" : checked || failed ? "Verify again" : "Verify in your browser"}
           </Button>
         )}
         {fx && !fx.posting && <p className="quiet">Released before Commerce began posting hashes. This is the file’s own pattern.</p>}
@@ -159,7 +155,7 @@ export function VersionCard({
           </p>
         )}
         <div role="status">
-          {result === "failed" && <p className="version-result is-bad">Not verified: the PDF couldn’t be read. Try again.</p>}
+          {failed && !busy && <p className="version-result is-bad">{failed}</p>}
           {checked && (
             <>
               <p className={`version-result ${checked.ok ? "is-good" : "is-bad"}`}>{verdictText(checked)}</p>

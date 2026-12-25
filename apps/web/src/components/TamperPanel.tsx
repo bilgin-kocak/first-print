@@ -1,8 +1,11 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useState, type DragEvent } from "react";
 import type { OfficialPosting } from "@first-print/core";
+import { useAction } from "../action";
 import { commerceTx } from "../config";
 import { FIXTURES, LABEL_NAMES, POSTINGS, periodName } from "../data";
 import { latestPostings } from "../horizon";
+import { loadPdf } from "../pdf";
+import { useReadings, type Reading } from "../readings";
 import { REFUSED, checkDocument, flipOneByte, type TamperResult } from "../tamper";
 import { HashPrint } from "./HashPrint";
 import { Button, Ext, Hash, Status, day, utc } from "./ui";
@@ -24,6 +27,17 @@ interface Try {
 
 /** The posting behind the sample, which the panel shows before anyone tries a file. */
 const POSTED = SAMPLE?.posting;
+
+const HORIZON = { latest: () => latestPostings() };
+
+/** Which memos a file is compared with besides the committed ones. */
+function andNewer(latest: Reading<readonly OfficialPosting[]>): string {
+  if (latest.state === "loading") return "and the latest ones, still loading from Horizon";
+  if (latest.state === "failed") return "and Horizon can’t be reached, so only those count here";
+  const fresh = latest.value.filter((p) => !POSTINGS.some((c) => c.tx_hash === p.tx_hash)).length;
+  if (fresh === 0) return "and Horizon shows nothing newer right now";
+  return `plus ${fresh} newer posting${fresh === 1 ? "" : "s"} read from Horizon just now`;
+}
 
 function Verdict({ r }: { r: TamperResult }) {
   if (r.match) {
@@ -59,55 +73,23 @@ function Mismatch({ m }: { m: NonNullable<TamperResult["mismatch"]> }) {
 }
 
 export function TamperPanel() {
-  const [latest, setLatest] = useState<OfficialPosting[]>([]);
-  const [horizonNote, setHorizonNote] = useState("and the latest ones, still loading from Horizon");
+  const latest = useReadings(HORIZON)("latest");
   const [tries, setTries] = useState<Try[]>([]);
-  const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
-  const [failed, setFailed] = useState<string>();
+  const { busy, failed, run } = useAction();
 
-  useEffect(() => {
-    latestPostings().then(
-      (p) => {
-        setLatest(p);
-        const fresh = p.filter((x) => !POSTINGS.some((c) => c.tx_hash === x.tx_hash)).length;
-        setHorizonNote(
-          fresh === 0
-            ? "and Horizon shows nothing newer right now"
-            : `plus ${fresh} newer posting${fresh === 1 ? "" : "s"} read from Horizon just now`,
-        );
-      },
-      (e: Error) => setHorizonNote(`and Horizon can’t be reached (${e.message}), so only those count here`),
-    );
-  }, []);
-
-  async function check(name: string, load: () => Promise<ArrayBuffer | Uint8Array>, expected?: string) {
-    setBusy(true);
-    try {
-      const result = await checkDocument(name, await load(), latest);
+  const check = (name: string, load: () => Promise<ArrayBuffer | Uint8Array>, expected?: string) =>
+    run(async () => {
+      const result = await checkDocument(name, await load(), latest.state === "ok" ? latest.value : []);
       setTries((old) => [{ result, expected }, ...old].slice(0, 5));
-      setFailed(undefined);
-    } catch (e) {
-      console.warn(e);
-      setFailed(`${name} couldn’t be read. Try again.`);
-    } finally {
-      setBusy(false);
-    }
-  }
+    }, `${name} couldn’t be read. Try again.`);
 
   async function onFiles(files: FileList | null) {
     for (const f of Array.from(files ?? [])) await check(f.name, () => f.arrayBuffer());
   }
 
-  async function sample(file: string, edit = false) {
-    const load = async () => {
-      const res = await fetch(`pdf/${file}`);
-      if (!res.ok) throw new Error(`pdf/${file}: ${res.status}`);
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      return edit ? flipOneByte(bytes) : bytes;
-    };
-    await check(edit ? `${file}, one byte changed` : file, load, POSTED?.memo_hex);
-  }
+  const sample = (file: string) => check(file, () => loadPdf(file), POSTED?.memo_hex);
+  const edited = (file: string) => check(`${file}, one byte changed`, async () => flipOneByte(await loadPdf(file)), POSTED?.memo_hex);
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
@@ -124,7 +106,7 @@ export function TamperPanel() {
       <div className="tamper-do">
         <h3 id="tamper-h">Change one byte and nothing lines up</h3>
         <p>
-          Your browser hashes the file and looks for the hash among the {POSTINGS.length} Commerce memos in this repo, {horizonNote}. The
+          Your browser hashes the file and looks for the hash among the {POSTINGS.length} Commerce memos in this repo, {andNewer(latest)}. The
           file never leaves your machine.
         </p>
         {SAMPLE && (
@@ -132,7 +114,7 @@ export function TamperPanel() {
             <Button className="button button-line" off={busy} onClick={() => void sample(SAMPLE.file)}>
               Check BEA’s PDF
             </Button>
-            <Button className="button button-line" off={busy} onClick={() => void sample(SAMPLE.file, true)}>
+            <Button className="button button-line" off={busy} onClick={() => void edited(SAMPLE.file)}>
               Change one byte
             </Button>
             {MISMATCH && (

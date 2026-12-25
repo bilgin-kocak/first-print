@@ -1,8 +1,8 @@
-/** Asks the contracts while the page is open, and keeps each answer under the question it belongs to. */
+/** Asks the network while the page is open, and keeps each answer under the question it belongs to. */
 import { useEffect, useState } from "react";
 import { trouble } from "./trouble";
 
-/** What a contract answered. `why` says in words why there is no answer. */
+/** What a contract or Horizon answered. `why` says in words why there is no answer. */
 export type Reading<T> = { state: "loading" } | { state: "ok"; value: T } | { state: "failed"; why: string };
 
 const LOADING = { state: "loading" } as const;
