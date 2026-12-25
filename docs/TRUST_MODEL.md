@@ -78,7 +78,7 @@ Property tests check that payouts never exceed the pool, that refunds are exact 
 
 The two [example contracts](EXAMPLES.md), [`examples/note`](../examples/note/src/lib.rs) and [`examples/swap`](../examples/swap/src/lib.rs), have no admin either:
 - The most that either side can owe is paid in at the start, so nobody waits for the other side to pay.
-- `pay` and `settle` are open to anyone and work once.
+- `pay` and `settle` are open to anyone, and the first call fixes the amounts. Each side is then paid by itself: if one can't take the token, because its trustline is gone or its limit too low, its share stays in the contract until a later call, and the other side has its money (C39).
 - `Unavailable` gives the base coupon, or a revision of zero. So does `Pending` after `fallback_at`, if somebody makes the call before the estimate becomes `Final`.
 - One swap contract holds every swap. `open` needs both sides' signatures over the same terms, and property tests check that a swap never pays out more or less than was paid into it.
 
@@ -119,7 +119,7 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 - **Challenge windows are short.** The demo uses 30 s and the live oracle 1 h (C17). The production default would be 24 h.
 - **Labor data is attested-only.** No government hash exists for BLS releases. `pnpm demo` proposes the four June 2025 payroll versions (`US_PAYEMS_CHG`: FIRST +147K, REV1 +14K, REV2 −13K, BENCH −20K) as `AttestedOnly` with an all-zero anchor, and the live oracle holds the same four. The documents are ALFRED vintages of PAYEMS, committed in `fixtures/labor/` with their source URLs; `pnpm verify:fixtures` rehashes and re-extracts them. Nothing but the attestors' signatures says those files are what BLS published, and the web app, the README and [DEPLOYMENTS.md](DEPLOYMENTS.md#june-2025-payrolls-attested-only) label them that way.
 - **Storm data is attested-only too.** The US National Hurricane Center posts no hash of its documents. The live oracle holds two versions of Hurricane Patricia's pressure at landfall (`NHC_LANDFALL_MB`: UPDATE 920 mb, REPORT 932 mb), read from the documents in `fixtures/storms/`. The report's cover gives a date without an hour, so its release time is set to the end of that day (UTC), never earlier than the report itself.
-- **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week.
+- **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week. A simulated read extends nothing, and most readers of the feed only simulate, so the live action `feed` sends one call that renews it.
 
 ## Limits worth knowing
 

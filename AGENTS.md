@@ -70,13 +70,13 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in them, the quoted evidence and the web app (jsdom).
 
 ```
- Test Files  54 passed (54)
-      Tests  925 passed (925)
+ Test Files  58 passed (58)
+      Tests  1011 passed (1011)
 ```
 
 ### `pnpm test:rust`
 
-`cargo test --workspace`: the oracle (64 tests), the market (19), the price feed (18) and two example contracts, a GDP-linked note (10) and a swap on a revision (14). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note and the swap. The feed is also tested with another author's published market (`fixtures/third-party/`). Expect `test result: ok.` six times; `fp-types` has no tests of its own. The first run compiles the workspace, so it takes about two minutes.
+`cargo test --workspace`: the oracle (64 tests), the market (19), the price feed (18) and two example contracts, a GDP-linked note (12) and a swap on a revision (16). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note and the swap. The feed is also tested with another author's published market (`fixtures/third-party/`). Expect `test result: ok.` six times; `fp-types` has no tests of its own. The first run compiles the workspace, so it takes about two minutes.
 
 ### `pnpm verify:fixtures`
 
