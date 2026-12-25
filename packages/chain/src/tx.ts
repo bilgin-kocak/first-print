@@ -21,6 +21,9 @@ export interface TxRecord {
  */
 const INCLUSION_FEE = "10000";
 
+/** How long a transaction may still get into a ledger, in seconds. Polling once a second, we wait for it as long. */
+const VALID_S = 120;
+
 /** The native asset's Stellar Asset Contract id on `net`. */
 export function nativeSac(net: Net): string {
   return Asset.native().contractId(net.passphrase);
@@ -56,7 +59,7 @@ export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Pr
     let status = 0;
     let body: string;
     try {
-      const res = await get(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`);
+      const res = await get(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`, { signal: AbortSignal.timeout(30_000) });
       if (res.ok) return "funded";
       status = res.status;
       body = await res.text();
@@ -160,6 +163,19 @@ export async function read<T>(what: string, tx: Promise<contract.AssembledTransa
 }
 
 /**
+ * Asks until the answer shows what our last transaction changed. A node that
+ * is a ledger behind still answers from before it.
+ */
+export async function askUntil<T>(ask: () => Promise<T>, shows: (answer: T) => boolean): Promise<T> {
+  for (let i = 1; ; i++) {
+    const answer = await ask();
+    if (shows(answer)) return answer;
+    if (i === 10) throw new Error("our transaction went through, but the network still answers from before it");
+    await new Promise((r) => setTimeout(r, 2_000));
+  }
+}
+
+/**
  * Signs and submits an assembled call; fails on a simulated contract error
  * before sending. `cosigners` are the accounts besides the sender whose
  * authorization the call needs.
@@ -251,12 +267,12 @@ export async function sendRefused(
   const tx = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee, networkPassphrase: net.passphrase })
     .addOperation(Operation.invokeHostFunction({ func: op.func, auth: [auth] }))
     .setSorobanData(data)
-    .setTimeout(120)
+    .setTimeout(VALID_S)
     .build();
   tx.sign(kp);
   const sent = await server.sendTransaction(tx);
   if (sent.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(sent.errorResult ?? sent.status)}`);
-  const final = await server.pollTransaction(sent.hash, { attempts: 60 });
+  const final = await server.pollTransaction(sent.hash, { attempts: VALID_S });
   if (final.status !== "FAILED") throw new TransactionFailedError(label, sent.hash, final.status);
   const said = failure(final.diagnosticEventsXdr);
   if (said !== why) throw new Error(`${label}: transaction ${sent.hash} failed with ${said ?? "no reason given"}, the simulation with ${why}`);
@@ -301,13 +317,13 @@ async function submitOperation(net: Net, kp: Keypair, op: xdr.Operation, label: 
   const account = await server.getAccount(kp.publicKey());
   const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: net.passphrase })
     .addOperation(op)
-    .setTimeout(120)
+    .setTimeout(VALID_S)
     .build();
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(kp);
   const res = await server.sendTransaction(prepared);
-  if (res.status === "ERROR") throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult)}`);
-  const final = await server.pollTransaction(res.hash, { attempts: 30 });
+  if (res.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult ?? res.status)}`);
+  const final = await server.pollTransaction(res.hash, { attempts: VALID_S });
   if (final.status !== "SUCCESS") throw new Error(`${label}: transaction ${res.hash} ended ${final.status}`);
   return { label, hash: res.hash, ledger: final.ledger, at: new Date().toISOString(), explorer: net.explorerTx(res.hash) };
 }

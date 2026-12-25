@@ -11,6 +11,8 @@ export interface Patience {
   attempts?: number;
   /** The wait before the second try. It doubles with every try after that. */
   delayMs?: number;
+  /** How long one request may wait for its answer. */
+  answerMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -36,7 +38,7 @@ class PatientServer extends rpc.Server {
   private readonly attempts: number;
 
   constructor(url: string, opts: rpc.Server.Options, o: Patience) {
-    super(url, opts);
+    super(url, { ...opts, timeout: o.answerMs ?? 30_000 });
     const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
     this.attempts = o.attempts ?? 6;
     this.pause = (tries) => sleep((o.delayMs ?? 1_000) * 2 ** (tries - 1));
@@ -54,13 +56,19 @@ class PatientServer extends rpc.Server {
     };
   }
 
-  /** The same signed transaction can't run twice, so sending it again is safe. */
+  /**
+   * The same signed transaction can't run twice, so sending it again is safe.
+   * An earlier try may have got through although its answer was lost. Then a
+   * node calls this one a duplicate, or tells us to come back later, or finds
+   * its sequence number used. So before that counts as a refusal, the
+   * transaction is looked up.
+   */
   override async sendTransaction(tx: Parameters<rpc.Server["sendTransaction"]>[0]): Promise<rpc.Api.SendTransactionResponse> {
     for (let i = 1; ; i++) {
       const r = await super.sendTransaction(tx);
-      // An earlier try got through although its answer was lost.
-      if (r.status === "DUPLICATE") return { ...r, status: "PENDING" };
-      if (r.status !== "TRY_AGAIN_LATER" || i >= this.attempts) return r;
+      if (r.status === "PENDING") return r;
+      if (r.status === "DUPLICATE" || (await this._getTransaction(r.hash)).status !== "NOT_FOUND") return { ...r, status: "PENDING" };
+      if (r.status === "ERROR" || i >= this.attempts) return r;
       await this.pause(i);
     }
   }

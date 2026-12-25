@@ -36,7 +36,7 @@ export interface MarketRecord {
   resolve_by: number;
   create_tx: string;
   bets: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
-  /** `tx` is absent when another account settled the market and the network had forgotten how. */
+  /** `tx` is absent when the network had forgotten the transaction before a run of ours looked: anyone may settle a market. */
   settle?: { state: string; answer: string; tx?: string };
   /** `tx` is absent when its answer got lost and the network had forgotten it by the next try. */
   claims: Array<{ role: string; amount: string; tx?: string }>;

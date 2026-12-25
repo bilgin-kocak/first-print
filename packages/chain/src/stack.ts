@@ -14,7 +14,7 @@ import { FeedClient, MarketClient, NoteClient, OracleClient, SwapClient, marketC
 import type { DeploymentFile, MarketRecord, NoteRecord, SwapRecord } from "./deployments";
 import { ATTESTOR_THRESHOLD, type Keys } from "./keys";
 import type { Net } from "./network";
-import { clientOptions, ContractCallError, ensureNativeSac, fund, nativeSac, read, send, uploadWasm } from "./tx";
+import { askUntil, clientOptions, ContractCallError, ensureNativeSac, fund, nativeSac, read, send, uploadWasm } from "./tx";
 
 export interface OracleParams {
   challengeWindow: bigint;
@@ -382,7 +382,7 @@ export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile
   const answer = readyAnswer(note.name, await read("resolve", oracle.resolve({ series: note.series, period: note.period, policy })));
   const couponBps = await read("coupon_bps", client.coupon_bps());
   const { record } = await send(net, `pay note ${note.name}`, client.pay());
-  const payout = await read("payout", client.payout());
+  const payout = await askUntil(() => read("payout", client.payout()), (p) => p !== undefined);
   if (payout?.holder_held !== 0n) throw new Error(`note ${note.name}: the holder didn't get the coupon in ${record.hash}`);
   note.pay = {
     answer,
@@ -481,7 +481,7 @@ export async function settleSwap(opts: { net: Net; keys: Keys; file: DeploymentF
   const id = BigInt(swap.id);
   const [from, to, revisionBps] = await Promise.all([ask(opts.from), ask(opts.to), read("revision_bps", client.revision_bps({ id }))]);
   const { record } = await send(net, `settle swap ${swap.name}`, client.settle({ id }));
-  const { paid: amount, long_held, short_held } = await read("swap", client.swap({ id }));
+  const { paid: amount, long_held, short_held } = await askUntil(() => read("swap", client.swap({ id })), (s) => s.paid !== undefined);
   if (typeof amount !== "bigint" || long_held + short_held !== 0n) throw new Error(`swap ${swap.name}: not paid out in ${record.hash}`);
   swap.settle = { from, to, revision_bps: Number(revisionBps), amount: amount.toString(), tx: record.hash };
   file.record(record);

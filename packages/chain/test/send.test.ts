@@ -1,6 +1,6 @@
 import type { contract } from "@stellar/stellar-sdk";
-import { describe, expect, it } from "vitest";
-import { TransactionFailedError, send, writeNetwork } from "../src";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TransactionFailedError, askUntil, send, writeNetwork } from "../src";
 
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
 
@@ -36,5 +36,23 @@ describe("send", () => {
 
   it("does not report an unconfirmed transaction as a success", async () => {
     await expect(send(net, "bet", assembled({ status: "NOT_FOUND" }))).rejects.toThrow(/ended NOT_FOUND/);
+  });
+});
+
+describe("askUntil", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("asks a node that is a ledger behind again, until its answer shows the change", async () => {
+    const answers = ["Open", "Open", "Void"];
+    const settled = askUntil(async () => answers.shift(), (state) => state !== "Open");
+    await vi.runAllTimersAsync();
+    expect(await settled).toBe("Void");
+  });
+
+  it("doesn't pass on an answer that never shows it", async () => {
+    const stuck = expect(askUntil(async () => "Open", (state) => state !== "Open")).rejects.toThrow("still answers from before it");
+    await vi.runAllTimersAsync();
+    await stuck;
   });
 });

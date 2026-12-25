@@ -11,7 +11,7 @@ import { contract, type Keypair } from "@stellar/stellar-sdk";
 import type { DeploymentFile, HedgeRecord } from "./deployments";
 import type { Keys } from "./keys";
 import type { Net } from "./network";
-import { clientOptions, read, registerErrorNames, rpcServer, send, uploadWasm } from "./tx";
+import { askUntil, clientOptions, read, registerErrorNames, rpcServer, send, uploadWasm } from "./tx";
 
 /** fixtures/third-party/<project>/source.json: where another author's contracts came from. */
 export interface ThirdPartySource {
@@ -105,7 +105,7 @@ export async function openHedge(opts: { net: Net; keys: Keys; file: DeploymentFi
   }
 
   const marketClient = await client<MarketCalls>(net, market.id, kp);
-  const lock = BigInt(Math.floor(Date.now() / 1000) + 60);
+  const lock = BigInt(Math.floor(Date.now() / 1000) + 120);
   for (const asset of spec.assets) {
     const times = { lock_time: lock, resolve_time: lock + MARKET_CONFIG.min_lock_gap };
     const { record, result } = await send(
@@ -138,7 +138,7 @@ export async function settleHedge(opts: { net: Net; keys: Keys; file: Deployment
   for (const m of hedge.markets) {
     const id = BigInt(m.id);
     const { record } = await send(net, `hedge resolve ${m.asset}`, c.resolve({ id }));
-    const { status, settle_price } = await read("get_market", c.get_market({ id }));
+    const { status, settle_price } = await askUntil(() => read("get_market", c.get_market({ id })), (r) => r.status.tag !== "Open");
     m.resolve = { status: status.tag, price: settle_price.toString(), tx: record.hash };
     file.record(record);
     log(`Stellar Hedge market #${m.id} on ${m.asset}: ${status.tag} at ${settle_price} in ${record.hash}`);

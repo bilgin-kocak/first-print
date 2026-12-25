@@ -9,16 +9,16 @@ const busy = () => json({ error: { code: -32004, message: "preflight queue full;
 const healthy = () => json({ result: { status: "healthy" } });
 
 /** Answers the SDK's requests in turn and notes what was asked and how long it waited in between. */
-function node(...answers: Array<() => Response>) {
+function node(...answers: Array<(signal: AbortSignal) => Response | Promise<Response>>) {
   const asked: string[] = [];
   const waits: number[] = [];
-  vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+  vi.stubGlobal("fetch", async (_url: string, init: { body: string; signal: AbortSignal }) => {
     asked.push((JSON.parse(init.body) as { method: string }).method);
     const answer = answers.shift();
     if (!answer) throw new Error("no more answers");
-    return answer();
+    return answer(init.signal);
   });
-  const server = rpcServer(net, { delayMs: 1_000, sleep: async (ms) => void waits.push(ms) });
+  const server = rpcServer(net, { delayMs: 1_000, answerMs: 20, sleep: async (ms) => void waits.push(ms) });
   return { server, asked, waits };
 }
 
@@ -38,6 +38,13 @@ describe("rpcServer", () => {
     };
     const n = node(lost, healthy);
     await expect(n.server.getHealth()).resolves.toEqual({ status: "healthy" });
+  });
+
+  it("asks again when a node takes the request and never answers", async () => {
+    const silent = (signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason as Error)));
+    const n = node(silent, healthy);
+    await expect(n.server.getHealth()).resolves.toEqual({ status: "healthy" });
+    expect(n.asked).toHaveLength(2);
   });
 
   it("asks again when an older node puts the same answer into the simulation", async () => {
@@ -70,22 +77,26 @@ describe("rpcServer", () => {
       .build();
     tx.sign(kp);
     const said = (status: string) => () => json({ result: { status, hash: "ab", latestLedger: 1, latestLedgerCloseTime: "1" } });
+    const unknown = said("NOT_FOUND");
+    const lost = () => new Response("Bad Gateway", { status: 502 });
 
     it("sends again when the network's queue is full", async () => {
-      const n = node(said("TRY_AGAIN_LATER"), said("PENDING"));
+      const n = node(said("TRY_AGAIN_LATER"), unknown, said("PENDING"));
       await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "PENDING", hash: "ab" });
-      expect(n.asked).toEqual(["sendTransaction", "sendTransaction"]);
+      expect(n.asked).toEqual(["sendTransaction", "getTransaction", "sendTransaction"]);
     });
 
-    it("takes a duplicate for what it is: an earlier try whose answer was lost got through", async () => {
-      const n = node(() => new Response("Bad Gateway", { status: 502 }), said("DUPLICATE"));
+    // What testnet says about a transaction that is in a ledger already: "come back later" for half a minute,
+    // and after that an error, because its sequence number is used.
+    it.each(["DUPLICATE", "TRY_AGAIN_LATER", "ERROR"])("knows from %s and a look at the ledger that an earlier try got through", async (status) => {
+      const n = node(lost, said(status), said("SUCCESS"));
       await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "PENDING", hash: "ab" });
     });
 
     it("passes on an error of the transaction itself", async () => {
-      const n = node(said("ERROR"), said("PENDING"));
+      const n = node(said("ERROR"), unknown, said("PENDING"));
       await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "ERROR" });
-      expect(n.asked).toHaveLength(1);
+      expect(n.asked).toEqual(["sendTransaction", "getTransaction"]);
     });
   });
 });
