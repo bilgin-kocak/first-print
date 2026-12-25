@@ -21,29 +21,40 @@ import { fetchJson, fetchWithRetry } from "./http";
 
 const PAGE = 200;
 
+export interface PostingsFound {
+  postings: OfficialPosting[];
+  /** What the account sent with a hash although it isn't an official posting, and why. */
+  rejected: Array<{ tx_hash: string; reason: string }>;
+  /** False when `maxPages` ended the search before `since`. */
+  complete: boolean;
+}
+
 /**
  * Official postings created at or after `since`, oldest first. Only
  * transactions the account sent with a hash memo can qualify, so operations
  * are fetched for those alone; the spam the account receives is skipped.
- * Anybody can send it more spam than `maxPages` holds. That throws, because a
- * posting may be behind it.
+ * Anybody can send it more spam than `maxPages` holds, with a posting behind
+ * it. So a search that ends there and has found nothing throws.
  */
 export async function officialPostingsSince(
   horizon: string,
   since: string,
   opts: { account?: string; maxPages?: number } = {},
-): Promise<{ postings: OfficialPosting[]; rejected: Array<{ tx_hash: string; reason: string }> }> {
+): Promise<PostingsFound> {
   const account = opts.account ?? COMMERCE_ACCOUNT;
   const sinceMs = Date.parse(since);
   if (!Number.isFinite(sinceMs)) throw new Error(`bad timestamp ${since}`);
   const postings: OfficialPosting[] = [];
   const rejected: Array<{ tx_hash: string; reason: string }> = [];
   const maxPages = opts.maxPages ?? 100;
+  let complete = true;
   let url: string | undefined =
     `${horizon}/accounts/${account}/transactions?order=desc&limit=${PAGE}&include_failed=false`;
   for (let page = 0; url; page++) {
-    if (page === maxPages)
-      throw new Error(`more than ${maxPages * PAGE} transactions on ${account} since ${since}`);
+    if (page === maxPages) {
+      complete = false;
+      break;
+    }
     const p: Page<HorizonTransaction> = await fetchJson<Page<HorizonTransaction>>(url);
     const records = p._embedded.records;
     if (records.length === 0) break;
@@ -62,8 +73,37 @@ export async function officialPostingsSince(
     if (older) break;
     url = p._links.next?.href;
   }
+  if (!complete && !postings.length)
+    throw new Error(`more than ${maxPages * PAGE} transactions on ${account} since ${since}`);
   postings.sort((a, b) => a.posted_at.localeCompare(b.posted_at) || a.ledger - b.ledger);
-  return { postings, rejected };
+  return { postings, rejected, complete };
+}
+
+/**
+ * Looks for official postings again and again, and says once what it left out, so that the log of
+ * a run shows why something that Commerce sent didn't count.
+ */
+export function postingsReader(
+  horizon: string,
+  since: string,
+  log: (msg: string) => void,
+): () => Promise<OfficialPosting[]> {
+  const said = new Set<string>();
+  const once = (line: string) => {
+    if (said.has(line)) return;
+    said.add(line);
+    log(line);
+  };
+  return async () => {
+    const { postings, rejected, complete } = await officialPostingsSince(horizon, since);
+    for (const { tx_hash, reason } of rejected)
+      once(`Commerce sent ${tx_hash}, but it isn't an official posting: ${reason}`);
+    if (!complete)
+      once(
+        `the account got too much spam since ${since} to look at all of it; a posting may be missing`,
+      );
+    return postings;
+  };
 }
 
 const LABEL_SUFFIX: Record<string, string> = { ADV: "adv", SECOND: "2nd", THIRD: "3rd" };

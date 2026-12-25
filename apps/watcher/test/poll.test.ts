@@ -7,6 +7,7 @@ import {
   expectedGdpPdfUrls,
   officialPostingsSince,
   paginate,
+  postingsReader,
   repoRoot,
 } from "../src/index";
 import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
@@ -34,7 +35,9 @@ describe("officialPostingsSince", () => {
       sent("a", "2026-12-22T09:00:00Z"),
     ]);
     vi.stubGlobal("fetch", horizon.fetch());
-    const { postings, rejected } = await officialPostingsSince(HORIZON, "2026-12-23T00:00:00Z");
+    const found = await officialPostingsSince(HORIZON, "2026-12-23T00:00:00Z");
+    const { postings, rejected, complete } = found;
+    expect(complete).toBe(true);
     expect(postings.map((p) => [p.tx_hash, p.memo_hex])).toEqual([
       [HASH("b"), HASH("b")],
       [HASH("c"), HASH("c")],
@@ -44,10 +47,12 @@ describe("officialPostingsSince", () => {
     expect(["c", "1", "2", "b", "d", "a"].filter(looked)).toEqual(["c", "b", "d"]);
   });
 
+  /** Newer than everything else, and more than three pages hold. */
+  const spam = Array.from({ length: 9 }, (_, i) =>
+    sent(String(i), "2026-12-23T17:00:00Z", { source_account: OTHER }),
+  );
+
   it("fails when there is more spam than it can look behind", async () => {
-    const spam = Array.from({ length: 9 }, (_, i) =>
-      sent(String(i), "2026-12-23T17:00:00Z", { source_account: OTHER }),
-    );
     const horizon = new FakeHorizon(spam);
     vi.stubGlobal("fetch", horizon.fetch());
     const search = officialPostingsSince(HORIZON, "2026-12-23T00:00:00Z", { maxPages: 3 });
@@ -57,6 +62,36 @@ describe("officialPostingsSince", () => {
     expect(horizon.asked).toHaveLength(3);
     const url = `${HORIZON}/accounts/${COMMERCE_ACCOUNT}/transactions`;
     await expect(paginate(url, 2)).rejects.toThrow(`more than 2 pages at ${url}`);
+  });
+
+  it("keeps what it found before the spam, and says that there may be more behind it", async () => {
+    const newest = sent("a", "2026-12-23T18:00:00Z");
+    vi.stubGlobal("fetch", new FakeHorizon([...spam, newest]).fetch());
+    const since = "2026-12-23T00:00:00Z";
+    const cutOff = await officialPostingsSince(HORIZON, since, { maxPages: 3 });
+    expect(cutOff.postings.map((p) => p.tx_hash)).toEqual([HASH("a")]);
+    expect(cutOff.complete).toBe(false);
+    expect((await officialPostingsSince(HORIZON, since)).complete).toBe(true);
+  });
+});
+
+describe("postingsReader", () => {
+  it("says once, not at every look, why something that Commerce sent doesn't count", async () => {
+    const horizon = new FakeHorizon([
+      sent("a", "2026-12-23T15:00:00Z"),
+      sent("d", "2026-12-23T14:00:00Z", { operation_count: 2 }),
+    ]);
+    vi.stubGlobal("fetch", horizon.fetch());
+    const lines: string[] = [];
+    const look = postingsReader(HORIZON, "2026-12-23T00:00:00Z", (l) => lines.push(l));
+    for (let i = 0; i < 3; i++) expect((await look()).map((p) => p.tx_hash)).toEqual([HASH("a")]);
+    expect(lines).toEqual([
+      `Commerce sent ${HASH("d")}, but it isn't an official posting: operations incomplete (1 of 2)`,
+    ]);
+    horizon.transactions.push(sent("e", "2026-12-23T16:00:00Z", { successful: false }));
+    await look();
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain(`Commerce sent ${HASH("e")}, but`);
   });
 });
 
