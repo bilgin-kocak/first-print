@@ -1,16 +1,16 @@
 /**
  * Download the two documents in which the US National Hurricane Center gave Hurricane Patricia's pressure at landfall,
- * hash and extract them, and write fixtures/storms/index.json. Needs network access. A document already on disk is kept,
- * with what was recorded about its download, unless --refresh is given.
+ * hash and extract them, and write fixtures/storms/index.json. Needs network access. Documents already there are kept
+ * unless --refresh is given.
  *
  *   pnpm fetch:storms [--refresh]
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { NHC_EXTRACTOR_ID, SERIES, isoSeconds, sha256Hex } from "@first-print/core";
 import { extractLandfall } from "@first-print/core/extract";
-import { repoRoot } from "@first-print/watcher";
-import { download } from "./download";
+import { repoRoot, writeJson } from "@first-print/watcher";
+import { download, keepOrFetch, recordedDownload } from "./download";
 import { type StormIndexEntry, type StormIndexFile, loadStormIndex } from "./storm-fixtures";
 
 const SOURCES = [
@@ -18,7 +18,6 @@ const SOURCES = [
   { url: "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf", label: "REPORT", expected: 932n },
 ];
 
-const refresh = process.argv.includes("--refresh");
 const root = repoRoot();
 const dir = join(root, "fixtures/storms");
 mkdirSync(dir, { recursive: true });
@@ -27,18 +26,17 @@ const known = existsSync(join(dir, "index.json")) ? loadStormIndex(root).entries
 const entries: StormIndexEntry[] = [];
 for (const { url, label, expected } of SOURCES) {
   const file = basename(url);
-  const old = known.find((e) => e.file === file);
-  const got = old && existsSync(join(dir, file)) && !refresh ? { bytes: readFileSync(join(dir, file)), meta: { retrieved_at: old.retrieved_at, http: old.http } } : download(url);
-  const x = await extractLandfall(got.bytes);
+  const old = recordedDownload(known.find((e) => e.file === file));
+  const { bytes, meta } = await keepOrFetch(join(dir, file), old, () => download(url));
+  const x = await extractLandfall(bytes);
   if (!x.ok) throw new Error(`refusing ${url}: ${x.reason}`);
   if (x.label !== label || x.value !== expected) throw new Error(`${url} reads ${x.label} ${x.value}, expected ${label} ${expected}`);
-  writeFileSync(join(dir, file), got.bytes);
   entries.push({
     file,
     url,
-    ...got.meta,
-    size: got.bytes.length,
-    sha256: sha256Hex(got.bytes),
+    ...meta,
+    size: bytes.length,
+    sha256: sha256Hex(bytes),
     series: SERIES.NHC_LANDFALL_MB.id,
     period: x.period,
     label: x.label,
@@ -57,4 +55,4 @@ const out: StormIndexFile = {
   extractor: NHC_EXTRACTOR_ID,
   entries,
 };
-writeFileSync(join(dir, "index.json"), `${JSON.stringify(out, null, 2)}\n`);
+writeJson(join(dir, "index.json"), out);

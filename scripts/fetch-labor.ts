@@ -1,12 +1,11 @@
 /**
  * Download the ALFRED vintages listed in fixtures/labor/sources.json, hash
  * and extract them, and write fixtures/labor/index.json. Needs network
- * access. Existing CSVs are kept, with their recorded HTTP metadata, unless
- * --refresh is given, so rerunning never silently swaps a fixture.
+ * access. CSVs already there are kept unless --refresh is given.
  *
  *   pnpm fetch:labor [--refresh]
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   PAYEMS_EXTRACTOR_ID,
@@ -16,36 +15,24 @@ import {
   extractPayemsChange,
   isoSeconds,
   sha256Hex,
-  utf8,
 } from "@first-print/core";
-import { repoRoot } from "@first-print/watcher";
-import { download } from "./download";
+import { readJson, repoRoot, writeJson } from "@first-print/watcher";
+import { download, keepOrFetch, recordedDownload } from "./download";
 import type { LaborIndexEntry, LaborIndexFile, LaborSources } from "./labor-fixtures";
 
-const refresh = process.argv.includes("--refresh");
 const dir = join(repoRoot(), "fixtures/labor");
-const src = JSON.parse(readFileSync(join(dir, "sources.json"), "utf8")) as LaborSources;
+const src = readJson<LaborSources>(join(dir, "sources.json"));
 const indexPath = join(dir, "index.json");
-const previous = existsSync(indexPath) ? (JSON.parse(readFileSync(indexPath, "utf8")) as LaborIndexFile).entries : [];
+const previous = existsSync(indexPath) ? readJson<LaborIndexFile>(indexPath).entries : [];
 
 const entries: LaborIndexEntry[] = [];
 let bad = 0;
 for (const s of src.sources) {
   const file = `payems-${s.vintage}.csv`;
   const url = alfredPayemsUrl(s.vintage, src.from);
-  const prev = previous.find((e) => e.file === file);
-  let text: string;
-  let meta: Pick<LaborIndexEntry, "retrieved_at" | "http">;
-  if (!refresh && prev && existsSync(join(dir, file))) {
-    text = readFileSync(join(dir, file), "utf8");
-    meta = { retrieved_at: prev.retrieved_at, http: prev.http };
-  } else {
-    const got = download(url);
-    text = got.bytes.toString("utf8");
-    writeFileSync(join(dir, file), text);
-    meta = got.meta;
-  }
-  const ex = extractPayemsChange(text, src.period);
+  const old = recordedDownload(previous.find((e) => e.file === file));
+  const { bytes, meta } = await keepOrFetch(join(dir, file), old, () => download(url));
+  const ex = extractPayemsChange(new TextDecoder().decode(bytes), src.period);
   const problems: string[] = [];
   if (!ex.ok) problems.push(ex.reason);
   else {
@@ -59,8 +46,8 @@ for (const s of src.sources) {
     file,
     url,
     ...meta,
-    size: utf8(text).length,
-    sha256: sha256Hex(utf8(text)),
+    size: bytes.length,
+    sha256: sha256Hex(bytes),
     series: src.series,
     period: src.period,
     label: s.label,
@@ -84,7 +71,7 @@ const out: LaborIndexFile = {
   extractor: PAYEMS_EXTRACTOR_ID,
   entries,
 };
-writeFileSync(indexPath, JSON.stringify(out, null, 2) + "\n");
+writeJson(indexPath, out);
 if (bad) {
   console.error(`${bad} source(s) failed; fixtures/labor/index.json records what was read.`);
   process.exit(1);

@@ -1,14 +1,15 @@
 /**
  * Download BEA's web page for every release whose PDF is in fixtures/bea/, and write fixtures/bea-html/index.json.
  * BEA ends the PDF in January 2027; these pages show that the web page gives the same figures. Needs network access.
- * Pages already on disk are kept unless --refresh is given, so re-running never silently swaps a fixture.
+ * Pages already there are kept unless --refresh is given.
  *
  *   pnpm fetch:release-pages [--refresh]
  */
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { isoSeconds, sha256Hex } from "@first-print/core";
 import { BEA_BASE, fetchWithRetry, readJson, repoRoot, writeJson } from "@first-print/watcher";
+import { keepOrFetch } from "./download";
 import type { ReleasePagesFile } from "./release-pages";
 
 const PAGES: Readonly<Record<string, string>> = {
@@ -30,7 +31,6 @@ const PAGES: Readonly<Record<string, string>> = {
   "gdp3q26-2nd": "2026/gdp-second-estimate-and-corporate-profits-3rd-quarter-2026",
 };
 
-const refresh = process.argv.includes("--refresh");
 const dir = join(repoRoot(), "fixtures/bea-html");
 const indexPath = join(dir, "index.json");
 mkdirSync(dir, { recursive: true });
@@ -39,25 +39,14 @@ const known = existsSync(indexPath) ? readJson<ReleasePagesFile>(indexPath).entr
 const entries: ReleasePagesFile["entries"] = [];
 for (const [release, path] of Object.entries(PAGES)) {
   const file = `${release}.html`;
-  const old = known.find((e) => e.file === file);
-  if (old && existsSync(join(dir, file)) && !refresh) {
-    entries.push(old);
-    continue;
-  }
   const url = `${BEA_BASE}/news/${path}`;
-  const res = await fetchWithRetry(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  writeFileSync(join(dir, file), bytes);
-  entries.push({
-    file,
-    pdf: `${release}.pdf`,
-    url,
-    retrieved_at: isoSeconds(),
-    size: bytes.length,
-    sha256: sha256Hex(bytes),
+  const old = known.find((e) => e.file === file);
+  const { bytes, meta } = await keepOrFetch(join(dir, file), old && { sha256: old.sha256, meta: { retrieved_at: old.retrieved_at } }, async () => {
+    const res = await fetchWithRetry(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return { bytes: new Uint8Array(await res.arrayBuffer()), meta: { retrieved_at: isoSeconds() } };
   });
-  console.log(`downloaded ${url} (${bytes.length} bytes)`);
+  entries.push({ file, pdf: `${release}.pdf`, url, ...meta, size: bytes.length, sha256: sha256Hex(bytes) });
 }
 
 writeJson(indexPath, {

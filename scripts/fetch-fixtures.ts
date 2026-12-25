@@ -1,11 +1,10 @@
 /**
  * Download the BEA PDFs listed in fixtures/bea/sources.json, hash them, run the extractor and write
- * fixtures/bea/index.json. Needs network access. Existing PDFs are kept (with their recorded HTTP metadata)
- * unless --refresh is given, so re-running never silently swaps a fixture.
+ * fixtures/bea/index.json. Needs network access. PDFs already there are kept unless --refresh is given.
  *
  *   pnpm fetch:fixtures [--refresh]
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { sha256Hex } from "@first-print/core";
@@ -21,8 +20,8 @@ import {
   type BeaSource,
   type PostingsFile,
 } from "@first-print/watcher";
+import { keepOrFetch, recordedDownload } from "./download";
 
-const refresh = process.argv.includes("--refresh");
 const p = paths();
 const { sources } = readJson<{ sources: BeaSource[] }>(p.beaSources);
 const postings = readJson<PostingsFile>(p.postings).postings;
@@ -32,20 +31,11 @@ const pdfjsVersion = (require("pdfjs-dist/package.json") as { version: string })
 
 const entries: BeaIndexEntry[] = [];
 for (const src of sources) {
-  const target = join(p.beaDir, src.file);
-  const prev = previous.find((e) => e.file === src.file);
-  let bytes: Uint8Array;
-  let meta: Pick<BeaIndexEntry, "retrieved_at" | "http">;
-  if (!refresh && prev && existsSync(target)) {
-    bytes = new Uint8Array(readFileSync(target));
-    meta = { retrieved_at: prev.retrieved_at, http: prev.http };
-  } else {
-    const pdf = await downloadPdf(src.url);
-    writeFileSync(target, pdf.bytes);
-    bytes = pdf.bytes;
-    meta = { retrieved_at: pdf.retrieved_at, http: pdf.http };
-    console.log(`downloaded ${src.url} (${pdf.bytes.length} bytes)`);
-  }
+  const old = recordedDownload(previous.find((e) => e.file === src.file));
+  const { bytes, meta } = await keepOrFetch(join(p.beaDir, src.file), old, async () => {
+    const { bytes, retrieved_at, http } = await downloadPdf(src.url);
+    return { bytes, meta: { retrieved_at, http } };
+  });
   const sha256 = sha256Hex(bytes);
   const { growth: r, prices } = await extractReleaseFromPdf(bytes);
   const byMemo = postings.find((x) => x.memo_hex === sha256);

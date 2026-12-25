@@ -1,16 +1,17 @@
-/** A file as its server sent it, through the curl binary: ALFRED resets the connection for Node's fetch. */
+/** How the documents in fixtures/ are fetched, and kept. */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { isoSeconds } from "@first-print/core";
+import { basename, join } from "node:path";
+import { isoSeconds, sha256Hex } from "@first-print/core";
 
 export interface Download {
-  bytes: Buffer;
+  bytes: Uint8Array;
   /** What the fixture's index records about it. */
   meta: { retrieved_at: string; http: { status: number; content_type: string | null; last_modified: string | null } };
 }
 
+/** A file as its server sent it, through the curl binary: ALFRED resets the connection for Node's fetch. */
 export function download(url: string): Download {
   const tmp = mkdtempSync(join(tmpdir(), "fp-download-"));
   try {
@@ -20,7 +21,7 @@ export function download(url: string): Download {
     if (status !== 200) throw new Error(`HTTP ${status} for ${url}`);
     const header = (name: string) => new RegExp(`^${name}: *(.*)$`, "im").exec(head)?.[1]?.trim() ?? null;
     return {
-      bytes: readFileSync(join(tmp, "b")),
+      bytes: new Uint8Array(readFileSync(join(tmp, "b"))),
       meta: {
         retrieved_at: isoSeconds(),
         http: { status, content_type: header("content-type"), last_modified: header("last-modified") },
@@ -29,4 +30,33 @@ export function download(url: string): Download {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+type Fetched<M> = { bytes: Uint8Array; meta: M };
+
+/**
+ * A document of fixtures/ with what its index says about the download. One that is there stays, unless the script was
+ * started with --refresh, so a rerun never silently swaps it. It also has to be the one that was downloaded.
+ */
+export async function keepOrFetch<M>(
+  path: string,
+  recorded: { sha256: string; meta: M } | undefined,
+  fetch: () => Fetched<M> | Promise<Fetched<M>>,
+  refresh = process.argv.includes("--refresh"),
+): Promise<Fetched<M>> {
+  if (recorded && existsSync(path) && !refresh) {
+    const bytes = new Uint8Array(readFileSync(path));
+    const sha256 = sha256Hex(bytes);
+    if (sha256 !== recorded.sha256) throw new Error(`${path} was changed since its download: its hash is ${sha256}, not ${recorded.sha256}`);
+    return { bytes, meta: recorded.meta };
+  }
+  const got = await fetch();
+  writeFileSync(path, got.bytes);
+  console.log(`downloaded ${basename(path)} (${got.bytes.length} bytes)`);
+  return got;
+}
+
+/** What an index records about a file's download, as `keepOrFetch` takes it. */
+export function recordedDownload<H>(entry: { sha256: string; retrieved_at: string; http: H } | undefined) {
+  return entry && { sha256: entry.sha256, meta: { retrieved_at: entry.retrieved_at, http: entry.http } };
 }
