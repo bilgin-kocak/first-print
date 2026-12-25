@@ -69,7 +69,6 @@ dl,
 dd,
 ul,
 ol,
-blockquote,
 pre {
   margin: 0;
   padding: 0;
@@ -446,7 +445,12 @@ button[aria-disabled="true"] {
 .icon-running circle {
   stroke-dasharray: 16 40;
   transform-origin: center;
-  animation: turn 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-running circle {
+    animation: turn 0.9s linear infinite;
+  }
 }
 
 @keyframes turn {
@@ -983,8 +987,14 @@ h1 {
 }
 
 .as-of {
-  display: block;
+  display: grid;
+  gap: 8px;
   margin-top: 18px;
+}
+
+.as-of p {
+  color: var(--ink-2);
+  font-size: 15px;
 }
 
 .as-of input {
@@ -1363,6 +1373,11 @@ h1 {
   font-size: 17px;
 }
 
+/* White on the lighter red is too faint for text of this size. */
+.case-sides .stamp-no {
+  background: var(--red-text);
+}
+
 .case-rule {
   display: grid;
   gap: 8px;
@@ -1373,10 +1388,6 @@ h1 {
 
 .case-rule p > span:first-child {
   color: var(--ink-2);
-}
-
-.case-rule code {
-  font-weight: 640;
 }
 
 /* Evidence */
@@ -1469,11 +1480,11 @@ h1 {
 }
 
 .gap-empty .gap-figure {
-  color: #8593a8;
+  color: #6f7f95;
 }
 
 .gap-settled .gap-figure {
-  color: var(--red);
+  color: var(--red-text);
 }
 
 .gap-known .gap-figure {
@@ -1724,7 +1735,12 @@ h1 {
   display: flex;
   gap: 2px;
   height: clamp(64px, 6.6vw, 90px);
-  transition: width 0.3s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coupon-bar {
+    transition: width 0.3s;
+  }
 }
 
 .coupon-base {
@@ -1750,8 +1766,10 @@ h1 {
   white-space: nowrap;
 }
 
+/* White on this red is too faint for text of this size. */
 .coupon-first .coupon-growth {
   background: var(--red);
+  color: var(--ink);
 }
 
 /* What the swap paid stands where the first coupon falls short, with an outline, as it isn't part of the note. */
