@@ -15,6 +15,7 @@
     "@first-print/chain": "workspace:*",
     "@first-print/core": "workspace:*",
     "@first-print/watcher": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0",
     "commander": "14.0.3"
   }
 }

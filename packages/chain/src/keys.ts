@@ -12,7 +12,7 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { Keypair } from "@stellar/stellar-sdk";
 
-export const ATTESTOR_COUNT = 3;
+const ATTESTOR_COUNT = 3;
 export const ATTESTOR_THRESHOLD = 2;
 export const attestorRole = (i: number) => `attestor-${i}`;
 export const ACCOUNT_ROLES = ["admin", "bettor-yes", "bettor-no", "challenger"] as const;
@@ -48,9 +48,23 @@ export class Keys {
     return new Keys("files", undefined, dir);
   }
 
+  /** Where the keys come from, for messages. */
+  get where(): string {
+    return this.master ? "FP_MASTER_SEED" : this.dir;
+  }
+
+  private file(role: string): string {
+    return join(this.dir, `${role}.json`);
+  }
+
+  /** The role's key, or nothing if there is none yet. `seed` and `keypair` would make one. */
+  existing(role: string): Keypair | undefined {
+    return this.master || existsSync(this.file(role)) ? this.keypair(role) : undefined;
+  }
+
   seed(role: string): Uint8Array {
     if (this.master) return deriveRoleSeed(this.master, role);
-    const path = join(this.dir, `${role}.json`);
+    const path = this.file(role);
     if (existsSync(path)) {
       const f = JSON.parse(readFileSync(path, "utf8")) as KeyFile;
       return hexToBytes(f.seed_hex);
