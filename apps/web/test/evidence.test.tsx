@@ -103,9 +103,11 @@ describe("Rules", () => {
     const fund = screen.getByRole("link", { name: "WisdomTree TIPS Digital Fund" });
     expect(fund.getAttribute("href")).toBe("https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD");
     expect(rows[2]).toMatch(/^98\.8%of everything traded on Kalshi: 268\.5 billion contracts on sports.*“Revisions to the Underlying made after Expiration will not be accounted for.*AsOf\(date\), with the contract’s end as the date$/);
-    expect(rows[3]).toMatch(/^67 of 73index names.*Non-revised Consumer Price Index” is one index.*-Revised Consumer Price Index” is another/);
-    expect(rows[4]).toMatch(/^14\.6 millioncontracts on 206 Kalshi GDP markets.*Advance Estimate.*Label\(ADV\)$/);
-    expect(rows[5]).toMatch(/^\$8\.6 milliontraded on 18 Polymarket events on US growth, which pay out on chain.*“If the advance estimate is not released/);
+    expect(rows[3]).toMatch(
+      /^\$3\.8 billiontraded on Polymarket, which pays out on chain\. Of its 600 largest events of the past year, 140 say if a later.*“Revisions to officially declared final scores.*AsOf\(date\), with the settlement as the date$/,
+    );
+    expect(rows[4]).toMatch(/^67 of 73index names.*Non-revised Consumer Price Index” is one index.*-Revised Consumer Price Index” is another/);
+    expect(rows[5]).toMatch(/^14\.6 millioncontracts on 206 Kalshi GDP markets.*Advance Estimate.*Label\(ADV\)$/);
     expect(screen.getByText("None of these contracts use First Print.")).toBeTruthy();
   });
 

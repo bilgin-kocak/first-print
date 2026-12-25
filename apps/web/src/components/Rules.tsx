@@ -64,6 +64,17 @@ function rules(): Rule[] {
       ),
     },
     {
+      size: POLYMARKET.volume,
+      who: `traded on Polymarket, which pays out on chain. Of its ${POLYMARKET.events} largest events of the past year, ${POLYMARKET.named} say if a later correction counts.`,
+      words: `“${POLYMARKET.largest.sentence}”`,
+      source: { href: `https://polymarket.com/event/${POLYMARKET.largest.slug}`, name: `Polymarket on ${POLYMARKET.largest.title.split(" - ")[0]}` },
+      policy: (
+        <>
+          <code>AsOf(date)</code>, with the settlement as the date
+        </>
+      ),
+    },
+    {
       size: `${name_a_version} of ${indices}`,
       who: "index names for inflation swaps say which figure they follow",
       words: `“${index(pair.non_revised.name)}” is one index. “${index(pair.revised.name)}” is another.`,
@@ -80,13 +91,6 @@ function rules(): Rule[] {
       words: `“${current.kalshi.rule}”`,
       source: { href: current.kalshi.source_url, name: "Kalshi API record" },
       policy: <code>Label(ADV)</code>,
-    },
-    {
-      size: POLYMARKET.volume,
-      who: `traded on ${POLYMARKET.events} Polymarket events on US growth, which pay out on chain. All of them leave out later revisions.`,
-      words: `The rule for Q3 2026 also has a fallback: “${current.polymarket.fallback_rule}”`,
-      source: { href: current.polymarket.page_url, name: "Polymarket’s Q3 2026 market" },
-      policy: <code>FirstPrint</code>,
     },
   ];
 }

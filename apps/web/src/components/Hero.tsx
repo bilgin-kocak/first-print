@@ -1,6 +1,6 @@
 import { REPO_URL, commerceTx, explorer } from "../config";
 import { GDP, type Deployment } from "../data";
-import { BONDS, KALSHI_TERMS } from "../demand";
+import { BONDS, POLYMARKET } from "../demand";
 import { LABEL_NAMES, day, periodName, scaled, xlm } from "../format";
 import { closingSwap, paidNotes } from "../notes";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
@@ -93,8 +93,8 @@ export function Hero({ deployments, betting }: { deployments: readonly Deploymen
           US jobs reports were followed by a figure that changes an answer <a href="#often">Kalshi had already paid</a>.
         </li>
         <li>
-          <strong>{KALSHI_TERMS.share}</strong> of everything traded on Kalshi, sports and crypto included, is under terms that{" "}
-          <a href="#by-hand">leave out later revisions</a>.
+          <strong>{POLYMARKET.volume}</strong> was traded on Polymarket events of the past year whose rules{" "}
+          <a href="#rules">say if a later correction counts</a>. They pay out on chain.
         </li>
         <li>
           <strong>{BONDS}</strong> of US inflation-protected bonds say which version they pay on, in <a href="#rules">a sentence</a> of

@@ -4,17 +4,19 @@ import bond from "../../../fixtures/cases/mexico-storm-bond-2015.json";
 import demand from "../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../fixtures/rules/us-tips.json";
 import { Cases } from "../src/components/Cases";
+import { REPO_URL } from "../src/config";
 import { DEPLOYMENTS, STORM_DOCS } from "../src/data";
 
 afterEach(cleanup);
 
 const card = (who: string) => screen.getByRole("listitem", { name: who });
-const WHO = ["Prediction markets", "Contracts that follow an index", "Storm insurance", "Bonds linked to growth or inflation"];
+const WHO = ["Pensions and savings bonds", "Prediction markets", "Contracts that follow an index", "Storm insurance", "Bonds linked to growth or inflation"];
 
 describe("Cases", () => {
   it("shows one real case for each kind of contract: two figures, and what each meant for the money", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     expect(WHO.map((who) => [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent))).toEqual([
+      ["Price index as published2.4%Paid first", "Corrected, Dec\u00a021,\u00a020002.5%Paid after a law"],
       ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
       ["New index, old base$1.104Wrong for 11 days", "Both on one scale$1.166Fixed by a vote"],
       ["Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million", "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million"],
@@ -34,6 +36,7 @@ describe("Cases", () => {
   it("links every case to its story, and the storm to the oracle", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     const links = (who: string) => within(card(who)).getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(links("Pensions and savings bonds")).toEqual(["#swap", `${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`]);
     expect(links("Prediction markets")).toEqual(["#evidence"]);
     expect(links("Bonds linked to growth or inflation")).toEqual(["#note", "#court", "#rules"]);
     expect(links("Storm insurance")).toEqual(["#ask=NHC_LANDFALL_MB/2015220", bond.terms.version.source_url, bond.paid.confirmed.source_url]);

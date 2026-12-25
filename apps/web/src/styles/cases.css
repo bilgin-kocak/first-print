@@ -133,3 +133,25 @@
 .case-rule p > span:first-child {
   color: var(--ink-2);
 }
+
+/* The first case has a row to itself: its words on the left, its two figures on the right. */
+@media (min-width: 961px) {
+  .cases li:first-child {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template: auto auto 1fr auto / subgrid;
+  }
+
+  .cases li:first-child > * {
+    grid-column: 1;
+  }
+
+  .cases li:first-child > .case-sides {
+    grid-area: 1 / 2 / span 3;
+    align-content: center;
+  }
+
+  .cases li:first-child > .case-rule {
+    grid-column: 1 / -1;
+  }
+}

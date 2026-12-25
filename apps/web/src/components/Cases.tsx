@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
+import correction from "../../../../fixtures/cases/us-cpi-error-2000.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
 import { target, worth, wrong } from "../ampleforth";
+import { REPO_URL } from "../config";
 import { GDP, STORM_DOCS, release, type Deployment } from "../data";
 import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
@@ -41,10 +43,27 @@ interface Case {
 function cases(deployments: readonly Deployment[]): Case[] {
   const { kalshi } = cancelled;
   const first = release(20253, "INITIAL")!.extraction;
+  const { increase, law, payment: later } = correction.pensions;
   const { growth, target_argentina, target_courts, payment } = court.figures;
   const notes = paidNotes(deployments.find((d) => d.kind === "demo")).map((n) => xlm(n.pay.amount));
   const [bulletin, report] = STORM_DOCS as [(typeof STORM_DOCS)[number], (typeof STORM_DOCS)[number]];
   return [
+    {
+      who: "Pensions and savings bonds",
+      size: `About ${later.people} people paid by US Social Security`,
+      question: "How much should US pensions have risen in January 2000?",
+      sides: [
+        { name: "Price index as published", figure: increase.paid, so: "Paid first" },
+        { name: `Corrected, ${oneLine(day(law.date))}`, figure: increase.corrected, so: "Paid after a law" },
+      ],
+      text: "The US had found an error in its consumer price index. Bonds that follow it stayed on the first figures, because their rules said so. For pensions, it took an act of Congress to pay the difference.",
+      rule: (
+        <>
+          the bonds’ rule is one setting, and <a href="#swap">a swap</a> pays the difference between two versions by itself.
+        </>
+      ),
+      links: <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`}>The sources</Ext>,
+    },
     {
       who: "Prediction markets",
       size: `${KALSHI_CONTRACTS.both} contracts traded on Kalshi’s US growth and jobs markets`,

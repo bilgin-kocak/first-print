@@ -142,10 +142,10 @@ describe("Hero", () => {
     const stakes = [...container.querySelectorAll<HTMLElement>(".stakes li")];
     expect(stakes.map((li) => li.textContent)).toEqual([
       "30 of 44 US jobs reports were followed by a figure that changes an answer Kalshi had already paid.",
-      "98.8% of everything traded on Kalshi, sports and crypto included, is under terms that leave out later revisions.",
+      "$3.8 billion was traded on Polymarket events of the past year whose rules say if a later correction counts. They pay out on chain.",
       "$2.19 trillion of US inflation-protected bonds say which version they pay on, in a sentence of their terms.",
     ]);
-    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual(["#often", "#by-hand", "#rules"]);
+    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual(["#often", "#rules", "#rules"]);
   });
 
   it("says on the first screen that this is a testnet, and that its two markets are our own tests", () => {
