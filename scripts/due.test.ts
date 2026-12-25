@@ -127,3 +127,18 @@ describe("the posting behind a GDP release", () => {
     await expect(none([post(third.sha256)])).rejects.toThrow("no hash posted since the release leads to this figure");
   });
 });
+describe("the hourly job", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/due.yml"), "utf8");
+  const schedules = [...workflow.matchAll(/cron: "\d+ \* (\d+)-(\d+) (\d+) \*"/g)].map((m) => m.slice(1).map(Number) as [number, number, number]);
+  const runsOn = (day: Date) => schedules.some(([from, to, month]) => month === day.getUTCMonth() + 1 && from <= day.getUTCDate() && day.getUTCDate() <= to);
+
+  it.each(releases)("runs until the deadline of the markets on $series $label, $released_at and the week after", ({ released_at }) => {
+    const days = Array.from({ length: 8 }, (_, n) => new Date(Date.parse(released_at) + n * 86_400_000));
+    expect(days.filter((day) => !runsOn(day))).toEqual([]);
+  });
+
+  it("stands in for the live watch on the days its market can settle", () => {
+    expect(["2026-12-28", "2026-12-29"].filter((day) => !runsOn(new Date(day)))).toEqual([]);
+    expect(runsOn(new Date("2026-12-27"))).toBe(false);
+  });
+});
