@@ -13,7 +13,9 @@ use soroban_sdk::{
         Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
-    vec, Event, IntoVal,
+    vec,
+    xdr::{ScErrorCode, ScErrorType},
+    Event, IntoVal,
 };
 
 const T0: u64 = 1_797_000_000;
@@ -358,6 +360,41 @@ fn bet_requires_the_users_auth() {
         s.client.try_bet(&u, &id, &Side::Yes, &5),
         Err(Err(_))
     ));
+}
+
+/// A token that calls the market from inside its transfer, and keeps the error.
+#[contract]
+pub struct CallingToken;
+
+#[contractimpl]
+impl CallingToken {
+    pub fn transfer(env: Env, _from: Address, to: Address, _amount: i128) {
+        let call = MarketContractClient::new(&env, &to).try_market_count();
+        let error = call.unwrap_err().unwrap();
+        env.storage().instance().set(&symbol_short!("e"), &error);
+    }
+}
+
+/// `bet` relies on this: it calls the token before it stores anything.
+#[test]
+fn a_token_cant_call_back_into_a_running_bet() {
+    let s = setup();
+    let env = &s.env;
+    let token = env.register(CallingToken, ());
+    let id = env.register(MarketContract, (s.oracle.clone(), token.clone()));
+    let market = MarketContractClient::new(env, &id);
+    let user = s.user(0);
+    let mut terms = s.terms();
+    terms.token = token.clone();
+    market.create(&user, &terms);
+    market.bet(&user, &0, &Side::Yes, &100);
+    // "Contract re-entry is not allowed" in soroban-env-host.
+    let reentry = (ScErrorType::Context, ScErrorCode::InvalidAction);
+    let error = || env.storage().instance().get(&symbol_short!("e"));
+    let got: Option<soroban_sdk::Error> = env.as_contract(&token, error);
+    assert_eq!(got, Some(reentry.into()));
+    // The same call works once the bet is over.
+    assert_eq!(market.market_count(), 1);
 }
 
 // ---------------------------------------------------------------------------
