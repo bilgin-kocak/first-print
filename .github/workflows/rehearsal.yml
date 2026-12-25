@@ -1,0 +1,48 @@
+# What a visitor does, on a clean Linux machine and a clean Mac: install, test,
+# build the contracts and run `pnpm demo` on testnet. Started by hand, because
+# one demo sends about 80 testnet transactions.
+name: rehearsal
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  STELLAR_CLI_VERSION: 30.0.1
+  CARGO_TERM_COLOR: always
+
+jobs:
+  visitor:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: x86_64-unknown-linux-gnu
+            stellar_cli_sha256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+          - os: macos-15
+            platform: aarch64-apple-darwin
+            stellar_cli_sha256: 53e126c7be4ec096809a44cececdc7dee5131f261f3c8b85bdafb98053556d55
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust and the Stellar CLI
+        run: |
+          rustup toolchain install
+          curl -sSfL -o stellar.tgz \
+            "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-${{ matrix.platform }}.tar.gz"
+          echo "${{ matrix.stellar_cli_sha256 }}  stellar.tgz" | shasum -a 256 -c -
+          sudo tar xzf stellar.tgz -C /usr/local/bin stellar
+          stellar --version
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm verify:fixtures
+      - run: pnpm demo
+      - run: pnpm check:wasm --interface
