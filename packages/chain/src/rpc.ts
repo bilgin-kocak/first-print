@@ -1,0 +1,71 @@
+/**
+ * The RPC node that every read, simulation and submission goes through. The
+ * public ones are shared: an overloaded node turns a request away and asks the
+ * caller to come back, so a request waits and tries again before it fails.
+ */
+import { rpc } from "@stellar/stellar-sdk";
+import type { Net } from "./network";
+
+export interface Patience {
+  /** Tries in all. */
+  attempts?: number;
+  /** The wait before the second try. It doubles with every try after that. */
+  delayMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** What nodes say when they turn a request away unread. */
+const BUSY = /queue (is )?full|retry later|processing limit|too many requests/i;
+
+/** An answer that came with HTTP 200 but only says that the node is overloaded. */
+function saysBusy(data: unknown): boolean {
+  const { error, result } = (data ?? {}) as { error?: { message?: unknown }; result?: { error?: unknown } | null };
+  // Some nodes report it as the outcome of a simulation. A contract's own error starts with "HostError".
+  const said = error?.message ?? result?.error;
+  return typeof said === "string" && !said.startsWith("HostError") && BUSY.test(said);
+}
+
+/** No answer at all, or an HTTP status that may pass. */
+function mayPass(e: unknown): boolean {
+  const status = (e as { response?: { status?: number } } | null)?.response?.status;
+  return status === undefined || status === 429 || status >= 500;
+}
+
+class PatientServer extends rpc.Server {
+  private readonly pause: (tries: number) => Promise<void>;
+  private readonly attempts: number;
+
+  constructor(url: string, opts: rpc.Server.Options, o: Patience) {
+    super(url, opts);
+    const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    this.attempts = o.attempts ?? 6;
+    this.pause = (tries) => sleep((o.delayMs ?? 1_000) * 2 ** (tries - 1));
+    const post = this.httpClient.post;
+    this.httpClient.post = async (...request) => {
+      for (let i = 1; ; i++) {
+        try {
+          const res = await post.apply(this.httpClient, request);
+          if (i >= this.attempts || !saysBusy(res.data)) return res as never;
+        } catch (e) {
+          if (i >= this.attempts || !mayPass(e)) throw e;
+        }
+        await this.pause(i);
+      }
+    };
+  }
+
+  /** The same signed transaction can't run twice, so sending it again is safe. */
+  override async sendTransaction(tx: Parameters<rpc.Server["sendTransaction"]>[0]): Promise<rpc.Api.SendTransactionResponse> {
+    for (let i = 1; ; i++) {
+      const r = await super.sendTransaction(tx);
+      // An earlier try got through although its answer was lost.
+      if (r.status === "DUPLICATE") return { ...r, status: "PENDING" };
+      if (r.status !== "TRY_AGAIN_LATER" || i >= this.attempts) return r;
+      await this.pause(i);
+    }
+  }
+}
+
+export function rpcServer(net: Pick<Net, "rpcUrl" | "allowHttp">, o: Patience = {}): rpc.Server {
+  return new PatientServer(net.rpcUrl, { allowHttp: net.allowHttp }, o);
+}

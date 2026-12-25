@@ -3,13 +3,14 @@ import { Client as FeedClient } from "@first-print/bindings/feed";
 import { Client as MarketClient, type Market } from "@first-print/bindings/market";
 import { Client as NoteClient } from "@first-print/bindings/note";
 import { Client as OracleClient, type PeriodState, type Policy, type Resolution, type Vintage } from "@first-print/bindings/oracle";
+import { rpcServer } from "@first-print/chain/tx";
 import { effectiveStatus, type Status } from "@first-print/core";
 import { rpcUrl } from "./config";
 import type { Deployment } from "./data";
 
 function options(d: Deployment, contractId: string) {
-  const url = rpcUrl(d);
-  return { contractId, networkPassphrase: d.network_passphrase, rpcUrl: url, allowHttp: url.startsWith("http://") };
+  const node = { rpcUrl: rpcUrl(d), allowHttp: rpcUrl(d).startsWith("http://") };
+  return { contractId, networkPassphrase: d.network_passphrase, ...node, server: rpcServer(node) };
 }
 
 interface ResultLike<T> {

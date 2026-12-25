@@ -8,14 +8,13 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rpc } from "@stellar/stellar-sdk";
-import { DeploymentFile } from "@first-print/chain";
+import { DeploymentFile, rpcServer } from "@first-print/chain";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const path = resolve(root, process.argv[2] ?? "deployments/testnet.json");
 const file = DeploymentFile.load(path);
 const d = file.data;
-const server = new rpc.Server(d.rpc_url, { allowHttp: d.rpc_url.startsWith("http://") });
+const server = rpcServer({ rpcUrl: d.rpc_url, allowHttp: d.rpc_url.startsWith("http://") });
 
 interface TxCost {
   label: string;

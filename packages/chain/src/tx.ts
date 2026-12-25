@@ -1,6 +1,9 @@
-import { Asset, BASE_FEE, Contract, Operation, TransactionBuilder, contract, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { Asset, Contract, Operation, TransactionBuilder, contract, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
+import { rpcServer } from "./rpc";
+
+export { rpcServer };
 
 export interface TxRecord {
   label: string;
@@ -10,9 +13,11 @@ export interface TxRecord {
   explorer?: string;
 }
 
-export function rpcServer(net: Net): rpc.Server {
-  return new rpc.Server(net.rpcUrl, { allowHttp: net.allowHttp });
-}
+/**
+ * The most a transaction offers for its place in a ledger, in stroops. The
+ * network charges its minimum, 100, unless more transactions compete than fit.
+ */
+const INCLUSION_FEE = "10000";
 
 /** The native asset's Stellar Asset Contract id on `net`. */
 export function nativeSac(net: Net): string {
@@ -34,7 +39,7 @@ export interface FundOptions {
  */
 export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Promise<"funded" | "exists"> {
   try {
-    await rpcServer(net).getAccount(publicKey);
+    await rpcServer(net, { sleep: o.sleep }).getAccount(publicKey);
     return "exists";
   } catch {
     // not found: ask friendbot
@@ -67,6 +72,8 @@ export function clientOptions(net: Net, kp?: Keypair) {
     networkPassphrase: net.passphrase,
     rpcUrl: net.rpcUrl,
     allowHttp: net.allowHttp,
+    server: rpcServer(net),
+    fee: INCLUSION_FEE,
     ...(kp ? { publicKey: kp.publicKey(), ...contract.basicNodeSigner(kp, net.passphrase) } : {}),
   };
 }
@@ -203,7 +210,7 @@ export async function ensureNativeSac(net: Net, kp: Keypair): Promise<{ id: stri
 async function submitOperation(net: Net, kp: Keypair, op: xdr.Operation, label: string): Promise<TxRecord> {
   const server = rpcServer(net);
   const account = await server.getAccount(kp.publicKey());
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: net.passphrase })
+  const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: net.passphrase })
     .addOperation(op)
     .setTimeout(120)
     .build();
