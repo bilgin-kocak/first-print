@@ -9,12 +9,13 @@ The code of the oracle and of the market is the same since the live ones were de
 - **Your own contract:** copy one file, [`examples/first_print.rs`](examples/first_print.rs), and make one call. It works with every major version of `soroban-sdk` since 22, and needs no crate of ours.
 - **Note and swap:** each side is paid by itself. An account that can't take the token no longer holds up the other side. Terms with a fallback date in the past, or on a figure with another number of decimals, are refused.
 - **Demo:** the four attempts to cheat are sent for real and stay on the ledger as failed transactions. `pnpm demo` also runs on a Mac.
-- **Live deployment:** an hourly job records the next official figures when they come out and settles the markets that wait for them. `pnpm live skip` tells the oracle that an estimate was cancelled.
-- **`fp verify`:** finds a posting by its date on Horizon, and says why a check failed.
+- **Live deployment:** an hourly job records the next official figures when they come out and settles the markets that wait for them. `pnpm live skip` tells the oracle that an estimate was cancelled, and `pnpm live rule` decides about a figure that somebody has challenged.
+- **`fp verify`:** finds a posting by its date on Horizon, reads an old one from the history archive, and says why a check failed or which server didn't answer.
 - **`fp markets`:** works out every answer a second time and fails if the oracle's differs.
-- **Watcher:** refuses a scan of the Commerce account that misses a transaction, and signs only what Horizon says about a posting.
-- **Site:** play the demo video, put a refused call on the ledger, and never lose a bet when an answer gets lost on the way.
+- **Watcher:** refuses a scan of the Commerce account that misses a transaction, signs only what Horizon says about a posting, and doesn't propose a figure again that was thrown out after a challenge.
+- **Site:** play the demo video, put a refused call on the ledger, and never lose a bet when an answer gets lost on the way. Everything fits on a phone that is 320 pixels wide.
 - **Evidence:** what a later correction did to US pensions and savings bonds in 2000, how many of the largest markets on Kalshi and Polymarket already have a rule for one, and who builds prediction markets for Stellar.
+- **Tests:** a tool puts mistakes into the contracts, one at a time, and the tests notice all 439 of them.
 - **Documents:** architecture, contract interface, security and contributing guides. The stories and long tables moved from the README into `docs/`.
 
 ## December 24, 2026

@@ -12,7 +12,7 @@ pnpm lint && pnpm test && pnpm verify:fixtures && pnpm readme --check
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && pnpm test:rust
 ```
 
-`pnpm format` and `cargo fmt --all` format the code. CI runs the same checks, a fuzzer, and the whole demo on a local network. It also runs `pnpm coverage`, which fails if no test reaches some line of a contract.
+`pnpm format` and `cargo fmt --all` format the code. CI runs the same checks, a fuzzer, and the whole demo on a local network. It also runs `pnpm coverage`, which fails if no test reaches some line of a contract. When a contract or its tests change, `cargo mutants` breaks the contracts in one place at a time, and fails if no test notices. [AGENTS.md](AGENTS.md#other-commands) says how to run both.
 
 ## Rules that a change has to keep
 

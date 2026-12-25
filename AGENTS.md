@@ -70,13 +70,13 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, less than a minute. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in the documents, the interface reference, the quoted evidence and the web app (jsdom). It also damages a copy of the fixtures, one file at a time, and expects `pnpm verify:fixtures` to notice.
 
 ```
- Test Files  81 passed (81)
-      Tests  1266 passed (1266)
+ Test Files  90 passed (90)
+      Tests  1433 passed (1433)
 ```
 
 ### `pnpm test:rust`
 
-`cargo test --workspace`: the oracle (68 tests), the market (25), the price feed (18), two example contracts, a GDP-linked note (15) and a swap on a revision (19), and the shared rules (4). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note and the swap. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
+`cargo test --workspace`: the oracle (68 tests), the market (25), the price feed (19), two example contracts, a GDP-linked note (18) and a swap on a revision (21), and the shared rules (6). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note and the swap. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
 
 ### `pnpm verify:fixtures`
 
@@ -142,7 +142,7 @@ It writes `deployments/local.json`, which is gitignored. Local runs have no expl
 
 The independent check. It needs no keys.
 
-1. Reads the posting from Horizon mainnet, or from Stellar's history archive when Horizon no longer has it. A date that the committed postings don't have is looked up on Horizon.
+1. Reads the posting from Horizon mainnet, which keeps about 13 months. An older one comes from Stellar's history archive, where only the committed postings can be found. A date that they don't have is looked up on Horizon.
 2. Downloads the PDF from bea.gov. If bea.gov is unreachable or now serves different bytes, it uses the committed copy and says so.
 3. Hashes and extracts the PDF.
 4. Compares the estimate, value, release time, extractor ID and Commerce posting with the oracle's stored version. The document's PCE price figure is a series of its own, so it gets a row of its own.
@@ -185,7 +185,8 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm fetch:evidence [markets\|answers\|terms\|rules\|storm\|correction\|feeds\|contracts\|stellar\|open]` | Refetch what [docs/EVIDENCE.md](docs/EVIDENCE.md) and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `terms` reads the terms that most of Kalshi's trading is under, and the rules of Polymarket's most traded events, for what they say about later revisions (`fixtures/markets/revision-rules.json`). `storm` reads the terms of a bond that paid Mexico by a hurricane's pressure, and what it paid (`fixtures/cases/`). `correction` reads what the US did about its bonds and its pensions when it corrected its price index in 2000 (`fixtures/cases/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). `stellar` reads what the Stellar Development Foundation quoted as uses for Commerce's postings, how much government debt has tokens on Stellar, who publishes prediction markets for it on GitHub, and what Chainlink's feeds there cover (`fixtures/markets/stellar-demand.json`). `open` reads Kalshi's markets on the questions ours ask about the next figures, and works until those close in January 2027. It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts` on Linux x86_64, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from. With `--interface`, other bytes with the same interface pass too, as a Mac builds them. |
 | `pnpm check:sdk [version …]` | Builds one small contract with nine versions of `soroban-sdk`, the newest release of every major version since 22 among them, and checks that each build gets the right answers from the oracle through [`examples/first_print.rs`](examples/first_print.rs), the file that other contracts copy. Expect ✅ in the last line. The first run takes about four minutes and 1.2 GB in `target/any-sdk/`. |
-| `pnpm coverage` | Runs both test suites and counts the lines they reach. It fails if a line of a contract is never run, or if a TypeScript package with rules in it falls below its floor. The first line of the result should be `✅ contracts: the tests run every line`. It needs `rustup component add llvm-tools` and `cargo install cargo-llvm-cov --version 0.9.4 --locked`. |
+| `pnpm coverage` | Runs both test suites and counts the lines they reach. It fails if a line of a contract is never run, or if a TypeScript package falls below its floor. The first line of the result should be `✅ contracts: the tests run every line`. It needs `rustup component add llvm-tools` and `cargo install cargo-llvm-cov --version 0.9.4 --locked`. |
+| `cargo mutants -j 3` | Breaks the contracts on purpose, in one place at a time, and expects a test to fail each time. It takes about 15 minutes. The last line should have no `missed`: `483 mutants tested in 16m: 439 caught, 44 unviable`; the unviable ones don't compile. It needs `cargo install cargo-mutants --version 27.1.0 --locked`. |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
 | `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |
@@ -207,6 +208,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 | Workflow | Runs when | What it does |
 |---|---|---|
 | `ci.yml` | on a push to `main`, unless only the records of live runs changed, and on pull requests | formatting, lints and tests in both languages, `pnpm coverage`, the contract build, the offline checks, `pnpm demo:local`, three minutes of fuzzing. Any of them can fail the run. |
+| `mutants.yml` | the contracts, their tests or their toolchain change | `cargo mutants`, in three parts. It fails if a mistake in a contract goes unnoticed. |
 | `attest.yml` | the contracts or their toolchain change | builds the contracts and has GitHub sign the hash of each wasm. The README shows how to check the live oracle's code against it. |
 | `sdk.yml` | the file that other contracts copy, the oracle or its toolchain change | `pnpm check:sdk` |
 | `web.yml` | the site or its data change | tests the explorer, builds it and publishes it |
@@ -223,9 +225,10 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 |---|---|
 | `target/wasm/fp_oracle.wasm is …, the bindings were generated from …` | Another platform than Linux x86_64, or a different Rust or Stellar CLI version, built the contracts. On a Mac, use `pnpm check:wasm --interface`. Otherwise use the pinned versions (`rustup toolchain install`, `stellar --version` = 30.0.1). Run `pnpm gen:bindings` only if you changed a contract on purpose. |
 | friendbot errors or `account not found` on testnet | Testnet was reset or friendbot is rate-limiting. Wait a minute and rerun `pnpm demo`; it starts from scratch. |
+| `HostError: Error(Storage, MissingValue)` | The contract isn't on this network. Testnet was reset after the deployment file was written, or the file belongs to another network. Run `pnpm demo` for a new one. |
 | `stellar container start local` can't pull the image | Docker Hub rate limit. Retry later or `docker login`. |
 | `fp verify` shows `bea.gov unreachable` | It used the committed PDF instead and says so; the check is still the memo comparison. |
-| Horizon 404 for a 2025 posting | SDF's Horizon doesn't keep that history. `fp verify` reads the posting from the history archive instead. |
+| Horizon 404 for an old posting | SDF's Horizon keeps about 13 months. `fp verify` reads an older posting from the history archive instead. |
 | `pnpm cost-report` fails with `NOT_FOUND` | RPC keeps transactions for about 7 days. Run it soon after `pnpm demo`. |
 | CI fails on `pnpm readme --check` | A deployment file changed without regenerating the tables. Run `pnpm readme` and commit. |
 

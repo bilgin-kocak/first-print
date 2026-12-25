@@ -116,9 +116,12 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
           two commands check it
         </Ext>
         . GitHub built the live contracts from the public source and signed the hash of each one.
-        Every change to the code runs more than 1,400 tests, three minutes of fuzzing and the whole
+        Every change to the code runs more than 1,500 tests, three minutes of fuzzing and the whole
         demo on a local network (
-        <Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>).
+        <Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>). A tool also put 439
+        mistakes into the contracts, one at a time, and{" "}
+        <Ext href={`${REPO_URL}/actions/workflows/mutants.yml`}>the tests noticed each of them</Ext>
+        .
       </p>
       <p className="quiet">Commerce’s postings are read from {HORIZON_URL}, on Stellar mainnet.</p>
       {demo && <DemoRun d={demo} />}

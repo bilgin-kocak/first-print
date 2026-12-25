@@ -19,6 +19,7 @@ These are known, and [docs/TRUST_MODEL.md](docs/TRUST_MODEL.md) describes them: 
 ## What guards against mistakes
 
 - **The rules of the oracle** are checked over random sequences of calls, by a property test in every `pnpm test:rust` and by a fuzzer in CI.
+- **A mistake in a contract fails a test.** [A tool](.github/workflows/mutants.yml) breaks the contracts on purpose, in 439 ways, one at a time, and the tests have to notice each of them. Four more changes would alter nothing, and [`.cargo/mutants.toml`](.cargo/mutants.toml) says why.
 - **The claim and the policies** exist in Rust and in TypeScript, and both must give the results in [`fixtures/vectors/`](fixtures/vectors).
 - **The offline proof can fail.** The tests damage a copy of the documents, one file at a time, and expect `pnpm verify:fixtures` to notice.
 - **The deployed code can be traced.** GitHub builds the contracts and signs the hash of each wasm ([how to check](README.md#check-that-the-live-oracle-runs-this-code)).
