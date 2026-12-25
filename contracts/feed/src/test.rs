@@ -6,10 +6,10 @@ extern crate std;
 
 use super::*;
 use fp_oracle::{Oracle, OracleClient as RealOracleClient};
-use fp_testkit::{attested, pubkeys, test_key, Claim, SigningKey};
+use fp_testkit::{attested, check_renewal, pubkeys, test_key, Claim, SigningKey};
 use proptest::prelude::*;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger as _},
+    testutils::{storage::Instance as _, Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
     BytesN,
 };
@@ -421,6 +421,14 @@ fn periods_follow_each_other() {
     for p in [0, 2026, 20260, 20265, 202600, 202613, 1_000_000, u32::MAX] {
         assert_eq!(next_period(p), None, "{p}");
     }
+}
+
+#[test]
+fn every_question_keeps_the_feed_alive() {
+    let s = setup();
+    let instance = || s.env.storage().instance().get_ttl();
+    let left = || s.env.as_contract(&s.feed.address, instance);
+    check_renewal(&s.env, left, || _ = s.last("20263_ADV"));
 }
 
 /// Deploys a feed of a series with one label.

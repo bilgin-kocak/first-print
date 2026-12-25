@@ -3,7 +3,9 @@
 extern crate std;
 
 use super::*;
-use fp_testkit::{attested, gov, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET};
+use fp_testkit::{
+    attested, check_renewal, days, gov, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET,
+};
 use fp_types::voided_count;
 use soroban_sdk::{
     symbol_short,
@@ -474,9 +476,7 @@ fn propose_extends_entry_and_instance_ttl() {
             s.env.storage().instance().get_ttl(),
         )
     });
-    assert_eq!(period_ttl, TTL_EXTEND_TO);
-    assert_eq!(series_ttl, TTL_EXTEND_TO);
-    assert_eq!(instance_ttl, TTL_EXTEND_TO);
+    assert_eq!([period_ttl, series_ttl, instance_ttl], [days(120); 3]);
 }
 
 #[test]
@@ -986,6 +986,7 @@ fn challenge_without_bond_moves_no_tokens() {
     assert_eq!(env.events().all().events().len(), 1);
     s.client
         .resolve_dispute(&gdp(env), &Q3, &symbol_short!("ADV"), &false);
+    assert_eq!(env.events().all().events().len(), 1);
     assert_eq!(s.balance(&c), 0);
 }
 
@@ -1358,16 +1359,13 @@ fn resolve_extends_ttl() {
     let s = setup();
     let env = &s.env;
     s.propose(Q3, &s.adv());
-    let seq = env.ledger().sequence();
-    env.ledger()
-        .set_sequence_number(seq + TTL_EXTEND_TO - TTL_THRESHOLD + 10);
-    let ttl = |k: DataKey| env.as_contract(&s.id, || env.storage().persistent().get_ttl(&k));
-    assert!(ttl(DataKey::Period(gdp(env), Q3)) < TTL_THRESHOLD);
-    s.resolve(Policy::FirstPrint);
-    assert_eq!(ttl(DataKey::Period(gdp(env), Q3)), TTL_EXTEND_TO);
-    assert_eq!(ttl(DataKey::Series(gdp(env))), TTL_EXTEND_TO);
-    let instance = env.as_contract(&s.id, || env.storage().instance().get_ttl());
-    assert_eq!(instance, TTL_EXTEND_TO);
+    let ask = || _ = s.resolve(Policy::FirstPrint);
+    for key in [DataKey::Period(gdp(env), Q3), DataKey::Series(gdp(env))] {
+        let entry = || env.storage().persistent().get_ttl(&key);
+        check_renewal(env, || env.as_contract(&s.id, entry), ask);
+    }
+    let instance = || env.storage().instance().get_ttl();
+    check_renewal(env, || env.as_contract(&s.id, instance), ask);
 }
 
 #[test]

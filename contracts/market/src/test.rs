@@ -3,7 +3,7 @@
 extern crate std;
 
 use super::*;
-use fp_testkit::{gov, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET};
+use fp_testkit::{days, gov, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET};
 use fp_types::SeriesConfig;
 use proptest::prelude::*;
 use soroban_sdk::{
@@ -634,16 +634,16 @@ fn every_call_extends_the_ttl_of_what_it_touches() {
     let assert_extended = |call: &str, touched: &[&DataKey]| {
         env.as_contract(&s.id, || {
             let ttl = env.storage().instance().get_ttl();
-            assert_eq!(ttl, TTL_EXTEND_TO, "{call}, the instance");
+            assert_eq!(ttl, days(120), "{call}, the instance");
             for (i, key) in touched.iter().enumerate() {
                 let ttl = env.storage().persistent().get_ttl(*key);
-                assert_eq!(ttl, TTL_EXTEND_TO, "{call}, entry {i}");
+                assert_eq!(ttl, days(120), "{call}, entry {i}");
             }
         })
     };
     let check = |call: &str, touched: &[&DataKey], run: &dyn Fn()| {
-        // So much later that no earlier extension is enough.
-        let later = env.ledger().sequence() + TTL_EXTEND_TO - TTL_THRESHOLD + 1;
+        // 30 days are left of whatever the calls before this one extended.
+        let later = env.ledger().sequence() + days(90);
         env.ledger().set_sequence_number(later);
         run();
         assert_extended(call, touched);

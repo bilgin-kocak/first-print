@@ -3,13 +3,13 @@
 extern crate std;
 
 use super::{first_print::SeriesConfig, *};
-use fp_testkit::{gov, pubkeys, test_key, Claim, SigningKey};
+use fp_testkit::{check_renewal, gov, pubkeys, test_key, Claim, SigningKey};
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
     testutils::{
-        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, IssuerFlags,
-        Ledger as _,
+        storage::Instance as _, Address as _, AuthorizedFunction, AuthorizedInvocation,
+        Events as _, IssuerFlags, Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
     vec, BytesN, ContractExecutable, Event, IntoVal, Vec,
@@ -235,6 +235,28 @@ fn a_side_that_cannot_take_its_money_does_not_hold_up_the_other() {
     }
 }
 
+/// Equal shares, so that a sum of zero can't be mistaken for a difference of zero.
+#[test]
+fn two_sides_that_cannot_take_their_money_both_get_it_later() {
+    let s = setup();
+    let mut terms = s.terms(20263, Policy::FirstPrint);
+    terms.base_bps = 160; // 1.6% and 3.4% make half of the cap
+    let note = s.issue(terms);
+    let freeze_both = |frozen| {
+        for side in [&s.holder, &s.issuer] {
+            s.freeze(side, frozen);
+        }
+    };
+    freeze_both(true);
+    let held = note.pay();
+    let left = note.payout().unwrap();
+    assert_eq!((left.holder_held, left.issuer_held), (held, held));
+    freeze_both(false);
+    assert_eq!(note.pay(), 500_000_000);
+    assert_eq!(s.balance(&s.holder), 500_000_000);
+    assert_eq!(s.balance(&s.issuer), FUNDS - 500_000_000);
+}
+
 #[test]
 fn a_share_that_waits_keeps_the_coupon_that_was_fixed() {
     let s = setup();
@@ -255,6 +277,9 @@ fn a_share_that_waits_keeps_the_coupon_that_was_fixed() {
 fn a_contraction_pays_nothing_and_a_boom_pays_the_cap() {
     let s = setup();
     assert_eq!(s.issue(s.terms(20202, Policy::FirstPrint)).pay(), 0);
+    // One transfer, back to the issuer. The holder isn't sent a zero.
+    let transfers = s.env.events().all().filter_by_contract(&s.token);
+    assert_eq!(transfers.events().len(), 1);
     assert_eq!(s.balance(&s.issuer), FUNDS);
     let boom = s.issue(s.terms(20203, Policy::FirstPrint));
     assert_eq!(boom.coupon_bps(), 1_000);
@@ -282,6 +307,15 @@ fn a_cancelled_estimate_pays_the_base_coupon_at_once() {
 }
 
 #[test]
+fn every_question_keeps_the_note_alive() {
+    let s = setup();
+    let note = s.issue(s.terms(20263, Policy::FirstPrint));
+    let instance = || s.env.storage().instance().get_ttl();
+    let left = || s.env.as_contract(&note.address, instance);
+    check_renewal(&s.env, left, || _ = note.coupon_bps());
+}
+
+#[test]
 #[should_panic(expected = "label not allowed")]
 fn a_policy_the_oracle_rejects_cannot_be_issued() {
     let s = setup();
@@ -306,6 +340,14 @@ fn invalid_terms_cannot_be_issued() {
     assert_invalid(|_, t| t.base_bps = -1);
     assert_invalid(|_, t| t.cap_bps = t.base_bps - 1);
     assert_invalid(|_, t| t.cap_bps = 10_001);
+}
+
+#[test]
+fn a_base_of_zero_and_a_cap_of_the_whole_principal_are_valid() {
+    let s = setup();
+    let mut terms = s.terms(20263, Policy::FirstPrint);
+    (terms.base_bps, terms.cap_bps) = (0, 10_000);
+    assert_eq!(s.issue(terms).pay(), 340_000_000);
 }
 
 /// Otherwise anyone could fix the base coupon while the estimate is pending.

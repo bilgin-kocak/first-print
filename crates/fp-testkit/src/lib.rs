@@ -1,13 +1,14 @@
 //! What the contracts' tests and the fuzz target share: test keys, claims
-//! signed with them, and a model of the oracle's rules. It is only ever a
-//! dev-dependency, so none of it gets into a contract's wasm.
+//! signed with them, a check of how long storage is kept, and a model of the
+//! oracle's rules. It is only ever a dev-dependency, so none of it gets into a
+//! contract's wasm.
 
 pub mod model;
 
 use ed25519_dalek::Signer;
 use fp_types::{canonical_claim, claim_message, Anchor, AttestorSig, Tier, VintageInput};
 use sha2::{Digest, Sha256};
-use soroban_sdk::{Address, BytesN, Env, Symbol, Vec};
+use soroban_sdk::{testutils::Ledger as _, Address, BytesN, Env, Symbol, Vec};
 
 pub use ed25519_dalek::SigningKey;
 
@@ -89,4 +90,27 @@ impl Claim<'_> {
         };
         Vec::from_iter(env, signers.iter().map(sign))
     }
+}
+
+/// How many ledgers close in `n` days, at one every five seconds.
+pub const fn days(n: u32) -> u32 {
+    n * 24 * 60 * 60 / 5
+}
+
+/// The network archives what nobody renews. Checks that `call` renews what
+/// `left` measures for 120 days, and only once 30 days are left, because each
+/// renewal costs a fee.
+pub fn check_renewal(env: &Env, left: impl Fn() -> u32, call: impl Fn()) {
+    let pass = |ledgers| {
+        let ledger = env.ledger();
+        ledger.set_sequence_number(ledger.sequence() + ledgers);
+    };
+    call();
+    assert_eq!(left(), days(120));
+    pass(days(90) - 1);
+    call();
+    assert_eq!(left(), days(30) + 1, "renewed too early");
+    pass(1);
+    call();
+    assert_eq!(left(), days(120), "not renewed in time");
 }

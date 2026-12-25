@@ -1,8 +1,9 @@
 //! The three policies (SPEC §5.1, PLAN C3, C6 and C8), with every answer
-//! worked out by hand.
+//! worked out by hand, and what the oracle asks about the stored records.
 
 use fp_types::{
-    effective_status, resolve_policy, Anchor, PeriodState, Policy, Resolution, SeriesConfig,
+    effective_status, label_index, resolve_policy, voided_count, Anchor, PeriodState, Policy,
+    Resolution, SeriesConfig,
     Status::{self, *},
     Tier, Vintage, VintageInput,
 };
@@ -102,6 +103,21 @@ fn vintage(
     }
 }
 
+fn series(env: &Env) -> SeriesConfig {
+    SeriesConfig {
+        unit: Symbol::new(env, "pct"),
+        scale: 1,
+        labels: labels(env, &["ADV", "SECOND"]),
+    }
+}
+
+fn period(env: &Env, records: &[(Record, Status)], skipped: &[&str]) -> PeriodState {
+    PeriodState {
+        vintages: Vec::from_iter(env, records.iter().map(|&(r, s)| vintage(env, r, s))),
+        skipped: labels(env, skipped),
+    }
+}
+
 fn resolve(
     env: &Env,
     records: &[(Record, Status)],
@@ -109,16 +125,8 @@ fn resolve(
     policy: &Policy,
     now: u64,
 ) -> Resolution {
-    let cfg = SeriesConfig {
-        unit: Symbol::new(env, "pct"),
-        scale: 1,
-        labels: labels(env, &["ADV", "SECOND"]),
-    };
-    let state = PeriodState {
-        vintages: Vec::from_iter(env, records.iter().map(|&(r, s)| vintage(env, r, s))),
-        skipped: labels(env, skipped),
-    };
-    resolve_policy(&cfg, &state, policy, now, GRACE)
+    let state = period(env, records, skipped);
+    resolve_policy(&series(env), &state, policy, now, GRACE)
 }
 
 fn resolution(env: &Env, answer: Answer) -> Resolution {
@@ -173,4 +181,23 @@ fn a_proposed_record_turns_final_when_its_window_ends() {
         assert_eq!(status(stored, 1_999), stored);
         assert_eq!(status(stored, 2_000), stored);
     }
+}
+
+#[test]
+fn an_attempt_is_numbered_by_the_voided_records_of_its_label() {
+    let env = Env::default();
+    let attempt = |records| voided_count(&period(&env, records, &[]), &Symbol::new(&env, "ADV"));
+    assert_eq!(attempt(&[]), 0);
+    assert_eq!(attempt(&[(ADV, Final), (SECOND, Voided)]), 0);
+    assert_eq!(attempt(&[(ADV, Voided), (SECOND, Final)]), 1);
+    assert_eq!(attempt(&[(ADV, Voided), (NEW_ADV, Proposed)]), 1);
+    assert_eq!(attempt(&[(ADV, Voided), (NEW_ADV, Voided)]), 2);
+}
+
+#[test]
+fn a_label_is_found_by_its_place_in_the_series() {
+    let env = Env::default();
+    let index = |label| label_index(&series(&env), &Symbol::new(&env, label));
+    let found = ["ADV", "SECOND", "THIRD"].map(index);
+    assert_eq!(found, [Some(0), Some(1), None]);
 }

@@ -8,11 +8,12 @@ use super::{first_print::SeriesConfig, *};
 use fp_note::{
     first_print::Policy as NotePolicy, NoteContract, NoteContractClient, Terms as NoteTerms,
 };
-use fp_testkit::{gov, pubkeys, test_key, Claim, SigningKey};
+use fp_testkit::{check_renewal, gov, pubkeys, test_key, Claim, SigningKey};
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
     testutils::{
+        storage::{Instance as _, Persistent as _},
         Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, IssuerFlags,
         Ledger as _,
     },
@@ -176,6 +177,9 @@ fn a_larger_revision_pays_the_cap() {
         let id = s.swaps.open(&s.terms());
         s.answer(ready(first), ready(second));
         assert_eq!(s.swaps.settle(&id), amount);
+        // One transfer. The side that lost its whole stake isn't sent a zero.
+        let transfers = s.env.events().all().filter_by_contract(&s.token);
+        assert_eq!(transfers.events().len(), 1);
         assert_eq!(s.gains(), (amount, -amount));
     }
 }
@@ -278,6 +282,40 @@ fn a_side_that_cannot_take_its_money_does_not_hold_up_the_other() {
         assert_eq!(s.gains(), (9 * XLM, -9 * XLM));
         assert_eq!(s.swaps.try_settle(&id), Err(Ok(Error::AlreadySettled)));
     }
+}
+
+/// Equal shares, so that a sum of zero can't be mistaken for a difference of zero.
+#[test]
+fn two_sides_that_cannot_take_their_money_both_get_it_later() {
+    let s = setup();
+    let id = s.swaps.open(&s.terms());
+    s.answer(ready(43), ready(43));
+    let freeze_both = |frozen| {
+        for side in [&s.long, &s.short] {
+            s.freeze(side, frozen);
+        }
+    };
+    freeze_both(true);
+    assert_eq!(s.swaps.settle(&id), 0);
+    let swap = s.swaps.swap(&id);
+    assert_eq!((swap.long_held, swap.short_held), (STAKE, STAKE));
+    freeze_both(false);
+    assert_eq!(s.swaps.settle(&id), 0);
+    assert_eq!(s.gains(), (0, 0));
+}
+
+#[test]
+fn every_try_keeps_a_swap_alive_whose_money_waits() {
+    let s = setup();
+    let id = s.swaps.open(&s.terms());
+    s.answer(ready(34), ready(43));
+    s.freeze(&s.long, true);
+    let settle = || _ = s.swaps.settle(&id);
+    let swap = || s.env.storage().persistent().get_ttl(&DataKey::Swap(id));
+    let instance = || s.env.storage().instance().get_ttl();
+    let here = &s.swaps.address;
+    check_renewal(&s.env, || s.env.as_contract(here, swap), settle);
+    check_renewal(&s.env, || s.env.as_contract(here, instance), settle);
 }
 
 #[test]
