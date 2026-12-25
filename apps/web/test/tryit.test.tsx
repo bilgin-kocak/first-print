@@ -124,11 +124,17 @@ describe("Hero", () => {
     expect(screen.getAllByRole("link", { name: /market settled/i }).map((a) => a.textContent)).toEqual(["Test market settled NO", "Test market settled YES"]);
   });
 
-  it("answers why a price feed won't do", () => {
+  it("answers why a price feed won't do, and gives the command that checks a figure from public data", () => {
     render(<Hero deployments={DEPLOYMENTS} />);
     const feed = screen.getByText("Why not a price feed?").parentElement!;
     expect(feed.textContent).toContain("doesn’t say which estimate that is");
     expect(within(feed).getByRole("link").getAttribute("href")).toBe("#feed");
+    const check = screen.getByText("Check it yourself,").parentElement!;
+    expect(within(check).getByText("pnpm fp verify 2026-11-25")).toBeTruthy();
+    expect(within(check).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "#timeline",
+      "https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml",
+    ]);
   });
 
   it("names what else settled, with the amounts the run recorded, and says whose copy of the other contract that was", () => {

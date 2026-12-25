@@ -14,6 +14,7 @@ describe("Often", () => {
     const text = document.body.textContent!;
     expect(text).toContain("For 74 of the 601 (12%), at least one of them gives the other answer. 5.9 million contracts were traded on those.");
     expect(text).toContain("Kalshi pays on the first figure, as its rules say.");
+    expect(text).toContain("A contract that settles by itself needs the version on chain.");
   });
 
   it("draws a column for each report that a later estimate followed, and colours the ones with a changed answer", () => {

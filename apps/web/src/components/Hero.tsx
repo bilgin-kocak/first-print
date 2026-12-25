@@ -1,6 +1,6 @@
 import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
 import { jobs } from "../../../../fixtures/markets/revised-answers.json";
-import { commerceTx, explorer } from "../config";
+import { REPO_URL, commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
 import { BONDS } from "../demand";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
@@ -107,6 +107,12 @@ export function Hero({ deployments, betting }: { deployments: readonly Deploymen
           <a href="#feed">Every answer of Chainlink’s US GDP feed</a>
         </p>
         <AlsoSettled demo={demo} />
+        <p>
+          <strong>Check it yourself,</strong> <a href="#timeline">in your browser</a> or with one command:{" "}
+          <code>pnpm fp verify 2026-11-25</code> compares BEA’s report with the government’s hash and our live oracle. GitHub runs
+          more than 1,100 tests, and the whole demo on a local network, on every change to the code (
+          <Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>).
+        </p>
       </div>
     </section>
   );
