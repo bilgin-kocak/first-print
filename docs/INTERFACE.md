@@ -64,6 +64,8 @@ There is no function that changes or deletes a stored version.
 
 A wrong signature has no code. The host's check stops the call.
 
+Soroban passes on the error of a contract that was called. So when the token refuses a payment, its code comes back under the name that the number has here. Too little balance is the token's 10: `challenge` without the bond ends with `DuplicateSigner`, and a `bet` above the balance with the market's `SeriesUnknown`. Nothing is stored in either case.
+
 ### Events
 
 `series_registered`, `proposed`, `skipped`, `challenged`, `dispute_resolved` and `attestors_set`. The events about one version have the series, the period and the label as topics.

@@ -76,6 +76,8 @@ const REFUSED: Record<string, string> = {
   AlreadySettled: "Someone else has settled this market.",
   NothingToClaim: "This account has nothing to collect here.",
   AlreadyClaimed: "This account has already collected.",
+  // Only a bet can get this one. It is the token's code 10, too little balance, under the name that 10 has in the market.
+  SeriesUnknown: "This account doesn’t have enough test XLM left for that.",
 };
 
 function failed(e: unknown, landed: string, late: Said["late"]): Said {

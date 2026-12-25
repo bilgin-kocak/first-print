@@ -242,6 +242,10 @@ describe("an account that the browser keeps", () => {
     expect(await bet(lost, has(BET))).toMatch(/^That may not have gone through: .* You have 10 XLM on YES\.$/);
     expect(await bet(lost, has(2n * BET))).toBe("You bet 10 XLM on YES. You have 20 XLM on YES.");
     expect(await bet(new ContractCallError("bet", "BettingClosed"), has(BET))).toBe("Betting on this market is closed. You have 10 XLM on YES.");
+    // The token's code for too little balance, as the client names it.
+    expect(await bet(new ContractCallError("bet", "SeriesUnknown"), has(BET))).toBe(
+      "This account doesn’t have enough test XLM left for that. You have 10 XLM on YES.",
+    );
   });
 });
 
