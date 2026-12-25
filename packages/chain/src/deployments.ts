@@ -34,9 +34,10 @@ export interface MarketRecord {
   resolve_by: number;
   create_tx: string;
   bets: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
-  /** `tx` is absent when another account settled the market. */
+  /** `tx` is absent when another account settled the market and the network had forgotten how. */
   settle?: { state: string; answer: string; tx?: string };
-  claims: Array<{ role: string; amount: string; tx: string }>;
+  /** `tx` is absent when its answer got lost and the network had forgotten it by the next try. */
+  claims: Array<{ role: string; amount: string; tx?: string }>;
 }
 
 /** A GDP-linked note (examples/note): its own contract, funded by the issuer, paid once. */

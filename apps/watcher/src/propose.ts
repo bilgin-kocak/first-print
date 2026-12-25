@@ -28,11 +28,11 @@ export async function proposeVintage(opts: {
   const docHex = bytesToHex(v.docSha256);
   const live = state.vintages.find((x) => x.status.tag !== "Voided" && x.input.label === v.label);
   if (live) {
-    if (bytesToHex(live.input.doc_sha256) === docHex) {
-      log(`${series} ${period} ${v.label}: already proposed with this document`);
-      return { status: "already-proposed", attempt: live.attempt };
-    }
-    throw new Error(`${series} ${period} ${v.label} already holds a different document; refusing`);
+    const { doc_sha256, value, released_at } = live.input;
+    if (bytesToHex(doc_sha256) !== docHex) throw new Error(`${series} ${period} ${v.label} already holds a different document; refusing`);
+    if (value !== v.value || released_at !== v.releasedAt) throw new Error(`${series} ${period} ${v.label} already holds another reading of this document; refusing`);
+    log(`${series} ${period} ${v.label}: already proposed with this document`);
+    return { status: "already-proposed", attempt: live.attempt };
   }
   const attempt = state.vintages.filter((x) => x.status.tag === "Voided" && x.input.label === v.label).length;
   const ctx = { networkId: networkId(net.passphrase), oracle: oracleId, series, period, attempt };

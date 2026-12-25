@@ -15,10 +15,12 @@ const WINDOW: WatchWindow = {
 const POSTING = { tx_hash: "a".repeat(64), posted_at: "2026-12-23T16:00:00Z", memo_hex: "b".repeat(64) } as OfficialPosting;
 const PDF = { url: "https://bea.test/gdp3q26-3rd.pdf", sha256: POSTING.memo_hex } as DownloadedPdf;
 const MATCHED: LiveMatch = { matched: true, pdf: PDF };
+const THIRD = { summary: "THIRD is on chain", saved: true };
 
-/** Steps on a clock that only `sleep` moves; the posting appears at `postedAt`. */
+/** Steps on a clock that only `sleep` moves, with one market to settle. The posting appears at `postedAt`. */
 function rig(over: Partial<WatchSteps> = {}, postedAt = START + HOUR) {
   let t = START;
+  let open = [WINDOW.until + HOUR];
   const lines: string[] = [];
   const settledAt: Array<{ at: number; waitUntil: number | undefined }> = [];
   const steps = {
@@ -28,8 +30,9 @@ function rig(over: Partial<WatchSteps> = {}, postedAt = START + HOUR) {
     propose: vi.fn<WatchSteps["propose"]>(async () => {}),
     settle: async (waitUntil?: number) => {
       settledAt.push({ at: t, waitUntil });
+      open = [];
     },
-    deadlines: (): number[] => [],
+    deadlines: (): number[] => open,
     now: () => t,
     sleep: async (ms: number) => {
       t += ms;
@@ -46,7 +49,7 @@ describe("watchLoop", () => {
   it("proposes a matching posting once and settles after the challenge window", async () => {
     let finalAt: number | undefined;
     const r = rig({
-      record: async () => (finalAt === undefined ? undefined : { summary: "THIRD is on chain", finalAt }),
+      record: async () => (finalAt === undefined ? undefined : { ...THIRD, finalAt }),
       propose: async () => {
         finalAt = r.now() + HOUR;
       },
@@ -54,6 +57,91 @@ describe("watchLoop", () => {
     await watchLoop(WINDOW, r.steps);
     expect(r.settledAt).toEqual([{ at: START + 2 * HOUR + 15_000, waitUntil: WINDOW.stop }]);
     expect(r.lines.filter((l) => l.startsWith("MATCH"))).toHaveLength(1);
+  });
+
+  it("tries again when settling fails after the record is final", async () => {
+    const finalAt = START + HOUR;
+    const settledAt: number[] = [];
+    const r = rig({
+      record: async () => ({ ...THIRD, finalAt }),
+      settle: async () => {
+        settledAt.push(r.now());
+        if (settledAt.length < 3) throw new Error("RPC unreachable");
+      },
+    });
+    await watchLoop(WINDOW, r.steps);
+    const first = finalAt + 15_000;
+    expect(settledAt).toEqual([first, first + RETRY_MS, first + 2 * RETRY_MS]);
+    expect(r.lines.filter((l) => l === "settling failed: RPC unreachable")).toHaveLength(2);
+    expect(r.lines).toContain("waiting for another try at 2026-12-23T14:35:15Z");
+  });
+
+  it("leaves a settlement that keeps failing to the next run", async () => {
+    const r = rig({
+      record: async () => ({ ...THIRD, finalAt: START }),
+      settle: async () => {
+        throw new Error("RPC unreachable");
+      },
+    });
+    await watchLoop({ ...WINDOW, stop: START + 25 * MINUTE }, r.steps);
+    expect(r.lines.filter((l) => l.startsWith("settling failed"))).toHaveLength(3);
+    expect(r.lines.at(-1)).toBe("that is too late for this run; the next run settles");
+  });
+
+  describe("while our file lacks some of the release", () => {
+    /** The first proposal lands an hour in; `parts` says after how many tries all of it is saved. */
+    const release = (parts: number) => {
+      const triedAt: number[] = [];
+      const r = rig({
+        record: async () => (triedAt.length ? { ...THIRD, finalAt: START + 2 * HOUR, saved: triedAt.length >= parts } : undefined),
+        propose: async () => {
+          triedAt.push(r.now());
+          if (triedAt.length < parts) throw new Error("growth is recorded, PCE prices aren't: RPC unreachable");
+        },
+      });
+      return { r, triedAt };
+    };
+
+    it("proposes the rest again during the challenge window, then settles on time", async () => {
+      const { r, triedAt } = release(3);
+      await watchLoop(WINDOW, r.steps);
+      expect(triedAt).toEqual([0, 1, 2].map((n) => START + HOUR + n * RETRY_MS));
+      expect(r.settledAt.map((s) => s.at)).toEqual([START + 2 * HOUR + 15_000]);
+      expect(r.lines.filter((l) => l === THIRD.summary)).toHaveLength(1);
+    });
+
+    it("settles once the record is final, whatever is still missing", async () => {
+      const { r, triedAt } = release(Infinity);
+      await watchLoop(WINDOW, r.steps);
+      const settled = START + 2 * HOUR + MINUTE; // the first poll after the 15 s margin
+      expect(r.settledAt.map((s) => s.at)).toEqual([settled]);
+
+      // The next run has nothing to settle, and goes on trying until the window closes.
+      const before = triedAt.length;
+      await watchLoop(WINDOW, r.steps);
+      expect(triedAt.length - before).toBe(Math.ceil((WINDOW.until - settled) / RETRY_MS));
+      expect(r.lines.at(-1)).toBe("watch window closed: our file still lacks some of the release");
+    });
+
+    it("saves a record that an earlier run lost, although it is on chain", async () => {
+      let saved = false;
+      const r = rig({
+        record: async () => ({ ...THIRD, finalAt: START + 2 * HOUR, saved }),
+        propose: vi.fn(async () => {
+          saved = true;
+        }),
+      }, START);
+      await watchLoop(WINDOW, r.steps);
+      expect(r.steps.propose).toHaveBeenCalledTimes(1);
+      expect(r.settledAt).toHaveLength(1);
+    });
+
+    it("still waits for the challenge window when the watch window closes first", async () => {
+      const finalAt = WINDOW.until + 30 * MINUTE;
+      const r = rig({ record: async () => ({ ...THIRD, finalAt, saved: false }) }, Infinity);
+      await watchLoop(WINDOW, r.steps);
+      expect(r.settledAt).toEqual([{ at: finalAt + 15_000, waitUntil: WINDOW.stop }]);
+    });
   });
 
   it("tries a failed proposal again in the same run", async () => {
@@ -91,7 +179,7 @@ describe("watchLoop", () => {
 
   it("settles a record from the last minutes of the window in the same run", async () => {
     const finalAt = WINDOW.until + 30 * MINUTE;
-    const r = rig({ record: async () => ({ summary: "THIRD is on chain", finalAt }) });
+    const r = rig({ record: async () => ({ ...THIRD, finalAt }) });
     await watchLoop(WINDOW, r.steps);
     expect(r.settledAt).toEqual([{ at: finalAt + 15_000, waitUntil: WINDOW.stop }]);
   });
@@ -121,7 +209,7 @@ describe("watchLoop", () => {
     let open = [deadline];
     const settledAt: number[] = [];
     const r = rig({
-      record: async () => ({ summary: "THIRD is on chain", finalAt: deadline + 30 * MINUTE }),
+      record: async () => ({ ...THIRD, finalAt: deadline + 30 * MINUTE }),
       deadlines: () => open,
       settle: async () => {
         settledAt.push(r.now());
@@ -132,7 +220,7 @@ describe("watchLoop", () => {
     expect(settledAt).toEqual([deadline + 15_000]);
     expect(r.lines).toContain("waiting for a deadline to pass at 2026-12-23T15:25:15Z");
     await watchLoop({ ...WINDOW, from: r.now() }, r.steps);
-    expect(settledAt).toEqual([deadline + 15_000, deadline + 30 * MINUTE + 15_000]);
+    expect(settledAt).toHaveLength(1);
   });
 
   it("tries again after a settlement that failed at the deadline, and keeps watching meanwhile", async () => {
@@ -164,9 +252,9 @@ describe("watchLoop", () => {
     const idle = rig({}, Infinity);
     await watchLoop(short, idle.steps);
     expect(idle.lines.at(-1)).toBe("this run's deadline reached; the next run continues");
-    const pending = rig({ record: async () => ({ summary: "THIRD is on chain", finalAt: short.stop }) });
+    const pending = rig({ record: async () => ({ ...THIRD, finalAt: short.stop }) });
     await watchLoop(short, pending.steps);
-    expect(pending.lines.at(-1)).toBe("the challenge window ends after this run's deadline; the next run settles");
+    expect(pending.lines.at(-1)).toBe("that is too late for this run; the next run settles");
     expect([...idle.settledAt, ...pending.settledAt]).toEqual([]);
   });
 
@@ -186,7 +274,7 @@ describe("watchLoop", () => {
     const later = { ...WINDOW, from: START + HOUR };
     const r = rig({
       settle: undefined,
-      record: async () => (r.now() >= later.from ? { summary: "THIRD is on chain", finalAt: 0 } : undefined),
+      record: async () => (r.now() >= later.from ? { ...THIRD, finalAt: 0 } : undefined),
     });
     await watchLoop(later, r.steps);
     expect(r.steps.postings).not.toHaveBeenCalled();

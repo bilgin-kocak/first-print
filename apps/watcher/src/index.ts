@@ -11,3 +11,4 @@ export * from "./poll";
 export * from "./watch";
 export * from "./archive";
 export * from "./ops";
+export * from "./settle";

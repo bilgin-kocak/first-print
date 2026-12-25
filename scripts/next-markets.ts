@@ -1,12 +1,8 @@
-/**
- * Markets on figures that aren't out yet (PLAN C33), and what the hourly job
- * behind them (.github/workflows/due.yml) still has to put on the oracle.
- */
+/** Markets on figures that aren't out yet (PLAN C33). The hourly job behind them is due.ts. */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Deployment, MarketSpec } from "@first-print/chain";
+import type { MarketSpec } from "@first-print/chain";
 import { SERIES } from "@first-print/core";
-import { marketClosed } from "./live-state";
 
 /** One entry of fixtures/schedule/next.json: an official release that a market waits for. */
 export interface Release {
@@ -76,14 +72,4 @@ export function nextMarkets(releases: readonly Release[]): MarketSpec[] {
       release(growth.id, "SECOND"),
     ),
   ];
-}
-
-/** Figures that are out by `now`, that an open market waits for, and that the oracle doesn't hold yet. Oldest first: it takes them in order. */
-export function dueReleases(d: Deployment, releases: readonly Release[], now: number): Release[] {
-  const same = (r: Release) => (x: { series: string; period: number }) => x.series === r.series && x.period === r.period;
-  return releases
-    .filter((r) => Date.parse(r.released_at) <= now)
-    .filter((r) => !d.vintages.some((v) => same(r)(v) && v.label === r.label))
-    .filter((r) => d.markets.some((m) => same(r)(m) && !marketClosed(m)))
-    .sort((a, b) => a.released_at.localeCompare(b.released_at));
 }

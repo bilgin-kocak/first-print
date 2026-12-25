@@ -1,6 +1,6 @@
 import type { Deployment, MarketRecord } from "@first-print/chain";
 import { describe, expect, it } from "vitest";
-import { marketClosed, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
+import { AWAITED, isRecorded, marketClosed, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
 
 const market = (over: Partial<MarketRecord> = {}): MarketRecord =>
   ({
@@ -27,6 +27,17 @@ describe("the live deployment's state", () => {
     expect(marketClosed(market({ settle: VOID, claims: [claim("bettor-yes")] }))).toBe(false);
     expect(marketClosed(market({ settle: VOID, claims: [claim("bettor-yes"), claim("bettor-no")] }))).toBe(true);
     expect(marketClosed(market({ settle: YES, claims: [claim("bettor-yes")] }))).toBe(true);
+  });
+
+  it("counts a GDP release as recorded once the oracle has every figure that it has a series for", () => {
+    const prices = { ...THIRD, series: "US_PCE_PRICES_SAAR" };
+    const both = (vintages: Deployment["vintages"]) => ({ ...deployment(market(), vintages), series: [{ id: THIRD.series }, { id: prices.series }] }) as Deployment;
+    expect(isRecorded(deployment(market(), [THIRD]), AWAITED)).toBe(true);
+    expect(isRecorded(both([THIRD]), AWAITED)).toBe(false);
+    expect(isRecorded(both([THIRD, prices]), AWAITED)).toBe(true);
+    expect(isRecorded(both([{ ...THIRD, label: "SECOND" }, prices]), AWAITED)).toBe(false);
+    const jobs = { series: "US_PAYEMS_CHG", period: 202612, label: "FIRST" };
+    expect(isRecorded(both([jobs as Deployment["vintages"][number]]), jobs)).toBe(true);
   });
 
   it("lists the deadlines of open contracts only", () => {

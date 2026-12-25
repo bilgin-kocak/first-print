@@ -5,6 +5,15 @@ import { SERIES } from "@first-print/core";
 /** The release the live watch is for: BEA's third estimate of Q3 2026. */
 export const AWAITED = { series: SERIES.US_REAL_GDP_SAAR.id, period: 20263, label: "THIRD" } as const;
 
+/** Whether the oracle holds everything a release gives it. A GDP document also has the PCE price index, for an oracle with that series. */
+export function isRecorded(d: Deployment, r: { series: string; period: number; label: string }): boolean {
+  const prices = SERIES.US_PCE_PRICES_SAAR.id;
+  const both = r.series === SERIES.US_REAL_GDP_SAAR.id && d.series?.some((s) => s.id === prices);
+  return (both ? [r.series, prices] : [r.series]).every((id) =>
+    d.vintages.some((v) => v.series === id && v.period === r.period && v.label === r.label),
+  );
+}
+
 /** Settled, with every stake it owes paid out. A void market owes all of them. */
 export function marketClosed(m: MarketRecord): boolean {
   const state = m.settle?.state;
@@ -27,6 +36,5 @@ export function openDeadlines(d: Deployment, until: number): number[] {
 
 /** True when a watch run would have nothing to do: every watched market is closed, and the record is on chain or its window is over. */
 export function watchIsDone(d: Deployment, until: number, now: number): boolean {
-  const recorded = d.vintages.some((v) => v.series === AWAITED.series && v.period === AWAITED.period && v.label === AWAITED.label);
-  return (recorded || now >= until) && watchedMarkets(d, until).every(marketClosed);
+  return (isRecorded(d, AWAITED) || now >= until) && watchedMarkets(d, until).every(marketClosed);
 }

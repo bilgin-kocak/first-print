@@ -5,11 +5,10 @@
  * FP_CAPTURE_DIR set to scratch locations. Every id and hash this writes comes from a submitted
  * transaction.
  */
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, SERIES, alfredPayemsUrl, utf8, type OfficialPosting } from "@first-print/core";
+import { DEFAULT_HORIZON, SERIES, alfredPayemsUrl, sha256Hex, type OfficialPosting } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   DeploymentFile,
@@ -26,7 +25,6 @@ import {
   read,
   registerSeries,
   writeNetwork,
-  type MarketRecord,
   type MarketSpec,
   type Net,
 } from "@first-print/chain";
@@ -39,15 +37,18 @@ import {
   proposeDocument,
   proposeLandfall,
   proposePayems,
+  proposeRelease,
   repoRoot,
-  settleAndClaim,
+  settleAll,
   watchLoop,
   type OpsContext,
 } from "@first-print/watcher";
+import { download } from "./download";
+import { duePass, matchRelease } from "./due";
 import { loadLaborIndex } from "./labor-fixtures";
-import { AWAITED, marketClosed, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
+import { AWAITED, isRecorded, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
+import { SCHEDULE_PATH, loadSchedule, nextMarkets, type Release } from "./next-markets";
 import { loadStormIndex } from "./storm-fixtures";
-import { SCHEDULE_PATH, dueReleases, loadSchedule, nextMarkets, type Release } from "./next-markets";
 
 const root = repoRoot();
 const XLM = 10_000_000n;
@@ -139,7 +140,6 @@ function loadOrCreate(o: Opts, create = false): { file: DeploymentFile; net: Ret
   return { file, net, keys };
 }
 
-/** Reads the built wasm and checks it is the code the bindings were generated from. */
 async function cmdAccounts(o: Opts) {
   const { file, net, keys } = loadOrCreate(o, true);
   file.data.accounts = await fundAccounts(net, keys, ACCOUNT_ROLES, log);
@@ -236,11 +236,6 @@ async function thirdOnChain(net: Net, oracleId: string) {
   return state.vintages.find((v) => v.status.tag !== "Voided" && v.input.label === AWAITED.label);
 }
 
-/** Settles each of these markets that its contract lets it settle, then claims for every stake of ours it owes. */
-async function settleAll(ctx: OpsContext, markets: readonly MarketRecord[], waitUntil?: number) {
-  for (const m of markets) await settleAndClaim(ctx, m, { waitUntil });
-}
-
 async function cmdSettle(o: Opts, waitUntil?: number) {
   const { file, net, keys } = loadOrCreate(o);
   await settleAll({ file, net, keys, horizon: o.horizon, root, log }, file.data.markets, waitUntil);
@@ -263,32 +258,20 @@ function keep(name: string, bytes: Uint8Array, meta: object): string {
   return join(dir, name);
 }
 
-function capture(pdf: DownloadedPdf, posting: OfficialPosting): string {
+/** Keeps a PDF that Commerce's hash matches, then puts its figures on the oracle. */
+async function captureRelease(ctx: OpsContext, posting: OfficialPosting, pdf: DownloadedPdf) {
   const meta = { url: pdf.url, sha256: pdf.sha256, size: pdf.bytes.length, retrieved_at: pdf.retrieved_at, http: pdf.http, posting };
-  return keep(basename(new URL(pdf.url).pathname), pdf.bytes, meta);
-}
-
-/** Growth from a PDF that Commerce's hash matches, then PCE prices if the oracle has that series. */
-async function proposeRelease(ctx: OpsContext, p: OfficialPosting, pdf: DownloadedPdf) {
-  log(`captured ${capture(pdf, p)}`);
-  const doc = { name: basename(new URL(pdf.url).pathname), sourceUrl: pdf.url, postings: [p] };
-  await proposeDocument(ctx, pdf.bytes, doc);
-  if (!ctx.file.data.series?.some((s) => s.id === SERIES.US_PCE_PRICES_SAAR.id)) return;
-  // The markets wait for growth. Whatever is wrong with the other figure must not hold that up.
-  await proposeDocument(ctx, pdf.bytes, { ...doc, figure: "prices" }).catch((e: Error) => log(`PCE prices not proposed: ${e.message}`));
+  log(`captured ${keep(basename(new URL(pdf.url).pathname), pdf.bytes, meta)}`);
+  await proposeRelease(ctx, posting, pdf);
 }
 
 /** A GDP figure needs Commerce's hash and a BEA file that has it. Without both there is no record, and the market refunds. */
 async function recordGrowth(ctx: OpsContext, r: Release) {
   const { postings } = await officialPostingsSince(ctx.horizon, r.released_at);
-  if (!postings.length) throw new Error("Commerce has posted no hash since the release");
   const matcher = new PdfMatcher();
-  for (const p of postings) {
-    const m = await matcher.match(p.memo_hex, expectedGdpPdfUrls(r.period, r.label, [new Date(r.released_at), new Date(p.posted_at)]));
-    if (m.matched) return proposeRelease(ctx, p, m.pdf);
-    log(`posting ${p.tx_hash} memo ${p.memo_hex}: no file of BEA's has this hash${m.tried.map((t) => `\n    ${t.url}: ${t.result}`).join("")}`);
-  }
-  throw new Error("no file of BEA's has a posted hash");
+  const urls = (p: OfficialPosting) => expectedGdpPdfUrls(r.period, r.label, [new Date(r.released_at), new Date(p.posted_at)]);
+  const { posting, pdf } = await matchRelease(r, postings, (p) => matcher.match(p.memo_hex, urls(p)), log);
+  await captureRelease(ctx, posting, pdf);
 }
 
 /** The jobs figure as the St. Louis Fed's archive holds it for the release day, attested-only. Before the archive is updated the extractor refuses. */
@@ -297,28 +280,21 @@ async function recordJobs(ctx: OpsContext, r: Release) {
   const [year, month] = [Math.floor(r.period / 100), r.period % 100];
   const from = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
   const url = alfredPayemsUrl(vintage, from);
-  // ALFRED resets the connection for Node's fetch, so this uses curl as it is (scripts/fetch-labor.ts).
-  const csv = execFileSync("curl", ["-sS", "--fail", "--max-time", "60", "--retry", "3", url], { encoding: "utf8" });
-  const doc = { label: r.label, period: r.period, csv, releasedAt: Date.parse(r.released_at) / 1000, sourceUrl: url };
-  const { docSha256 } = await proposePayems(ctx, doc);
-  log(`kept ${keep(`payems-${vintage}.csv`, utf8(csv), { url, sha256: docSha256, size: utf8(csv).length, retrieved_at: iso(Date.now()) })}`);
+  const { bytes, meta } = download(url);
+  log(`kept ${keep(`payems-${vintage}.csv`, bytes, { url, sha256: sha256Hex(bytes), size: bytes.length, ...meta })}`);
+  const releasedAt = Date.parse(r.released_at) / 1000;
+  await proposePayems(ctx, { label: r.label, period: r.period, csv: bytes.toString("utf8"), releasedAt, sourceUrl: url });
 }
 
-/**
- * One pass for .github/workflows/due.yml: puts every scheduled figure that is out and awaited on the oracle, then
- * settles what can be settled. A figure that isn't there yet, or that doesn't check out, is left for the next pass.
- */
+/** One pass for .github/workflows/due.yml. */
 async function cmdDue(o: Opts, schedule: string) {
   const { file, net, keys } = loadOrCreate(o);
   const ctx: OpsContext = { file, net, keys, horizon: o.horizon, root, log };
-  const due = dueReleases(file.data, loadSchedule(root, schedule), Date.now());
-  if (!due.length) log("no scheduled figure is waiting to be recorded");
-  for (const r of due) {
-    log(`due since ${r.released_at}: ${r.series} ${r.period} ${r.label}`);
-    await (r.series === SERIES.US_PAYEMS_CHG.id ? recordJobs : recordGrowth)(ctx, r).catch((e: Error) => log(`not recorded: ${e.message}`));
-  }
-  const closed = file.data.markets.filter((m) => !marketClosed(m) && m.betting_closes_at * 1000 <= Date.now());
-  await settleAll(ctx, closed);
+  await duePass(file.data, loadSchedule(root, schedule), Date.now(), {
+    record: (r) => (r.series === SERIES.US_PAYEMS_CHG.id ? recordJobs : recordGrowth)(ctx, r),
+    settle: (markets) => settleAll(ctx, markets),
+    log,
+  });
 }
 
 interface WatchOpts {
@@ -356,11 +332,12 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
       const third = await thirdOnChain(net, oracleId);
       if (!third) return undefined;
       const finalAt = Number(third.finalizes_at) * 1000;
-      return { summary: `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${iso(finalAt)}`, finalAt };
+      const summary = `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${iso(finalAt)}`;
+      return { summary, finalAt, saved: isRecorded(file.data, AWAITED) };
     },
     postings: async () => (await officialPostingsSince(o.horizon, w.since)).postings,
     match: (p) => matcher.match(p.memo_hex, expectedGdpPdfUrls(AWAITED.period, AWAITED.label, [new Date(p.posted_at), new Date()])),
-    propose: (p, pdf) => proposeRelease(ctx, p, pdf),
+    propose: (p, pdf) => captureRelease(ctx, p, pdf),
     settle: w.settle ? (waitUntil) => settleAll(ctx, watchedMarkets(file.data, window.until), waitUntil) : undefined,
     deadlines: () => openDeadlines(file.data, window.until),
     now: Date.now,

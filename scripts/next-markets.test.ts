@@ -1,8 +1,7 @@
-import type { Deployment, MarketRecord } from "@first-print/chain";
 import { SERIES, blsReleaseTime } from "@first-print/core";
 import { repoRoot } from "@first-print/watcher";
 import { describe, expect, it } from "vitest";
-import { dueReleases, loadSchedule, nextMarkets, type Release } from "./next-markets";
+import { loadSchedule, nextMarkets } from "./next-markets";
 
 const releases = loadSchedule(repoRoot());
 const at = (series: string, label: string) => releases.find((r) => r.series === series && r.label === label)!;
@@ -59,35 +58,5 @@ describe("the markets on the next figures", () => {
       expect(s.question.length).toBeLessThanOrEqual(200);
       expect(s.scale).toBe(SERIES[s.series as keyof typeof SERIES].scale);
     }
-  });
-});
-
-describe("what is due", () => {
-  const market = (series: string, period: number, over: Partial<MarketRecord> = {}) =>
-    ({ series, period, bets: [], claims: [], ...over }) as unknown as MarketRecord;
-  const deployment = (markets: MarketRecord[], vintages: Array<Pick<Release, "series" | "period" | "label">> = []) =>
-    ({ markets, vintages }) as unknown as Deployment;
-  const out = Date.parse(at(JOBS, "FIRST").released_at);
-  const waiting = deployment([market(JOBS, 202612), market(GDP, 20264)]);
-
-  it("is nothing before a figure is out, and the figure from then on", () => {
-    expect(dueReleases(waiting, releases, out - 1)).toEqual([]);
-    expect(dueReleases(waiting, releases, out)).toEqual([at(JOBS, "FIRST")]);
-  });
-
-  it("keeps the oracle's order when several are out", () => {
-    const later = Date.parse("2027-03-01T00:00:00Z");
-    expect(dueReleases(waiting, releases, later).map((r) => r.label)).toEqual(["FIRST", "ADV", "REV1", "SECOND"]);
-  });
-
-  it("skips a figure the oracle already holds", () => {
-    const recorded = deployment(waiting.markets, [{ series: JOBS, period: 202612, label: "FIRST" }]);
-    expect(dueReleases(recorded, releases, out)).toEqual([]);
-  });
-
-  it("skips a figure no open market waits for", () => {
-    const settled = market(JOBS, 202612, { settle: { state: '{"tag":"Void"}', answer: "" } });
-    expect(dueReleases(deployment([settled]), releases, out)).toEqual([]);
-    expect(dueReleases(deployment([market(JOBS, 202611)]), releases, out)).toEqual([]);
   });
 });

@@ -1,12 +1,13 @@
 /**
- * Operations shared by `pnpm live` and `pnpm demo`: propose a document
- * through the full pipeline and record it, settle markets and claim.
+ * Operations shared by `pnpm live` and `pnpm demo`: propose a document's
+ * figures through the full pipeline and write down what the oracle then holds.
  */
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import {
   EXPLORER,
   SERIES,
+  blsReleaseTime,
   checkPayemsLabel,
   extractPayemsChange,
   sha256Hex,
@@ -14,18 +15,9 @@ import {
   type OfficialPosting,
 } from "@first-print/core";
 import { extractLandfall, type GdpExtraction, type ReleaseFigure } from "@first-print/core/extract";
-import {
-  ContractCallError,
-  marketClient,
-  read,
-  send,
-  type DeploymentFile,
-  type Keys,
-  type MarketRecord,
-  type Net,
-  type TxRecord,
-} from "@first-print/chain";
+import { eventTx, oracleClient, type DeploymentFile, type Keys, type Net, type TxRecord, type VintageRecord } from "@first-print/chain";
 import { type AttestedFigure, attestedOnlyVintage, gdpVintage } from "./attest";
+import type { DownloadedPdf } from "./bea";
 import { repoRoot } from "./fixtures";
 import { prepareGdp } from "./pipeline";
 import { proposeVintage, type ProposeOutcome } from "./propose";
@@ -42,13 +34,33 @@ export interface OpsContext {
 
 export const txLine = (r: TxRecord) => `${r.hash}${r.explorer ? ` ${r.explorer}` : ""}`;
 export const showJson = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 
 function sourceUrlFor(root: string, docSha256: string): string | undefined {
   const index = JSON.parse(readFileSync(join(root, "fixtures/bea/index.json"), "utf8")) as {
     entries: Array<{ sha256: string; url: string }>;
   };
   return index.entries.find((e) => e.sha256 === docSha256)?.url;
+}
+
+/**
+ * Writes a version that the oracle holds into the deployment file, once. A
+ * proposal can go through although its answer gets lost. The oracle then has a
+ * version that the file lacks, and its event gives the transaction.
+ */
+async function recordVintage(ctx: OpsContext, oracleId: string, outcome: ProposeOutcome, v: Omit<VintageRecord, "attempt" | "propose_tx">): Promise<void> {
+  const { file, net, log } = ctx;
+  const { series, period, label, ...rest } = v;
+  const { attempt } = outcome;
+  let tx: TxRecord | undefined;
+  if (outcome.status === "proposed") tx = outcome.record;
+  else {
+    if (file.data.vintages.some((x) => x.series === series && x.period === period && x.label === label && x.attempt === attempt)) return;
+    tx = await eventTx(net, oracleId, oracleClient(net, oracleId).proposedEventFilter({ series, period, label }), `propose ${series} ${period} ${label}`);
+    if (!tx) throw new Error(`${series} ${period} ${label} is on the oracle, but not in ${file.path}, and the network has forgotten its transaction`);
+    log(`${series} ${period} ${label}: ${file.path} lacked it; found ${txLine(tx)}`);
+  }
+  file.data.vintages.push({ series, period, label, attempt, ...rest, propose_tx: tx.hash });
+  file.record(tx);
 }
 
 /** Hash → posting → Horizon re-check → extraction → attest → propose, then record it. One figure per call: growth unless told otherwise. */
@@ -75,25 +87,33 @@ export async function proposeDocument(
     vintage: v,
     log,
   });
-  if (outcome.status === "proposed") {
-    file.record(outcome.record);
-    file.data.vintages.push({
-      series: ex.series,
-      period: ex.period,
-      label: v.label,
-      attempt: outcome.attempt,
-      value: v.value.toString(),
-      released_at: Number(v.releasedAt),
-      doc_sha256: prep.docSha256,
-      tier: "GovAnchored",
-      commerce_tx: prep.posting.tx_hash,
-      source_url: opts.sourceUrl ?? sourceUrlFor(root, prep.docSha256),
-      propose_tx: outcome.record.hash,
-    });
-    file.save();
-    if (outcome.record.explorer) log(`explorer: ${outcome.record.explorer}`);
-  }
+  await recordVintage(ctx, oracleId, outcome, {
+    series: ex.series,
+    period: ex.period,
+    label: v.label,
+    value: v.value.toString(),
+    released_at: Number(v.releasedAt),
+    doc_sha256: prep.docSha256,
+    tier: "GovAnchored",
+    commerce_tx: prep.posting.tx_hash,
+    source_url: opts.sourceUrl ?? sourceUrlFor(root, prep.docSha256),
+  });
+  if (outcome.status === "proposed" && outcome.record.explorer) log(`explorer: ${outcome.record.explorer}`);
   return { outcome, extraction: ex, docSha256: prep.docSha256, posting: prep.posting };
+}
+
+/**
+ * Every figure in a GDP release that the oracle has a series for. Growth goes
+ * first, because the markets wait for it: whatever is wrong with the PCE price
+ * index must not hold that up. Safe to repeat until both are in.
+ */
+export async function proposeRelease(ctx: OpsContext, posting: OfficialPosting, pdf: DownloadedPdf): Promise<void> {
+  const doc = { name: basename(new URL(pdf.url).pathname), sourceUrl: pdf.url, postings: [posting] };
+  await proposeDocument(ctx, pdf.bytes, doc);
+  if (!ctx.file.data.series?.some((s) => s.id === SERIES.US_PCE_PRICES_SAAR.id)) return;
+  await proposeDocument(ctx, pdf.bytes, { ...doc, figure: "prices" }).catch((e: Error) => {
+    throw new Error(`growth is recorded, PCE prices aren't: ${e.message}`, { cause: e });
+  });
 }
 
 /** Attests a figure that no government hash backs, proposes it and records it. */
@@ -101,7 +121,7 @@ async function proposeAttestedOnly(ctx: OpsContext, figure: AttestedFigure, sour
   const { file, net, keys, log } = ctx;
   const oracleId = file.require("contracts").oracle?.id;
   if (!oracleId) throw new Error("deploy first");
-  const { series, period, label, value, releasedAt, docSha256 } = figure;
+  const { series, period, label } = figure;
   const outcome = await proposeVintage({
     net,
     oracleId,
@@ -112,28 +132,23 @@ async function proposeAttestedOnly(ctx: OpsContext, figure: AttestedFigure, sour
     vintage: attestedOnlyVintage(figure),
     log,
   });
-  if (outcome.status === "proposed") {
-    file.record(outcome.record);
-    file.data.vintages.push({
-      series,
-      period,
-      label,
-      attempt: outcome.attempt,
-      value: value.toString(),
-      released_at: releasedAt,
-      doc_sha256: docSha256,
-      tier: "AttestedOnly",
-      source_url: sourceUrl,
-      propose_tx: outcome.record.hash,
-    });
-    file.save();
-  }
+  await recordVintage(ctx, oracleId, outcome, {
+    series,
+    period,
+    label,
+    value: figure.value.toString(),
+    released_at: figure.releasedAt,
+    doc_sha256: figure.docSha256,
+    tier: "AttestedOnly",
+    source_url: sourceUrl,
+  });
   return outcome;
 }
 
 /**
  * The payroll change of one month from one ALFRED vintage, for US_PAYEMS_CHG.
- * Refuses (throws) if the CSV doesn't extract or the label doesn't fit the vintage.
+ * Refuses (throws) if the CSV doesn't extract, isn't of the release's own day,
+ * or the label doesn't fit it.
  */
 export async function proposePayems(
   ctx: OpsContext,
@@ -141,6 +156,7 @@ export async function proposePayems(
 ): Promise<{ outcome: ProposeOutcome; value: bigint; docSha256: string }> {
   const ex = extractPayemsChange(doc.csv, doc.period);
   if (!ex.ok) throw new Error(`refusing ${doc.sourceUrl}: ${ex.reason}`);
+  if (blsReleaseTime(ex.vintage) !== doc.releasedAt) throw new Error(`refusing ${doc.sourceUrl}: it is of ${ex.vintage}, another day than the release`);
   const misfit = checkPayemsLabel(doc.label, ex.monthsAfter);
   if (misfit) throw new Error(`refusing ${doc.sourceUrl}: ${misfit}`);
   const docSha256 = sha256Hex(utf8(doc.csv));
@@ -158,62 +174,4 @@ export async function proposeLandfall(ctx: OpsContext, bytes: Uint8Array, source
   const series = SERIES.NHC_LANDFALL_MB.id;
   ctx.log(`${series} ${ex.storm} ${ex.label} = ${ex.value} mb (attested-only)`);
   return proposeAttestedOnly(ctx, { ...ex, series, docSha256: sha256Hex(bytes) }, sourceUrl);
-}
-
-/**
- * Settles one recorded market (retrying NotReady until `waitUntil`), then
- * claims for every winning bet, or every bet when the market is void.
- */
-export async function settleAndClaim(
-  ctx: OpsContext,
-  m: MarketRecord,
-  opts: { waitUntil?: number; settler?: string } = {},
-): Promise<"settled" | "not-ready"> {
-  const { file, net, keys, log } = ctx;
-  const marketId = file.require("contracts").market?.id;
-  if (!marketId) throw new Error("deploy first");
-  const reader = marketClient(net, marketId);
-  while (!m.settle) {
-    const before = await read("market", reader.market({ id: BigInt(m.id) }));
-    if (before.state.tag !== "Open") {
-      m.settle = { state: showJson(before.state), answer: showJson(before.answer) };
-      file.save();
-      log(`market #${m.id} was already settled by another account: ${m.settle.state}`);
-      break;
-    }
-    try {
-      const settler = keys.keypair(opts.settler ?? "admin");
-      const { record } = await send(net, `settle market #${m.id}`, marketClient(net, marketId, settler).settle({ id: BigInt(m.id) }));
-      file.record(record);
-      const after = await read("market", reader.market({ id: BigInt(m.id) }));
-      m.settle = { state: showJson(after.state), answer: showJson(after.answer), tx: record.hash };
-      file.save();
-      log(`market #${m.id} settled: ${m.settle.state}, oracle answer ${m.settle.answer}; ${txLine(record)}`);
-    } catch (e) {
-      if (!(e instanceof ContractCallError && e.contractError === "NotReady")) throw e;
-      if (!opts.waitUntil || Date.now() + 10_000 > opts.waitUntil) {
-        log(`market #${m.id}: not ready to settle yet (NotReady)`);
-        return "not-ready";
-      }
-      await sleep(Math.min(10_000, opts.waitUntil - Date.now()));
-    }
-  }
-  const state = await read("market", reader.market({ id: BigInt(m.id) }));
-  const winners = m.bets.filter((b) =>
-    state.state.tag === "Void" ? true : state.state.tag === "Resolved" && state.state.values[0].tag === b.side,
-  );
-  for (const b of winners) {
-    if (m.claims.some((c) => c.role === b.role)) continue;
-    const user = keys.keypair(b.role);
-    const { record, result } = await send(
-      net,
-      `claim market #${m.id} for ${b.role}`,
-      marketClient(net, marketId, user).claim({ user: user.publicKey(), id: BigInt(m.id) }),
-    );
-    const amount = (result as { unwrap?: () => bigint }).unwrap?.() ?? (result as unknown as bigint);
-    m.claims.push({ role: b.role, amount: amount.toString(), tx: record.hash });
-    file.record(record);
-    log(`${b.role} claimed ${amount} stroops from market #${m.id}; ${txLine(record)}`);
-  }
-  return "settled";
 }

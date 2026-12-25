@@ -11,7 +11,7 @@ import type { DownloadedPdf } from "./bea";
 import type { LiveMatch } from "./poll";
 
 const MINUTE = 60_000;
-/** How long a failed proposal waits for its next try. The next run may be hours away. */
+/** How long a failed proposal or settlement waits for its next try. The next run may be hours away. */
 export const RETRY_MS = 10 * MINUTE;
 const HEARTBEAT_MS = 10 * MINUTE;
 const UNMATCHED_REPORT_MS = 15 * MINUTE;
@@ -32,12 +32,12 @@ export interface WatchWindow {
 }
 
 export interface WatchSteps {
-  /** The awaited record, once it is on chain. Throws when the oracle can't be read. */
-  record(): Promise<{ summary: string; finalAt: number } | undefined>;
+  /** The awaited record, once it is on chain. `saved` once our own file has all of that release. Throws when the oracle can't be read. */
+  record(): Promise<{ summary: string; finalAt: number; saved: boolean } | undefined>;
   /** Official postings since the window's `since`, oldest first. */
   postings(): Promise<OfficialPosting[]>;
   match(p: OfficialPosting): Promise<LiveMatch>;
-  /** Extracts, attests and proposes. Throws when it refuses or a call fails. */
+  /** Extracts, attests, proposes and saves. Throws when it refuses or a call fails. Safe to repeat. */
   propose(p: OfficialPosting, pdf: DownloadedPdf): Promise<void>;
   /** Settles what can be settled, asking again until `waitUntil`. Without it the watch only records. */
   settle?: ((waitUntil?: number) => Promise<void>) | undefined;
@@ -56,24 +56,33 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
   const reportedAt = new Map<string, number>();
   let beatAt = -Infinity;
   let settleRetryAt = -Infinity;
+  let told: string | undefined;
 
+  const settled = async (waitUntil: number): Promise<boolean> => {
+    try {
+      await s.settle!(waitUntil);
+      return true;
+    } catch (e) {
+      s.log(`settling failed: ${(e as Error).message}`);
+      return false;
+    }
+  };
+  const settleLater = () => {
+    settleRetryAt = s.now() + RETRY_MS;
+    s.log(`trying to settle again in ${RETRY_MS / MINUTE} min`);
+  };
   /** When a contract can next be settled without the record. */
   const nextDeadline = () => (s.settle ? Math.max(Math.min(...s.deadlines()) + SETTLE_MARGIN_MS, settleRetryAt) : Infinity);
   /** Settles what is past its deadline. True once that is done: the run then ends, so its results are saved. */
   const settledOverdue = async (): Promise<boolean> => {
     if (s.now() < nextDeadline()) return false;
     s.log("a deadline has passed: settling without the record");
-    try {
-      await s.settle!(s.now() + DEADLINE_WAIT_MS);
-    } catch (e) {
-      s.log(`settling failed: ${(e as Error).message}`);
-    }
+    await settled(s.now() + DEADLINE_WAIT_MS);
     if (s.now() < nextDeadline()) {
       s.log("settled at the deadline; the next run goes on watching");
       return true;
     }
-    settleRetryAt = s.now() + RETRY_MS;
-    s.log(`trying to settle again in ${RETRY_MS / MINUTE} min`);
+    settleLater();
     return false;
   };
 
@@ -90,24 +99,29 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
     }
 
     if (record) {
-      s.log(record.summary);
-      if (!s.settle) return;
+      if (told !== record.summary) s.log((told = record.summary));
+      const open = s.settle !== undefined && s.deadlines().length > 0;
+      if (record.saved && !open) return;
       const final = record.finalAt + SETTLE_MARGIN_MS;
-      const ready = Math.min(final, nextDeadline());
-      if (ready > w.stop) {
-        s.log("the challenge window ends after this run's deadline; the next run settles");
-        return;
-      }
-      if (ready > s.now()) {
-        s.log(`waiting for ${ready === final ? "the challenge window to close" : "a deadline to pass"} at ${iso(ready)}`);
-        await s.sleep(ready - s.now());
-      }
-      if (ready < final) {
-        if (await settledOverdue()) return;
+      const ready = Math.max(Math.min(final, nextDeadline()), settleRetryAt);
+      // While our file lacks some of this release, the time until then goes to its posting, below.
+      if (open && (record.saved || s.now() >= Math.min(ready, w.until))) {
+        if (ready > w.stop) {
+          s.log("that is too late for this run; the next run settles");
+          return;
+        }
+        if (ready > s.now()) {
+          s.log(`waiting for ${ready === final ? "the challenge window to close" : ready === settleRetryAt ? "another try" : "a deadline to pass"} at ${iso(ready)}`);
+          await s.sleep(ready - s.now());
+        }
+        if (ready < final) {
+          if (await settledOverdue()) return;
+        } else {
+          if (await settled(w.stop)) return;
+          settleLater();
+        }
         continue;
       }
-      await s.settle(w.stop);
-      return;
     }
 
     if (await settledOverdue()) return;
@@ -115,7 +129,7 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
     if (now >= w.until) {
       // A market refuses this before its deadline and refunds every stake after it.
       await s.settle?.();
-      s.log("watch window closed: the awaited record never appeared");
+      s.log(`watch window closed: ${record ? "our file still lacks some of the release" : "the awaited record never appeared"}`);
       return;
     }
     if (now >= w.stop) {

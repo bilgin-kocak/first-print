@@ -113,7 +113,7 @@ function MarketRow({ m, deployment }: { m: MarketRecord; deployment: Deployment 
           { href: ex.tx(m.create_tx), text: "created" },
           ...m.bets.map((b) => ({ href: ex.tx(b.tx), text: `${b.role} bet ${xlm(b.amount)} XLM ${b.side.toUpperCase()}` })),
           ...(m.settle?.tx ? [{ href: ex.tx(m.settle.tx), text: "settled" }] : []),
-          ...m.claims.map((c) => ({ href: ex.tx(c.tx), text: `${c.role} ${refunded ? "refunded" : "claimed"} ${xlm(c.amount)} XLM` })),
+          ...m.claims.flatMap((c) => (c.tx ? [{ href: ex.tx(c.tx), text: `${c.role} ${refunded ? "refunded" : "claimed"} ${xlm(c.amount)} XLM` }] : [])),
         ]}
       />
     </article>
