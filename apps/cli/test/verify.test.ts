@@ -110,6 +110,20 @@ describe("fp verify (offline)", () => {
     });
   });
 
+  it("fails on a price record of a document that has no such figure", async () => {
+    const [initial] = await postingsOnDate(root, "2025-12-23");
+    const { posting } = await verifyPosting(initial!, offline());
+    const madeUp = { ...pricesRecord, docSha256: posting!.memo_hex };
+    const r = await verifyPosting(initial!, offline([], [madeUp]));
+    expect(row(r, "PCE prices")).toMatchObject({
+      ok: false,
+      detail:
+        "US_PCE_PRICES_SAAR has no INITIAL estimate, but the oracle has 2.1% from this document",
+    });
+    const thrownOut = offline([], [{ ...madeUp, status: "Voided" }]);
+    expect(row(await verifyPosting(initial!, thrownOut), "PCE prices")!.ok).toBeNull();
+  });
+
   it("fails on a stored value that differs from the document", async () => {
     const r = await verifyPosting(SECOND_TX, offline([{ ...record, value: 44n }]));
     expect(r.rows.find((x) => x.check === "Oracle value")?.ok).toBe(false);
@@ -172,7 +186,7 @@ describe("fp verify (offline)", () => {
     expect(r.ok).toBe(false);
   });
 
-  it("asks each series for the estimates that carry its labels", async () => {
+  it("asks the series that takes this estimate, and always the one for prices", async () => {
     const asked: Array<[string, number]> = [];
     const readPeriod = async (series: string, period: number) => (asked.push([series, period]), []);
     for (const date of ["2026-11-25", "2025-12-23"]) {
@@ -183,6 +197,7 @@ describe("fp verify (offline)", () => {
       ["US_REAL_GDP_SAAR", 20263],
       ["US_PCE_PRICES_SAAR", 20263],
       ["US_GDP_2025Q3", 20253],
+      ["US_PCE_PRICES_SAAR", 20253],
     ]);
   });
 

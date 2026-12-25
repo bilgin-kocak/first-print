@@ -6,6 +6,7 @@
  */
 import type { Vintage } from "@first-print/bindings/oracle";
 import {
+  SERIES,
   bytesToHex,
   classifyTransaction,
   extractorHash,
@@ -237,18 +238,28 @@ async function growthRows(
   ];
 }
 
-/** The PCE price index from the same document, and its record where the oracle has one. */
+/**
+ * The PCE price index from the same document, against the oracle's record of it where there is one.
+ * The oracle is also asked when the document has no such figure, because a record of it would then
+ * be made up.
+ */
 async function pricesRow(
   prices: ExtractResult,
+  { period }: GdpExtraction,
   posting: OfficialPosting,
   o: VerifyOptions,
 ): Promise<Row> {
   const check = "PCE prices";
-  if (!prices.ok) return { ok: null, check, detail: prices.reason };
+  const series = SERIES.US_PCE_PRICES_SAAR.id;
+  const rec = o.readPeriod && recordFor(await o.readPeriod(series, period), posting);
+  if (!prices.ok) {
+    if (!rec) return { ok: null, check, detail: prices.reason };
+    const detail = `${prices.reason}, but the oracle has ${pct(rec.value)} from this document`;
+    return { ok: false, check, detail };
+  }
   const ex = prices.extraction;
   const read = `${ex.valueText}% in the same document, ${ex.extractor}`;
   if (!o.readPeriod) return { ok: true, check, detail: read };
-  const rec = recordFor(await o.readPeriod(ex.series, ex.period), posting);
   if (!rec) return { ok: null, check, detail: `${read}; this oracle has no record of it` };
   const differs = [
     sameFigure(rec, ex) ? "" : `stored ${rec.label} ${pct(rec.value)}`,
@@ -298,7 +309,7 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
       detail: `${ex.label} ${ex.year}Q${ex.quarter} = ${ex.valueText}% (value ${ex.value}), ${released}, ${ex.extractor}`,
     },
     ...(await growthRows(ex, posting, o)),
-    await pricesRow(prices, posting, o),
+    await pricesRow(prices, ex, posting, o),
   );
   return done({ posting, extraction: ex });
 }
