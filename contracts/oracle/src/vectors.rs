@@ -3,7 +3,9 @@
 //! * `fixtures/vectors/claims.json`: canonical claim bytes, message hash and
 //!   Ed25519 signatures from the deterministic keys of `fp_testkit::test_key`.
 //! * `fixtures/vectors/policy.json`: `fp_types::resolve_policy` results over
-//!   hand-written and generated period states.
+//!   hand-written and generated period states. A hand-written case has its
+//!   answer beside it, and the generated ones are checked with the model in
+//!   `fp_testkit`, so a wrong rule can't get into the file.
 //!
 //! `cargo test` fails if a committed file differs from what the code produces.
 //! Regenerate with `FP_WRITE_VECTORS=1 cargo test -p fp-oracle vectors`.
@@ -18,7 +20,7 @@ use std::{
 
 use super::*;
 use ed25519_dalek::Signer;
-use fp_testkit::{network_id, test_key, SigningKey, TESTNET};
+use fp_testkit::{model, network_id, test_key, SigningKey, TESTNET};
 use fp_types::{claim_message, Anchor};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -471,7 +473,7 @@ enum PolicyJson {
     AsOf { t: String },
 }
 
-#[derive(Serialize, Deserialize, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
 #[serde(tag = "kind")]
 enum ResolutionJson {
     Ready {
@@ -519,6 +521,8 @@ struct RawCase {
     policy: PolicyJson,
     now: u64,
     grace: u64,
+    /// The answer worked out by hand, or None to ask the model.
+    expected: Option<ResolutionJson>,
 }
 
 fn pv(
@@ -547,7 +551,8 @@ fn hand_cases() -> StdVec<RawCase> {
                 skipped: StdVec<&'static str>,
                 vintages: StdVec<PolicyVintage>,
                 policy: PolicyJson,
-                now: u64| RawCase {
+                now: u64,
+                expected: ResolutionJson| RawCase {
         name: name.into(),
         labels: gdp.clone(),
         skipped,
@@ -555,156 +560,185 @@ fn hand_cases() -> StdVec<RawCase> {
         policy,
         now,
         grace: 100,
+        expected: Some(expected),
     };
     let adv = |st: Status| pv("ADV", 34, 1_000, 2_000, st);
     let second = |st: Status| pv("SECOND", 43, 3_000, 4_000, st);
+    let ready = |value: i128, label: &str, released_at: u64| ResolutionJson::Ready {
+        value: value.to_string(),
+        label: label.into(),
+        released_at: released_at.to_string(),
+    };
+    let pending = ResolutionJson::Pending;
+    let unavailable = ResolutionJson::Unavailable;
     std::vec![
         case(
             "empty first print",
             std::vec![],
             std::vec![],
             fp.clone(),
-            5_000
+            5_000,
+            pending.clone()
         ),
         case(
             "first print proposed",
             std::vec![],
             std::vec![adv(Proposed)],
             fp.clone(),
-            1_999
+            1_999,
+            pending.clone()
         ),
         case(
             "first print final by time",
             std::vec![],
             std::vec![adv(Proposed)],
             fp.clone(),
-            2_000
+            2_000,
+            ready(34, "ADV", 1_000)
         ),
         case(
             "first print stored final",
             std::vec![],
             std::vec![adv(Final)],
             fp.clone(),
-            1_500
+            1_500,
+            ready(34, "ADV", 1_000)
         ),
         case(
             "first print disputed",
             std::vec![],
             std::vec![adv(Disputed), second(Proposed)],
             fp.clone(),
-            9_000
+            9_000,
+            pending.clone()
         ),
         case(
             "voided first print stays pending",
             std::vec![],
             std::vec![adv(Voided), second(Proposed)],
             fp.clone(),
-            9_000
+            9_000,
+            pending.clone()
         ),
         case(
             "reproposed first print",
             std::vec![],
             std::vec![adv(Voided), pv("ADV", 35, 1_100, 6_000, Proposed)],
             fp.clone(),
-            6_000
+            6_000,
+            ready(35, "ADV", 1_100)
         ),
         case(
             "first print skips skipped label",
             std::vec!["ADV"],
             std::vec![second(Proposed)],
             fp.clone(),
-            4_000
+            4_000,
+            ready(43, "SECOND", 3_000)
         ),
         case(
             "all skipped",
             std::vec!["ADV", "SECOND", "THIRD"],
             std::vec![],
             fp.clone(),
-            4_000
+            4_000,
+            unavailable.clone()
         ),
         case(
             "label skipped",
             std::vec!["ADV"],
             std::vec![],
             lbl("ADV"),
-            4_000
+            4_000,
+            unavailable.clone()
         ),
         case(
             "label final",
             std::vec![],
             std::vec![adv(Final), second(Proposed)],
             lbl("SECOND"),
-            4_000
+            4_000,
+            ready(43, "SECOND", 3_000)
         ),
         case(
             "label missing",
             std::vec![],
             std::vec![adv(Final)],
             lbl("THIRD"),
-            9_000
+            9_000,
+            pending.clone()
         ),
         case(
             "as-of before grace",
             std::vec![],
             std::vec![adv(Final)],
             as_of(1_500),
-            1_599
+            1_599,
+            pending.clone()
         ),
         case(
             "as-of after grace",
             std::vec![],
             std::vec![adv(Final)],
             as_of(1_500),
-            1_600
+            1_600,
+            ready(34, "ADV", 1_000)
         ),
         case(
             "as-of latest final",
             std::vec![],
             std::vec![adv(Final), second(Proposed)],
             as_of(3_000),
-            4_000
+            4_000,
+            ready(43, "SECOND", 3_000)
         ),
         case(
             "as-of included proposed",
             std::vec![],
             std::vec![adv(Final), second(Proposed)],
             as_of(3_000),
-            3_999
+            3_999,
+            pending.clone()
         ),
         case(
             "as-of excludes later",
             std::vec![],
             std::vec![adv(Final), second(Disputed)],
             as_of(2_999),
-            4_000
+            4_000,
+            ready(34, "ADV", 1_000)
         ),
         case(
             "as-of ignores voided",
             std::vec![],
             std::vec![adv(Final), second(Voided)],
             as_of(3_000),
-            4_000
+            4_000,
+            ready(34, "ADV", 1_000)
         ),
         case(
             "as-of none released",
             std::vec![],
             std::vec![adv(Final)],
             as_of(999),
-            9_000
+            9_000,
+            pending
         ),
         case(
             "as-of all skipped",
             std::vec!["ADV", "SECOND", "THIRD"],
             std::vec![],
             as_of(999),
-            9_000
+            9_000,
+            unavailable
         ),
         case(
             "as-of grace saturates",
             std::vec![],
             std::vec![adv(Final)],
             as_of(u64::MAX - 10),
-            u64::MAX
+            u64::MAX,
+            ready(34, "ADV", 1_000)
         ),
     ]
 }
@@ -776,11 +810,13 @@ fn generated_cases(n: usize) -> StdVec<RawCase> {
             policy,
             now: rng.below(6_000),
             grace: [0, 100, 1_000][rng.below(3) as usize],
+            expected: None,
         });
     }
     out
 }
 
+/// What the code answers, which has to be what the case expects.
 fn evaluate(env: &Env, c: &RawCase) -> ResolutionJson {
     let sym = |s: &str| Symbol::new(env, s);
     let mut labels = Vec::new(env);
@@ -827,7 +863,7 @@ fn evaluate(env: &Env, c: &RawCase) -> ResolutionJson {
         PolicyJson::Label { label } => Policy::Label(sym(label)),
         PolicyJson::AsOf { t } => Policy::AsOf(t.parse().unwrap()),
     };
-    match resolve_policy(&cfg, &state, &policy, c.now, c.grace) {
+    let json = |r: Resolution| match r {
         Resolution::Ready(value, label, released_at) => ResolutionJson::Ready {
             value: value.to_string(),
             label: {
@@ -839,7 +875,12 @@ fn evaluate(env: &Env, c: &RawCase) -> ResolutionJson {
         },
         Resolution::Pending => ResolutionJson::Pending,
         Resolution::Unavailable => ResolutionJson::Unavailable,
-    }
+    };
+    let modelled = || json(model::resolve(&cfg.labels, &state, &policy, c.now, c.grace));
+    let expected = c.expected.clone().unwrap_or_else(modelled);
+    let got = json(resolve_policy(&cfg, &state, &policy, c.now, c.grace));
+    assert_eq!(got, expected, "{}", c.name);
+    got
 }
 
 fn build_policy() -> PolicyFile {

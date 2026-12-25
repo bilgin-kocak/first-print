@@ -1,5 +1,5 @@
 //! What the contracts' tests and the fuzz target share: test keys, claims
-//! signed with them, and a model of the policy rules. It is only ever a
+//! signed with them, and a model of the oracle's rules. It is only ever a
 //! dev-dependency, so none of it gets into a contract's wasm.
 
 pub mod model;
