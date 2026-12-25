@@ -2,6 +2,9 @@
 //! First Print market (SPEC §5.2, PLAN C12): a binary pari-mutuel market on
 //! one oracle resolution. It exists to show a consumer settling on the
 //! oracle; it is a demo, not a trading venue.
+//!
+//! Some contract functions have `//` comments. A `///` one would become part of
+//! the wasm, and this source has to build the deployed one.
 
 use fp_types::{OracleClient, Policy, Resolution};
 use soroban_sdk::{
@@ -118,6 +121,7 @@ pub enum DataKey {
     Position(u64, Address),
 }
 
+// TTLs as in the oracle: extended to 120 days once below 30 (PLAN C11).
 pub const DAY_LEDGERS: u32 = 17_280;
 pub const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
 pub const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
@@ -182,6 +186,8 @@ fn bump_instance(env: &Env) {
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
+// The constructor stores the config and `NextId`, and nothing removes them, so
+// no `unwrap` in this file can fail.
 fn config(env: &Env) -> MarketConfig {
     env.storage().instance().get(&DataKey::Config).unwrap()
 }
@@ -271,6 +277,10 @@ pub fn payout(state: State, yes_pool: i128, no_pool: i128, pos: &Position) -> i1
             if stake == 0 {
                 0
             } else {
+                // Fits an i128: the token is XLM, whose supply fits an i64, so
+                // the product stays below 2^126. With another token an overflow
+                // would trap (`overflow-checks`), never pay a wrong amount.
+                // `winning` includes this stake, so it isn't zero.
                 stake * (yes_pool + no_pool) / winning
             }
         }
@@ -291,6 +301,12 @@ impl MarketContract {
         bump_instance(&env);
     }
 
+    // The creator signs. Returns the market's id. Refuses another oracle or
+    // token than the constructor's, a close that isn't in the future or is after
+    // `resolve_by`, and a question that is empty or over 200 bytes
+    // (`InvalidTerms`). Refuses a series that the oracle doesn't have
+    // (`SeriesUnknown`), and a scale (`ScaleMismatch`) or a label
+    // (`LabelNotAllowed`) that isn't the series'.
     pub fn create(env: Env, creator: Address, terms: Terms) -> Result<u64, Error> {
         bump_instance(&env);
         creator.require_auth();
@@ -342,6 +358,10 @@ impl MarketContract {
         Ok(id)
     }
 
+    // The user signs, and `amount` moves from them into the contract. They may
+    // bet again, also on the other side. Refuses an amount below 1
+    // (`InvalidAmount`), an unknown market (`MarketNotFound`) and every bet
+    // from `betting_closes_at` on (`BettingClosed`).
     pub fn bet(env: Env, user: Address, id: u64, side: Side, amount: i128) -> Result<(), Error> {
         bump_instance(&env);
         user.require_auth();
@@ -351,6 +371,9 @@ impl MarketContract {
             m.state == State::Open && env.ledger().timestamp() < m.terms.betting_closes_at,
             Error::BettingClosed,
         )?;
+        // Taking the money before storing the bet is safe. The host refuses a
+        // call back into a contract that is still running, and a failure
+        // further down undoes the transfer.
         token::Client::new(&env, &m.terms.token).transfer(
             &user,
             env.current_contract_address(),
@@ -407,6 +430,10 @@ impl MarketContract {
         Ok(state)
     }
 
+    // The user signs, and is paid their share of the pool or their refund.
+    // Returns the amount. Refuses an unknown market (`MarketNotFound`), one that
+    // isn't settled (`NotSettled`), a second claim (`AlreadyClaimed`), and a
+    // user who never bet or bet only on the losing side (`NothingToClaim`).
     pub fn claim(env: Env, user: Address, id: u64) -> Result<i128, Error> {
         bump_instance(&env);
         user.require_auth();
@@ -427,23 +454,29 @@ impl MarketContract {
         Ok(amount)
     }
 
-    // -- reads ---------------------------------------------------------------
+    // -- reads, which nobody has to sign -------------------------------------
 
+    // The terms, both pools, the state and the oracle's answer, or
+    // `MarketNotFound`.
     pub fn market(env: Env, id: u64) -> Result<Market, Error> {
         bump_instance(&env);
         load_market(&env, id)
     }
 
+    // The user's bets, and whether they have claimed. All zero for a user
+    // without a bet and for an unknown market.
     pub fn position(env: Env, id: u64, user: Address) -> Position {
         bump_instance(&env);
         load_position(&env, id, &user).unwrap_or_default()
     }
 
+    // Ids start at 0, so this is also the id of the next market.
     pub fn market_count(env: Env) -> u64 {
         bump_instance(&env);
         env.storage().instance().get(&DataKey::NextId).unwrap()
     }
 
+    // The oracle and the token of every market here.
     pub fn config(env: Env) -> MarketConfig {
         bump_instance(&env);
         config(&env)

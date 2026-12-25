@@ -1,5 +1,6 @@
 #![no_std]
-// The constructor takes the seven configuration values the SPEC lists plus `env`.
+// The constructor takes the SPEC's six configuration values, `as_of_grace` from
+// PLAN C8, and `env`.
 #![allow(clippy::too_many_arguments)]
 //! First Print oracle (SPEC §5.1 with PLAN §3 clarifications C1–C11).
 //!
@@ -8,6 +9,9 @@
 //! signatures over the canonical claim; it becomes final once its challenge
 //! window passes without a bonded challenge. Nothing is ever updated in place
 //! or deleted: a revision is a new vintage.
+//!
+//! Some contract functions have `//` comments. A `///` one would become part of
+//! the wasm, and this source has to build the deployed one.
 
 use fp_types::{
     canonical_claim, claim_message, effective_status, is_skipped, label_index, live_vintage,
@@ -159,6 +163,8 @@ fn bump_instance(env: &Env) {
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
+// Neither `unwrap` can fail. The constructor stores both entries or fails as a
+// whole, and nothing removes them.
 fn load_config(env: &Env) -> OracleConfig {
     env.storage().instance().get(&DataKey::Config).unwrap()
 }
@@ -387,6 +393,7 @@ impl Oracle {
             cfg.admin.clone()
         } else {
             v.status = Status::Voided;
+            // `challenge` stored it when it made the record `Disputed`.
             v.challenger.clone().unwrap()
         };
         state.vintages.set(i, v);
@@ -460,6 +467,9 @@ impl Oracle {
             let j = j as u32;
             if let Some((_, w)) = live_vintage(&state, &l) {
                 let other = w.input.released_at;
+                // `j == idx` can't come up: step 2 refused a label with a live
+                // record, and a series has each label once. It stays because
+                // the deployed contract has it.
                 let in_order = (j < idx && other < v.released_at)
                     || (j > idx && v.released_at < other)
                     || j == idx;
@@ -549,6 +559,9 @@ impl Oracle {
             env.ledger().timestamp() < v.finalizes_at,
             Error::ChallengeWindowClosed,
         )?;
+        // Taking the bond before storing the dispute is safe. The host refuses
+        // a call back into a contract that is still running, and a failure
+        // further down undoes the transfer.
         if cfg.bond_amount > 0 {
             token::Client::new(&env, &cfg.bond_token).transfer(
                 &challenger,
@@ -572,7 +585,7 @@ impl Oracle {
         Ok(())
     }
 
-    // -- reads ---------------------------------------------------------------
+    // -- reads, which nobody has to sign -------------------------------------
 
     /// Resolves a policy for (series, period). Extends the entries it reads.
     pub fn resolve(
@@ -596,6 +609,7 @@ impl Oracle {
         ))
     }
 
+    // The unit, scale and labels of a registered series, else `SeriesUnknown`.
     pub fn series(env: Env, id: Symbol) -> Result<SeriesConfig, Error> {
         bump_instance(&env);
         load_series(&env, &id)
@@ -614,11 +628,13 @@ impl Oracle {
         Ok(with_computed_status(&env, state))
     }
 
+    // The keys that may sign, by index, and how many of them a proposal needs.
     pub fn attestors(env: Env) -> AttestorSet {
         bump_instance(&env);
         attestor_set(&env)
     }
 
+    // The constructor's values, except for the attestors.
     pub fn config(env: Env) -> OracleConfig {
         bump_instance(&env);
         load_config(&env)

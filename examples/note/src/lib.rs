@@ -68,6 +68,7 @@ pub struct Fixed {
     pub amount: i128,
 }
 
+// TTLs as in the oracle: extended to 120 days once below 30 (PLAN C11).
 pub const DAY_LEDGERS: u32 = 17_280;
 pub const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
 pub const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
