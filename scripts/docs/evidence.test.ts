@@ -8,11 +8,12 @@ import {
   revisionBlock,
   rulesBlock,
   stormBlock,
+  termsBlock,
 } from "./evidence";
 import { readInputs } from "./inputs";
 
 const inputs = readInputs(resolve(__dirname, "../.."));
-const { answers, bond, cancelled, court, feed, guide, indices, jobs, markets, revision, storms, treasury } = inputs;
+const { answers, bond, cancelled, court, feed, guide, indices, jobs, markets, revision, storms, terms, treasury } = inputs;
 const rowsOf = (block: string) => block.split("\n").filter((l) => l.startsWith("| "));
 
 describe("fixtures/cases/argentina-gdp-2013.json", () => {
@@ -35,6 +36,29 @@ describe("docs/EVIDENCE.md", () => {
     ]);
     expect(block).toContain(`read on ${answers.retrieved_at.slice(0, 10)}`);
     expect(block).toContain("(fixtures/markets/revised-answers.json)");
+  });
+
+  it("shows how much is traded under terms that leave out later revisions, on every kind of market", () => {
+    const block = termsBlock(inputs);
+    expect(block).toContain("**The other 198 all leave out later revisions, and 98.8% of everything traded on Kalshi is under them.** Of these, 194 use the same sentence:");
+    expect(block).toContain(`> “${terms.kalshi.read.sentence}”`);
+    expect(block).toContain("| Sports | 176.9 billion | 99.4% |");
+    expect(block).toContain("| Politics | 1.5 billion | 62.9% |");
+    const rows = rowsOf(block).filter((r) => r.includes("polymarket.com"));
+    expect(rows.map((r) => r.split(" | ").filter((_, n) => n !== 3))).toEqual([
+      ["| What stands when the market is settled", "128", "$3.5 billion", "`AsOf(t)`, with `t` at the settlement |"],
+      ["| What stands when the market's time is up", "9", "$220.4 million", "`AsOf(t)`, with `t` at the end of that time |"],
+      ["| What is published first", "3", "$134.4 million", "`FirstPrint` |"],
+    ]);
+    for (const { example } of terms.polymarket.rules) expect(block).toContain(`(https://polymarket.com/event/${example.slug}): “${example.sentence}”`);
+    expect(block).toContain("read on 2026-12-25 10:51 UTC");
+  });
+
+  it("doesn't claim that all terms leave out revisions once one of them doesn't", () => {
+    const { kalshi, polymarket } = terms;
+    const open = { ...terms, kalshi: { ...kalshi, read: { ...kalshi.read, without: [["OPEN", 5] as [string, number]] } } };
+    expect(() => termsBlock({ ...inputs, terms: open })).toThrow(/need words of their own/);
+    expect(() => termsBlock({ ...inputs, terms: { ...terms, polymarket: { ...polymarket, unsorted: ["odd"] } } })).toThrow(/need words of their own/);
   });
 
   it("shows what paid on the quarter whose advance estimate was cancelled", () => {

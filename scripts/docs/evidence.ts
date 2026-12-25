@@ -2,7 +2,8 @@
 import { EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { FeedRound } from "../feed-history";
 import type { SeriesAnswers, Tally } from "../revised-answers";
-import { ESTIMATES, answer, fetched, isoUtc, link, mainnetTx, outcome, policy, scaled, table, thousands, trillions, writeTx } from "./format";
+import type { Counts } from "../revision-rules";
+import { ESTIMATES, answer, billions, fetched, isoUtc, link, mainnetTx, millions, outcome, percent, policy, scaled, table, thousands, trillions, writeTx } from "./format";
 import type { Inputs, JudgmentFigure } from "./inputs";
 
 export const of = ({ changed, followed }: SeriesAnswers, what: "reports" | "questions") => `${changed[what]} of ${followed[what]}`;
@@ -27,6 +28,44 @@ export function answersBlock(i: Inputs): string {
       [row("Jobs added in a month", "reports", jobs), row("Real GDP growth in a quarter", "quarters", growth)],
     ),
     `_${fetched(retrieved_at, ["fixtures/markets/revised-answers.json"])} The file holds every question with what Kalshi paid, and the figures from ALFRED, the St. Louis Fed's archive of past versions. A report counts once a later estimate has followed it._`,
+  ].join("\n\n");
+}
+
+/** The policy that says the same as a rule on Polymarket. */
+const SAME_AS: Record<Counts, string> = {
+  "what is published first": "`FirstPrint`",
+  "what stands when the market's time is up": "`AsOf(t)`, with `t` at the end of that time",
+  "what stands when the market is settled": "`AsOf(t)`, with `t` at the settlement",
+};
+
+/** What the terms on two prediction markets say about a result that is revised later, and how much is traded under them. */
+export function termsBlock(i: Inputs): string {
+  const { kalshi: k, polymarket: p, retrieved_at } = i.terms;
+  const { leave_out, read, missing } = k;
+  if (read.without.length > 0 || p.unsorted.length > 0) throw new Error("terms that say something else need words of their own here");
+  const large = k.categories.filter(([, contracts]) => contracts >= 1e9);
+  const total = (of: "events" | "volume_usd") => p.rules.reduce((t, r) => t + r[of], 0);
+  const usd = (n: number) => `$${n >= 1e9 ? billions(n) : millions(n)}`;
+  return [
+    `Kalshi's API lists ${thousands(String(k.series))} series, with ${billions(k.contracts)} contracts traded. We read the terms behind most of that trading, ${leave_out.terms + missing.length} documents. At ${missing.length} of their addresses there is nothing to read. **The other ${leave_out.terms} all leave out later revisions, and ${percent(leave_out.contracts, k.contracts)} of everything traded on Kalshi is under them.** Of these, ${read.with_it.length} use the same sentence:`,
+    `> “${read.sentence}”`,
+    table(
+      ["Kalshi's category", "Contracts traded", "Of those, under terms that leave out later revisions"],
+      large.map(([category, contracts, covered]) => [category, billions(contracts), percent(covered, contracts)]),
+    ),
+    `The rest of each category is under terms we didn't read. The other ${k.categories.length - large.length} categories are smaller. On First Print this sentence is \`AsOf(t)\`, with \`t\` at the contract's end.`,
+    `Polymarket's rules choose more than one version. Of its ${p.events} most traded events that ended in the past year, ${total("events")} have a sentence on later corrections, with ${usd(total("volume_usd"))} traded:`,
+    table(
+      ["What counts", "Events", "Traded", "The sentence in the most traded one", "On First Print"],
+      p.rules.map((r) => [
+        r.counts.replace(/^w/, "W"),
+        String(r.events),
+        usd(r.volume_usd),
+        `${link(r.example.title, `https://polymarket.com/event/${r.example.slug}`)}: “${r.example.sentence}”`,
+        SAME_AS[r.counts],
+      ]),
+    ),
+    `_${fetched(retrieved_at, ["fixtures/markets/revision-rules.json"])} The file names every document with the contracts traded under it. These are the terms published that day, and an older series may have been traded under earlier ones._`,
   ].join("\n\n");
 }
 
@@ -228,6 +267,7 @@ export function feedBlock(i: Inputs): string {
 
 export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
   answers: answersBlock(i),
+  terms: termsBlock(i),
   cancelled: cancelledBlock(i),
   storm: stormBlock(i),
   revision: revisionBlock(i),

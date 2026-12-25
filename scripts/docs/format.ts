@@ -1,8 +1,8 @@
 /** How the generated documents write values, times, links and outcomes. */
 import { parsePolicy, settledAnswer, settledOutcome, type Deployment, type MarketRecord } from "@first-print/chain";
-import { EXPLORER, SERIES, formatPeriod, scaled, xlm, type SeriesDefinition } from "@first-print/core";
+import { EXPLORER, SERIES, billions, formatPeriod, millions, percent, scaled, trillions, xlm, type SeriesDefinition } from "@first-print/core";
 
-export { formatPeriod, scaled, xlm };
+export { billions, formatPeriod, millions, percent, scaled, trillions, xlm };
 
 export const DEMO_PATH = "deployments/testnet.json";
 
@@ -91,11 +91,6 @@ export function duration(seconds: number): string {
 }
 
 export const thousands = (n: string) => Math.floor(Number(n)).toLocaleString("en-US");
-
-/** 2190536 million US dollars → "$2.19 trillion". */
-export const trillions = (usdMillions: string) => `$${(Number(usdMillions) / 1e6).toFixed(2)} trillion`;
-
-export const millions = (n: number) => `${(n / 1e6).toFixed(1)} million`;
 
 /** 440 basis points → "4.40%". */
 export const bps = (n: number) => `${(n / 100).toFixed(2)}%`;

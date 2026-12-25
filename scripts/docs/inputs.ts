@@ -7,6 +7,7 @@ import type { FeedHistory } from "../feed-history";
 import type { LaborIndexEntry } from "../labor-fixtures";
 import type { CancelledEstimate, JobsReport, KalshiTotals, MarketEvidence, PolymarketTotals } from "../market-evidence";
 import type { RevisedAnswers } from "../revised-answers";
+import type { RevisionRules } from "../revision-rules";
 import type { StormBond } from "../storm-bond";
 import type { StormDocument } from "../storm-fixtures";
 import type { StellarDemand } from "../stellar-demand";
@@ -79,6 +80,8 @@ export interface Inputs {
   markets: MarketEvidence;
   /** fixtures/markets/revised-answers.json */
   answers: RevisedAnswers;
+  /** fixtures/markets/revision-rules.json */
+  terms: RevisionRules;
   /** fixtures/markets/gdp-q3-2025.json */
   cancelled: CancelledEstimate;
   /** fixtures/markets/jobs-june-2025.json */
@@ -127,6 +130,7 @@ export function readInputs(root: string): Inputs {
     live: written<"live">(LIVE_PATH),
     markets: read<"markets">("fixtures/markets/gdp-q3-2026.json"),
     answers: read<"answers">("fixtures/markets/revised-answers.json"),
+    terms: read<"terms">("fixtures/markets/revision-rules.json"),
     cancelled: read<"cancelled">("fixtures/markets/gdp-q3-2025.json"),
     jobs: read<"jobs">("fixtures/markets/jobs-june-2025.json"),
     totals: read<"totals">("fixtures/markets/kalshi-totals.json"),

@@ -1,6 +1,6 @@
 /** The README's first half: the problem in numbers, how often it decides, and one real case for each kind of contract. */
 import { of, part } from "./evidence";
-import { ESTIMATES, answer, formatPeriod, formatValue, isoUtc, link, mainnetTx, millions, outcome, scaled, table, trillions, writeTx, xlm } from "./format";
+import { ESTIMATES, answer, billions, formatPeriod, formatValue, isoUtc, link, mainnetTx, millions, outcome, percent, scaled, table, trillions, writeTx, xlm } from "./format";
 import type { Inputs } from "./inputs";
 
 /** The quarter whose two estimates the README opens with. */
@@ -9,6 +9,7 @@ export const ASKED = { series: "US_REAL_GDP_SAAR", period: 20263 } as const;
 /** Where docs/EVIDENCE.md tells each story. */
 const STORY = {
   often: "docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid",
+  terms: "docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count",
   cancelled: "docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed",
   court: "docs/EVIDENCE.md#it-has-already-been-to-court",
   storm: "docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on",
@@ -68,6 +69,34 @@ export function stellarBlock({ demand: { postings, debt } }: Inputs): string {
   ].join(" ");
 }
 
+/** The three policies, and who writes the same rule into a contract today. */
+export function policiesBlock(i: Inputs): string {
+  const { leave_out, contracts } = i.terms.kalshi;
+  return table(
+    ["Policy", "Answers with", "Until then", "Who writes this rule by hand today"],
+    [
+      [
+        "`FirstPrint`",
+        "The first estimate that wasn't cancelled, once it is `Final`",
+        "`Pending`. If a dispute voids the first print, the answer waits for a corrected one. It never moves on to the second estimate.",
+        `${link("The US Treasury", STORY.rules)}, for ${trillions(i.treasury.outstanding.usd_millions)} of inflation-protected bonds`,
+      ],
+      [
+        "`Label(l)`",
+        "The estimate named `l`, for example `Label(SECOND)`, once it is `Final`",
+        "`Pending`, or `Unavailable` if that release was cancelled",
+        `${link("Kalshi on US growth", STORY.rules)}, for ${millions(Number(i.totals.gdp.advance_estimate.volume_contracts))} contracts: the advance estimate`,
+      ],
+      [
+        "`AsOf(t)`",
+        "The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed",
+        "`Pending`",
+        `${link("Kalshi's general terms", STORY.terms)}, for ${percent(leave_out.contracts, contracts)} of its trading: what stood when the contract ended`,
+      ],
+    ],
+  );
+}
+
 /** One real case for each kind of contract that pays on an official number, with both figures it could have paid on. */
 export function casesBlock(i: Inputs): string {
   const { kalshi } = i.cancelled;
@@ -79,7 +108,7 @@ export function casesBlock(i: Inputs): string {
   const [bulletin, report] = storms;
   if (!first || !before || !bulletin || !report) throw new Error("a case is incomplete");
   const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
-  const contracts = millions(Number(i.totals.gdp.advance_estimate.volume_contracts) + Number(i.totals.payrolls.own_report.volume_contracts));
+  const { leave_out, contracts } = i.terms.kalshi;
   return [
     table(
       ["Who pays on an official number", "One figure", "The other figure", "On First Print"],
@@ -110,6 +139,6 @@ export function casesBlock(i: Inputs): string {
         ],
       ],
     ),
-    `None of them used First Print. ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} contracts on Kalshi and $${millions(Number(i.onChain.us_gdp.volume_usd))} traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](${STORY.rules}), which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.`,
+    `None of them used First Print. The same choice stands in the terms of ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, and in the terms behind ${link(`**${percent(leave_out.contracts, contracts)} of everything traded on Kalshi**`, STORY.terms)}, ${billions(leave_out.contracts)} contracts on sports, crypto prices, elections, the weather and more. Today that choice is ${link("a sentence", STORY.rules)}, which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.`,
   ].join("\n\n");
 }

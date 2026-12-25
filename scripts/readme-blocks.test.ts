@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
-import { casesBlock, couponsBlock, oftenBlock, problemBlock, stellarBlock } from "./docs/overview";
+import { casesBlock, couponsBlock, oftenBlock, policiesBlock, problemBlock, stellarBlock } from "./docs/overview";
 import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, refusedBlock, seriesBlock, settledBlock } from "./readme-blocks";
 
 const files = readInputs(resolve(__dirname, ".."));
@@ -59,8 +59,17 @@ describe("README.md", () => {
     // The policies' code names come later in the README, with the table that explains them.
     expect(block).not.toMatch(/`(FirstPrint|Label|AsOf)/);
     expect(rest).toEqual([]);
-    expect(block).toContain("None of them used First Print. $2.19 trillion of US inflation-protected bonds, 34.8 million contracts on Kalshi and $8.6 million traded on Polymarket");
+    expect(block).toContain("None of them used First Print. The same choice stands in the terms of $2.19 trillion of US inflation-protected bonds, and in the terms behind [**98.8% of everything traded on Kalshi**]");
+    expect(block).toContain("268.5 billion contracts on sports, crypto prices, elections, the weather and more");
     expect(() => casesBlock({ ...inputs, storms: [] })).toThrow(/a case is incomplete/);
+  });
+
+  it("says who writes each policy into a contract by hand today", () => {
+    const [first, label, asOf, ...rest] = rowsOf(policiesBlock(inputs));
+    expect(first).toMatch(/^\| `FirstPrint` \|.*\| \[The US Treasury\]\(.*\), for \$2\.19 trillion of inflation-protected bonds \|$/);
+    expect(label).toMatch(/^\| `Label\(l\)` \|.*\| \[Kalshi on US growth\]\(.*\), for 14\.6 million contracts: the advance estimate \|$/);
+    expect(asOf).toMatch(/^\| `AsOf\(t\)` \|.*\| \[Kalshi's general terms\]\(.*\), for 98\.8% of its trading: what stood when the contract ended \|$/);
+    expect(rest).toEqual([]);
   });
 
   it("names the contracts of the live deployment and of the last demo run", () => {

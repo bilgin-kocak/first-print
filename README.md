@@ -61,7 +61,7 @@ It isn't only GDP, and it isn't only prediction markets. In each of these cases 
 | **Storm insurance.** What did [Mexico's $100 million bond](docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on) pay after Hurricane Patricia? Its terms named the final report. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid | A contract that names the final report waits for it, as the bond did. |
 | **Bonds linked to growth or inflation.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said | The series, the quarter and the version are fixed when the note is issued. |
 
-None of them used First Print. $2.19 trillion of US inflation-protected bonds, 34.8 million contracts on Kalshi and $8.6 million traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
+None of them used First Print. The same choice stands in the terms of $2.19 trillion of US inflation-protected bonds, and in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), 268.5 billion contracts on sports, crypto prices, elections, the weather and more. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
 
 <!-- END generated:cases -->
 
@@ -98,11 +98,15 @@ flowchart LR
 4. The **oracle** stores the version as `Proposed`, and it reads as `Final` once the challenge window has passed. Until then anyone can dispute it, and the admin keeps it or voids it. No call changes a stored value or deletes a record: a revision is always a new version.
 5. A **market**, a note or any other contract asks the oracle for the version it named.
 
-| Policy | Answers with | Until then |
-|---|---|---|
-| `FirstPrint` | The first estimate that wasn't cancelled, once it is `Final` | `Pending`. If a dispute voids the first print, the answer waits for a corrected one. It never moves on to the second estimate. |
-| `Label(l)` | The estimate named `l`, for example `Label(SECOND)`, once it is `Final` | `Pending`, or `Unavailable` if that release was cancelled |
-| `AsOf(t)` | The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed | `Pending` |
+<!-- BEGIN generated:policies -->
+
+| Policy | Answers with | Until then | Who writes this rule by hand today |
+|---|---|---|---|
+| `FirstPrint` | The first estimate that wasn't cancelled, once it is `Final` | `Pending`. If a dispute voids the first print, the answer waits for a corrected one. It never moves on to the second estimate. | [The US Treasury](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), for $2.19 trillion of inflation-protected bonds |
+| `Label(l)` | The estimate named `l`, for example `Label(SECOND)`, once it is `Final` | `Pending`, or `Unavailable` if that release was cancelled | [Kalshi on US growth](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), for 14.6 million contracts: the advance estimate |
+| `AsOf(t)` | The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed | `Pending` | [Kalshi's general terms](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), for 98.8% of its trading: what stood when the contract ended |
+
+<!-- END generated:policies -->
 
 A market pays on `value > threshold` (or ≥, <, ≤). It **refunds every stake** if the answer is `Unavailable`, if it is still `Pending` at the market's deadline, or if nobody bet on the winning side.
 
