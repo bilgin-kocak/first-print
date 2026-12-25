@@ -58,11 +58,11 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 
 ### `pnpm test`
 
-Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the README generator, the quoted evidence and the web app (jsdom).
+Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in them, the quoted evidence and the web app (jsdom).
 
 ```
- Test Files  42 passed (42)
-      Tests  861 passed (861)
+ Test Files  48 passed (48)
+      Tests  888 passed (888)
 ```
 
 ### `pnpm test:rust`
@@ -104,7 +104,7 @@ What it does:
 
 It ends with a `9. Summary` table, one line per step with an explorer link, and writes every contract ID and transaction hash to `deployments/testnet.json`. Then:
 - `pnpm cost-report` reads each transaction's resources and fees back from RPC into `docs/COSTS.md`.
-- `pnpm readme` regenerates the README tables.
+- `pnpm readme` regenerates the tables in `README.md` and `docs/`.
 
 Testnet is reset from time to time; the demo always deploys from scratch, so just run it again.
 
@@ -174,12 +174,12 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
 | `pnpm fetch:labor`, `pnpm fetch:storms` | Download the attested-only documents: June 2025's payroll figure from the St. Louis Fed's archive (`fixtures/labor/`) and Hurricane Patricia's from the National Hurricane Center (`fixtures/storms/`). Files already there are kept unless you add `--refresh`. |
-| `pnpm fetch:evidence [markets\|answers\|rules\|storm\|feeds\|contracts\|open]` | Refetch what the README and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `storm` reads the terms of a bond that paid Mexico by a hurricane's pressure, and what it paid (`fixtures/cases/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). `open` reads Kalshi's markets on the questions ours ask about the next figures, and works until those close in January 2027. It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
+| `pnpm fetch:evidence [markets\|answers\|rules\|storm\|feeds\|contracts\|open]` | Refetch what [docs/EVIDENCE.md](docs/EVIDENCE.md) and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `storm` reads the terms of a bond that paid Mexico by a hurricane's pressure, and what it paid (`fixtures/cases/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). `open` reads Kalshi's markets on the questions ours ask about the next figures, and works until those close in January 2027. It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
 | `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
 | `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |
-| `pnpm readme [--check]` | Regenerate (or check) the README tables from `deployments/*.json`, fixtures and `docs/costs.json` |
+| `pnpm readme [--check]` | Regenerate (or check) the tables in `README.md`, `docs/EVIDENCE.md`, `docs/EXAMPLES.md` and `docs/DEPLOYMENTS.md`, and all of `docs/LIVE_CAPTURE.md`, from `deployments/*.json`, `fixtures/`, `docs/costs.json` and the watch logs. Each table stands between two `generated:` markers. The text around it is written by hand. |
 | `pnpm lint` | ESLint plus `tsc --noEmit` for the Node and web projects |
 
 ## Environment variables
@@ -214,19 +214,19 @@ A push made by a workflow doesn't start another one. After `live.yml` commits a 
 | `fp verify` shows `bea.gov unreachable` | It used the committed PDF instead and says so; the check is still the memo comparison. |
 | Horizon 404 for a 2025 posting | SDF's Horizon doesn't keep that history. `fp verify` reads the posting from the history archive instead. |
 | `pnpm cost-report` fails with `NOT_FOUND` | RPC keeps transactions for about 7 days. Run it soon after `pnpm demo`. |
-| CI fails on `pnpm readme --check` | A deployment file changed without regenerating the README. Run `pnpm readme` and commit. |
+| CI fails on `pnpm readme --check` | A deployment file changed without regenerating the tables. Run `pnpm readme` and commit. |
 
 ## Repo conventions for coding agents
 
 - **Layout:**
   - `contracts/oracle`, `contracts/market` and `contracts/feed` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder. The feed shows one of the oracle's series through SEP-40, Stellar's draft standard for price oracles.
-  - `examples/note` and `examples/swap` are consumer contracts: a GDP-linked note that `pnpm demo` issues twice, and a swap on the revision between two estimates. The README quotes the part between their `readme` markers, so run `pnpm readme` after changing one.
+  - `examples/note` and `examples/swap` are consumer contracts: a GDP-linked note that `pnpm demo` issues twice, and a swap on the revision between two estimates. The README and [docs/EXAMPLES.md](docs/EXAMPLES.md) quote the part between their `readme` markers, so run `pnpm readme` after changing one.
   - `packages/core` is the TypeScript mirror: constants, claim encoding, policy, extractor and the Commerce filter.
   - `packages/chain` handles network, keys, transactions and deployment files; `packages/bindings` holds the generated clients.
   - `apps/watcher`, `apps/cli` (`fp`) and `apps/web` are the applications; `scripts/` holds the entry points behind `pnpm …`.
 - **Never fabricate** data, transaction hashes, contract IDs or results.
   - `deployments/*.json` are written only by scripts from submitted transactions.
-  - README tables are generated by `pnpm readme`.
+  - The tables in `README.md` and `docs/` are generated by `pnpm readme`. `scripts/docs/documents.ts` lists which blocks belong to which document.
   - Fixtures record their source URL and retrieval time.
 - **Fail closed.** If a hash doesn't match, a title is unknown or a headline is ambiguous, refuse. Never guess a value.
 - **No secrets in the repo.** Keys go in the gitignored `.keys/` or come from the `FP_MASTER_SEED` Actions secret. Only `.env.example` is committed.
