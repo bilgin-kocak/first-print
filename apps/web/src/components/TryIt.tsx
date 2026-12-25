@@ -18,14 +18,20 @@ import {
   verdict,
   type Cmp,
   type KnownValue,
-  type Verdict,
 } from "../question";
+import { useReadings, type Reading } from "../readings";
 import { OpenMarket } from "./OpenMarket";
-import { Ext, Stamp, day as dayName, oneLine, utc, type Answer as StampKind } from "./ui";
+import { Ext, Stamp, day as dayName, oneLine, until, utc, type Answer as StampKind } from "./ui";
 
-type Answer = { state: "loading" } | { state: "ok"; resolution: Resolution } | { state: "error"; error: string };
+type Answer = Reading<Resolution>;
 
-const LOADING: Answer = { state: "loading" };
+interface Rule {
+  key: string;
+  name: string;
+  hint: string;
+  policy: Policy;
+}
+
 /** Width of the slider's handle in px, as in styles.css. Its centre never reaches the ends of the track. */
 const THUMB = 28;
 
@@ -41,17 +47,60 @@ function defaultDay(known: readonly KnownValue[]): string {
   return isoDay(second ? (first.releasedAt + second.releasedAt) / 2 : first.releasedAt);
 }
 
-function explain(figure: Figure, v: Verdict, r: Resolution): string {
+/** An ISO day in words, on one line. */
+const inWords = (day: string) => oneLine(dayName(endOfDay(day)));
+
+/** The rules that name a version of a figure. */
+const versionRules = (figure: Figure): Rule[] => [
+  { key: "FirstPrint", name: "First print", hint: "The first version, revised or not", policy: { tag: "FirstPrint", values: undefined } },
+  ...figure.series.labels.slice(1).map((l) => ({
+    key: l,
+    name: LABEL_NAMES[l] ?? l,
+    hint: "This version and no other",
+    policy: { tag: "Label", values: [l] } as Policy,
+  })),
+];
+
+/** The rule that names a day. */
+const dateRule = (day: string): Rule => ({
+  key: "AsOf",
+  name: "As of a date",
+  hint: `The latest version on the oracle that was out by ${inWords(day)}`,
+  policy: { tag: "AsOf", values: [endOfDay(day)] },
+});
+
+/** Asks the oracle for one figure under each of `rules`. New `rules` are asked again, so memoize them. */
+function useAnswers(deployment: Deployment | undefined, figure: Figure, period: number, rules: readonly Rule[]) {
+  const calls = useMemo(
+    () =>
+      deployment && period
+        ? Object.fromEntries(rules.map(({ policy }) => [question(deployment, figure, period, policy), () => readResolution(deployment, figure.series.id, period, policy)]))
+        : undefined,
+    [deployment, figure, period, rules],
+  );
+  const read = useReadings(calls);
+  return rules.map((r) => ({ ...r, a: read(question(deployment, figure, period, r.policy)) }));
+}
+const question = (d: Deployment | undefined, figure: Figure, period: number, p: Policy) => `${d?.file}/${figure.series.id}/${period}/${policyCode(p)}`;
+
+function explain(figure: Figure, { key, a }: Rule & { a: Answer }): string {
+  if (a.state === "loading") return "Asking the oracle";
+  if (a.state === "failed") return "Couldn’t be read just now";
+  const r = a.value;
   if (r.tag === "Ready") return `${LABEL_NAMES[r.values[1]] ?? r.values[1]}, ${oneLine(figure.value(r.values[0]))}`;
-  return v === "VOID" ? "This version was cancelled" : "No final version yet";
+  if (r.tag === "Unavailable") return "This version was cancelled";
+  return key === "AsOf" ? "No answer yet" : "No final version yet";
 }
 
-function summary(states: ReadonlyArray<Answer["state"]>, outcomes: number): string {
+function summary(answers: readonly Answer[], outcomes: number): string {
   if (outcomes > 1) return "Same question, opposite outcomes. Only the rule differs.";
-  if (states.includes("loading")) return "Asking the oracle…";
-  if (states.includes("error")) return "Some answers couldn’t be read from the oracle. Reload the page to ask again.";
-  if (outcomes === 1) return "Every final version gives the same outcome at this threshold. Move the slider between two of them to split it.";
-  return "Nothing is final for this period yet.";
+  if (answers.some((a) => a.state === "loading")) return "Asking the oracle…";
+  if (answers.some((a) => a.state === "failed")) return "Some answers couldn’t be read from the oracle. Reload the page to ask again.";
+  const final = new Map(answers.flatMap((a) => (a.state === "ok" && a.value.tag === "Ready" ? [[a.value.values[1], a.value.values[0]] as const] : [])));
+  if (final.size === 0) return "Nothing is final for this period yet.";
+  if (final.size === 1) return "Only one version is final so far, so every rule that has an answer gives the same outcome.";
+  if (new Set(final.values()).size === 1) return "The final versions all give the same figure, so no threshold splits them.";
+  return "Every final version gives the same outcome at this threshold. Move the slider between two of them to split it.";
 }
 
 /**
@@ -141,29 +190,13 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
   const [changed, setChanged] = useState<{ cmp?: Cmp; threshold?: number }>({});
   const [days, setDays] = useState<Record<number, string>>({});
   const [picked, setPicked] = useState("FirstPrint");
-  const [answers, setAnswers] = useState<Record<string, Answer>>({});
 
   const known = useMemo(() => (deployment ? knownValues(deployment, figure.series, period) : []), [deployment, figure, period]);
   const { cmp, threshold } = { ...opening(known.map((k) => k.value)), ...changed };
   const day = days[period] ?? defaultDay(known);
-  const options = useMemo(
-    () => [
-      { key: "FirstPrint", name: "First print", hint: "The first version, revised or not", policy: { tag: "FirstPrint", values: undefined } as Policy },
-      ...figure.series.labels.slice(1).map((l) => ({
-        key: l,
-        name: LABEL_NAMES[l] ?? l,
-        hint: "This version and no other",
-        policy: { tag: "Label", values: [l] } as Policy,
-      })),
-      {
-        key: "AsOf",
-        name: "As of a date",
-        hint: `The latest version out by ${oneLine(dayName(`${day}T00:00:00Z`))}`,
-        policy: { tag: "AsOf", values: [endOfDay(day)] } as Policy,
-      },
-    ],
-    [figure, day],
-  );
+  // Apart, so that a new date asks for that rule only.
+  const onVersion = useAnswers(deployment, figure, period, useMemo(() => versionRules(figure), [figure]));
+  const onDate = useAnswers(deployment, figure, period, useMemo(() => [dateRule(day)], [day]));
 
   function pick(next: Asked) {
     setChosen(next);
@@ -172,24 +205,6 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
   useEffect(() => {
     if (asked) pick(asked);
   }, [asked]);
-
-  const id = (p: Policy) => `${deployment?.file}/${figure.series.id}/${period}/${policyCode(p)}`;
-
-  useEffect(() => {
-    if (!deployment || !period) return;
-    let live = true;
-    for (const { policy } of options) {
-      const key = `${deployment.file}/${figure.series.id}/${period}/${policyCode(policy)}`;
-      const put = (a: Answer) => live && setAnswers((old) => ({ ...old, [key]: a }));
-      readResolution(deployment, figure.series.id, period, policy).then(
-        (resolution) => put({ state: "ok", resolution }),
-        (e: Error) => put({ state: "error", error: e.message }),
-      );
-    }
-    return () => {
-      live = false;
-    };
-  }, [deployment, figure, period, options]);
 
   if (!deployment || !period) {
     return (
@@ -202,13 +217,12 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
     );
   }
 
-  const results = options.map((o) => {
-    const a = answers[id(o.policy)] ?? LOADING;
-    return { ...o, a, v: a.state === "ok" ? verdict(a.resolution, cmp, BigInt(threshold)) : undefined };
-  });
+  const results = [...onVersion, ...onDate].map((r) => ({ ...r, v: r.a.state === "ok" ? verdict(r.a.value, cmp, BigInt(threshold)) : undefined }));
   const decided = new Set(results.map((r) => r.v).filter((v) => v === "YES" || v === "NO"));
   const current = results.find((r) => r.key === picked) ?? results[0]!;
-  const oracle = deployment.contracts!.oracle!.id;
+  const ready = current.a.state === "ok" && current.a.value.tag === "Ready" ? current.a.value.values : undefined;
+  const oracle = deployment.contracts!.oracle!;
+  const firstDay = isoDay(known[0]?.releasedAt ?? 0);
 
   return (
     <section id="try" className="band tint" aria-labelledby="try-h">
@@ -262,33 +276,39 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
                   <button key={r.key} type="button" aria-pressed={r.key === current.key} className="rule" onClick={() => setPicked(r.key)}>
                     <span className="rule-name">{r.name}</span>
                     <span className="rule-hint">{r.hint}</span>
-                    <span className="rule-why">
-                      {r.a.state === "ok" && r.v
-                        ? explain(figure, r.v, r.a.resolution)
-                        : r.a.state === "error"
-                          ? "Oracle read failed"
-                          : "Asking the oracle"}
-                    </span>
-                    <Stamp is={r.v?.toLowerCase() as StampKind | undefined}>{r.v ?? (r.a.state === "error" ? "?" : "…")}</Stamp>
+                    <span className="rule-why">{explain(figure, r)}</span>
+                    <Stamp is={r.v?.toLowerCase() as StampKind | undefined}>{r.v ?? (r.a.state === "failed" ? "?" : "…")}</Stamp>
                   </button>
                 ))}
               </div>
               {current.key === "AsOf" && (
-                <label className="as-of">
-                  As of the end of{" "}
-                  <input
-                    type="date"
-                    value={day}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      if (v) setDays((old) => ({ ...old, [period]: v }));
-                    }}
-                  />{" "}
-                  (UTC)
-                </label>
+                <div className="as-of">
+                  <label>
+                    As of the end of{" "}
+                    <input
+                      key={period}
+                      type="date"
+                      defaultValue={day}
+                      min={firstDay}
+                      max="9999-12-31"
+                      // Half a typed year is a date too, such as 0202-12-01. Only one with something to answer is asked.
+                      onChange={({ target }) => {
+                        if (target.value.length === 10 && target.value >= firstDay) setDays((old) => ({ ...old, [period]: target.value }));
+                      }}
+                      onBlur={({ target }) => {
+                        target.value = day;
+                      }}
+                    />{" "}
+                    (UTC)
+                  </label>
+                  <p>
+                    The oracle gives this answer {until(oracle.as_of_grace)} later, after {oneLine(dayName(endOfDay(day) + BigInt(oracle.as_of_grace)))}, so
+                    that every version out by your date has time to reach it.
+                  </p>
+                </div>
               )}
               <p className={`split ${decided.size > 1 ? "is-split" : ""}`} role="status">
-                {summary(results.map((r) => r.a.state), decided.size)}
+                {summary(results.map((r) => r.a), decided.size)}
               </p>
             </div>
 
@@ -297,12 +317,12 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
               <code>
                 oracle.resolve({figure.series.id}, {period}, {policyCode(current.policy)})
                 <span className="call-answer">
-                  {current.a.state === "ok" ? resolutionCode(current.a.resolution) : current.a.state === "error" ? `No answer: ${current.a.error}` : "…"}
+                  {current.a.state === "ok" ? resolutionCode(current.a.value) : current.a.state === "failed" ? `Couldn’t be read: ${current.a.why}` : "…"}
                 </span>
               </code>
               <p>
-                {current.a.state === "ok" && current.a.resolution.tag === "Ready"
-                  ? `${current.a.resolution.values[0]} means ${figure.value(current.a.resolution.values[0])}. ${figure.by} released it on ${utc(current.a.resolution.values[2])}.`
+                {ready
+                  ? `${ready[0]} means ${figure.value(ready[0])}. ${figure.by} released it on ${(figure.daysOnly ? dayName : utc)(ready[2])}.`
                   : current.v === "WAIT"
                     ? "A market on this rule keeps waiting. If its deadline passes first, it refunds everyone."
                     : ""}
@@ -314,7 +334,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
               )}
               <p className="links">
                 <a href="#build">Use this call in your contract</a>
-                <Ext href={explorer(deployment).contract(oracle)}>Oracle contract</Ext>
+                <Ext href={explorer(deployment).contract(oracle.id)}>Oracle contract</Ext>
               </p>
             </div>
           </div>
@@ -329,7 +349,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
             cmp,
             threshold: BigInt(threshold),
             policy: current.policy,
-            rule: current.key === "AsOf" ? `As of ${day}` : current.name,
+            rule: current.key === "AsOf" ? `As of ${inWords(day)}` : current.name,
           }}
           expected={current.v}
         />

@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import kalshi from "../../../../fixtures/markets/jobs-june-2025.json";
 import { readPeriod } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, PAYEMS, PAYEMS_PERIOD, jobs, monthName, payrollRows, type Deployment, type PayrollRow } from "../data";
 import { JOBS } from "../figures";
 import { askLink } from "../links";
-import { standing, type ChainView } from "./VersionCard";
-import { Ext, Fold, Hash, Stamp, Status, day, utc } from "./ui";
+import { askablePeriods } from "../question";
+import { useReadings } from "../readings";
+import { recordsOf, standing, type Records } from "./VersionCard";
+import { Ext, Fold, Hash, Stamp, Status, Unread, day, utc } from "./ui";
 
 interface Row extends PayrollRow {
   value?: string;
 }
 
-function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low: number; high: number; deployment?: Deployment; chain?: ChainView; now: bigint }) {
+function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low: number; high: number; deployment?: Deployment; chain?: Records; now: bigint }) {
   const ex = explorer(deployment);
   const { doc } = row;
   const record = row.records.at(-1);
@@ -92,20 +94,10 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
     () => payrollRows(deployment).map((r) => ({ ...r, value: r.records.at(-1)?.value ?? r.doc?.extraction.value })),
     [deployment],
   );
-  const [chain, setChain] = useState<ChainView>({ state: "loading" });
-
-  useEffect(() => {
-    if (!deployment) return;
-    let live = true;
-    setChain({ state: "loading" });
-    readPeriod(deployment, PAYEMS.id, PAYEMS_PERIOD).then(
-      (p) => live && setChain({ state: "ok", records: p.vintages }),
-      (e: Error) => live && setChain({ state: "error", error: e.message }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [deployment]);
+  const calls = useMemo(() => deployment && { [PAYEMS_PERIOD]: () => readPeriod(deployment, PAYEMS.id, PAYEMS_PERIOD) }, [deployment]);
+  const read = useReadings(calls)(PAYEMS_PERIOD);
+  // The question box above asks the first deployment.
+  const askable = deployments[0] && askablePeriods(deployments[0], PAYEMS).includes(PAYEMS_PERIOD);
 
   const values = rows.flatMap((r) => (r.value === undefined ? [] : [r.value]));
   const numbers = values.map(Number);
@@ -127,19 +119,17 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
             {kalshi.settled_on} the same day, after {Math.floor(Number(kalshi.growth.volume_contracts)).toLocaleString("en-US")}{" "}
             contracts. <Ext href={kalshi.growth.source_url}>Kalshi API record</Ext>
           </p>
-          <p className="also">
-            <a href={askLink(JOBS, PAYEMS_PERIOD)}>Ask the oracle about it</a>
-          </p>
+          {askable && (
+            <p className="also">
+              <a href={askLink(JOBS, PAYEMS_PERIOD)}>Ask the oracle about it</a>
+            </p>
+          )}
           <p className="notice">
             <strong>These versions are attested-only.</strong> BLS posts no hash of its releases, so nothing ties these documents
             to the government. The oracle takes them on the attestors’ signatures alone and stores them as{" "}
             <code>AttestedOnly</code>. The documents come from ALFRED, the St. Louis Fed’s archive of past data versions.
           </p>
-          {chain.state === "error" && deployment && (
-            <p className="read-failed">
-              <Status tone="warn">Oracle read failed: {chain.error}</Status>
-            </p>
-          )}
+          {read.state === "failed" && <Unread what="The oracle" why={read.why} />}
         </div>
         <div>
           {rows.map((row) => (
@@ -150,7 +140,7 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
               high={Math.max(0, ...numbers)}
               deployment={deployment}
               now={now}
-              chain={deployment ? { ...chain, records: chain.records?.filter((v) => v.input.label === row.label) } : undefined}
+              chain={deployment && recordsOf(read, row.label)}
             />
           ))}
         </div>

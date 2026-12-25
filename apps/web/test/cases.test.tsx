@@ -39,6 +39,11 @@ describe("Cases", () => {
     for (const id of ["evidence", "court", "rules", "revision"]) expect(document.getElementById(id)).toBeTruthy();
   });
 
+  it("doesn't send anyone to an oracle that never heard of the storm", () => {
+    render(<Cases deployments={DEPLOYMENTS.filter((d) => d.kind === "demo")} />);
+    expect(within(card("Storm insurance")).queryByRole("link", { name: "Ask the oracle" })).toBeNull();
+  });
+
   it("says what our own notes paid only when they did", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     expect(card("Bonds linked to growth or inflation").textContent).toContain("two notes with the same terms paid 44 and 53 XLM");

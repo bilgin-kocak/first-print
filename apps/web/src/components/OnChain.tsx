@@ -47,8 +47,8 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
     <Fold id="config" title="The contracts, and how to check their code" say="IDs, signed builds and every step of the demo run">
       <p className="fold-say">
         The answers, statuses, notes and markets above are read from these contracts while you look, and “Verify in your browser” fetches
-        the government’s memo from Horizon. Only your bets, “Open the market” and “Send it anyway” send transactions, on testnet, from
-        accounts your browser makes.
+        the government’s memo from Horizon. The page sends a transaction only when you bet, settle, collect, open a market or press “Send
+        it anyway”: on testnet, from accounts your browser makes.
       </p>
       {deployments.length === 0 && <p>This build has no deployment file.</p>}
       <div className="contracts">
@@ -119,7 +119,7 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
       <h3>Is it the code on GitHub?</h3>
       <p className="code-check">
         Yes, and <Ext href={`${REPO_URL}#check-that-the-live-oracle-runs-this-code`}>two commands check it</Ext>. GitHub built the live
-        contracts from the public source and signed the hash of each one. Every change to the code runs more than 800 tests, three
+        contracts from the public source and signed the hash of each one. Every change to the code runs more than 1,000 tests, three
         minutes of fuzzing and the whole demo on a local network (<Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>).
       </p>
       <p className="quiet">Commerce’s postings are read from {HORIZON_URL}, on Stellar mainnet.</p>

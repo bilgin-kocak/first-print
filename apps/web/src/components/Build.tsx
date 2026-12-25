@@ -1,7 +1,7 @@
 import { REPO_URL } from "../config";
 import type { Deployment } from "../data";
 import { NOTE_COUPON, askCommand } from "../snippets";
-import { Copy, Ext } from "./ui";
+import { Ext, Terminal } from "./ui";
 
 /** Marks the oracle call, which is the only line a contract needs from First Print, and quiets the comments. */
 function Rust({ code }: { code: string }) {
@@ -54,17 +54,7 @@ export function Build({ deployment }: { deployment?: Deployment }) {
         </div>
         <div className="build-code">
           <Rust code={NOTE_COUPON} />
-          {command && (
-            <div className="terminal">
-              <p>
-                <span>Ask the live oracle from a terminal</span>
-                <Copy text={command} label="Copy command" />
-              </p>
-              <pre className="code" tabIndex={0} aria-label="Terminal command">
-                <code>{command}</code>
-              </pre>
-            </div>
-          )}
+          {command && <Terminal title={`Ask the ${deployment?.kind === "live" ? "live " : ""}oracle from a terminal`} command={command} />}
         </div>
       </div>
     </section>

@@ -50,6 +50,17 @@ export function Status({ tone = "neutral", children }: { tone?: Tone; children: 
   return <span className={`status status-${tone}`}>{children}</span>;
 }
 
+/** A contract that gave no answer. */
+export function Unread({ what, why }: { what: string; why: string }) {
+  return (
+    <p className="read-failed">
+      <Status tone="warn">
+        {what} couldn’t be read just now: {why}
+      </Status>
+    </p>
+  );
+}
+
 export type Answer = "yes" | "no" | "wait" | "void";
 
 /** The outcome of a question. The colour always means the same thing: red is NO, blue is YES, yellow has no value yet. */
@@ -124,6 +135,21 @@ export function Copy({ text, label }: { text: string; label: string }) {
     <button type="button" className="copy" onClick={() => void copy()}>
       {said ?? label}
     </button>
+  );
+}
+
+/** A command to copy into a terminal. */
+export function Terminal({ title, command }: { title: string; command: string }) {
+  return (
+    <div className="terminal">
+      <p>
+        <span>{title}</span>
+        <Copy text={command} label="Copy command" />
+      </p>
+      <pre className="code" tabIndex={0} aria-label={title}>
+        <code>{command}</code>
+      </pre>
+    </div>
   );
 }
 

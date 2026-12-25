@@ -44,7 +44,10 @@ beforeEach(() => {
   chain.readFeed.mockImplementation(async (_d, name) => (name === "20263_SECOND" ? 43n : 34n) * TENTH);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("Outside", () => {
   it("shows one question settling both ways on what the feed answers", async () => {
@@ -52,10 +55,12 @@ describe("Outside", () => {
     const [first, second] = [0, 1].map((id) => screen.getByRole("article", { name: `Stellar Hedge market ${id}` }));
     expect(within(first!).getByText("NO")).toBeTruthy();
     expect(within(first!).getByRole("heading").textContent).toBe("Was Q3 2026 real GDP growth above 4.0%? (first print)");
-    expect(await within(first!).findByText("The feed answers 3.4, so NO was paid.")).toBeTruthy();
+    // What the run recorded, until the feed has answered again.
+    expect(within(first!).getByText("The feed answered 3.4, so NO won.")).toBeTruthy();
+    expect(await within(first!).findByText("The feed answered 3.4, so NO won. Asked again just now, it says the same.")).toBeTruthy();
     expect(within(second!).getByText("YES")).toBeTruthy();
     expect(within(second!).getByRole("heading").textContent).toBe("Was Q3 2026 real GDP growth above 4.0%? (second estimate)");
-    expect(within(second!).getByText("The feed answers 4.3, so YES was paid.")).toBeTruthy();
+    expect(within(second!).getByText(/^The feed answered 4\.3, so YES won\./)).toBeTruthy();
     expect(within(second!).getByText("20263_SECOND")).toBeTruthy();
     expect(within(second!).getByText("bettor-yes claimed 100 XLM").getAttribute("href")).toBe(`https://stellar.expert/explorer/testnet/tx/${"5".repeat(64)}`);
     expect(chain.readFeed.mock.calls.map((c) => c[1])).toEqual(["20263_FIRST_PRINT", "20263_SECOND"]);
@@ -79,8 +84,7 @@ describe("Outside", () => {
     };
     render(<Outside deployments={[live, deployment]} />);
     expect(screen.getByRole("link", { name: "Feed contract" }).getAttribute("href")).toMatch(/contract\/CLIVEFEED$/);
-    expect(screen.getByText("Ask the live feed from a terminal")).toBeTruthy();
-    expect(screen.getByLabelText("Terminal command for the feed").textContent).toBe(
+    expect(screen.getByLabelText("Ask the live feed from a terminal").textContent).toBe(
       [
         "stellar contract invoke --network testnet --send=no \\",
         "  --id CLIVEFEED \\",
@@ -90,19 +94,27 @@ describe("Outside", () => {
     );
   });
 
-  it("keeps the recorded answers and says so when the feed can't be read", async () => {
-    chain.readFeed.mockRejectedValue(new Error("rpc down"));
-    render(<Outside deployments={[deployment]} />);
-    await screen.findByText(/couldn’t be read just now \(rpc down\).*answers the demo run recorded/);
-    expect(screen.getByText("The feed answers 3.4, so NO was paid.")).toBeTruthy();
+  it("keeps to what the feed told the market, whatever it says now", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const now = [
+      [async () => 35n * TENTH, "Asked again just now, it says 3.5."],
+      [async () => undefined, "Asked again just now, it has no price."],
+      [async () => Promise.reject(new Error("rpc down")), "It couldn’t be asked again just now: the network gave no clear answer."],
+    ] as const;
+    for (const [answer, text] of now) {
+      chain.readFeed.mockImplementation(answer);
+      render(<Outside deployments={[deployment]} />);
+      expect(await screen.findByText(`The feed answered 3.4, so NO won. ${text}`)).toBeTruthy();
+      cleanup();
+    }
   });
 
-  it("says everyone was refunded when there was no price in time", () => {
+  it("says everyone gets their stake back when there was no price in time", () => {
     const [m] = deployment.hedge!.markets;
     const voided = { ...deployment, hedge: { ...deployment.hedge!, markets: [{ ...m!, resolve: { ...m!.resolve!, status: "Void" } }] } };
     render(<Outside deployments={[voided]} />);
     expect(screen.getByText("VOID")).toBeTruthy();
-    expect(screen.getByText("The feed had no price in time, so everyone was refunded.")).toBeTruthy();
+    expect(screen.getByText("The feed had no price in time, so everyone gets their stake back.")).toBeTruthy();
   });
 
   it("is left out of a deployment without that market", () => {

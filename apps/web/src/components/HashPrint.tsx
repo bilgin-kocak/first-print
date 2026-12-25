@@ -32,7 +32,7 @@ function plate(hash: string, colour: string, px: number, line: number): HTMLCanv
  * at hand (red plate). When `file` arrives it slides over the memo: equal hashes line up into one ink print, different
  * ones stay two colours. The text next to it always says the same thing.
  */
-export function HashPrint({ memo, file, size = 220 }: { memo?: string; file?: string; size?: number }) {
+export function HashPrint({ memo, file, size }: { memo?: string; file?: string; size: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

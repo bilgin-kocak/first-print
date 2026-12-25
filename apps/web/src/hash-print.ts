@@ -5,7 +5,7 @@
  */
 
 /** x0, y0, x1, y1, … of one closed line, in a circle of radius 1. */
-export type Line = readonly number[];
+type Line = readonly number[];
 
 const TURN = Math.PI * 2;
 const POINTS = 320;

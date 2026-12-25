@@ -6,10 +6,9 @@
  */
 import type { Market, Policy, Position, Side, Terms } from "@first-print/bindings/market";
 import { marketClient } from "@first-print/chain/clients";
-import { writeNetwork, type Net } from "@first-print/chain/network";
 import { ContractCallError, TransactionFailedError, fund, nativeSac, read, rpcServer, send } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
-import { rpcUrl } from "./config";
+import { netOf } from "./chain";
 import type { Deployment } from "./data";
 import type { Figure } from "./figures";
 import { CMP_WORDS, type Cmp } from "./question";
@@ -98,13 +97,6 @@ const unwrapped = <T>(what: string, r: unknown): T => {
   if (typeof v !== "bigint") throw new Error(`${what} returned ${String(v)}`);
   return v as T;
 };
-
-/** The network of `d`. Refuses any but testnet and local. */
-export function netOf(d: Deployment): Net {
-  const net: Net = { ...writeNetwork({ WRITE_NETWORK: d.network }), rpcUrl: rpcUrl(d) };
-  if (net.passphrase !== d.network_passphrase) throw new Error(`${d.file} is not on ${net.name}`);
-  return net;
-}
 
 /** The market contract of `d`. */
 export function marketChain(d: Deployment): MarketChain {

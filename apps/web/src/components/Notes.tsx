@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { readNote } from "../chain";
+import { useMemo, useState } from "react";
+import { readCoupon } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment, type NoteRecord, type SwapRecord } from "../data";
+import { useReadings } from "../readings";
 import { ruleName } from "./Markets";
 import { Ext } from "./ui";
 
@@ -11,27 +12,6 @@ const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 const coupon = (principal: number, bps: number) => (principal * bps) / 10_000;
 
 type PaidNote = NoteRecord & { pay: NonNullable<NoteRecord["pay"]> };
-type Reading = { state: "loading" } | { state: "ok"; bps: number } | { state: "error"; error: string };
-
-/** Asks each note's own contract for its coupon. */
-function useCoupons(d: Deployment | undefined, notes: readonly PaidNote[]): Reading[] {
-  const [readings, setReadings] = useState<Record<string, Reading>>({});
-  useEffect(() => {
-    if (!d) return;
-    let live = true;
-    const done = (id: string, r: Reading) => live && setReadings((all) => ({ ...all, [id]: r }));
-    for (const n of notes) {
-      readNote(d, n.id).then(
-        (r) => done(n.id, { state: "ok", bps: Number(r.couponBps) }),
-        (e: Error) => done(n.id, { state: "error", error: e.message }),
-      );
-    }
-    return () => {
-      live = false;
-    };
-  }, [d, notes]);
-  return notes.map((n) => readings[n.id] ?? { state: "loading" });
-}
 
 export const paidNotes = (d: Deployment | undefined): PaidNote[] => (d?.notes ?? []).flatMap((n) => (n.pay ? [{ ...n, pay: n.pay }] : []));
 
@@ -51,13 +31,17 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const [principal, setPrincipal] = useState(1_000_000);
   const d = deployments.find((x) => x.notes?.some((n) => n.pay));
   const notes = useMemo(() => paidNotes(d), [d]);
-  const readings = useCoupons(d, notes);
+  // Each note's own contract works out its coupon.
+  const read = useReadings(useMemo(() => d && Object.fromEntries(notes.map((n) => [n.id, () => readCoupon(d, n.id)])), [d, notes]));
   if (!d || notes.length === 0) return null;
 
   const ex = explorer(d);
+  const readings = notes.map((n) => read(n.id));
   // The run recorded what each note paid, so an unreachable RPC doesn't empty the section.
-  const rates = notes.map((n, i) => (readings[i]?.state === "ok" ? readings[i].bps : n.pay.coupon_bps));
-  const failed = readings.find((r) => r.state === "error");
+  const rates = notes.map((n, i) => (readings[i]!.state === "ok" ? readings[i]!.value : n.pay.coupon_bps));
+  const source = readings.every((r) => r.state === "ok")
+    ? `The rates are read from the two contracts on ${d.network}.`
+    : `These are the rates the demo run recorded.${readings.some((r) => r.state === "failed") ? " The two contracts couldn’t be read just now." : ""}`;
   const most = Math.max(...rates);
   const gap = coupon(principal, most - Math.min(...rates));
   const [first, second] = notes;
@@ -124,9 +108,7 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
               The choice of estimate alone moves the coupon by {usd(gap)}.
             </p>
             <p className="quiet">
-              {failed?.state === "error"
-                ? `The notes couldn’t be read just now (${failed.error}); these are the rates the demo run recorded.`
-                : "The rates are read from the two contracts on testnet. The dollar amounts apply them to the note size you pick."}{" "}
+              {source} The dollar amounts apply them to the note size you pick.{" "}
               <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Note source</Ext>
             </p>
           </div>

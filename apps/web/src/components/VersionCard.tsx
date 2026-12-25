@@ -1,9 +1,10 @@
 import { useState } from "react";
-import type { Vintage } from "@first-print/bindings/oracle";
+import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
 import type { Status } from "@first-print/core";
 import { chainStatus, hex } from "../chain";
 import { commerceTx, explorer } from "../config";
 import { FIRST_POSTING, GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type VersionRow } from "../data";
+import type { Reading } from "../readings";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { HashPrint } from "./HashPrint";
 import { Button, Checks, Ext, Hash, Status as State, day, until, utc, type Tone } from "./ui";
@@ -16,15 +17,14 @@ const STATUS_NOTE: Partial<Record<Status, string>> = {
   Voided: "The oracle holds no value for this version now.",
 };
 
-export interface ChainView {
-  state: "loading" | "ok" | "error";
-  /** Records for this label, oldest first. */
-  records?: Vintage[];
-  error?: string;
-}
+/** The oracle's records of one label, oldest first. */
+export type Records = Reading<readonly Vintage[]>;
+
+export const recordsOf = (period: Reading<PeriodState>, label: string): Records =>
+  period.state === "ok" ? { state: "ok", value: period.value.vintages.filter((v) => v.input.label === label) } : period;
 
 /** How one version stands, and how to say it. */
-export interface Standing {
+interface Standing {
   /** The oracle's record, unless every one was thrown out. */
   live?: Vintage;
   voided: readonly Vintage[];
@@ -35,7 +35,7 @@ export interface Standing {
 
 /** What the oracle says about one label if it was read, else what the files show. */
 export function standing(o: {
-  chain?: ChainView;
+  chain?: Records;
   /** The deployment file has a record of it. */
   recorded: boolean;
   /** This build has its document or a record of it. */
@@ -45,8 +45,9 @@ export function standing(o: {
   deployment?: Deployment;
   now: bigint;
 }): Standing {
-  const live = o.chain?.records?.filter((v) => v.status.tag !== "Voided").at(-1);
-  const voided = o.chain?.records?.filter((v) => v.status.tag === "Voided") ?? [];
+  const records = o.chain?.state === "ok" ? o.chain.value : [];
+  const live = records.filter((v) => v.status.tag !== "Voided").at(-1);
+  const voided = records.filter((v) => v.status.tag === "Voided");
   const say = (text: string, tone: Tone = "neutral", note?: string): Standing => ({ live, voided, text, tone, note });
   const stored = live ?? voided.at(-1);
   if (stored) {
@@ -56,7 +57,7 @@ export function standing(o: {
     return say(STATUS_TEXT[s], STATUS_TONE[s], open ?? STATUS_NOTE[s]);
   }
   if (o.chain?.state === "loading") return say("Reading the oracle");
-  if (o.chain?.state === "error") return say(o.recorded ? "Recorded, oracle unreachable" : "Oracle unreachable", "warn");
+  if (o.chain?.state === "failed") return say(o.recorded ? "Recorded, oracle unreachable" : "Oracle unreachable", "warn");
   if (o.released) return say(o.deployment ? "Not on this oracle" : "No oracle in this build");
   if (o.early) return say("No Commerce hash");
   return say("No Commerce hash yet", "neutral", "No Commerce posting has been matched to this estimate, so the oracle holds no value for it.");
@@ -76,7 +77,7 @@ export function VersionCard({
 }: {
   row: VersionRow;
   deployment?: Deployment;
-  chain?: ChainView;
+  chain?: Records;
   now: bigint;
 }) {
   const [result, setResult] = useState<VerifyResult | "running" | "failed">();

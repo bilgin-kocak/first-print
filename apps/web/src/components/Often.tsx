@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import found from "../../../../fixtures/markets/revised-answers.json";
 import { REPO_URL } from "../config";
+import { millions } from "../demand";
 import { Ext } from "./ui";
 
 interface Tally {
@@ -155,8 +156,6 @@ function Chart({ kind }: { kind: Kind }) {
     </figure>
   );
 }
-
-const millions = (n: number) => `${(n / 1e6).toFixed(1)} million`;
 
 /** How often the version decides: every question Kalshi has settled on US jobs and growth, next to the estimates that followed. */
 export function Often() {

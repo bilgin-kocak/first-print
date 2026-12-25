@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import source from "../../../../fixtures/third-party/stellar-hedge/source.json";
 import { readFeed } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { LABEL_NAMES, periodName, scaled, xlm, type Deployment, type HedgeRecord } from "../data";
+import { useReadings, type Reading } from "../readings";
 import { feedCommand } from "../snippets";
 import { MarketSide } from "./Markets";
-import { Copy, Ext, Fold, Stamp, type Answer } from "./ui";
+import { Ext, Fold, Stamp, Terminal, type Answer } from "./ui";
 
 type Settled = HedgeRecord["markets"][number] & { resolve: NonNullable<HedgeRecord["markets"][number]["resolve"]> };
-type Reading = { state: "loading" } | { state: "ok"; price?: bigint } | { state: "error"; error: string };
 
 const OUTCOMES: Record<string, { word: string; is?: Answer }> = {
   ResolvedYes: { word: "YES", is: "yes" },
@@ -26,36 +26,25 @@ function inWords(asset: string): { period: string; version: string } {
   return { period: periodName(Number(period)), version: label === "FIRST_PRINT" ? "first print" : (LABEL_NAMES[label] ?? label).toLowerCase() };
 }
 
-/** Asks the feed for each figure, as the market's price guard did when it settled. */
-function usePrices(d: Deployment | undefined, markets: readonly Settled[]): Reading[] {
-  const [readings, setReadings] = useState<Record<string, Reading>>({});
-  useEffect(() => {
-    if (!d) return;
-    let live = true;
-    const done = (asset: string, r: Reading) => live && setReadings((all) => ({ ...all, [asset]: r }));
-    for (const { asset } of markets) {
-      readFeed(d, asset).then(
-        (price) => done(asset, { state: "ok", price }),
-        (e: Error) => done(asset, { state: "error", error: e.message }),
-      );
-    }
-    return () => {
-      live = false;
-    };
-  }, [d, markets]);
-  return markets.map((m) => readings[m.asset] ?? { state: "loading" });
+/** What the feed told the market when it settled, and what it says now. */
+function prices({ resolve }: Settled, won: string, now: Reading<bigint | undefined>): string {
+  const then = `The feed answered ${figure(resolve.price)}, so ${won} won.`;
+  if (now.state === "loading") return then;
+  if (now.state === "failed") return `${then} It couldn’t be asked again just now: ${now.why}.`;
+  if (now.value === undefined) return `${then} Asked again just now, it has no price.`;
+  return `${then} Asked again just now, it says ${now.value === BigInt(resolve.price) ? "the same" : figure(now.value)}.`;
 }
 
 /** A market that another author wrote for token prices, settled on two estimates through the SEP-40 feed. */
 export function Outside({ deployments }: { deployments: readonly Deployment[] }) {
   const d = deployments.find((x) => x.hedge?.markets.some((m) => m.resolve));
   const markets = useMemo(() => (d?.hedge?.markets ?? []).flatMap((m) => (m.resolve ? [{ ...m, resolve: m.resolve }] : [])), [d]);
-  const readings = usePrices(d, markets);
+  // The call that the market's price guard made when it settled.
+  const read = useReadings(useMemo(() => d && Object.fromEntries(markets.map((m) => [m.asset, () => readFeed(d, m.asset)])), [d, markets]));
   if (!d?.hedge || markets.length === 0) return null;
 
   const ex = explorer(d);
   const above = figure(d.hedge.threshold);
-  const failed = readings.find((r) => r.state === "error");
   const feed = deployments.find((x) => x.kind === "live" && x.contracts?.feed) ?? d;
   const command = feedCommand(feed);
   const staked = (m: Settled, side: "Yes" | "No") => m.stakes.filter((s) => s.side === side).reduce((t, s) => t + BigInt(s.amount), 0n);
@@ -67,11 +56,9 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
         contracts our feed as their source and changed nothing in their code. The feed puts the estimate in the asset’s name.
       </p>
       <div>
-        {markets.map((m, i) => {
+        {markets.map((m) => {
           const { period, version } = inWords(m.asset);
           const o = OUTCOMES[m.resolve.status] ?? { word: m.resolve.status };
-          const r = readings[i]!;
-          const price = r.state === "ok" && r.price !== undefined ? r.price : m.resolve.price;
           return (
             <article key={m.id} className="market" aria-label={`${source.project} market ${m.id}`}>
               <Stamp is={o.is}>{o.word}</Stamp>
@@ -82,7 +69,7 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
                 <p>
                   It asks for the price of <code>{m.asset}</code>.
                 </p>
-                <p>{o.is === "void" ? "The feed had no price in time, so everyone was refunded." : `The feed answers ${figure(price)}, so ${o.word} was paid.`}</p>
+                <p>{o.is === "void" ? "The feed had no price in time, so everyone gets their stake back." : prices(m, o.word, read(m.asset))}</p>
               </div>
               <MarketSide
                 yes={staked(m, "Yes")}
@@ -111,19 +98,8 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
           </p>
         </div>
         <div>
-          {command && (
-            <div className="terminal">
-              <p>
-                <span>Ask the {feed.kind === "live" ? "live " : ""}feed from a terminal</span>
-                <Copy text={command} label="Copy command" />
-              </p>
-              <pre className="code" tabIndex={0} aria-label="Terminal command for the feed">
-                <code>{command}</code>
-              </pre>
-            </div>
-          )}
+          {command && <Terminal title={`Ask the ${feed.kind === "live" ? "live " : ""}feed from a terminal`} command={command} />}
           <p className="quiet">
-            {failed?.state === "error" && `The feed couldn’t be read just now (${failed.error}); these are the answers the demo run recorded. `}
             {source.project}’s author isn’t involved in First Print. We ran our own copy of the code published on testnet.
           </p>
           <p className="quiet links">

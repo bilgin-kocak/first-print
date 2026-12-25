@@ -42,7 +42,7 @@ export interface FixtureDoc {
 }
 
 /** One ALFRED vintage of PAYEMS (fixtures/labor/index.json). Attested-only: no government hash exists. */
-export interface LaborDoc {
+interface LaborDoc {
   file: string;
   url: string;
   sha256: string;
@@ -146,7 +146,7 @@ export interface HedgeRecord {
   }>;
 }
 
-export interface DemoStep {
+interface DemoStep {
   step: string;
   what: string;
   outcome: string;

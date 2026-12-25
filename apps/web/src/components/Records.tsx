@@ -19,7 +19,7 @@ export function Records({ deployments, now }: { deployments: readonly Deployment
           </p>
         </div>
         <div className="folds">
-          <Markets deployments={deployments} />
+          <Markets deployments={deployments} now={now} />
           <Outside deployments={deployments} />
           <Feed />
           <Payrolls deployments={deployments} now={now} />

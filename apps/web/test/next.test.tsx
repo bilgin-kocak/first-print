@@ -112,7 +112,7 @@ describe("the pairs of markets", () => {
     const one = { ...live, markets: live.markets.filter((m) => m !== jobs.contests[1].record) };
     expect(nextPairs(one).map((p) => p.period)).toEqual([20264]);
     expect(live.markets.filter(isNext)).toHaveLength(4);
-    render(<Markets deployments={[{ ...live, markets: live.markets.filter(isNext) }]} />);
+    render(<Markets deployments={[{ ...live, markets: live.markets.filter(isNext) }]} now={before} />);
     expect(screen.queryAllByRole("article")).toHaveLength(0);
   });
 

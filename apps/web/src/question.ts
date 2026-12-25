@@ -83,7 +83,7 @@ export function askablePeriods(d: Deployment, series: Series): number[] {
   return [...new Set(standing(d, series).map((v) => v.period))].sort((a, b) => b - a);
 }
 
-export interface HeadlineSide {
+interface HeadlineSide {
   label: string;
   value: string;
   doc: FixtureDoc;

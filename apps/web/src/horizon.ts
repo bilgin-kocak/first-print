@@ -16,7 +16,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 type Page<T> = { _embedded: { records: T[] } };
 
-export type PostingCheck = { official: true; posting: OfficialPosting } | { official: false; reason: string };
+type PostingCheck = { official: true; posting: OfficialPosting } | { official: false; reason: string };
 
 /** Fetches one transaction and its operations and classifies it. Throws HorizonNotFound for a 404. */
 export async function fetchPosting(txHash: string, horizon = HORIZON_URL, signal?: AbortSignal): Promise<PostingCheck> {

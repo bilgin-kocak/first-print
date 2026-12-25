@@ -28,7 +28,10 @@ beforeEach(() => {
     return period === 20263 ? PENDING : ready(21n, "THIRD");
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("question", () => {
   it("compares like the market contract, at the boundary too", () => {
@@ -246,7 +249,8 @@ describe("TryIt", () => {
     expect(rule("Final report").textContent).toContain("YES");
     expect(chain.readResolution).toHaveBeenCalledWith(live, "NHC_LANDFALL_MB", 2015220, { tag: "Label", values: ["REPORT"] });
     expect(screen.getByText(/The center posts no hash/).textContent).toContain("attested-only");
-    expect(screen.getByText(/920 means 920 mb/).textContent).toContain("The US National Hurricane Center released it");
+    // Its report gives a date without an hour (PLAN C34).
+    expect(screen.getByText(/920 means 920 mb/).textContent).toBe("920 means 920 mb. The US National Hurricane Center released it on Oct 29, 2026.");
   });
 
   it("goes back to a GDP question from a jobs one, and drops the attested-only note", async () => {
@@ -275,21 +279,85 @@ describe("TryIt", () => {
     expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
   });
 
-  it("asks again when the as-of date changes", async () => {
-    render(<TryIt deployment={live} />);
-    fireEvent.click(rule("As of a date"));
-    fireEvent.change(screen.getByLabelText(/As of the end of/), { target: { value: "2026-12-01" } });
-    await waitFor(() =>
-      expect(chain.readResolution).toHaveBeenCalledWith(live, "US_REAL_GDP_SAAR", 20263, { tag: "AsOf", values: [endOfDay("2026-12-01")] }),
+  describe("as of a date", () => {
+    const type = (value: string) => fireEvent.change(screen.getByLabelText(/As of the end of/), { target: { value } });
+    const asked = () => chain.readResolution.mock.calls.filter(([, , , p]) => p.tag === "AsOf").map(([, , , p]) => p.values![0]);
+
+    it("asks for the dated rule alone when the date changes, and not for a year that is half typed", async () => {
+      render(<TryIt deployment={live} />);
+      fireEvent.click(rule("As of a date"));
+      await waitFor(() => expect(rule("As of a date").textContent).toContain("NO"));
+      for (const value of ["0002-12-01", "0020-12-01", "0202-12-01", "2026-12-01"]) type(value);
+      await waitFor(() => expect(rule("As of a date").textContent).toContain("NO"));
+      expect(asked()).toEqual([endOfDay("2026-11-12"), endOfDay("2026-12-01")]);
+      expect(chain.readResolution).toHaveBeenCalledTimes(5);
+    });
+
+    it("says that a version must have reached the oracle, and when the answer comes", () => {
+      render(<TryIt deployment={live} />);
+      fireEvent.click(rule("As of a date"));
+      type("2026-12-23");
+      expect(within(rule("As of a date")).getByText("The latest version on the oracle that was out by Dec 23, 2026")).toBeTruthy();
+      expect(screen.getByText(/^The oracle gives this answer 2 days later, after Dec 25, 2026, so that/)).toBeTruthy();
+    });
+
+    it("shows the date it asked for again when the visitor leaves one that has no answer", () => {
+      render(<TryIt deployment={live} />);
+      fireEvent.click(rule("As of a date"));
+      const date = screen.getByLabelText<HTMLInputElement>(/As of the end of/);
+      for (const value of ["2026-10-01", "", "20265-01-01"]) {
+        type(value);
+        fireEvent.blur(date);
+        expect(date.value).toBe("2026-11-12");
+      }
+      expect(asked()).toEqual([endOfDay("2026-11-12")]);
+    });
+
+    it("doesn't call it a missing version while that rule waits", async () => {
+      chain.readResolution.mockResolvedValue(PENDING);
+      render(<TryIt deployment={live} />);
+      await waitFor(() => expect(within(rule("As of a date")).getByText("No answer yet")).toBeTruthy());
+      expect(within(rule("First print")).getByText("No final version yet")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe("Nothing is final for this period yet.");
+    });
+  });
+
+  it("gives no slider advice when no threshold can split the versions", async () => {
+    const answers = (second: Resolution) =>
+      chain.readResolution.mockImplementation(async (_d, _s, _p, policy) =>
+        policy.tag !== "Label" ? ready(34n, "ADV") : policy.values[0] === "SECOND" ? second : PENDING,
+      );
+    const cases = [
+      [ready(43n, "SECOND"), "Every final version gives the same outcome at this threshold. Move the slider between two of them to split it."],
+      [ready(34n, "SECOND"), "The final versions all give the same figure, so no threshold splits them."],
+      [PENDING, "Only one version is final so far, so every rule that has an answer gives the same outcome."],
+    ] as const;
+    for (const [second, text] of cases) {
+      answers(second);
+      render(<TryIt deployment={live} />);
+      fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), { target: { value: "50" } });
+      await waitFor(() => expect(screen.getByRole("status").textContent).toBe(text));
+      cleanup();
+    }
+  });
+
+  it("gives a cancelled version no outcome", async () => {
+    chain.readResolution.mockImplementation(async (_d, _s, _p, policy) =>
+      policy.tag === "Label" && policy.values[0] === "SECOND" ? { tag: "Unavailable", values: undefined } : ready(34n, "ADV"),
     );
+    render(<TryIt deployment={live} />);
+    await waitFor(() => expect(rule("Second estimate").textContent).toContain("VOID"));
+    expect(within(rule("Second estimate")).getByText("This version was cancelled")).toBeTruthy();
   });
 
   it("shows a failed read as a failure, not as an answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     chain.readResolution.mockRejectedValue(new Error("rpc down"));
     render(<TryIt deployment={live} />);
-    await waitFor(() => expect(rule("First print").textContent).toContain("Oracle read failed"));
+    await waitFor(() => expect(rule("First print").textContent).toContain("Couldn’t be read just now"));
     expect(rule("First print").textContent).not.toMatch(/YES|NO\b/);
-    expect(screen.getByText(/rpc down/)).toBeTruthy();
+    expect(screen.getByText("Couldn’t be read: the network gave no clear answer")).toBeTruthy();
+    expect(screen.queryByText(/rpc down/)).toBeNull();
     expect(screen.getByRole("status").textContent).toMatch(/couldn’t be read/);
   });
 

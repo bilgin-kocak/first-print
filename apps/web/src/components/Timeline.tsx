@@ -3,9 +3,10 @@ import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { readPeriod } from "../chain";
 import { commerceAccount } from "../config";
 import { GDP, gdpPeriods, periodName, versionRows, type Deployment } from "../data";
+import { useReadings } from "../readings";
 import { TamperPanel } from "./TamperPanel";
-import { Ext, Status } from "./ui";
-import { VersionCard, type ChainView } from "./VersionCard";
+import { Ext, Unread } from "./ui";
+import { VersionCard, recordsOf } from "./VersionCard";
 
 /** The quarter whose estimates had other names, so the series on the live oracle has no place for them. */
 const CANCELLED = 20253;
@@ -13,26 +14,13 @@ const CANCELLED = 20253;
 export function Timeline({ deployment, now }: { deployment?: Deployment; now: bigint }) {
   const periods = useMemo(() => gdpPeriods(deployment), [deployment]);
   const [period, setPeriod] = useState(periods[0] ?? 0);
-  const [read, setRead] = useState<ChainView & { of?: number }>({ state: "loading" });
-  // What was read for one quarter says nothing about another.
-  const chain: ChainView = read.of === period ? read : { state: "loading" };
+  const calls = useMemo(() => deployment && { [period]: () => readPeriod(deployment, GDP.id, period) }, [deployment, period]);
+  const read = useReadings(calls)(period);
   const rows = versionRows(period, deployment);
 
   useEffect(() => {
     if (!periods.includes(period) && periods[0] !== undefined) setPeriod(periods[0]);
   }, [periods, period]);
-
-  useEffect(() => {
-    if (!deployment) return;
-    let live = true;
-    readPeriod(deployment, GDP.id, period).then(
-      (p) => live && setRead({ of: period, state: "ok", records: p.vintages }),
-      (e: Error) => live && setRead({ of: period, state: "error", error: e.message }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [deployment, period]);
 
   return (
     <section id="timeline" className="band tint" aria-labelledby="timeline-h">
@@ -59,11 +47,7 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
             </span>
           )}
         </div>
-        {chain.state === "error" && deployment && (
-          <p className="read-failed">
-            <Status tone="warn">Oracle read failed: {chain.error}</Status>
-          </p>
-        )}
+        {read.state === "failed" && <Unread what="The oracle" why={read.why} />}
         <div className="versions">
           {rows.map((row) => (
             <VersionCard
@@ -71,7 +55,7 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
               row={row}
               deployment={deployment}
               now={now}
-              chain={deployment ? { ...chain, records: chain.records?.filter((v) => v.input.label === row.label) } : undefined}
+              chain={deployment && recordsOf(read, row.label)}
             />
           ))}
         </div>

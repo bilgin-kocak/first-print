@@ -1,4 +1,5 @@
 /** The official figures a visitor can ask the oracle about, and how each one is written. */
+import { SERIES } from "@first-print/core";
 import { GDP, PAYEMS, PRICES, STORMS, jobs, monthName, periodName, scaled, stormOf } from "./data";
 
 export interface Figure {
@@ -17,6 +18,8 @@ export interface Figure {
   /** How far one step of the slider moves the threshold, and how far the scale runs past the outer versions. */
   step: number;
   room: number;
+  /** Its documents don't all give an hour, so only the day is said. */
+  daysOnly?: boolean;
   /** Said next to the answers: what the figure is, or what stands behind it. */
   note?: { lead: string; text: string };
 }
@@ -36,7 +39,7 @@ export const GDP_GROWTH: Figure = {
   room: 10,
 };
 
-export const INFLATION: Figure = {
+const INFLATION: Figure = {
   ...GDP_GROWTH,
   series: PRICES,
   name: "Inflation",
@@ -78,6 +81,7 @@ export const STORM: Figure = {
   short: { UPDATE: "Bulletin", REPORT: "Final report" },
   step: 1,
   room: 6,
+  daysOnly: true,
   note: {
     lead: "Hurricane figures are attested-only.",
     text: "The center posts no hash of its documents. The lower the pressure, the stronger the storm. Mexico had a bond that paid $100 million at 920 mb or less, and half of it up to 932 mb.",
@@ -85,3 +89,9 @@ export const STORM: Figure = {
 };
 
 export const FIGURES: readonly Figure[] = [GDP_GROWTH, INFLATION, JOBS, STORM];
+
+/** A value of any series, written in its unit. */
+export function inUnits(series: string, value: bigint): string {
+  const unit = Object.values(SERIES).find((s) => s.id === series)?.unit;
+  return FIGURES.find((f) => f.series.unit === unit)?.value(value) ?? String(value);
+}

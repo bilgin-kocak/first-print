@@ -31,10 +31,16 @@ describe("Build", () => {
     expect(command).toContain("--send=no");
     expect(command).toContain(`--id ${live.contracts!.oracle!.id}`);
     expect(command).toContain("--period 20263");
-    expect(screen.getByLabelText("Terminal command").textContent).toBe(command);
+    expect(screen.getByLabelText("Ask the live oracle from a terminal").textContent).toBe(command);
     fireEvent.click(screen.getByRole("button", { name: "Copy command" }));
     await screen.findByRole("button", { name: "Copied" });
     expect(writeText).toHaveBeenCalledWith(command);
+  });
+
+  it("doesn't call the oracle of a demo run live", () => {
+    render(<Build deployment={{ ...live, kind: "demo" }} />);
+    expect(screen.getByLabelText("Ask the oracle from a terminal")).toBeTruthy();
+    expect(screen.queryByText(/live/)).toBeNull();
   });
 
   it("offers no command for a build without a testnet oracle", () => {

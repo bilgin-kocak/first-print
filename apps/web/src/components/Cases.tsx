@@ -7,6 +7,7 @@ import { GDP, STORM_DOCS, release, scaled, xlm, type Deployment } from "../data"
 import { BONDS, KALSHI_CONTRACTS } from "../demand";
 import { STORM } from "../figures";
 import { askLink } from "../links";
+import { askablePeriods } from "../question";
 import { Evidence } from "./Evidence";
 import { paidNotes } from "./Notes";
 import { Revision, target, worth } from "./Revision";
@@ -76,7 +77,7 @@ function cases(deployments: readonly Deployment[]): Case[] {
       rule: "a contract that names the final report waits for it, as the bond did.",
       links: (
         <>
-          <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
+          {deployments[0] && askablePeriods(deployments[0], STORM.series).includes(bulletin.period) && <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>}
           <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
           <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
         </>

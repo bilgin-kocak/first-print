@@ -6,6 +6,7 @@ import type { Market } from "@first-print/bindings/market";
 import type { PeriodState, Resolution, Vintage } from "@first-print/bindings/oracle";
 import { App } from "../src/App";
 import { versionRows, type Deployment, type VersionRow } from "../src/data";
+import { Markets } from "../src/components/Markets";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
 import { flipOneByte } from "../src/tamper";
@@ -117,6 +118,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("VersionCard", () => {
@@ -178,9 +180,9 @@ describe("VersionCard", () => {
     const now = 1_798_300_000n;
     const third = versionRows(20263)[2]!;
     const proposed = { tag: "Proposed", values: undefined } as const;
-    const card = (row: VersionRow, records: Vintage[] | undefined, error?: string) => {
-      const state = error ? ({ state: "error", error } as const) : records ? ({ state: "ok", records } as const) : ({ state: "loading" } as const);
-      return render(<VersionCard row={row} deployment={deployment} now={now} chain={state} />).container;
+    const card = (row: VersionRow, records: Vintage[] | undefined, why?: string) => {
+      const chain = why ? ({ state: "failed", why } as const) : records ? ({ state: "ok", value: records } as const) : ({ state: "loading" } as const);
+      return render(<VersionCard row={row} deployment={deployment} now={now} chain={chain} />).container;
     };
 
     it.each([
@@ -243,7 +245,7 @@ describe("App", () => {
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_REAL_GDP_SAAR", 20263);
 
     const market = screen.getByRole("article", { name: "market 0" });
-    await within(market).findByText("The oracle answered ADV 3.4%, so NO was paid.");
+    await within(market).findByText("The oracle answered ADV 3.4%, so NO won.");
     expect(within(market).getByText("NO")).toBeTruthy();
     expect(within(market).getByText("First print")).toBeTruthy();
     expect(within(market).getByText("bettor-no claimed 100 XLM").closest("a")?.getAttribute("href")).toBe(
@@ -252,24 +254,61 @@ describe("App", () => {
     expect(screen.getByText("rejected by the contract: LabelExists")).toBeTruthy();
   });
 
-  it("tells a cancelled estimate from one that isn't final yet", async () => {
-    const outcomes = [
-      ["Unavailable", "The estimate it named was cancelled, so everyone was refunded."],
-      ["Pending", "It had no final value to settle on, so everyone was refunded."],
-    ] as const;
+  it("says why a market is void: a cancelled estimate, none in time, no answer, or nobody on the winning side", async () => {
+    const answered = (r: Resolution): Market["answer"] => ({ tag: "Answered", values: [r] });
+    const outcomes: Array<[Market["answer"], string]> = [
+      [answered({ tag: "Unavailable", values: undefined }), "The estimate it named was cancelled"],
+      [answered({ tag: "Pending", values: undefined }), "It had no final value to settle on"],
+      [answered({ tag: "Ready", values: [34n, "ADV", 1n] }), "Nobody had bet on the side that won"],
+      [{ tag: "Failed", values: undefined }, "The oracle couldn’t answer by the deadline"],
+    ];
     const settled = await chain.readMarket();
-    for (const [tag, text] of outcomes) {
-      chain.readMarket.mockResolvedValue({
-        ...settled,
-        answer: { tag: "Answered", values: [{ tag, values: undefined }] },
-        state: { tag: "Void", values: undefined },
-      });
+    for (const [answer, why] of outcomes) {
+      chain.readMarket.mockResolvedValue({ ...settled, answer, state: { tag: "Void", values: undefined } });
       render(<App deployments={[deployment]} />);
       const market = screen.getByRole("article", { name: "market 0" });
-      await within(market).findByText(text);
+      await within(market).findByText(`${why}, so everyone gets their stake back.`);
       expect(within(market).getByText("VOID")).toBeTruthy();
       cleanup();
     }
+  });
+
+  it("writes the answer in the unit of the market's own series", async () => {
+    const settled = await chain.readMarket();
+    const answers = [
+      ["US_GDP_2025Q3", ["INITIAL", 43n], "INITIAL 4.3%"],
+      ["US_PAYEMS_CHG", ["FIRST", 147n], "FIRST +147K"],
+    ] as const;
+    for (const [series, [label, value], text] of answers) {
+      chain.readMarket.mockResolvedValue({ ...settled, answer: { tag: "Answered", values: [{ tag: "Ready", values: [value, label, 1n] }] } });
+      render(<Markets deployments={[{ ...deployment, markets: [{ ...deployment.markets[0]!, series }] }]} now={0n} />);
+      expect(await screen.findByText(`The oracle answered ${text}, so NO won.`)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("says what an open market waits for, also once its deadline has passed", async () => {
+    const m = deployment.markets[0]!;
+    chain.readMarket.mockResolvedValue({ ...(await chain.readMarket()), answer: { tag: "NotAsked", values: undefined }, state: { tag: "Open", values: undefined } });
+    const said = async (now: number) => {
+      render(<Markets deployments={[deployment]} now={BigInt(now)} />);
+      await screen.findByText("OPEN");
+      const text = screen.getByRole("article", { hidden: true }).textContent;
+      cleanup();
+      return text;
+    };
+    expect(await said(m.betting_closes_at - 1)).toContain("Betting closes Dec 20, 2026, 20:53 UTC. If the figure isn’t final by Dec 20, 2026, 21:51 UTC, everyone gets their stake back.");
+    expect(await said(m.betting_closes_at)).toContain("Betting is closed. If the figure isn’t final by");
+    expect(await said(m.resolve_by)).toContain("Its deadline has passed, and anyone can settle it.");
+  });
+
+  it("keeps the recorded outcome and says so when a market can't be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    chain.readMarket.mockRejectedValue(new Error("rpc down"));
+    render(<Markets deployments={[deployment]} now={0n} />);
+    expect(await screen.findByText("The market couldn’t be read just now: the network gave no clear answer")).toBeTruthy();
+    expect(screen.getByText("As recorded when it settled.")).toBeTruthy();
+    expect(screen.queryByText(/rpc down/)).toBeNull();
   });
 
   it("lists the contracts of a run, the swap's too when it has one", () => {
@@ -308,7 +347,13 @@ describe("App", () => {
     expect(section.textContent).toContain("Kalshi asked the same thing, and its rule named that month’s own report. It paid YES on 147,000 the same day, after 151,476 contracts.");
     expect(within(section).getByRole("link", { name: /Kalshi API record/ }).getAttribute("href")).toMatch(/historical\/markets\/KXPAYROLLS-25JUN-T0$/);
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_PAYEMS_CHG", 202506);
-    expect(within(section).getByRole("link", { name: "Ask the oracle about it" }).getAttribute("href")).toBe("#ask=US_PAYEMS_CHG/202506");
+    // The question box asks the first deployment, and this one has no record of the month.
+    expect(within(section).queryByRole("link", { name: "Ask the oracle about it" })).toBeNull();
+    cleanup();
+    const record = { ...deployment.vintages[0]!, series: "US_PAYEMS_CHG", period: 202506, label: "FIRST", value: "147" };
+    render(<App deployments={[{ ...deployment, vintages: [...deployment.vintages, record] }]} />);
+    const link = within(openFold("Jobs figures flip too")).getByRole("link", { name: "Ask the oracle about it" });
+    expect(link.getAttribute("href")).toBe("#ask=US_PAYEMS_CHG/202506");
   });
 
   it("keeps the records behind the page in folds, all closed at first", () => {

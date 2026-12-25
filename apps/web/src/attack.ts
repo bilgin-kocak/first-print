@@ -9,8 +9,9 @@ import { marketClient, oracleClient } from "@first-print/chain/clients";
 import { ContractCallError, fund, read, sendRefused } from "@first-print/chain/tx";
 import { claimMessage, encodeClaim, networkId, nextPeriod, sha256, signMessage, utf8 } from "@first-print/core";
 import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
+import { netOf } from "./chain";
 import { GDP, type Deployment } from "./data";
-import { STAKE, netOf } from "./open-market";
+import { STAKE } from "./open-market";
 import { trouble } from "./trouble";
 
 /** What the tries go after, read from the deployment's records. */
@@ -41,7 +42,7 @@ export function targetOf(d: Deployment): Target | undefined {
 }
 
 /** Why a contract said no, and the failed transaction if the call was sent. */
-export interface Refusal {
+interface Refusal {
   code: string;
   tx?: string;
 }

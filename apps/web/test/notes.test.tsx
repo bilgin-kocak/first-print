@@ -4,7 +4,7 @@ import { Notes } from "../src/components/Notes";
 import type { Deployment, NoteRecord, SwapRecord } from "../src/data";
 
 const chain = vi.hoisted(() => ({
-  readNote: vi.fn<(d: unknown, id: string) => Promise<{ couponBps: bigint; paid?: bigint }>>(),
+  readCoupon: vi.fn<(d: unknown, id: string) => Promise<number>>(),
 }));
 vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<object>()), ...chain }));
 
@@ -65,18 +65,23 @@ const swap: SwapRecord = {
 };
 
 beforeEach(() => {
-  chain.readNote.mockImplementation(async (_d, id) => ({ couponBps: id === "CFIRST" ? 440n : 530n, paid: 1n }));
+  chain.readCoupon.mockImplementation(async (_d, id) => (id === "CFIRST" ? 440 : 530));
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("Notes", () => {
   it("reads both coupons from their contracts and applies them to the note size", async () => {
     render(<Notes deployments={[deployment]} />);
     const first = screen.getByRole("group", { name: "Note on the first print" });
     const second = screen.getByRole("group", { name: "Note on the second estimate" });
+    // Nothing has been read yet.
+    expect(screen.getByText(/^These are the rates the demo run recorded\. The dollar amounts/)).toBeTruthy();
     await screen.findByText(/The rates are read from the two contracts on testnet/);
-    expect(chain.readNote.mock.calls.map((c) => c[1])).toEqual(["CFIRST", "CSECOND"]);
+    expect(chain.readCoupon.mock.calls.map((c) => c[1])).toEqual(["CFIRST", "CSECOND"]);
     expect(within(first).getByText("= 1.00% + 3.4%")).toBeTruthy();
     // The total belongs to the whole bar, so it doesn't stand in the part that only the growth pays.
     expect(within(first).getByText("$44,000").closest(".coupon-bar")).toBeNull();
@@ -93,9 +98,11 @@ describe("Notes", () => {
   });
 
   it("keeps the recorded rates and says so when the network can't be read", async () => {
-    chain.readNote.mockRejectedValue(new Error("rpc down"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    chain.readCoupon.mockRejectedValue(new Error("rpc down"));
     render(<Notes deployments={[deployment]} />);
-    await screen.findByText(/couldn’t be read just now \(rpc down\).*rates the demo run recorded/);
+    await screen.findByText(/These are the rates the demo run recorded\. The two contracts couldn’t be read just now\./);
+    expect(screen.queryByText(/rpc down/)).toBeNull();
     expect(screen.getByText("$44,000")).toBeTruthy();
     expect(screen.getByText("$53,000")).toBeTruthy();
   });

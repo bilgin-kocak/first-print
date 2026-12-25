@@ -1,65 +1,41 @@
-/** Read-only contract calls (simulation only: no signatures, no fees). Only open-market.ts and attack.ts send transactions. */
-import { Client as FeedClient } from "@first-print/bindings/feed";
-import { Client as MarketClient, type Market } from "@first-print/bindings/market";
-import { Client as NoteClient } from "@first-print/bindings/note";
-import { Client as OracleClient, type PeriodState, type Policy, type Resolution, type Vintage } from "@first-print/bindings/oracle";
-import { rpcServer } from "@first-print/chain/tx";
+/** Reads from the contracts: simulated calls, without signatures or fees. Only open-market.ts and attack.ts send transactions. */
+import type { Market } from "@first-print/bindings/market";
+import type { PeriodState, Policy, Resolution, Vintage } from "@first-print/bindings/oracle";
+import { feedClient, marketClient, noteClient, oracleClient } from "@first-print/chain/clients";
+import { writeNetwork, type Net } from "@first-print/chain/network";
+import { read } from "@first-print/chain/tx";
 import { effectiveStatus, type Status } from "@first-print/core";
 import { rpcUrl } from "./config";
 import type { Deployment } from "./data";
 
-function options(d: Deployment, contractId: string) {
-  const node = { rpcUrl: rpcUrl(d), allowHttp: rpcUrl(d).startsWith("http://") };
-  return { contractId, networkPassphrase: d.network_passphrase, ...node, server: rpcServer(node) };
+/** The network of `d`. Refuses any but testnet and local. */
+export function netOf(d: Deployment): Net {
+  const net: Net = { ...writeNetwork({ WRITE_NETWORK: d.network }), rpcUrl: rpcUrl(d) };
+  if (net.passphrase !== d.network_passphrase) throw new Error(`${d.file} is not on ${net.name}`);
+  return net;
 }
 
-interface ResultLike<T> {
-  isErr(): boolean;
-  unwrap(): T;
-  unwrapErr(): { message?: string };
+function idOf(d: Deployment, contract: "oracle" | "market" | "feed"): string {
+  const id = d.contracts?.[contract]?.id;
+  if (!id) throw new Error(`${d.file} has no ${contract}`);
+  return id;
 }
 
-function unwrap<T>(what: string, r: ResultLike<T>): T {
-  if (r.isErr()) throw new Error(`${what}: ${r.unwrapErr().message || "contract error"}`);
-  return r.unwrap();
-}
+export const readPeriod = async (d: Deployment, series: string, period: number) =>
+  read<PeriodState>("oracle.period", oracleClient(netOf(d), idOf(d, "oracle")).period({ series, period }));
 
-export async function readPeriod(d: Deployment, series: string, period: number): Promise<PeriodState> {
-  const id = d.contracts?.oracle?.id;
-  if (!id) throw new Error(`${d.file} has no oracle`);
-  const tx = await new OracleClient(options(d, id)).period({ series, period });
-  return unwrap(`oracle.period(${series}, ${period})`, tx.result as ResultLike<PeriodState>);
-}
+/** The same call a market makes when it settles. */
+export const readResolution = async (d: Deployment, series: string, period: number, policy: Policy) =>
+  read<Resolution>("oracle.resolve", oracleClient(netOf(d), idOf(d, "oracle")).resolve({ series, period, policy }));
 
-/** `oracle.resolve`: the same call a market makes when it settles. */
-export async function readResolution(d: Deployment, series: string, period: number, policy: Policy): Promise<Resolution> {
-  const id = d.contracts?.oracle?.id;
-  if (!id) throw new Error(`${d.file} has no oracle`);
-  const tx = await new OracleClient(options(d, id)).resolve({ series, period, policy });
-  return unwrap(`oracle.resolve(${series}, ${period}, ${policy.tag})`, tx.result as ResultLike<Resolution>);
-}
+export const readMarket = async (d: Deployment, id: number) => read<Market>("market.market", marketClient(netOf(d), idOf(d, "market")).market({ id: BigInt(id) }));
 
-export async function readMarket(d: Deployment, marketId: number): Promise<Market> {
-  const id = d.contracts?.market?.id;
-  if (!id) throw new Error(`${d.file} has no market contract`);
-  const tx = await new MarketClient(options(d, id)).market({ id: BigInt(marketId) });
-  return unwrap(`market.market(${marketId})`, tx.result as ResultLike<Market>);
-}
+/** The call another contract makes for a price, in the feed's 14 decimals. */
+export const readFeed = async (d: Deployment, name: string) =>
+  (await read("feed.lastprice", feedClient(netOf(d), idOf(d, "feed")).lastprice({ asset: { tag: "Other", values: [name] } })))?.price;
 
-/** `lastprice` on the SEP-40 feed, in its 14 decimals: the call another contract makes for a price. */
-export async function readFeed(d: Deployment, name: string): Promise<bigint | undefined> {
-  const id = d.contracts?.feed?.id;
-  if (!id) throw new Error(`${d.file} has no price feed`);
-  const tx = await new FeedClient(options(d, id)).lastprice({ asset: { tag: "Other", values: [name] } });
-  return tx.result?.price;
-}
-
-/** A note's coupon as its contract computes it now, and what it has paid its holder. */
-export async function readNote(d: Deployment, id: string): Promise<{ couponBps: bigint; paid?: bigint }> {
-  const note = new NoteClient(options(d, id));
-  const [coupon, paid] = await Promise.all([note.coupon_bps(), note.paid()]);
-  return { couponBps: unwrap("note.coupon_bps()", coupon.result as ResultLike<bigint>), paid: paid.result ?? undefined };
-}
+/** A note's coupon in basis points, as its own contract works it out. */
+export const readCoupon = async (d: Deployment, id: string) => Number(await read<bigint>("note.coupon_bps", noteClient(netOf(d), id).coupon_bps()));
 
 export function chainStatus(v: Vintage, nowSeconds: bigint): Status {
   return effectiveStatus(

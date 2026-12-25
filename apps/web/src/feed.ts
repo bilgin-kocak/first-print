@@ -17,7 +17,7 @@ export interface FeedRound {
 
 export const FEED: { proxy: string; read_at_block: number; rounds: readonly FeedRound[] } = history;
 
-export interface FeedQuarter {
+interface FeedQuarter {
   period?: number;
   /** The answers the feed gave for this quarter, without the rounds that repeated one. */
   answers: FeedRound[];
