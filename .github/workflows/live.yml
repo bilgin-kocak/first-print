@@ -10,11 +10,13 @@
 # and proposes them from the same BEA PDFs), labor (proposes the four versions of
 # June 2025's jobs figure, attested-only), storm (registers the hurricane series
 # and proposes both versions of one landfall, attested-only), next (opens the
-# markets on the next official figures), status (reads the chain), settle (settles
-# and claims once the answer is final). The live watch has its own workflow,
-# watch.yml. It keeps its own copy of the deployment file, so restart it after an
-# action that changes that file. due.yml records the next figures when they are
-# out.
+# markets on the next official figures), skip (tells the oracle that an official
+# version will never come, so that the one after it can be recorded; takes
+# "args": ["US_REAL_GDP_SAAR", "20264", "ADV"]), status (reads the chain), settle
+# (settles and claims once the answer is final). The live watch has its own
+# workflow, watch.yml. It keeps its own copy of the deployment file, so restart it
+# after an action that changes that file. due.yml records the next figures when
+# they are out.
 name: live
 
 on:
@@ -48,7 +50,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|prices|labor|storm|next|status|settle) ;;
+            probe|bootstrap|feed|prices|labor|storm|next|skip|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"
@@ -113,7 +115,8 @@ jobs:
           log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-${{ steps.req.outputs.action }}-${{ github.run_id }}.log"
           echo "log=$log" >> "$GITHUB_OUTPUT"
           set -o pipefail
-          pnpm -s live ${{ steps.req.outputs.action }} 2>&1 | tee "$log"
+          mapfile -t args < <(jq -r '.args // [] | .[]' ops/live/request.json)
+          pnpm -s live ${{ steps.req.outputs.action }} "${args[@]}" 2>&1 | tee "$log"
 
       - name: Record the run
         if: always()

@@ -28,10 +28,13 @@ export interface DueSteps {
   log(msg: string): void;
 }
 
+/** GitHub starts scheduled runs late now and then, so one hour a day could go by without a pass. */
+const ALARM_HOURS = [14, 15];
+
 /**
  * A figure that can't be recorded is left for the next pass. Once it has been
- * out for two days, one pass a day fails over it, because GitHub writes to the
- * repository's owner about a failed run.
+ * out for two days, a daily pass or two fail over it, because GitHub writes to
+ * the repository's owner about a failed run.
  */
 export async function duePass(d: Deployment, releases: readonly Release[], now: number, s: DueSteps): Promise<void> {
   const due = dueReleases(d, releases, now);
@@ -42,7 +45,7 @@ export async function duePass(d: Deployment, releases: readonly Release[], now: 
   }
   await s.settle(d.markets.filter((m) => !marketClosed(m) && m.betting_closes_at * 1000 <= now));
   const late = dueReleases(d, releases, now - 2 * DAY).map((r) => `${r.series} ${r.period} ${r.label}`);
-  if (late.length && new Date(now).getUTCHours() === 14) throw new Error(`still missing two days after its release: ${late.join(", ")}`);
+  if (late.length && ALARM_HOURS.includes(new Date(now).getUTCHours())) throw new Error(`still missing two days after its release: ${late.join(", ")}`);
 }
 
 /** The posting and the file of a GDP release. Commerce may also have posted the hash of another one since, which isn't this job's. */

@@ -79,7 +79,7 @@ describe("one pass", () => {
     expect(s.settle).toHaveBeenCalledTimes(1);
   });
 
-  it("fails once a day, after settling, over a figure that is two days late", async () => {
+  it("fails in two hours of each day, after settling, over a figure that is two days late", async () => {
     const pass = (now: number, d = waiting) => {
       const s = steps(async () => {
         throw new Error("refused");
@@ -90,7 +90,8 @@ describe("one pass", () => {
     expect(await pass(OUT + 25 * HOUR)).toBe("ok");
     expect(await pass(afterTwoDays - HOUR)).toBe("ok");
     expect(await pass(afterTwoDays)).toBe("1 still missing two days after its release: US_PAYEMS_CHG 202612 FIRST");
-    expect(await pass(afterTwoDays + HOUR)).toBe("ok");
+    expect(await pass(afterTwoDays + HOUR)).toContain("still missing");
+    expect(await pass(afterTwoDays + 2 * HOUR)).toBe("ok");
     expect(await pass(afterTwoDays + 24 * HOUR)).toContain("still missing");
     expect(await pass(afterTwoDays, deployment([market(JOBS, 202612, REFUNDED)]))).toBe("ok");
   });

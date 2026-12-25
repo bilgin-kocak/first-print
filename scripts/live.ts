@@ -217,6 +217,24 @@ async function cmdNext(o: Opts, schedule: string) {
   for (const spec of specs) await openMarket({ net, keys, file, spec, log });
 }
 
+/**
+ * Tells the oracle that an official version will never come. It takes versions
+ * in order, so without this the next one couldn't be recorded either. There is
+ * no way back: a market on the skipped version refunds, and one on the first
+ * print gets the version after it. So settle what still waits for it first.
+ */
+async function cmdSkip(o: Opts, series: string, period: number, label: string) {
+  const { file, net, keys } = loadOrCreate(o);
+  const oracle = oracleClient(net, file.require("contracts").oracle!.id, keys.keypair("admin"));
+  if ((await read("period", oracle.period({ series, period }))).skipped.includes(label)) {
+    log(`${series} ${period} ${label}: already skipped`);
+    return;
+  }
+  const { record } = await send(net, `skip ${series} ${period} ${label}`, oracle.skip_label({ series, period, label }));
+  file.record(record);
+  log(`${series} ${period} ${label}: skipped in ${record.hash}`);
+}
+
 async function cmdStatus(o: Opts) {
   const { path } = context(o);
   if (!DeploymentFile.exists(path)) {
@@ -399,6 +417,13 @@ program
       await cmdStatus(o);
     }),
   );
+program
+  .command("skip")
+  .description("tell the oracle that an official version will never come, for example US_REAL_GDP_SAAR 20264 ADV; safe to rerun")
+  .argument("<series>")
+  .argument("<period>")
+  .argument("<label>")
+  .action(async (series: string, period: string, label: string) => cmdSkip(program.opts<Opts>(), series, Number(period), label));
 program.command("status").description("read contracts, Q3 2026 vintages and markets").action(run(cmdStatus));
 program
   .command("settle")
