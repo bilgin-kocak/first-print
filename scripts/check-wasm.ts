@@ -1,7 +1,8 @@
 /**
- * pnpm check:wasm — after `pnpm build:contracts`, checks that the wasm just
- * built is byte-for-byte the one the committed bindings (and so the deployed
- * contracts) came from. Exits 1 otherwise.
+ * pnpm check:wasm [--interface] — after `pnpm build:contracts`, checks that the
+ * wasm just built is byte-for-byte the one the committed bindings (and so the
+ * deployed contracts) came from. With --interface a build with other bytes
+ * passes when its interface is the same. Exits 1 otherwise.
  */
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -15,8 +16,12 @@ if (missing.length) {
   process.exit(1);
 }
 try {
-  loadBuiltWasm(root);
-  for (const name of CONTRACTS) console.log(`✅ target/wasm/fp_${name}.wasm = ${bindingsWasmHash(root, name)}`);
+  const others: string[] = [];
+  loadBuiltWasm(root, process.argv.includes("--interface") ? (note) => others.push(note) : undefined);
+  for (const name of CONTRACTS) {
+    const path = `target/wasm/fp_${name}.wasm`;
+    console.log(`✅ ${others.find((note) => note.startsWith(path)) ?? `${path} = ${bindingsWasmHash(root, name)}`}`);
+  }
 } catch (e) {
   console.error(`❌ ${(e as Error).message}`);
   process.exit(1);

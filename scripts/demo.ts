@@ -118,6 +118,7 @@ async function refused(label: string, role: string, call: Promise<unknown>, like
 
 async function main() {
   console.log(`First Print demo on ${net.name} (${net.rpcUrl})`);
+  const wasm = loadBuiltWasm(root, log);
   file = DeploymentFile.create(path, {
     kind: "demo",
     network: net.name,
@@ -141,7 +142,6 @@ async function main() {
 
   section("2", "A fresh demo deployment (30 s challenge window)");
   await fundAccounts(net, keys, ROLES, log);
-  const wasm = loadBuiltWasm(root);
   const { oracle: oracleId } = await deployStack({ net, keys, file, wasm, params: DEMO_PARAMS, series: Object.values(SERIES), log });
   const c = file.require("contracts");
   step("2", "Oracle deployed", oracleId, c.oracle!.deploy_tx);
