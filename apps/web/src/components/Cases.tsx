@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
-import index from "../../../../fixtures/feeds/ampleforth-bea-revision.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
+import { target, worth, wrong } from "../ampleforth";
 import { GDP, STORM_DOCS, release, type Deployment } from "../data";
 import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
@@ -14,7 +14,7 @@ import { askLink } from "../links";
 import { askablePeriods } from "../question";
 import { Evidence } from "./Evidence";
 import { paidNotes } from "./Notes";
-import { Revision, target, worth } from "./Revision";
+import { Revision } from "./Revision";
 import { Rules } from "./Rules";
 import { Ext, Stamp } from "./ui";
 
@@ -60,10 +60,10 @@ function cases(deployments: readonly Deployment[]): Case[] {
     {
       who: "Contracts that follow an index",
       size: `Ampleforth’s token on Ethereum, then worth about ${worth}`,
-      question: `What was the token’s dollar target on ${day(index.wrong.from)}?`,
+      question: `What was the token’s dollar target on ${day(wrong.from)}?`,
       sides: [
-        { name: "New index, old base", figure: target(index.wrong.target), so: `Wrong for ${index.wrong.runs} days` },
-        { name: "Both on one scale", figure: target(index.wrong.corrected), so: "Fixed by a vote" },
+        { name: "New index, old base", figure: target(wrong.target), so: `Wrong for ${wrong.runs} days` },
+        { name: "Both on one scale", figure: target(wrong.corrected), so: "Fixed by a vote" },
       ],
       text: "BEA revised its price index and moved the base year. The contract kept the old base as a constant.",
       rule: "a contract that asks for both months as of the same date gets two figures on one scale.",

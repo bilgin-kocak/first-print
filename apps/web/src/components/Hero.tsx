@@ -1,9 +1,9 @@
-import { jobs } from "../../../../fixtures/markets/revised-answers.json";
 import { REPO_URL, commerceTx, explorer } from "../config";
 import { GDP, type Deployment } from "../data";
 import { BONDS, KALSHI_TERMS } from "../demand";
 import { LABEL_NAMES, day, periodName, scaled, xlm } from "../format";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
+import { jobs } from "../revised-answers";
 import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp } from "./ui";
 import { Watch } from "./Watch";

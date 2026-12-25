@@ -1,33 +1,10 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import { millions } from "@first-print/core";
-import found from "../../../../fixtures/markets/revised-answers.json";
 import { REPO_URL } from "../config";
+import { growth, jobs, told, type Answers } from "../revised-answers";
 import { Ext } from "./ui";
 
-interface Tally {
-  reports: number;
-  questions: number;
-  contracts: string;
-}
-interface Report {
-  period: string;
-  paid: { on: string; figure: string; official: boolean };
-  /** The next two official estimates: [release day, figure]. */
-  later: Array<[string, string]>;
-  /** [above, what Kalshi paid, contracts traded] */
-  questions: Array<[string, string, string]>;
-  /** The questions that one of the later estimates answers the other way. */
-  changed: string[];
-}
-interface Answers {
-  followed: Tally;
-  changed: Tally;
-  reports: Report[];
-}
-const { jobs, growth } = found as unknown as Record<"jobs" | "growth", Answers>;
-
 const minus = (s: string) => s.replace("-", "−");
-const list = new Intl.ListFormat("en-US");
 
 interface Kind {
   title: string;
@@ -64,21 +41,6 @@ const GROWTH: Kind = {
   opens: "2026-Q3",
 };
 
-/** What happened to one report's questions, in words. */
-export function told(kind: Pick<Kind, "figure">, r: Report): { figures: string; answers: string } {
-  const later = r.later.map(([, f]) => kind.figure(f));
-  const figures = `Kalshi paid on ${kind.figure(r.paid.figure)}${r.paid.official ? "" : ", before any official figure was out"}. ${
-    later.length > 1 ? `The next two estimates were ${list.format(later)}.` : `The next estimate was ${later[0]}.`
-  }`;
-  if (r.changed.length === 0) return { figures, answers: `All ${r.questions.length} answers stood.` };
-  const changed = r.questions.filter(([above]) => r.changed.includes(above)).sort((a, b) => Number(a[0]) - Number(b[0]));
-  const sides = ["yes", "no"].flatMap((side) => {
-    const above = changed.filter(([, paid]) => paid === side).map(([n]) => `“above ${kind.figure(n)}”`);
-    return above.length ? [`${side.toUpperCase()} on ${list.format(above)}`] : [];
-  });
-  return { figures, answers: `${changed.length} of ${r.questions.length} answers changed: it had paid ${sides.join(", and ")}.` };
-}
-
 /** A column per report: a ring at the figure that was paid on, dots at the next two estimates. */
 function Chart({ kind }: { kind: Kind }) {
   const reports = kind.answers.reports.filter((r) => r.later.length > 0);
@@ -92,7 +54,7 @@ function Chart({ kind }: { kind: Kind }) {
   for (let n = Math.ceil(low / kind.step) * kind.step; n < high; n += kind.step) lines.push(n);
 
   const report = reports[picked]!;
-  const { figures: said, answers } = told(kind, report);
+  const { figures: said, answers } = told(kind.figure, report);
   const { followed, changed } = kind.answers;
 
   function pick(e: PointerEvent<HTMLDivElement>) {
@@ -193,7 +155,7 @@ export function Often() {
         </div>
         <p className="quiet links often-links">
           <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>Every question and figure</Ext>
-          <Ext href={found.jobs.questions_url}>Kalshi’s API</Ext>
+          <Ext href={jobs.questions_url}>Kalshi’s API</Ext>
           <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">Past versions, from the St. Louis Fed</Ext>
         </p>
       </div>

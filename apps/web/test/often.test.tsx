@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import found from "../../../fixtures/markets/revised-answers.json";
-import { Often, told } from "../src/components/Often";
+import { Often } from "../src/components/Often";
+import { growth, jobs, published, told } from "../src/revised-answers";
 
 afterEach(cleanup);
 
-const plain = { figure: (s: string) => s };
+const plain = (n: string) => n;
 
 describe("Often", () => {
   it("leads with the count and says what was compared", () => {
@@ -20,8 +20,8 @@ describe("Often", () => {
   it("draws a column for each report that a later estimate followed, and colours the ones with a changed answer", () => {
     render(<Often />);
     for (const [name, { followed, changed }] of [
-      ["Jobs added in a month", found.jobs],
-      ["GDP growth in a quarter", found.growth],
+      ["Jobs added in a month", jobs],
+      ["GDP growth in a quarter", growth],
     ] as const) {
       const chart = screen.getByRole("figure", { name });
       expect(chart.querySelectorAll(".often-column")).toHaveLength(followed.reports);
@@ -62,7 +62,21 @@ describe("Often", () => {
     render(<Often />);
     const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toContain("https://github.com/bilgin-kocak/first-print/blob/main/fixtures/markets/revised-answers.json");
-    expect(links).toContain(found.jobs.questions_url);
+    expect(links).toContain(jobs.questions_url);
     expect(links).toContain("https://alfred.stlouisfed.org/series?seid=PAYEMS");
+  });
+});
+
+describe("published", () => {
+  it.each([
+    [20262, "ADV", "1.5% on 2026-07-30"],
+    [20262, "SECOND", "1.5% on 2026-08-26"],
+    [20262, "THIRD", "2.2% on 2026-09-30"],
+    // BEA cancelled its first estimate, so nobody can count the others.
+    [20253, "SECOND", undefined],
+    [20301, "ADV", undefined],
+  ])("knows what BEA published for %i %s", (period, label, said) => {
+    const out = published(period, label);
+    expect(out && `${out.figure}% on ${out.on}`).toBe(said);
   });
 });

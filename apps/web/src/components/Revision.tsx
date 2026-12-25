@@ -1,16 +1,9 @@
 import type { CSSProperties } from "react";
-import found from "../../../../fixtures/feeds/ampleforth-bea-revision.json";
+import { after, base, bea, before, first, needless, proposal, runs, target, worth, wrong } from "../ampleforth";
 import { day } from "../format";
 import { Ext, Fold } from "./ui";
 
-const { base, bea, needless, proposal, runs, wrong } = found;
 const etherscan = (hash: string) => `https://etherscan.io/tx/${hash}`;
-export const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
-const first = runs.find((r) => r.at === wrong.from)!;
-const before = runs[runs.indexOf(first) - 1]!;
-const after = runs.find((r) => !r.index)!;
-/** What all tokens were worth at the contract's own price on the first wrong day. */
-export const worth = `$${Math.round((Number(first.price) * Number(first.supply)) / 1e6)} million`;
 
 /** Daily runs of a live contract, drawn to scale: a column per pair of figures it divided, as wide as the days it did so. */
 function Targets() {
@@ -64,7 +57,7 @@ function Targets() {
   );
 }
 
-/** What a revision does to a contract that keeps one official figure as a constant, from fixtures/feeds/ (`pnpm fetch:evidence`). */
+/** What a revision does to a contract that keeps one official figure as a constant. */
 export function Revision() {
   return (
     <Fold id="revision" title="In 2023 a revision threw off a live contract" say={`Ampleforth’s target, wrong for ${wrong.runs} days`}>
