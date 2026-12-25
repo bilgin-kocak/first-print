@@ -4,13 +4,13 @@
 //! isn't registered, a claim for another attempt, a label the series doesn't
 //! have, a document used twice, releases out of order. After every operation:
 //!
-//! * a proposal was accepted exactly when two registered attestors signed it
-//!   and `model::accepts` allows it, so nothing forged gets through;
+//! * the call was accepted exactly when the model allows it, and a proposal only
+//!   if two registered attestors signed it, so nothing forged gets through;
 //! * no call ended in a host error, except on a signature that doesn't verify;
 //! * no record was rewritten, and the bonds held match the open disputes;
 //! * readers see what the model shows them, and all three policies answer what
 //!   the model answers.
-use fp_oracle::{DataKey, Error, Oracle, OracleClient};
+use fp_oracle::{DataKey, Oracle, OracleClient};
 use fp_testkit::{attested, gov, model, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET};
 use fp_types::{PeriodState, Policy, Status, Vintage, VintageInput};
 use libfuzzer_sys::fuzz_target;
@@ -20,9 +20,8 @@ use soroban_sdk::{
         Address as _, Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
-    Address, BytesN, Env, InvokeError, Symbol, Vec,
+    Address, BytesN, Env, Symbol, Vec,
 };
-use std::fmt::Debug;
 
 const T0: u64 = 1_797_000_000;
 const WINDOW: u64 = 3_600;
@@ -189,12 +188,6 @@ fn stored(w: &World) -> PeriodState {
     w.env.as_contract(&w.id, load).unwrap_or(empty)
 }
 
-/// The contract may refuse a call with one of its errors, but it never traps.
-fn assert_no_trap<C: Debug>(r: Result<Result<(), C>, Result<Error, InvokeError>>, op: &Op) {
-    let answered = matches!(r, Ok(Ok(())) | Err(Ok(_)));
-    assert!(answered, "host error {r:?} on {op:?}");
-}
-
 fn propose(w: &World, op: &Op, state: &PeriodState, v: &VintageInput, signed: Signed) {
     let env = &w.env;
     let Signed(signers, attempts_off, broken) = signed;
@@ -216,19 +209,15 @@ fn propose(w: &World, op: &Op, state: &PeriodState, v: &VintageInput, signed: Si
         sigs.set(i, s);
     }
 
-    let verify = attempts_off == 0 && broken.is_none();
     let enough = matches!(signers, [0, 1] | [0, 2] | [1, 2] | [0, 1, 2]);
-    let allowed = model::accepts(&w.labels, state, v, env.ledger().timestamp());
-    let result = w.client.try_propose(&w.series, &PERIOD, v, &sigs);
-    assert_eq!(
-        result.is_ok(),
-        verify && enough && allowed,
-        "{result:?}, but signatures verify: {verify}, signers are enough: {enough}, \
-         the rest is allowed: {allowed}, on {op:?}"
-    );
-    // `ed25519_verify` traps on a signature that doesn't verify.
-    if verify {
-        assert_no_trap(result, op);
+    let allowed = model::accepts_proposal(&w.labels, state, v, env.ledger().timestamp());
+    let answer = w.client.try_propose(&w.series, &PERIOD, v, &sigs);
+    if attempts_off == 0 && broken.is_none() {
+        let call = format_args!("{op:?}, with enough signers: {enough}");
+        model::check_answer(answer, enough && allowed, &call);
+    } else {
+        // `ed25519_verify` traps, unless another check refuses it first.
+        assert!(answer.is_err(), "accepted a wrong signature on {op:?}");
     }
 }
 
@@ -289,19 +278,21 @@ fn apply(w: &World, op: &Op) {
             let c = Address::generate(env);
             StellarAssetClient::new(env, &w.token).mint(&c, &BOND);
             let reason = BytesN::from_array(env, &[9; 32]);
-            let result = client.try_challenge(&c, series, &PERIOD, &label, &reason);
-            assert_no_trap(result, op);
+            let allowed = model::accepts_challenge(&state, &label, now);
+            let answer = client.try_challenge(&c, series, &PERIOD, &label, &reason);
+            model::check_answer(answer, allowed, op);
         }
         Op::Rule { label, keep } => {
             let label = pick(label, newest);
-            assert_no_trap(
-                client.try_resolve_dispute(series, &PERIOD, &label, &keep),
-                op,
-            );
+            let allowed = model::accepts_ruling(&state, &label, now);
+            let answer = client.try_resolve_dispute(series, &PERIOD, &label, &keep);
+            model::check_answer(answer, allowed, op);
         }
         Op::Skip { label } => {
             let label = pick(label, next);
-            assert_no_trap(client.try_skip_label(series, &PERIOD, &label), op);
+            let allowed = model::accepts_skip(&w.labels, &state, &label, now);
+            let answer = client.try_skip_label(series, &PERIOD, &label);
+            model::check_answer(answer, allowed, op);
         }
         Op::Advance { seconds } => env.ledger().set_timestamp(now + seconds),
     }

@@ -7,8 +7,8 @@ use super::test::{gdp, setup, Setup, BOND, GRACE, Q3, R_ADV, R_SECOND, R_THIRD, 
 use super::*;
 use fp_testkit::{gov, model};
 use proptest::prelude::*;
-use soroban_sdk::{testutils::Ledger as _, BytesN, InvokeError};
-use std::{fmt::Debug, vec::Vec as StdVec};
+use soroban_sdk::{testutils::Ledger as _, BytesN};
+use std::vec::Vec as StdVec;
 
 const LABELS: [&str; 3] = ["ADV", "SECOND", "THIRD"];
 const RELEASED: [u64; 3] = [R_ADV, R_SECOND, R_THIRD];
@@ -44,40 +44,40 @@ fn sym(s: &Setup, label: usize) -> Symbol {
     Symbol::new(&s.env, LABELS[label])
 }
 
-/// The contract may refuse a call with one of its errors, but it never traps.
-fn assert_no_trap<C: Debug>(r: Result<Result<(), C>, Result<Error, InvokeError>>) {
-    assert!(matches!(r, Ok(Ok(())) | Err(Ok(_))), "host error: {r:?}");
-}
-
+/// Every call has to be accepted or refused as the model says.
 fn apply(s: &Setup, op: &Op, labels: &Vec<Symbol>, doc: &mut u8) {
-    let series = gdp(&s.env);
+    let (series, state) = (gdp(&s.env), stored(s));
+    let now = s.env.ledger().timestamp();
     match *op {
         Op::Propose { label, value } => {
             *doc = doc.wrapping_add(1);
             let v = gov(&s.env, LABELS[label], value, RELEASED[label], *doc);
             let sigs = s.sign(Q3, &v, &[0, 1]);
-            let allowed = model::accepts(labels, &stored(s), &v, s.env.ledger().timestamp());
-            let result = s.client.try_propose(&series, &Q3, &v, &sigs);
-            assert_eq!(result.is_ok(), allowed, "{result:?} on {op:?}");
-            assert_no_trap(result);
+            let allowed = model::accepts_proposal(labels, &state, &v, now);
+            let answer = s.client.try_propose(&series, &Q3, &v, &sigs);
+            model::check_answer(answer, allowed, op);
         }
         Op::Challenge { label } => {
             let c = s.funded_challenger();
             let reason = BytesN::from_array(&s.env, &[9; 32]);
             let label = sym(s, label);
-            assert_no_trap(s.client.try_challenge(&c, &series, &Q3, &label, &reason));
+            let allowed = model::accepts_challenge(&state, &label, now);
+            let answer = s.client.try_challenge(&c, &series, &Q3, &label, &reason);
+            model::check_answer(answer, allowed, op);
         }
         Op::Rule { label, keep } => {
             let label = sym(s, label);
-            assert_no_trap(s.client.try_resolve_dispute(&series, &Q3, &label, &keep));
+            let allowed = model::accepts_ruling(&state, &label, now);
+            let answer = s.client.try_resolve_dispute(&series, &Q3, &label, &keep);
+            model::check_answer(answer, allowed, op);
         }
         Op::Skip { label } => {
-            assert_no_trap(s.client.try_skip_label(&series, &Q3, &sym(s, label)));
+            let label = sym(s, label);
+            let allowed = model::accepts_skip(labels, &state, &label, now);
+            let answer = s.client.try_skip_label(&series, &Q3, &label);
+            model::check_answer(answer, allowed, op);
         }
-        Op::Advance { seconds } => {
-            let t = s.env.ledger().timestamp();
-            s.env.ledger().set_timestamp(t + seconds);
-        }
+        Op::Advance { seconds } => s.env.ledger().set_timestamp(now + seconds),
     }
 }
 

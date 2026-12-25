@@ -3,8 +3,8 @@
 //! contract, so a mistake there shows up as a difference.
 
 use fp_types::{PeriodState, Policy, Resolution, Status, Tier, Vintage, VintageInput};
-use soroban_sdk::{BytesN, Symbol, Vec};
-use std::{cmp::Ordering, vec::Vec as StdVec};
+use soroban_sdk::{BytesN, InvokeError, Symbol, Vec};
+use std::{cmp::Ordering, fmt::Debug, vec::Vec as StdVec};
 
 /// The status that a stored record has at `now`.
 fn status(v: &Vintage, now: u64) -> Status {
@@ -71,7 +71,12 @@ pub fn resolve(
 }
 
 /// Whether `propose` has to accept `v` at `now` if its signatures are good.
-pub fn accepts(labels: &Vec<Symbol>, state: &PeriodState, v: &VintageInput, now: u64) -> bool {
+pub fn accepts_proposal(
+    labels: &Vec<Symbol>,
+    state: &PeriodState,
+    v: &VintageInput,
+    now: u64,
+) -> bool {
     let records = state.vintages.iter();
     let (voided, live): (StdVec<_>, StdVec<_>) = records.partition(|r| r.status == Status::Voided);
     let place = |l: &Symbol| labels.iter().position(|known| known == *l);
@@ -104,6 +109,45 @@ pub fn accepts(labels: &Vec<Symbol>, state: &PeriodState, v: &VintageInput, now:
     };
 
     its_turn && retries <= 3 && v.released_at <= now && in_order && new_document && anchored
+}
+
+/// The status at `now` of the label's record that isn't voided, if it has one.
+fn live_status(state: &PeriodState, label: &Symbol, now: u64) -> Option<Status> {
+    let records = state.vintages.iter();
+    let mut live = records.filter(|v| v.status != Status::Voided && v.input.label == *label);
+    live.next().map(|v| status(&v, now))
+}
+
+/// Whether `challenge` has to accept a challenger who has the bond.
+pub fn accepts_challenge(state: &PeriodState, label: &Symbol, now: u64) -> bool {
+    live_status(state, label, now) == Some(Status::Proposed)
+}
+
+/// Whether `resolve_dispute` has to accept the admin's ruling, either way.
+pub fn accepts_ruling(state: &PeriodState, label: &Symbol, now: u64) -> bool {
+    live_status(state, label, now) == Some(Status::Disputed)
+}
+
+/// Whether `skip_label` has to accept the admin's call.
+pub fn accepts_skip(labels: &Vec<Symbol>, state: &PeriodState, label: &Symbol, now: u64) -> bool {
+    let open = labels.contains(label) && !state.skipped.contains(label);
+    open && live_status(state, label, now).is_none()
+}
+
+/// Panics unless a `try_` call was accepted exactly when it had to be, and
+/// otherwise refused with a contract error. A host error is neither. An error of
+/// the token looks like a refusal too, so a refusal alone proves nothing.
+pub fn check_answer<C: Debug, E: Debug>(
+    answer: Result<Result<(), C>, Result<E, InvokeError>>,
+    allowed: bool,
+    call: &impl Debug,
+) {
+    let accepted = match answer {
+        Ok(Ok(())) => true,
+        Err(Ok(_)) => false,
+        _ => panic!("host error {answer:?} on {call:?}"),
+    };
+    assert_eq!(accepted, allowed, "{answer:?} on {call:?}");
 }
 
 /// Panics unless `after` can follow `before`, both with the statuses that

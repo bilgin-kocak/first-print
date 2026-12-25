@@ -46,7 +46,7 @@ There is **no update and no delete**. A stored record only changes status:
 - **Disputed → Final or Voided** on the admin's ruling.
 
 The property test (`contracts/oracle/src/invariants.rs`) and the fuzz target (`contracts/oracle/fuzz`) send the oracle random sequences of operations. After each one they compare it with a separate model of these rules (`crates/fp-testkit/src/model.rs`):
-- a proposal is accepted exactly when the checks above allow it (only the fuzz target sends missing, repeated, unknown and invalid signatures);
+- a proposal, a challenge, a ruling or a skip is accepted exactly when the rules allow it (only the fuzz target sends missing, repeated, unknown and invalid signatures);
 - records are append-only;
 - final and voided records never change;
 - there is at most one live record per label;
