@@ -16,6 +16,7 @@ import {
   downloadPdf,
   fetchTransaction,
   matchMemo,
+  officialPostingsSince,
   paths,
   readJson,
   type BeaIndexFile,
@@ -287,15 +288,14 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
   return done({ posting, extraction: ex });
 }
 
-/** Official postings on a UTC date, from the committed fixtures. */
-export function postingsOnDate(root: string, date: string): string[] {
+/** Official postings on a UTC date: from the committed fixtures or, for one that is newer than they are, from `horizon`. */
+export async function postingsOnDate(root: string, date: string, horizon?: string): Promise<string[]> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("expected YYYY-MM-DD");
   const p = paths(root);
-  const all = [
-    ...readJson<PostingsFile>(p.postings).postings,
-    ...readJson<ArchivePostingsFile>(p.archivePostings).postings,
-  ];
-  return [...new Set(all.filter((x) => x.posted_at.startsWith(date)).map((x) => x.tx_hash))];
+  const on = (all: readonly OfficialPosting[]) => [...new Set(all.filter((x) => x.posted_at.startsWith(date)).map((x) => x.tx_hash))];
+  const known = on([...readJson<PostingsFile>(p.postings).postings, ...readJson<ArchivePostingsFile>(p.archivePostings).postings]);
+  if (known.length > 0 || !horizon) return known;
+  return on((await officialPostingsSince(horizon, `${date}T00:00:00Z`)).postings);
 }
 
 export function renderResult(r: VerifyResult): string {

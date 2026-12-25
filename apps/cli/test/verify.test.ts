@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { sha256Hex } from "@first-print/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { COMMERCE_ACCOUNT, sha256Hex } from "@first-print/core";
 import { repoRoot } from "@first-print/watcher";
 import { postingsOnDate, recordView, renderResult, verifyPosting, type OracleRecordView } from "../src/index";
 
@@ -67,7 +67,7 @@ describe("fp verify (offline)", () => {
     const r = await verifyPosting(SECOND_TX, offline([record]));
     expect(row(r, "PCE prices")).toMatchObject({ ok: null, detail: expect.stringContaining("this oracle has no record of it") });
     expect(r.ok).toBe(true);
-    const [initial] = postingsOnDate(root, "2025-12-23");
+    const [initial] = await postingsOnDate(root, "2025-12-23");
     expect(row(await verifyPosting(initial!, offline()), "PCE prices")).toMatchObject({ ok: null, detail: "US_PCE_PRICES_SAAR has no INITIAL estimate" });
   });
 
@@ -127,7 +127,7 @@ describe("fp verify (offline)", () => {
     const asked: Array<[string, number]> = [];
     const readPeriod = async (series: string, period: number) => (asked.push([series, period]), []);
     for (const date of ["2026-11-25", "2025-12-23"]) {
-      const [tx] = postingsOnDate(root, date);
+      const [tx] = await postingsOnDate(root, date);
       await verifyPosting(tx!, { ...offline(), readPeriod });
     }
     expect(asked).toEqual([
@@ -152,8 +152,51 @@ describe("fp verify (offline)", () => {
 
   it("rejects malformed hashes and finds postings by date", async () => {
     await expect(verifyPosting("xyz", offline())).rejects.toThrow("64-hex");
-    expect(postingsOnDate(root, "2026-11-25")).toEqual([SECOND_TX]);
-    expect(postingsOnDate(root, "2025-08-28")).toEqual(["89e4d300d237db6b67c510f71c8cd2f690868806a6b40a40a5a9755f4954144a"]);
-    expect(() => postingsOnDate(root, "Nov 25")).toThrow();
+    expect(await postingsOnDate(root, "2026-11-25")).toEqual([SECOND_TX]);
+    expect(await postingsOnDate(root, "2025-08-28")).toEqual(["89e4d300d237db6b67c510f71c8cd2f690868806a6b40a40a5a9755f4954144a"]);
+    await expect(postingsOnDate(root, "Nov 25")).rejects.toThrow("YYYY-MM-DD");
+  });
+});
+
+describe("postingsOnDate for a posting that is newer than the fixtures", () => {
+  const H = "https://horizon.test";
+  const asked: string[] = [];
+  const tx = (hash: string, created_at: string) => ({
+    hash,
+    created_at,
+    ledger: 100,
+    successful: true,
+    source_account: COMMERCE_ACCOUNT,
+    source_account_sequence: "1",
+    memo_type: "hash",
+    memo: Buffer.alloc(32, 7).toString("base64"),
+    operation_count: 1,
+  });
+  const txs = [tx("c".repeat(64), "2099-12-29T15:00:00Z"), tx("b".repeat(64), "2099-12-28T15:00:00Z"), tx("a".repeat(64), "2099-12-27T15:00:00Z")];
+  const answer = (records: unknown[]) => Response.json({ _embedded: { records }, _links: {} });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    asked.length = 0;
+  });
+
+  it("asks Horizon, and leaves out the days around it", async () => {
+    vi.stubGlobal("fetch", async (input: string) => {
+      asked.push(input);
+      if (input.startsWith(`${H}/accounts/${COMMERCE_ACCOUNT}/`)) return answer(txs);
+      const hash = /transactions\/(\w{64})/.exec(input)![1]!;
+      if (!input.includes("/operations")) return Response.json(txs.find((t) => t.hash === hash));
+      const pay = { id: "1", transaction_hash: hash, type: "payment", from: COMMERCE_ACCOUNT, to: COMMERCE_ACCOUNT, amount: "0.0000001", asset_type: "native" };
+      return answer([pay]);
+    });
+    expect(await postingsOnDate(root, "2099-12-28", H)).toEqual(["b".repeat(64)]);
+    expect(await postingsOnDate(root, "2099-12-26", H)).toEqual([]);
+  });
+
+  it("asks nobody for a date the fixtures have, or when offline", async () => {
+    vi.stubGlobal("fetch", async (input: string) => asked.push(input));
+    expect(await postingsOnDate(root, "2026-11-25", H)).toEqual([SECOND_TX]);
+    expect(await postingsOnDate(root, "2099-12-28")).toEqual([]);
+    expect(asked).toEqual([]);
   });
 });

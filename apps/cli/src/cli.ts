@@ -76,8 +76,8 @@ program
   .option("--archive <url>", "history archive for postings older than Horizon keeps", SDF_ARCHIVE)
   .option("--json", "print JSON instead of a table")
   .action(async (arg: string, o: { deployment: string; oracle: boolean; offline?: boolean; horizon: string; archive: string; json?: boolean }) => {
-    const hashes = /^\d{4}-\d{2}-\d{2}$/.test(arg) ? postingsOnDate(root, arg) : [arg];
-    if (hashes.length === 0) throw new Error(`no official posting on ${arg} in the fixtures`);
+    const hashes = /^\d{4}-\d{2}-\d{2}$/.test(arg) ? await postingsOnDate(root, arg, o.offline ? undefined : o.horizon) : [arg];
+    if (hashes.length === 0) throw new Error(`no official posting on ${arg} ${o.offline ? "in the fixtures" : "in the fixtures or on Horizon"}`);
     const d = o.oracle && !o.offline ? deployment(o.deployment) : undefined;
     if (o.oracle && !o.offline && !d) throw new Error(`${o.deployment} does not exist (--no-oracle skips the oracle check)`);
     const reader = d ? oracleReader(d) : undefined;
