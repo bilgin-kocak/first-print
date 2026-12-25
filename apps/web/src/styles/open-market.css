@@ -54,14 +54,12 @@
   background: var(--red);
 }
 
-.open .button,
-.film .button {
+.open .button {
   background: #fff;
   color: var(--ink);
 }
 
-.open .button:hover:not([aria-disabled="true"]),
-.film .button:hover {
+.open .button:hover:not([aria-disabled="true"]) {
   background: #d6e0ee;
 }
 

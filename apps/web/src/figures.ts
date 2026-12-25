@@ -69,7 +69,7 @@ export const JOBS: Figure = {
     BigInt(v) === 0n
       ? "0"
       : `${BigInt(v) < 0n ? "−" : ""}${BigInt(v) < 0n ? -BigInt(v) : BigInt(v)},000`,
-  short: { FIRST: "First", REV1: "1st revision", REV2: "2nd revision", BENCH: "Benchmark" },
+  short: { FIRST: "First", REV1: "1st rev.", REV2: "2nd rev.", BENCH: "Benchmark" },
   step: 5,
   room: 60,
   note: {
@@ -88,7 +88,7 @@ export const STORM: Figure = {
   ask: (p) => `Was Hurricane ${stormOf(p).name}’s pressure at landfall`,
   value: millibars,
   threshold: millibars,
-  short: { UPDATE: "Bulletin", REPORT: "Final report" },
+  short: { UPDATE: "Bulletin", REPORT: "Final" },
   step: 1,
   room: 6,
   daysOnly: true,

@@ -1,27 +1,5 @@
 /* Phones. */
 
-/* The footer links to GitHub too. */
-@media (max-width: 350px) {
-  .top nav a:not(.button),
-  .actions > a:last-of-type {
-    display: none;
-  }
-
-  .feed-chart {
-    gap: 6px;
-  }
-
-  .feed-period {
-    font-size: 12px;
-  }
-
-  .feed-bar span {
-    padding-inline: 1px;
-    font-size: 11px;
-    letter-spacing: -0.03em;
-  }
-}
-
 @media (max-width: 680px) {
   /* Room for a finger, without moving anything. */
   summary,
@@ -75,7 +53,7 @@
 
   .prints {
     grid-template-rows: repeat(4, auto);
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(20px, 1fr) auto;
     row-gap: 6px;
   }
 
@@ -138,6 +116,15 @@
     padding: 0 12px 0 0;
   }
 
+  .mark-label {
+    font-size: 15px;
+  }
+
+  /* The court's target would cross it. */
+  .line-bar span {
+    display: none;
+  }
+
   .attack-why {
     min-height: 0;
   }
@@ -147,7 +134,7 @@
   }
 
   .case-sides .stamp {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   /* The pattern stands beside the figure. */
@@ -198,6 +185,11 @@
   .coupon-sum {
     grid-column: 1;
     grid-row: 3;
+    column-gap: 12px;
+  }
+
+  .coupon-sum strong {
+    margin-left: 0;
   }
 
   .coupon-gap,
@@ -210,7 +202,7 @@
   }
 
   .coupon-swap strong {
-    font-size: 11.5px;
+    font-size: 10px;
   }
 
   .market-kind {
@@ -244,5 +236,35 @@
 
   .payroll .stamp {
     grid-row: 2;
+  }
+}
+
+/* The narrowest phones. The footer links to GitHub too. */
+@media (max-width: 350px) {
+  .top nav a:not(.button),
+  .actions > a:last-of-type {
+    display: none;
+  }
+
+  .feed-chart {
+    gap: 6px;
+  }
+
+  .feed-period {
+    font-size: 12px;
+  }
+
+  .feed-bar span {
+    padding-inline: 1px;
+    font-size: 11px;
+    letter-spacing: -0.03em;
+  }
+
+  .case-sides .case-figure {
+    font-size: 34px;
+  }
+
+  .case-sides .stamp {
+    font-size: 12px;
   }
 }

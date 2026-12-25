@@ -4,6 +4,8 @@
  * and where both print, they make the navy of the logo: #ff542e × #0e52ff = #0e1b2e.
  *
  * The colours keep one meaning in every answer: red is NO, blue is YES, yellow has no value yet.
+ * Among the cases, whose outcomes have words of their own, red goes with the first figure and blue
+ * with the later one.
  */
 
 @font-face {

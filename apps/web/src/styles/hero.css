@@ -102,6 +102,15 @@ h1 {
   font-size: 15px;
 }
 
+.film .button {
+  background: #fff;
+  color: var(--ink);
+}
+
+.film .button:hover {
+  background: #d6e0ee;
+}
+
 /* On a phone the video goes from edge to edge. */
 @media (max-width: 680px) {
   .film {

@@ -89,13 +89,3 @@
 .terminal .code code {
   padding-inline: 24px;
 }
-
-.copy,
-.attack-send {
-  padding: 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-}

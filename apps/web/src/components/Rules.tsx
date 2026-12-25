@@ -155,7 +155,7 @@ function CourtCase() {
           style={{ "--growth": at(growth.value) } as CSSProperties}
         >
           <span className="line-bar">
-            <span>{growth.value} growth</span>
+            {growth.value} <span>growth</span>
           </span>
           {readings.map((r) => (
             <span
