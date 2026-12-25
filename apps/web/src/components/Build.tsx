@@ -1,4 +1,5 @@
-import { REPO_URL } from "../config";
+import { EXPLORER } from "@first-print/core";
+import { FERMATA, REPO_URL } from "../config";
 import type { Deployment } from "../data";
 import { NOTE_COUPON, askCommand, feedCommand } from "../snippets";
 import { Ext, Terminal } from "./ui";
@@ -59,6 +60,13 @@ export function Build({ deployment }: { deployment?: Deployment }) {
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
             your Soroban contract and make one call. This is how the GDP-linked note above works out
             its coupon, and the highlighted line is that call.
+          </p>
+          <p>
+            <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, does it too.{" "}
+            <Ext href={`${FERMATA.url}/tree/main/contracts/figure`}>Its contract</Ext> pays for a
+            figure that an AI agent bought only if it matches the oracle’s. On testnet, 4.3%{" "}
+            <Ext href={EXPLORER.testnetTx(FERMATA.paid)}>was paid</Ext> and the outdated 3.4%{" "}
+            <Ext href={EXPLORER.testnetTx(FERMATA.refunded)}>was refunded</Ext>.
           </p>
           <dl>
             {ANSWERS.map((a) => (

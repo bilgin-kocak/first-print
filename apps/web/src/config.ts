@@ -3,6 +3,14 @@ import type { Deployment } from "./data";
 
 export const REPO_URL = "https://github.com/bilgin-kocak/first-print";
 
+/** The author's other project. Its contract asks the live oracle before it pays for a figure. */
+export const FERMATA = {
+  url: "https://github.com/bilgin-kocak/fermata-stellar",
+  /** From its deployments/figure-testnet.json: the right answer, and the outdated one. */
+  paid: "d3316a6c42367df10419456e07d0d65244cf0dc4870ad89fa9009fcdc7cb1d3e",
+  refunded: "c0c6781dc1e83f79cd5a1de94cd6b3d0e1a1842bf1b988738e8c5f95f4a2c3f5",
+};
+
 /** The 90-second demo. README.md and docs/DEMO.md link to it too. */
 export const VIDEO_ID = "Be2tVrXFwQE";
 export const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { wanted } from "../src/App";
 import { Build } from "../src/components/Build";
@@ -39,6 +39,17 @@ describe("Build", () => {
     );
     await screen.findByRole("button", { name: "Copied: Ask the live oracle from a terminal" });
     expect(writeText).toHaveBeenCalledWith(command);
+  });
+
+  it("links the other project that asks the oracle, and says whose it is", () => {
+    render(<Build deployment={live} />);
+    const said = screen.getByText(/another project by the same author/);
+    const links = within(said)
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href")!);
+    expect(links).toHaveLength(4);
+    const readme = readFileSync(join(root, "README.md"), "utf8");
+    for (const href of links) expect(readme).toContain(`](${href})`);
   });
 
   it("shows the feed to whoever has a contract that already reads prices", () => {
