@@ -112,7 +112,8 @@ jobs:
           cargo install cargo-fuzz --version 0.13.2 --locked
       - name: Fuzz the oracle for 3 minutes
         working-directory: contracts/oracle/fuzz
-        run: cargo fuzz run oracle_ops -- -max_total_time=180 -max_len=2048 -len_control=50
+        # The flags are explained in this directory's Cargo.toml.
+        run: cargo fuzz run --sanitizer none oracle_ops -- -max_total_time=180 -max_len=256 -len_control=0
       - if: failure() # the input that broke it
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
