@@ -190,7 +190,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
 | `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |
 | `pnpm readme [--check]` | Regenerate (or check) the tables in `README.md`, `docs/EVIDENCE.md`, `docs/EXAMPLES.md` and `docs/DEPLOYMENTS.md`, and all of `docs/LIVE_CAPTURE.md`, from `deployments/*.json`, `fixtures/`, `docs/costs.json` and the watch logs. Each table stands between two `generated:` markers. The text around it is written by hand. |
-| `pnpm lint` | ESLint plus `tsc --noEmit` for the Node and web projects. `pnpm typecheck` runs only the second part. |
+| `pnpm lint` | Prettier's check, ESLint with the rules that know the types, and `tsc --noEmit` for the Node and web projects. `pnpm format` formats the files, and `pnpm typecheck` runs only the last part. |
 | `pnpm watcher match <memo or transaction>`, `pnpm watcher extract <pdf>` | One step of the pipeline by itself: find the BEA document with this hash (`--online` also searches bea.gov), or read the growth figure in a PDF |
 
 ## Environment variables

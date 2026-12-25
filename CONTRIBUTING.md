@@ -12,7 +12,7 @@ pnpm lint && pnpm test && pnpm verify:fixtures && pnpm readme --check
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && pnpm test:rust
 ```
 
-CI runs the same checks, a fuzzer, and the whole demo on a local network. It also runs `pnpm coverage`, which fails if no test reaches some line of a contract.
+`pnpm format` and `cargo fmt --all` format the code. CI runs the same checks, a fuzzer, and the whole demo on a local network. It also runs `pnpm coverage`, which fails if no test reaches some line of a contract.
 
 ## Rules that a change has to keep
 
