@@ -1,0 +1,57 @@
+# scripts/
+
+The programs behind `pnpm …`. [AGENTS.md](../AGENTS.md) says what each command prints; this page says which file it is, who runs it and what it writes. Pure functions stand in files of their own with a `*.test.ts` next to them. The programs that use them do the reading, the network calls and the writing.
+
+## Check
+
+| Command | File | Run by | Writes |
+|---|---|---|---|
+| `pnpm verify:fixtures` | `verify-fixtures.ts`; the checks are in `fixture-checks.ts` and `release-pages.ts` | anyone, CI | nothing |
+| `pnpm check:wasm` | `check-wasm.ts` | anyone, CI | nothing |
+| `pnpm readme --check` | `readme.ts` | CI | nothing |
+
+## Run the story
+
+| Command | File | Run by | Writes |
+|---|---|---|---|
+| `pnpm demo`, `pnpm demo:local` | `demo.ts` gives the order, `demo/` has the chapters | anyone; CI runs it on a local network | `deployments/testnet.json` or `local.json`, keys in `.keys/` |
+| `pnpm cost-report` | `cost-report.ts` | after a demo | `docs/COSTS.md`, `docs/costs.json` |
+
+## Operate the live deployment
+
+These need the keys that only GitHub Actions has. [ops/README.md](../ops/README.md) shows how a run is requested and where its records are.
+
+| Command | File | Run by | Writes |
+|---|---|---|---|
+| `pnpm live <action>` | `live.ts` | `live.yml` | `deployments/testnet-live.json` |
+| `pnpm live watch` | `live.ts`; what it still waits for is in `live-state.ts` | `watch.yml` | the same, and the captured document in `ops/live/captured/` |
+| `pnpm live due` | `due.ts`; the markets and release times are in `next-markets.ts` | `due.yml`, hourly around a release | the same |
+| | `ci/commit-results.sh` | these three workflows | a commit with the results |
+
+## Write the generated parts of the documents
+
+| Command | File | Writes |
+|---|---|---|
+| `pnpm readme` | `readme.ts`; the tables are in `readme-blocks.ts`, `live-capture.ts` and `docs/`, and `docs/documents.ts` lists which goes where | the marked blocks in `README.md` and `docs/`, and `docs/LIVE_CAPTURE.md` |
+| `pnpm gen:bindings` | `gen-bindings.ts` | `packages/bindings/src/` |
+
+## Fetch documents and evidence
+
+The results are committed, so nobody has to run these. All of them refuse a source that doesn't read as expected.
+
+| Command | File | Writes |
+|---|---|---|
+| `pnpm fetch:fixtures`, `pnpm fetch:release-pages` | `fetch-fixtures.ts`, `fetch-release-pages.ts` | BEA's PDFs and web pages in `fixtures/bea/` and `bea-html/` |
+| `pnpm fetch:labor`, `pnpm fetch:storms` | `fetch-labor.ts`, `fetch-storms.ts` | the attested-only documents in `fixtures/labor/` and `storms/` |
+| `pnpm fetch:archive-fixtures` | `archive-fixtures.ts` | ledger records from Stellar's history archive in `fixtures/commerce/archive/` |
+| `pnpm fetch:evidence <topic>` | `fetch-evidence.ts` | one topic each: |
+| `… markets`, `… open` | `market-evidence.ts` | how Kalshi and Polymarket settled GDP and jobs, in `fixtures/markets/` |
+| `… answers` | `revised-answers.ts` | every such question against the later estimates, in `fixtures/markets/` |
+| `… terms` | `revision-rules.ts` | what their rules say about corrections, in `fixtures/markets/` |
+| `… stellar` | `stellar-demand.ts` | uses of the postings and government debt on Stellar, in `fixtures/markets/` |
+| `… rules` | `treasury-rule.ts`, `swap-indices.ts` | the US Treasury's rule and the index names of inflation swaps, in `fixtures/rules/` |
+| `… storm` | `storm-bond.ts` | a bond that paid by a hurricane's pressure, in `fixtures/cases/` |
+| `… feeds` | `feed-history.ts`, `ampleforth.ts` | Chainlink's GDP feed and what a BEA revision did to Ampleforth, in `fixtures/feeds/` |
+| `… contracts` | `fetch-evidence.ts` | another author's published contracts, in `fixtures/third-party/` |
+
+`download.ts` and `sources.ts` do the downloading for them.

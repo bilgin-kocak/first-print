@@ -114,7 +114,7 @@ export function demoBlock(i: Inputs): string {
     "",
     contractsTable(d),
     "",
-    "Steps are numbered by the story in [docs/SPEC.md §2](docs/SPEC.md) and listed in the order they ran.",
+    "The first column is the chapter that `pnpm demo` prints (`scripts/demo/`). The steps are listed in the order they ran, and all attempts to cheat belong to chapter 4.",
     "",
     table(
       ["Step", "What", "Outcome", "Transaction"],
