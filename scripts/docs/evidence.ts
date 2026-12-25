@@ -69,6 +69,37 @@ export function termsBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/** One error in a price index and what its government did about it: the bonds kept to the first figures, the pensions were made up. */
+export function correctionBlock(i: Inputs): string {
+  const { index, error, bonds, pensions, retrieved_at } = i.correction;
+  const { increase, law, payment } = pensions;
+  return [
+    table(
+      ["Paid by the index", "After the correction", "Settled", "On First Print"],
+      [
+        [
+          "Inflation-indexed bonds and savings bonds",
+          `**The first figures stayed.** Payments ${part(bonds.quote, "are not adjusted if previously reported CPI figures are revised")}`,
+          `On ${link(bonds.date!, bonds.source_url)}, the day the corrected index came out`,
+          "`FirstPrint`",
+        ],
+        [
+          "Social Security",
+          `**The difference was paid.** The increase for 2000 had been ${increase.paid} and was ${link(`corrected to ${increase.corrected}`, increase.source_url)}`,
+          `By ${link("an act of Congress", law.source_url)}, signed on ${law.date}. One-time payments to about ${payment.people} people were ${link("announced", payment.source_url)} on ${payment.date}`,
+          "The difference between two versions, like [the swap](docs/EXAMPLES.md#a-swap-on-the-revision)",
+        ],
+      ],
+    ),
+    [
+      `- **The error.** It was ${part(error.announced.quote, "in the software used to calculate")} the index's rent components, ${part(error.announced.quote, "for the period January 1999 through August 2000")} (${link(`White House budget office, ${error.announced.date}`, error.announced.source_url)}).`,
+      `- **How small it was.** The increase rests on the index's average in the third quarter of 1999. One of the three months was off by a tenth of a point: ${index.published} in September instead of ${index.correct} (the same bulletin).`,
+      `- **What the law asked for.** Payments that ${part(law.quote, "are targeted to the amount of the shortfall experienced by individual beneficiaries")}.`,
+    ].join("\n"),
+    `_${fetched(retrieved_at, ["fixtures/cases/us-cpi-error-2000.json"])} Of the release on the payments it has only the headline, because ssa.gov refuses scripts._`,
+  ].join("\n\n");
+}
+
 const feedLink = (i: Inputs) => link("Chainlink's US GDP feed", `https://etherscan.io/address/${i.feed.proxy}`);
 
 const CANCELLED_QUARTER = 20253;
@@ -268,6 +299,7 @@ export function feedBlock(i: Inputs): string {
 export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
   answers: answersBlock(i),
   terms: termsBlock(i),
+  correction: correctionBlock(i),
   cancelled: cancelledBlock(i),
   storm: stormBlock(i),
   revision: revisionBlock(i),

@@ -1,0 +1,50 @@
+{
+  "retrieved_at": "2026-12-25T11:53:35Z",
+  "index": {
+    "name": "CPI-W",
+    "month": "1999-09",
+    "published": "164.7",
+    "correct": "164.8"
+  },
+  "error": {
+    "announced": {
+      "source_url": "https://trumpwhitehouse.archives.gov/sites/whitehouse.gov/files/omb/bulletins/2001-2008/b01-04.pdf",
+      "date": "2001-01-16",
+      "sha256": "24fb2972d1142478e4ed60e744190e9d949e3a4bf7e6f7cc0e84472937561d3b",
+      "quote": "On September 27, 2000, the Bureau of Labor Statistics (BLS) announced that there was an error in the software used to calculate the “Rent of Primary Residence” and “Owners’ Equivalent Rent of Primary Residence” components of the CPI, which affected the “All Items CPIs” for the period January 1999 through August 2000."
+    },
+    "not_republished": {
+      "source_url": "https://trumpwhitehouse.archives.gov/sites/whitehouse.gov/files/omb/bulletins/2001-2008/b01-04.pdf",
+      "date": "2001-01-16",
+      "sha256": "24fb2972d1142478e4ed60e744190e9d949e3a4bf7e6f7cc0e84472937561d3b",
+      "quote": "However, it did not publish revisions to data for the January to December 1999 period."
+    }
+  },
+  "bonds": {
+    "source_url": "https://treasurydirect.gov/news/2000/release-09-28",
+    "date": "2000-09-28",
+    "quote": "According to the regulations governing both marketable inflation-indexed securities and Series I Savings Bonds, calculations of principal value and interest payments or redemption values are not adjusted if previously reported CPI figures are revised.",
+    "released": "The Bureau of Labor Statistics today released revised index numbers for the consumer price index numbers previously reported for January through August 2000.",
+    "kept": "Thus, pursuant to these regulations, Bureau of Public Debt will continue to use the previously reported CPI numbers for these calculations."
+  },
+  "pensions": {
+    "increase": {
+      "source_url": "https://www.everycrsreport.com/files/2025-01-15_94-803_815e11bcbf9cbed6dd566260223f0cac6ff8120c.html",
+      "quote": "Originally computed as 2.4%, the cost-of-living adjustment payable in January 2000 was corrected to 2.5% under P.L. 106-554.",
+      "paid": "2.4%",
+      "corrected": "2.5%"
+    },
+    "law": {
+      "source_url": "https://www.govinfo.gov/content/pkg/PLAW-106publ554/html/PLAW-106publ554.htm",
+      "date": "2000-12-21",
+      "quote": "the Director shall direct the head of the Federal agency which administers such program to make a payment or payments that, insofar as the Director finds practicable and feasible-- (1) are targeted to the amount of the shortfall experienced by individual beneficiaries, and (2) compensate for the shortfall."
+    },
+    "payment": {
+      "date": "2001-07-12",
+      "source_url": "https://www.ssa.gov/news/en/press/releases/2001-07-12.html",
+      "headline": "Social Security Administration to Issue One-Time Payments to Approximately 50 Million Beneficiaries",
+      "read_with": "The headline, as a web search lists it. ssa.gov answers scripted downloads with 403, so `pnpm fetch:evidence` doesn't read this page.",
+      "people": "50 million"
+    }
+  }
+}

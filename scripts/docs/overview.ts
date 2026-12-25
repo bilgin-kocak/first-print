@@ -10,6 +10,7 @@ export const ASKED = { series: "US_REAL_GDP_SAAR", period: 20263 } as const;
 const STORY = {
   often: "docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid",
   terms: "docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count",
+  correction: "docs/EVIDENCE.md#in-2000-one-correction-had-two-answers",
   cancelled: "docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed",
   court: "docs/EVIDENCE.md#it-has-already-been-to-court",
   storm: "docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on",
@@ -109,10 +110,18 @@ export function casesBlock(i: Inputs): string {
   if (!first || !before || !bulletin || !report) throw new Error("a case is incomplete");
   const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
   const { leave_out, contracts } = i.terms.kalshi;
+  const { events, rules } = i.terms.polymarket;
+  const onChain = (what: "events" | "volume_usd") => rules.reduce((total, r) => total + r[what], 0);
   return [
     table(
       ["Who pays on an official number", "One figure", "The other figure", "On First Print"],
       [
+        [
+          `**Pensions and savings bonds.** In 2000 the US ${link("found an error", STORY.correction)} in the price index that both follow.`,
+          "As first published: the **bonds** stayed on it, because their rules said so",
+          `Corrected: about **${i.correction.pensions.payment.people} people** were paid the difference, after an act of Congress`,
+          "The bonds' rule is one parameter. A swap pays the difference between two versions by itself.",
+        ],
         [
           `**Prediction markets.** ${link("Kalshi asked", STORY.cancelled)}: “${kalshi.flipped.question}” BEA cancelled the estimate that its rule named. The market settled anyway, on the ${kalshi.settled_on}% of ${formatPeriod(before.expected.period)}.`,
           `${kalshi.settled_on}%: settled **${kalshi.flipped.result.toUpperCase()}**`,
@@ -139,6 +148,6 @@ export function casesBlock(i: Inputs): string {
         ],
       ],
     ),
-    `None of them used First Print. The same choice stands in the terms of ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, and in the terms behind ${link(`**${percent(leave_out.contracts, contracts)} of everything traded on Kalshi**`, STORY.terms)}, ${billions(leave_out.contracts)} contracts on sports, crypto prices, elections, the weather and more. Today that choice is ${link("a sentence", STORY.rules)}, which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.`,
+    `None of them used First Print. The same choice stands in the terms of ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, and in the terms behind ${link(`**${percent(leave_out.contracts, contracts)} of everything traded on Kalshi**`, STORY.terms)}, ${billions(leave_out.contracts)} contracts on sports, crypto prices, elections, the weather and more. On Polymarket, which pays out on chain, ${onChain("events")} of the ${events} largest events of the past year have it in their rules, with **$${billions(onChain("volume_usd"))}** traded. Today that choice is ${link("a sentence", STORY.rules)}, which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.`,
   ].join("\n\n");
 }

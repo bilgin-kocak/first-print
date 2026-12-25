@@ -16,7 +16,7 @@ export interface Paper {
   text: string;
 }
 
-interface Quote {
+export interface Quote {
   source_url: string;
   /** The day the source came out, when it says so. */
   date?: string;

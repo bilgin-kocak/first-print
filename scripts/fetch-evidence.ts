@@ -6,7 +6,7 @@
  * access; needs no account. Any record that doesn't read as expected is
  * refused, and its file stays as it was.
  *
- *   pnpm fetch:evidence [markets|answers|terms|rules|storm|feeds|contracts|stellar|open]
+ *   pnpm fetch:evidence [markets|answers|terms|rules|storm|correction|feeds|contracts|stellar|open]
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,6 +18,7 @@ import { isoSeconds } from "@first-print/core";
 import { type BeaIndexFile, paths, readJson, repoRoot, writeJson } from "@first-print/watcher";
 import { EVENTS, type Log, toRevisionCase } from "./ampleforth";
 import { type FeedHistory, type Release, abiString, decodeRound, matchRounds, words } from "./feed-history";
+import { toIndexCorrection } from "./index-correction";
 import { loadLaborIndex } from "./labor-fixtures";
 import { type KalshiMarket, type PolymarketEvent, toCancelledEstimate, toEvidence, toJobsReport, toKalshiTotals, toOpenQuestions, toPolymarketTotals } from "./market-evidence";
 import { type RevisedAnswers, type Vintage, checkReleases, jobsAdded, monthOf, parseVintages, quarterOf, toReports, toSeriesAnswers } from "./revised-answers";
@@ -271,6 +272,24 @@ async function storm(): Promise<void> {
   console.log(`${bond.bond}: ${bond.usd_millions_paid} of ${bond.usd_millions} million USD paid`);
 }
 
+/** The error the US found in its consumer price index in 2000: its bonds kept to the first figures, its pensions were made up. */
+async function correction(): Promise<void> {
+  const page = (url: string) => ({ url, html: curl(url).toString("utf8") });
+  const found = toIndexCorrection(
+    {
+      statement: page("https://treasurydirect.gov/news/2000/release-09-28"),
+      law: page("https://www.govinfo.gov/content/pkg/PLAW-106publ554/html/PLAW-106publ554.htm"),
+      // Report 94-803 of the Congressional Research Service, from an archive of its reports.
+      report: page("https://www.everycrsreport.com/files/2025-01-15_94-803_815e11bcbf9cbed6dd566260223f0cac6ff8120c.html"),
+      bulletin: await document("https://trumpwhitehouse.archives.gov/sites/whitehouse.gov/files/omb/bulletins/2001-2008/b01-04.pdf"),
+    },
+    isoSeconds(),
+  );
+  write("cases/us-cpi-error-2000.json", found);
+  const { increase } = found.pensions;
+  console.log(`${found.index.name} ${found.index.month}: ${found.index.published}, corrected ${found.index.correct}; pensions ${increase.paid}, corrected ${increase.corrected}`);
+}
+
 type Request = { method: string; params: unknown[] };
 /** JSON-RPC calls, in batches as small as the node wants them. A call without a result stops the script. */
 function rpc<T>(url: string, requests: readonly Request[], size = requests.length): T[] {
@@ -372,7 +391,7 @@ async function stellar(): Promise<void> {
 }
 
 /** `open` comes last: once its markets have closed it refuses, and by then the others are written. */
-const all = { markets, answers, terms, rules, storm, feeds, contracts, stellar, open };
+const all = { markets, answers, terms, rules, storm, correction, feeds, contracts, stellar, open };
 const asked = process.argv.slice(2);
 for (const name of asked.length ? asked : Object.keys(all)) {
   if (!(name in all)) throw new Error(`unknown evidence "${name}": use ${Object.keys(all).join(", ")}`);

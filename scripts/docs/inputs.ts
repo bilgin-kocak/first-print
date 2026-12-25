@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Deployment, ThirdPartySource } from "@first-print/chain";
 import type { RevisionCase } from "../ampleforth";
 import type { FeedHistory } from "../feed-history";
+import type { IndexCorrection } from "../index-correction";
 import type { LaborIndexEntry } from "../labor-fixtures";
 import type { CancelledEstimate, JobsReport, KalshiTotals, MarketEvidence, PolymarketTotals } from "../market-evidence";
 import type { RevisedAnswers } from "../revised-answers";
@@ -110,6 +111,8 @@ export interface Inputs {
   storms: StormDocument[];
   /** fixtures/cases/mexico-storm-bond-2015.json: a bond that paid by that pressure. */
   bond: StormBond;
+  /** fixtures/cases/us-cpi-error-2000.json: one corrected index, and two rules about it. */
+  correction: IndexCorrection;
   /** examples/note/src/lib.rs and examples/swap/src/lib.rs, compiled and tested by `pnpm test:rust`. */
   examples: { note: string; swap: string };
   /** docs/costs.json, written by `pnpm cost-report`. */
@@ -144,6 +147,7 @@ export function readInputs(root: string): Inputs {
     hedge: read<"hedge">("fixtures/third-party/stellar-hedge/source.json"),
     court: read<"court">("fixtures/cases/argentina-gdp-2013.json"),
     bond: read<"bond">("fixtures/cases/mexico-storm-bond-2015.json"),
+    correction: read<"correction">("fixtures/cases/us-cpi-error-2000.json"),
     examples: { note: text("examples/note/src/lib.rs"), swap: text("examples/swap/src/lib.rs") },
     costs: written<"costs">("docs/costs.json"),
   };

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   answersBlock,
   cancelledBlock,
+  correctionBlock,
   courtBlock,
   feedBlock,
   revisionBlock,
@@ -13,7 +14,7 @@ import {
 import { readInputs } from "./inputs";
 
 const inputs = readInputs(resolve(__dirname, "../.."));
-const { answers, bond, cancelled, court, feed, guide, indices, jobs, markets, revision, storms, terms, treasury } = inputs;
+const { answers, bond, cancelled, correction, court, feed, guide, indices, jobs, markets, revision, storms, terms, treasury } = inputs;
 const rowsOf = (block: string) => block.split("\n").filter((l) => l.startsWith("| "));
 
 describe("fixtures/cases/argentina-gdp-2013.json", () => {
@@ -75,6 +76,19 @@ describe("docs/EVIDENCE.md", () => {
     const wrong = { ...cancelled, kalshi: { ...cancelled.kalshi, settled_on: "3.7" } };
     expect(() => cancelledBlock({ ...inputs, cancelled: wrong })).toThrow(/3\.7% isn't what BEA had published/);
     expect(() => cancelledBlock({ ...inputs, feed: { ...feed, rounds: [] } })).toThrow(/incomplete/);
+  });
+
+  it("shows that one corrected index left the bonds as they were and paid pensioners the difference", () => {
+    const block = correctionBlock(inputs);
+    const [, bonds, pensions, ...rest] = rowsOf(block);
+    expect(rest).toEqual([]);
+    expect(bonds).toMatch(/The first figures stayed\.\*\* .* On \[2000-09-28\]\(.*\), the day the corrected index came out/);
+    expect(pensions).toMatch(/had been 2\.4% and was \[corrected to 2\.5%\]\(.*signed on 2000-12-21\. One-time payments to about 50 million people were \[announced\]\(.*\) on 2001-07-12/);
+    expect(block).toContain("One of the three months was off by a tenth of a point: 164.7 in September instead of 164.8");
+    const { bonds: b, pensions: p, error } = correction;
+    for (const url of [b.source_url, p.increase.source_url, p.law.source_url, p.payment.source_url, error.announced.source_url]) expect(block).toContain(url);
+    const adjusted = { ...correction, bonds: { ...b, quote: "Payments are adjusted." } };
+    expect(() => correctionBlock({ ...inputs, correction: adjusted })).toThrow(/doesn't say/);
   });
 
   it("shows what a storm bond would pay by each of the center's two figures", () => {

@@ -51,6 +51,7 @@ The results are committed, so nobody has to run these. All of them refuse a sour
 | `… stellar` | `stellar-demand.ts` | uses of the postings and government debt on Stellar, in `fixtures/markets/` |
 | `… rules` | `treasury-rule.ts`, `swap-indices.ts` | the US Treasury's rule and the index names of inflation swaps, in `fixtures/rules/` |
 | `… storm` | `storm-bond.ts` | a bond that paid by a hurricane's pressure, in `fixtures/cases/` |
+| `… correction` | `index-correction.ts` | what the US did for its bonds and its pensions when it corrected its price index in 2000, in `fixtures/cases/` |
 | `… feeds` | `feed-history.ts`, `ampleforth.ts` | Chainlink's GDP feed and what a BEA revision did to Ampleforth, in `fixtures/feeds/` |
 | `… contracts` | `fetch-evidence.ts` | another author's published contracts, in `fixtures/third-party/` |
 

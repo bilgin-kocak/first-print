@@ -50,7 +50,8 @@ describe("README.md", () => {
 
   it("gives one real case for each kind of contract, with both figures and what each meant", () => {
     const block = casesBlock(inputs);
-    const [market, index, storm, bond, ...rest] = rowsOf(block);
+    const [pensions, market, index, storm, bond, ...rest] = rowsOf(block);
+    expect(pensions).toMatch(/\| As first published: the \*\*bonds\*\* stayed on it, .* \| Corrected: about \*\*50 million people\*\* were paid the difference/);
     expect(market).toMatch(/\| 3\.8%: settled \*\*NO\*\* \| 4\.3%, a month later: would be \*\*YES\*\* \|/);
     expect(market).toContain("The market settled anyway, on the 3.8% of Q2 2025.");
     expect(bond).toMatch(/Growth was 2\.93%\..*\| Target 3\.22%: \*\*nothing\*\* owed \| Target 1\.26%: about \*\*€1\.33 billion\*\* owed, two courts said \|/);
@@ -61,6 +62,7 @@ describe("README.md", () => {
     expect(rest).toEqual([]);
     expect(block).toContain("None of them used First Print. The same choice stands in the terms of $2.19 trillion of US inflation-protected bonds, and in the terms behind [**98.8% of everything traded on Kalshi**]");
     expect(block).toContain("268.5 billion contracts on sports, crypto prices, elections, the weather and more");
+    expect(block).toContain("On Polymarket, which pays out on chain, 140 of the 600 largest events of the past year have it in their rules, with **$3.8 billion** traded.");
     expect(() => casesBlock({ ...inputs, storms: [] })).toThrow(/a case is incomplete/);
   });
 
