@@ -2,7 +2,7 @@
  * How often a revision changes an answer that was already paid. Every question
  * Kalshi has settled on a US jobs report or on a quarter of US growth is
  * compared with the next two official estimates, as ALFRED (St. Louis Fed)
- * kept them. Pure functions; scripts/fetch-evidence.ts does the downloads.
+ * kept them. Pure functions; scripts/evidence/answers.ts does the downloads.
  * Anything that doesn't read as expected is refused, never skipped.
  */
 import { MONTHS } from "@first-print/core";

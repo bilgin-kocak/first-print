@@ -46,7 +46,7 @@ The results are committed, so nobody has to run these. All of them refuse a sour
 | `pnpm fetch:fixtures`, `pnpm fetch:release-pages` | `fetch-fixtures.ts`, `fetch-release-pages.ts` | BEA's PDFs and web pages in `fixtures/bea/` and `bea-html/` |
 | `pnpm fetch:labor`, `pnpm fetch:storms` | `fetch-labor.ts`, `fetch-storms.ts` | the attested-only documents in `fixtures/labor/` and `storms/` |
 | `pnpm fetch:archive-fixtures` | `archive-fixtures.ts` | ledger records from Stellar's history archive in `fixtures/commerce/archive/` |
-| `pnpm fetch:evidence <topic>` | `fetch-evidence.ts` | one topic each: |
+| `pnpm fetch:evidence <topic>` | `fetch-evidence.ts`; the reading is in `evidence/`, and the files below check what was read | one topic each: |
 | `… markets`, `… open` | `market-evidence.ts` | how Kalshi and Polymarket settled GDP and jobs, in `fixtures/markets/` |
 | `… answers` | `revised-answers.ts` | every such question against the later estimates, in `fixtures/markets/` |
 | `… terms` | `revision-rules.ts` | what their rules say about corrections, in `fixtures/markets/` |
@@ -55,6 +55,6 @@ The results are committed, so nobody has to run these. All of them refuse a sour
 | `… storm` | `storm-bond.ts` | a bond that paid by a hurricane's pressure, in `fixtures/cases/` |
 | `… correction` | `index-correction.ts` | what the US did for its bonds and its pensions when it corrected its price index in 2000, in `fixtures/cases/` |
 | `… feeds` | `feed-history.ts`, `ampleforth.ts` | Chainlink's GDP feed and what a BEA revision did to Ampleforth, in `fixtures/feeds/` |
-| `… contracts` | `fetch-evidence.ts` | another author's published contracts, in `fixtures/third-party/` |
+| `… contracts` | `evidence/stellar.ts` | another author's published contracts, in `fixtures/third-party/` |
 
 `download.ts` and `sources.ts` do the downloading for them.
