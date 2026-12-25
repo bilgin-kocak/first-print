@@ -192,7 +192,7 @@ pnpm demo
 
 `pnpm demo` needs no keys and takes six to eight minutes. It builds the contracts, deploys a fresh oracle and market on testnet, and plays the whole story: markets, notes and a swap that settle on different estimates, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
 
-Without a network, `pnpm verify:fixtures` hashes and extracts all 16 BEA PDFs, and `pnpm test` runs the tests. With Docker instead of testnet, run `pnpm demo:local`.
+Without a network, `pnpm verify:fixtures` hashes and extracts all 16 BEA PDFs, and `pnpm test` runs the tests. With Docker instead of testnet, run `pnpm demo:local`. Whenever the code changes, GitHub runs the tests, the offline checks, three minutes of fuzzing and that local demo ([latest runs](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml)).
 
 The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, built from `main`, and runs locally with `pnpm web`:
 
