@@ -9,13 +9,8 @@ import {
   type OfficialPosting,
 } from "@first-print/core";
 import { BEA_BASE, discoverGdpPdfs, downloadPdf, type Discovery, type DownloadedPdf, type Tried } from "./bea";
-import { fetchTransaction } from "./horizon";
+import { fetchTransaction, type Page } from "./horizon";
 import { fetchJson, fetchWithRetry } from "./http";
-
-interface TxPage {
-  _embedded: { records: HorizonTransaction[] };
-  _links: { next?: { href: string } };
-}
 
 const PAGE = 200;
 
@@ -40,7 +35,7 @@ export async function officialPostingsSince(
   let url: string | undefined = `${horizon}/accounts/${account}/transactions?order=desc&limit=${PAGE}&include_failed=false`;
   for (let page = 0; url; page++) {
     if (page === maxPages) throw new Error(`more than ${maxPages * PAGE} transactions on ${account} since ${since}`);
-    const p: TxPage = await fetchJson<TxPage>(url);
+    const p: Page<HorizonTransaction> = await fetchJson<Page<HorizonTransaction>>(url);
     const records = p._embedded.records;
     if (records.length === 0) break;
     let older = false;

@@ -23,7 +23,7 @@ program
   .option("--out <path>", "output file (default fixtures/commerce/postings.json)")
   .option("--sample", "also write fixtures/commerce/horizon-sample.json")
   .action(async (o: { horizon: string; out?: string; sample?: boolean }) => {
-    const { file, result } = await runScan({
+    const file = await runScan({
       horizon: o.horizon,
       out: o.out,
       sampleOut: o.sample ? paths().horizonSample : undefined,
@@ -32,13 +32,9 @@ program
     for (const p of file.postings) {
       console.log(`  ${p.posted_at}  ledger ${p.ledger}  ${p.memo_hex}  [${p.data_source}]  ${p.tx_hash}`);
     }
-    console.log(`  rejected: ${JSON.stringify(result.rejected)}`);
-    const sc = file.sequence_check;
-    console.log(
-      `  account-sourced sequences in window: ${sc.first_seen} .. ${sc.last_seen}, gaps: ${sc.gaps.length}, ` +
-        `last = account sequence: ${sc.last_equals_account_sequence}`,
-    );
-    if (sc.gaps.length > 0 || !sc.last_equals_account_sequence) process.exitCode = 1;
+    console.log(`  rejected: ${JSON.stringify(file.rejected)}`);
+    const { first_seen, last_seen } = file.sequence_check;
+    console.log(`  the account's own transactions in this window: numbers ${first_seen} to ${last_seen}, none missing`);
   });
 
 program

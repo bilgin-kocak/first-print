@@ -98,8 +98,8 @@ program
   .description("scan the Commerce account on mainnet Horizon and rewrite fixtures/commerce/postings.json")
   .option("--horizon <url>", "mainnet Horizon", process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet)
   .action(async (o: { horizon: string }) => {
-    const { file } = await runScan({ horizon: o.horizon });
-    for (const p of file.postings) console.log(`${p.posted_at}  ledger ${p.ledger}  memo ${p.memo_hex}  ${p.tx_hash}`);
+    const { postings } = await runScan({ horizon: o.horizon });
+    for (const p of postings) console.log(`${p.posted_at}  ledger ${p.ledger}  memo ${p.memo_hex}  ${p.tx_hash}`);
   });
 
 program
