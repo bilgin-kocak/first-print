@@ -33,6 +33,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261224T231653Z-next-51684848865.log`](../ops/live/logs/20261224T231653Z-next-51684848865.log) | next | 2026-12-24T23:16:53 | 2026-12-24T23:17:36 | bet bettor-no No 500000000 stroops: 1e74870004ca8b35b506fd1fedf9e7f7c4e144acc213a80a8e4b1ccbfa403958 |
 | [`20261224T231842Z-watch-51685041232-shift-1.log`](../ops/live/logs/20261224T231842Z-watch-51685041232-shift-1.log) | watch shift 1 | 2026-12-24T23:18:43 | 2026-12-24T23:38:52 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261224T233943Z-storm-51687820810.log`](../ops/live/logs/20261224T233943Z-storm-51687820810.log) | storm | 2026-12-24T23:39:49 | 2026-12-24T23:40:01 | proposed NHC_LANDFALL_MB 2015220 REPORT: fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628 |
+| [`20261224T234107Z-watch-51687952781-shift-1.log`](../ops/live/logs/20261224T234107Z-watch-51687952781-shift-1.log) | watch shift 1 | 2026-12-24T23:41:07 | 2026-12-25T00:21:40 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 
 ## Timeline
 
@@ -213,4 +214,6 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-24T23:39:56  NHC_LANDFALL_MB EP202015 REPORT = 932 mb (attested-only)
 2026-12-24T23:39:56  attested NHC_LANDFALL_MB 2015220 REPORT attempt 0: message d1faba077d6de58d1d617adec8a3fbef5bc4993c1eb95bcb7d3e89f9de0c8607, 3 signatures
 2026-12-24T23:40:01  proposed NHC_LANDFALL_MB 2015220 REPORT: fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628
+2026-12-24T23:41:07  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-25T05:16:07Z
+2026-12-24T23:41:08  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 4 more until 2026-12-25T00:21:40)
 ```
