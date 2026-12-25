@@ -50,7 +50,7 @@ The contract asks the oracle twice, once for each policy:
 /// How far GDP growth moved between the two answers, in basis points, up to the cap.
 fn revision(env: &Env, t: &Terms) -> Result<i128, Error> {
     let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
-    let oracle = OracleClient::new(env, &t.oracle);
+    let oracle = FirstPrintClient::new(env, &t.oracle);
     let ask = |policy: &Policy| oracle.resolve(&gdp, &t.period, policy);
     match (ask(&t.from), ask(&t.to)) {
         // 43 is 4.3%, so one unit is 10 basis points.

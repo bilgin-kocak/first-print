@@ -2,9 +2,8 @@
 //! over random terms, and one run on the oracle contract itself.
 extern crate std;
 
-use super::*;
+use super::{first_print::SeriesConfig, *};
 use fp_testkit::{gov, pubkeys, test_key, Claim, SigningKey};
-use fp_types::SeriesConfig;
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,

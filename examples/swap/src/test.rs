@@ -4,10 +4,11 @@
 //! first print plus this swap pays what the note on the second estimate does.
 extern crate std;
 
-use super::*;
-use fp_note::{NoteContract, NoteContractClient, Terms as NoteTerms};
+use super::{first_print::SeriesConfig, *};
+use fp_note::{
+    first_print::Policy as NotePolicy, NoteContract, NoteContractClient, Terms as NoteTerms,
+};
 use fp_testkit::{gov, pubkeys, test_key, Claim, SigningKey};
-use fp_types::SeriesConfig;
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
@@ -494,7 +495,7 @@ proptest! {
     ) {
         let s = setup();
         let principal = principal * XLM;
-        let note = |policy: Policy, holder: &Address| {
+        let note = |policy: NotePolicy, holder: &Address| {
             let terms = NoteTerms {
                 oracle: s.oracle.clone(),
                 period: 20263,
@@ -510,8 +511,8 @@ proptest! {
             NoteContractClient::new(&s.env, &s.env.register(NoteContract, (terms,)))
         };
         let other = Address::generate(&s.env);
-        let first_note = note(Policy::FirstPrint, &s.long);
-        let second_note = note(second(), &other);
+        let first_note = note(NotePolicy::FirstPrint, &s.long);
+        let second_note = note(NotePolicy::Label(symbol_short!("SECOND")), &other);
         let mut t = s.terms();
         t.notional = principal;
         t.cap_bps = 2_000;

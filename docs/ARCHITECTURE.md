@@ -22,17 +22,17 @@ flowchart TB
   end
 ```
 
-Every TypeScript part also uses `packages/core`, and every contract `crates/fp-types`.
+Every TypeScript part also uses `packages/core`. The oracle, the market and the feed share `crates/fp-types`. The two examples know the oracle only through `examples/first_print.rs`, as a contract elsewhere would.
 
 | Part | What it does |
 |---|---|
-| `crates/fp-types` | The types all contracts share, the bytes that attestors sign, and the answer to each policy. Pure functions, without storage or calls. |
+| `crates/fp-types` | The types that the oracle, the market and the feed share, the bytes that attestors sign, and the answer to each policy. Pure functions, without storage or calls. |
 | `crates/fp-testkit` | For tests only: fixed keys, signed claims, and a second, independent answer to each policy to compare the oracle with |
 | `contracts/oracle` | Checks a signed figure, stores it as a new version, and handles disputes |
 | `contracts/market` | Yes/no markets that ask the oracle which side won |
 | `contracts/feed` | One of the oracle's series in the shape of a price feed (SEP-40), for contracts that read prices |
 | `examples/first_print.rs` | The oracle's interface in one file, for contracts elsewhere to copy |
-| `examples/note`, `examples/swap` | Two more contracts that ask the oracle |
+| `examples/note`, `examples/swap` | Two contracts that ask the oracle through that file |
 | `packages/core` | The same rules in TypeScript, plus the filter for Commerce's postings and the readers for each kind of document. No network access, so it runs in Node.js and in a browser. |
 | `packages/bindings` | A typed client for each contract, written by `pnpm gen:bindings` |
 | `packages/chain` | Networks, keys, transactions and the deployment files |

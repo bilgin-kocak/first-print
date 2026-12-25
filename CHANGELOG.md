@@ -7,7 +7,7 @@ The code of the oracle and of the market is the same since the live ones were de
 ## December 25, 2026
 
 - **Your own contract:** copy one file, [`examples/first_print.rs`](examples/first_print.rs), and make one call. It works with every major version of `soroban-sdk` since 22, and needs no crate of ours.
-- **Note and swap:** each side is paid by itself. An account that can't take the token no longer holds up the other side.
+- **Note and swap:** each side is paid by itself. An account that can't take the token no longer holds up the other side. Terms with a fallback date in the past, or on a figure with another number of decimals, are refused.
 - **Demo:** the four attempts to cheat are sent for real and stay on the ledger as failed transactions. `pnpm demo` also runs on a Mac.
 - **Live deployment:** an hourly job records the next official figures when they come out and settles the markets that wait for them. `pnpm live skip` tells the oracle that an estimate was cancelled.
 - **`fp verify`:** finds a posting by its date on Horizon, and says why a check failed.

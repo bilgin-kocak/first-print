@@ -7,7 +7,12 @@
 //! trust the other to pay. An example, not a product: one quarter, one
 //! payment, and a side can't be sold on.
 
-use fp_types::{OracleClient, Policy, Resolution};
+/// First Print's interface. In a contract of your own, copy the file next to
+/// this one and write `mod first_print;`.
+#[path = "../../first_print.rs"]
+pub mod first_print;
+
+use first_print::{FirstPrintClient, Policy, Resolution};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Env, Symbol,
 };
@@ -96,7 +101,7 @@ const BPS: i128 = 10_000;
 /// How far GDP growth moved between the two answers, in basis points, up to the cap.
 fn revision(env: &Env, t: &Terms) -> Result<i128, Error> {
     let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
-    let oracle = OracleClient::new(env, &t.oracle);
+    let oracle = FirstPrintClient::new(env, &t.oracle);
     let ask = |policy: &Policy| oracle.resolve(&gdp, &t.period, policy);
     match (ask(&t.from), ask(&t.to)) {
         // 43 is 4.3%, so one unit is 10 basis points.
@@ -114,7 +119,7 @@ fn revision(env: &Env, t: &Terms) -> Result<i128, Error> {
 /// How many decimals the oracle's growth figures have.
 fn gdp_scale(env: &Env, oracle: &Address) -> u32 {
     let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
-    OracleClient::new(env, oracle).series(&gdp).scale
+    FirstPrintClient::new(env, oracle).series(&gdp).scale
 }
 
 /// What each side pays in at the start.

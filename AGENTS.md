@@ -71,12 +71,12 @@ Vitest, offline, less than a minute. It covers the extractors on every committed
 
 ```
  Test Files  80 passed (80)
-      Tests  1256 passed (1256)
+      Tests  1257 passed (1257)
 ```
 
 ### `pnpm test:rust`
 
-`cargo test --workspace`: the oracle (66 tests), the market (22), the price feed (18), two example contracts, a GDP-linked note (12) and a swap on a revision (16), and the shared rules (4). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note and the swap. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
+`cargo test --workspace`: the oracle (66 tests), the market (22), the price feed (18), two example contracts, a GDP-linked note (15) and a swap on a revision (19), and the shared rules (4). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note and the swap. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
 
 ### `pnpm verify:fixtures`
 
@@ -233,7 +233,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 - **Layout:**
   - `contracts/oracle`, `contracts/market` and `contracts/feed` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder, and `crates/fp-testkit` what only tests need: keys, signed claims and a second policy model. The feed shows one of the oracle's series through SEP-40, Stellar's draft standard for price oracles.
   - `examples/first_print.rs` is the oracle's interface in one file, for other authors to copy.
-  - `examples/note` and `examples/swap` are consumer contracts: a GDP-linked note that `pnpm demo` issues twice, and a swap on the revision between two estimates. The README and [docs/EXAMPLES.md](docs/EXAMPLES.md) quote the part between their `readme` markers, so run `pnpm readme` after changing one.
+  - `examples/note` and `examples/swap` are consumer contracts that read the oracle through that file: a GDP-linked note that `pnpm demo` issues twice, and a swap on the revision between two estimates. The README and [docs/EXAMPLES.md](docs/EXAMPLES.md) quote the part between their `readme` markers, so run `pnpm readme` after changing one.
   - `packages/core` is the TypeScript mirror: constants, claim encoding, policy, extractor and the Commerce filter.
   - `packages/chain` handles network, keys, transactions and deployment files; `packages/bindings` holds the generated clients.
   - `apps/watcher`, `apps/cli` (`fp`) and `apps/web` are the applications.

@@ -884,7 +884,6 @@ version = "0.1.0"
 dependencies = [
  "fp-oracle",
  "fp-testkit",
- "fp-types",
  "proptest",
  "soroban-sdk",
 ]
@@ -910,7 +909,6 @@ dependencies = [
  "fp-note",
  "fp-oracle",
  "fp-testkit",
- "fp-types",
  "proptest",
  "soroban-sdk",
 ]

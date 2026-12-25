@@ -6,7 +6,12 @@
 //! revises the figure nobody can argue about which estimate sets the coupon.
 //! An example, not a product: one coupon, no transfers of the note itself.
 
-use fp_types::{OracleClient, Policy, Resolution};
+/// First Print's interface. In a contract of your own, copy the file next to
+/// this one and write `mod first_print;`.
+#[path = "../../first_print.rs"]
+pub mod first_print;
+
+use first_print::{FirstPrintClient, Policy, Resolution};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
     Address, Env, Symbol,
@@ -80,7 +85,7 @@ const BPS: i128 = 10_000;
 /// Base rate plus GDP growth, in basis points, between zero and the cap.
 fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
     let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
-    match OracleClient::new(env, &t.oracle).resolve(&gdp, &t.period, &t.policy) {
+    match FirstPrintClient::new(env, &t.oracle).resolve(&gdp, &t.period, &t.policy) {
         // 43 is 4.3%, so one unit is 10 basis points.
         Resolution::Ready(growth, _label, _released_at) => {
             Ok((t.base_bps + growth * 10).clamp(0, t.cap_bps))
@@ -96,7 +101,7 @@ fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
 /// How many decimals the oracle's growth figures have.
 fn gdp_scale(env: &Env, oracle: &Address) -> u32 {
     let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
-    OracleClient::new(env, oracle).series(&gdp).scale
+    FirstPrintClient::new(env, oracle).series(&gdp).scale
 }
 
 fn terms(env: &Env) -> Terms {

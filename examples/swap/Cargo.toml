@@ -12,7 +12,6 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-fp-types = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
