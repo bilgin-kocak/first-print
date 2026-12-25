@@ -651,6 +651,17 @@ fn every_call_extends_the_ttl_of_what_it_touches() {
 // Payout properties (SPEC §5.2)
 // ---------------------------------------------------------------------------
 
+/// `claim` refuses an open market before it gets here.
+#[test]
+fn an_open_market_owes_nothing() {
+    let pos = Position {
+        yes: 5,
+        no: 7,
+        claimed: false,
+    };
+    assert_eq!(payout(State::Open, 50, 70, &pos), 0);
+}
+
 fn bets_strategy() -> impl Strategy<Value = std::vec::Vec<(usize, bool, i128)>> {
     prop::collection::vec((0usize..6, any::<bool>(), 1i128..1_000_000_000), 1..20)
 }
