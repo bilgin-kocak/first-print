@@ -248,6 +248,17 @@ button:disabled {
   padding-block: 10px clamp(44px, 5vw, 72px);
 }
 
+.limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px clamp(32px, 6vw, 88px);
+}
+
+.limits dt {
+  margin-bottom: 4px;
+  font-weight: 680;
+}
+
 .fold-say {
   max-width: 74ch;
   margin-bottom: clamp(26px, 3vw, 42px);
@@ -306,6 +317,13 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.segments-note {
+  align-self: center;
+  margin-left: 8px;
+  color: var(--ink-2);
+  font-size: 15px;
 }
 
 .segments button {
@@ -607,10 +625,23 @@ h1 {
   letter-spacing: -0.035em;
 }
 
+.actions-note {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 480;
+}
+
 .hero-also {
-  max-width: 88ch;
+  display: grid;
+  gap: 8px;
+  max-width: 96ch;
   margin-top: 26px;
   color: var(--ink-2);
+}
+
+.hero-also strong {
+  color: var(--ink);
 }
 
 /*
@@ -1125,7 +1156,7 @@ h1 {
 /* A bar between its two buttons. The line below the first bar leads to the same point of the second one. */
 .next-row {
   display: grid;
-  grid-template-columns: minmax(170px, 216px) 132px minmax(0, 1fr) 132px;
+  grid-template-columns: minmax(170px, 216px) 144px minmax(0, 1fr) 144px;
   grid-template-rows: 76px auto;
   column-gap: 12px;
   align-items: center;
@@ -1140,7 +1171,7 @@ h1 {
   display: grid;
   align-content: center;
   height: 100%;
-  padding: 8px 10px;
+  padding: 8px 6px;
   line-height: 1.25;
 }
 
@@ -1662,10 +1693,9 @@ h1 {
   font-size: 19px;
 }
 
-.coupon-name code {
+.coupon-name span {
   margin-left: 6px;
   color: var(--ink-2);
-  font-size: 16px;
 }
 
 .coupon-track {
@@ -1698,22 +1728,17 @@ h1 {
   flex: 1;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-right: clamp(12px, 2vw, 28px);
+  overflow: hidden;
+  padding-left: 18px;
   border-radius: 0 6px 6px 0;
   background: var(--blue);
   color: #fff;
+  font-weight: 660;
+  white-space: nowrap;
 }
 
 .coupon-first .coupon-growth {
   background: var(--red);
-}
-
-.coupon-growth strong {
-  font-size: clamp(32px, 4.8vw, 62px);
-  font-weight: 780;
-  line-height: 1;
-  letter-spacing: -0.05em;
 }
 
 /* What the swap paid stands where the first coupon falls short, with an outline, as it isn't part of the note. */
@@ -1750,13 +1775,25 @@ h1 {
 .coupon-sum {
   grid-column: 2;
   grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.35em;
   font-size: 19px;
   font-weight: 680;
 }
 
-.coupon-sum span {
+.coupon-sum span + span {
   color: var(--ink-2);
   font-weight: 480;
+}
+
+.coupon-sum strong {
+  margin-left: 12px;
+  font-size: clamp(32px, 4.2vw, 54px);
+  font-weight: 780;
+  line-height: 1;
+  letter-spacing: -0.05em;
 }
 
 .note-after {
@@ -2072,9 +2109,8 @@ h1 {
 }
 
 .attack-limit {
-  max-width: 84ch;
-  margin-top: 10px;
-  color: var(--ink-2);
+  max-width: 92ch;
+  margin-bottom: 28px;
 }
 
 .attack-limit a {
@@ -2914,6 +2950,7 @@ td:last-child {
 
   .versions,
   .stakes,
+  .limits,
   .attacks,
   .readings,
   .feed-read {
@@ -2926,7 +2963,8 @@ td:last-child {
     row-gap: 18px;
   }
 
-  .fork-why {
+  .fork-why,
+  .actions a:last-of-type {
     display: none;
   }
 

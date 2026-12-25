@@ -106,19 +106,33 @@ describe("Hero", () => {
     expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual(["#often", "#cases", "#rules"]);
   });
 
-  it("names what else settled, with the amounts the run recorded", () => {
-    const { container } = render(<Hero deployments={DEPLOYMENTS} />);
-    const also = container.querySelector(".hero-also")!;
+  it("says on the first screen that this is a testnet, and that its two markets are our own tests", () => {
+    render(<Hero deployments={DEPLOYMENTS} />);
+    expect(screen.getByText(/Runs on Stellar testnet/)).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /market settled/i }).map((a) => a.textContent)).toEqual(["Test market settled NO", "Test market settled YES"]);
+  });
+
+  it("answers why a price feed won't do", () => {
+    render(<Hero deployments={DEPLOYMENTS} />);
+    const feed = screen.getByText("Why not a price feed?").parentElement!;
+    expect(feed.textContent).toContain("doesn’t say which estimate that is");
+    expect(within(feed).getByRole("link").getAttribute("href")).toBe("#feed");
+  });
+
+  it("names what else settled, with the amounts the run recorded, and says whose copy of the other contract that was", () => {
+    render(<Hero deployments={DEPLOYMENTS} />);
+    const also = screen.getByText("Also settled on testnet:").parentElement!;
     const [first, second] = DEPLOYMENTS.find((d) => d.kind === "demo")!.notes!.map((n) => Number(n.pay!.amount) / 1e7);
     expect(also.textContent).toContain(`paid ${first} and ${second} XLM`);
     expect(also.textContent).toContain(`the ${second! - first!} XLM between them`);
-    expect(within(also as HTMLElement).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#note", "#swap", "#outside"]);
+    expect(also.textContent).toContain("our own copy of another author’s market");
+    expect(within(also).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#note", "#swap", "#outside"]);
   });
 
   it("leaves that out when one of them didn't settle", () => {
     const demo = DEPLOYMENTS.find((d) => d.kind === "demo")!;
-    const { container } = render(<Hero deployments={[{ ...demo, swaps: [] }]} />);
-    expect(container.querySelector(".hero-also")).toBeNull();
+    render(<Hero deployments={[{ ...demo, swaps: [] }]} />);
+    expect(screen.queryByText("Also settled on testnet:")).toBeNull();
   });
 
   it("claims no settlement when the build has no demo run", () => {

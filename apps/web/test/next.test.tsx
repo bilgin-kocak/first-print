@@ -184,7 +184,7 @@ describe("Next", () => {
     show(f.chain);
     expect(screen.getByText("Did the US add more than 75,000 jobs in December 2026?")).toBeTruthy();
     expect(row("First print").getByRole("img").getAttribute("aria-label")).toBe("YES 50%, NO 50%");
-    expect(row("First revision").getByRole("button", { name: /Bet NO/ }).textContent).toContain("10 pays 18.3");
+    expect(row("First revision").getByRole("button", { name: /Bet NO/ }).textContent).toContain("10 pays 18.3 XLM");
     fireEvent.click(screen.getByRole("button", { name: "GDP growth, Jan 28" }));
     expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
     expect(row("Second estimate").getByText(/Out Feb 25, 2027/)).toBeTruthy();

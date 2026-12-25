@@ -172,8 +172,8 @@ export function Often() {
           </h2>
           <p>
             Kalshi pays on the first figure, as its rules say. We compared every question it has settled on US jobs and growth with the
-            next two official estimates. For {changed} of the {followed}, at least one of them gives the other answer. {contracts} contracts
-            were traded on those.
+            next two official estimates. For {changed} of the {followed} ({Math.round((100 * changed) / followed)}%), at least one of them gives
+            the other answer. {contracts} contracts were traded on those.
           </p>
         </div>
         <p className="often-key">

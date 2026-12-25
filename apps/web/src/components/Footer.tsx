@@ -5,7 +5,7 @@ export function Footer() {
   return (
     <footer className="bottom">
       <div className="wrap">
-        <p className="bottom-line">Every official number gets revised. Choose which version counts before the money moves.</p>
+        <p className="bottom-line">Official numbers get revised. Choose which version counts before the money moves.</p>
         <div className="bottom-row">
           <p>
             Open-source code extracts the values from BEA’s PDFs and checks each file against the hash Commerce posted. Anyone

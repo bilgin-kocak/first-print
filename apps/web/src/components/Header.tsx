@@ -9,11 +9,11 @@ export function Header() {
           First Print
         </a>
         <nav aria-label="Sections">
-          <a className="wide-only" href="#try">
-            Try it
-          </a>
           <a className="wide-only" href="#cases">
             Who needs it
+          </a>
+          <a className="wide-only" href="#next">
+            Open markets
           </a>
           <a className="wide-only" href="#timeline">
             Proof
@@ -22,8 +22,8 @@ export function Header() {
             Developers
           </a>
           <a href={REPO_URL}>GitHub</a>
-          <a className="button button-small" href="#next">
-            Place a test bet
+          <a className="button button-small" href="#try">
+            Try it live
           </a>
         </nav>
       </div>

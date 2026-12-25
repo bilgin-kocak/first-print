@@ -17,10 +17,10 @@ function AlsoSettled({ demo }: { demo: Deployment | undefined }) {
   if (notes.length !== 2 || !swap || !demo.hedge?.markets.some((m) => m.resolve)) return null;
   const [first, second] = notes.map((n) => xlm(n.pay.amount));
   return (
-    <p className="hero-also">
-      Also settled on testnet: <a href="#note">two GDP-linked notes</a> that paid {first} and {second} XLM, <a href="#swap">a swap</a> that
-      paid the {xlm(swap.settle.amount)} XLM between them, and <a href="#outside">another author’s market</a>, built for token prices and
-      used without a change to its code.
+    <p>
+      <strong>Also settled on testnet:</strong> <a href="#note">two GDP-linked notes</a> that paid {first} and {second} XLM,{" "}
+      <a href="#swap">a swap</a> that paid the {xlm(swap.settle.amount)} XLM between them, and{" "}
+      <a href="#outside">our own copy of another author’s market</a>, with its code unchanged.
     </p>
   );
 }
@@ -40,8 +40,8 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
       <div className="hero-say">
         <p>
           The US Commerce Department posts hashes of its GDP reports on Stellar, but a contract can’t read them. First Print
-          matches each report to its hash and keeps every version on chain, so a market, a bond or an insurance policy can name
-          the one it pays on before any money moves.
+          matches each GDP report to its hash and keeps every version on chain, so a market, a bond or an insurance policy can
+          name the one it pays on before any money moves.
         </p>
         <p className="actions">
           <a className="button" href="#try">
@@ -49,6 +49,7 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           </a>
           <a href="#next">Bet on the next number</a>
           <a href="#attack">Try to cheat it</a>
+          <span className="actions-note">Runs on Stellar testnet. You don’t need a wallet.</span>
         </p>
       </div>
 
@@ -73,7 +74,7 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
                 <Stamp is={s.yes ? "yes" : "no"}>{s.yes ? "YES" : "NO"}</Stamp>
                 <p className="quiet links">
                   <Ext href={s.doc.posting ? commerceTx(s.doc.posting.tx_hash) : undefined}>Government hash</Ext>
-                  {s.settleTx && <Ext href={explorer(demo).tx(s.settleTx)}>Market settled {s.yes ? "YES" : "NO"}</Ext>}
+                  {s.settleTx && <Ext href={explorer(demo).tx(s.settleTx)}>Test market settled {s.yes ? "YES" : "NO"}</Ext>}
                 </p>
               </div>
             ))}
@@ -96,7 +97,13 @@ export function Hero({ deployments }: { deployments: readonly Deployment[] }) {
           their terms.
         </li>
       </ul>
-      <AlsoSettled demo={demo} />
+      <div className="hero-also">
+        <p>
+          <strong>Why not a price feed?</strong> It gives the latest value and doesn’t say which estimate that is.{" "}
+          <a href="#feed">Every answer of Chainlink’s US GDP feed</a>
+        </p>
+        <AlsoSettled demo={demo} />
+      </div>
     </section>
   );
 }

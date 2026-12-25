@@ -133,8 +133,8 @@ export function OpenMarket({
       <div>
         <h3>Open this market on testnet</h3>
         <p>
-          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Your browser makes two test accounts and bets both
-          sides, then the contract settles and pays. It takes about a minute, without a wallet.
+          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Pick your side. A second test account takes the other
+          one, then the contract settles and pays. It takes about a minute, and you don’t need a wallet.
         </p>
       </div>
       <div>

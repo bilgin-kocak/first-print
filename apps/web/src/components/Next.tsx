@@ -96,7 +96,7 @@ function ContestRow({
     <button type="button" className="button next-bet" disabled={busy} onClick={() => onBet(s)}>
       <strong>Bet {s.toUpperCase()}</strong>
       <span>
-        {xlm(BET)} pays {about(pays(pools, s))}
+        {xlm(BET)} pays {about(pays(pools, s))} XLM
       </span>
     </button>
   );

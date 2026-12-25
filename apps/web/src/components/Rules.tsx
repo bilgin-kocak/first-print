@@ -151,7 +151,7 @@ function CourtCase() {
 /** The same choice in other people's contracts, quoted from fixtures/ (`pnpm fetch:evidence`), and what an unclear one cost. */
 export function Rules() {
   return (
-    <Fold id="rules" title="Today that rule is a sentence" say="Six of them, and what an unclear one cost">
+    <Fold id="rules" title="Today the rule is a sentence in the terms" say="Six of them, and what an unclear one cost">
       <p className="fold-say">
         Contracts on official statistics already say which figure counts. Someone has to read the sentence, and decide what to do when it
         doesn’t fit what happened.

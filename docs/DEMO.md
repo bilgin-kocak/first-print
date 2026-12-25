@@ -20,7 +20,7 @@ Then open three tabs:
 | 0:50–1:00 | Explorer, **After 30 of 44 jobs reports…** ([`#often`](https://bilgin-kocak.github.io/first-print/#often)) | This isn't rare. A later estimate changed an answer that Kalshi had already paid, after 30 of 44 jobs reports and 11 of 22 quarters. |
 | 1:00–1:12 | Explorer, **Now try to cheat the contract** ([`#attack`](https://bilgin-kocak.github.io/first-print/#attack)): press "Try all 6" | The live contracts refuse all six. Overwriting the first print gives `LabelExists`. Publishing without the attestors gives `ThresholdNotMet`. |
 | 1:12–1:22 | Explorer, **Now bet on a number that isn't out yet** ([`#next`](https://bilgin-kocak.github.io/first-print/#next)): bet YES on the first print and NO on the next estimate | One question, two markets, and a figure that nobody has yet. No wallet: the browser makes a test account, and the bet is a real testnet transaction. |
-| 1:22–1:30 | The top of the explorer | *"Every official number gets revised. Now Stellar contracts can choose which version they believe, before the money moves."* |
+| 1:22–1:30 | The top of the explorer | *"Official numbers get revised. Now Stellar contracts can choose which version they believe, before the money moves."* |
 
 ## If there is more time
 
