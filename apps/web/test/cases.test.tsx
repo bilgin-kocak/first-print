@@ -7,16 +7,16 @@ import { DEPLOYMENTS, STORM_DOCS } from "../src/data";
 afterEach(cleanup);
 
 const card = (who: string) => screen.getByRole("listitem", { name: who });
-const WHO = ["Prediction markets", "Bonds linked to growth or inflation", "Storm insurance", "Contracts that follow an index"];
+const WHO = ["Prediction markets", "Contracts that follow an index", "Storm insurance", "Bonds linked to growth or inflation"];
 
 describe("Cases", () => {
   it("shows one real case for each kind of contract: two figures, and what each meant for the money", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     expect(WHO.map((who) => [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent))).toEqual([
       ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
-      ["Target as Argentina read it3.22%Nothing owed", "Target as the courts read it1.26%€1.33 billion owed"],
-      ["Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million", "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million"],
       ["New index, old base$1.104Wrong for 11 days", "Both on one scale$1.166Fixed by a vote"],
+      ["Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million", "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million"],
+      ["Target as Argentina read it3.22%Nothing owed", "Target as the courts read it1.26%€1.33 billion owed"],
     ]);
     expect(screen.getByText(/None of them used First Print\./)).toBeTruthy();
   });
@@ -44,7 +44,7 @@ describe("Cases", () => {
     expect(card("Bonds linked to growth or inflation").textContent).toContain("two notes with the same terms paid 44 and 53 XLM");
     cleanup();
     render(<Cases deployments={[]} />);
-    expect(card("Bonds linked to growth or inflation").textContent).toContain("On First Print: FirstPrint is the rule the US Treasury wrote");
+    expect(card("Bonds linked to growth or inflation").textContent).toContain("On First Print: paying on the first print is the rule the US Treasury wrote");
     expect(card("Bonds linked to growth or inflation").textContent).not.toContain("XLM");
   });
 });

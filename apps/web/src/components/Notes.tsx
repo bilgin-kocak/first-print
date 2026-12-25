@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { readNote } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment, type NoteRecord, type SwapRecord } from "../data";
+import { ruleName } from "./Markets";
 import { Ext } from "./ui";
 
 const PRINCIPALS = [100_000, 1_000_000, 10_000_000];
@@ -42,6 +43,9 @@ export function closingSwap(d: Deployment, [first, second]: readonly PaidNote[])
   return { ...swap, settle: swap.settle };
 }
 
+/** "FirstPrint" → "the first print", as it stands in a sentence. */
+const inWords = (policy: string) => `the ${ruleName(policy).toLowerCase()}`;
+
 /** Two notes issued by the demo run with the same terms except the policy: what the choice is worth. */
 export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const [principal, setPrincipal] = useState(1_000_000);
@@ -81,18 +85,17 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
         </div>
         <div className="coupons">
           {notes.map((n, i) => (
-            <div key={n.id} className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : "coupon-second"}`} role="group" aria-label={`Note on ${n.policy}`}>
+            <div key={n.id} className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : "coupon-second"}`} role="group" aria-label={`Note on ${inWords(n.policy)}`}>
               <p className="coupon-name">
-                <strong>{LABEL_NAMES[n.pay.answer.label] ?? n.pay.answer.label}</strong> <code>{n.policy}</code>
+                <strong>Pays on {inWords(n.policy)}</strong>
+                {n.policy === "FirstPrint" && <span> {(LABEL_NAMES[n.pay.answer.label] ?? n.pay.answer.label).toLowerCase()}</span>}
               </p>
               <div className="coupon-track">
                 <div className="coupon-bar" style={{ width: `${(rates[i]! / most) * 100}%` }}>
                   <span className="coupon-base" style={{ width: `${(n.base_bps / rates[i]!) * 100}%` }}>
                     <span aria-hidden="true">{percent(n.base_bps)} fixed</span>
                   </span>
-                  <span className="coupon-growth">
-                    <strong>{usd(coupon(principal, rates[i]!))}</strong>
-                  </span>
+                  <span className="coupon-growth">{scaled(n.pay.answer.value, GDP.scale)}% growth</span>
                 </div>
                 {swap && n === first && most - rates[i]! === swap.settle.revision_bps ? (
                   <span className="coupon-swap" aria-hidden="true">
@@ -103,7 +106,8 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
                 )}
               </div>
               <p className="coupon-sum">
-                {percent(rates[i]!)} <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>
+                <span>{percent(rates[i]!)}</span> <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>{" "}
+                <strong>{usd(coupon(principal, rates[i]!))}</strong>
               </p>
               <p className="quiet links">
                 <Ext href={ex.tx(n.pay.tx)}>
@@ -130,9 +134,9 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
             <div id="swap">
               <h3>A swap pays exactly that difference</h3>
               <p>
-                The same two parties opened a swap from <code>{swap.from}</code> to <code>{swap.to}</code>, and each paid in the
-                most it could lose. On {xlm(swap.notional)} XLM it paid the holder {xlm(swap.settle.amount)} XLM, so the first
-                note and the swap paid what the second note did: {xlm(first!.pay.amount)} + {xlm(swap.settle.amount)} ={" "}
+                The same two parties opened a swap from {inWords(swap.from)} to {inWords(swap.to)}, and each paid in the most it
+                could lose. On {xlm(swap.notional)} XLM it paid the holder {xlm(swap.settle.amount)} XLM, so the first note and
+                the swap paid what the second note did: {xlm(first!.pay.amount)} + {xlm(swap.settle.amount)} ={" "}
                 {xlm(second!.pay.amount)} XLM.
               </p>
               <p className="quiet links">

@@ -48,13 +48,39 @@ function cases(deployments: readonly Deployment[]): Case[] {
         { name: `Kalshi, ${day(kalshi.settled_at)}`, figure: `${kalshi.settled_on}%`, so: `Settled ${kalshi.flipped.result.toUpperCase()}` },
         { name: `BEA, ${day(first.released_at!)}`, figure: `${scaled(first.value!, GDP.scale)}%`, so: "Would be YES" },
       ],
-      text: "The estimate its rule named was cancelled. The market settled anyway, on the figure for the quarter before.",
-      rule: (
+      text: `The estimate its rule named was cancelled. The market settled anyway, on the ${kalshi.settled_on}% of the quarter before.`,
+      rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
+      links: <a href="#evidence">Day by day, with the replay</a>,
+    },
+    {
+      who: "Contracts that follow an index",
+      size: `Ampleforth’s token on Ethereum, then worth about ${worth}`,
+      question: `What was the token’s dollar target on ${day(index.wrong.from)}?`,
+      sides: [
+        { name: "New index, old base", figure: target(index.wrong.target), so: `Wrong for ${index.wrong.runs} days` },
+        { name: "Both on one scale", figure: target(index.wrong.corrected), so: "Fixed by a vote" },
+      ],
+      text: "BEA revised its price index and moved the base year. The contract kept the old base as a constant.",
+      rule: "a contract that asks for both months as of the same date gets two figures on one scale.",
+      links: <a href="#revision">Run by run</a>,
+    },
+    {
+      who: "Storm insurance",
+      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
+      question: "What did Mexico’s bond pay after Hurricane Patricia?",
+      sides: [
+        { name: `Bulletin, ${oneLine(day(bulletin.released_at))}`, figure: `${bulletin.value} mb`, so: `Would be $${bond.usd_millions} million` },
+        { name: `Final report, ${oneLine(day(report.released_at))}`, figure: `${report.value} mb`, so: `Paid $${bond.usd_millions_paid} million` },
+      ],
+      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only: no government hash backs them.",
+      rule: "a contract that names the final report waits for it, as the bond did.",
+      links: (
         <>
-          <code>Label(ADV)</code> refunds everyone and <code>FirstPrint</code> pays YES. We replayed both on testnet.
+          <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
+          <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
+          <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
         </>
       ),
-      links: <a href="#evidence">Day by day, with the replay</a>,
     },
     {
       who: "Bonds linked to growth or inflation",
@@ -71,9 +97,7 @@ function cases(deployments: readonly Deployment[]): Case[] {
             two notes with the same terms <a href="#note">paid {notes.join(" and ")} XLM</a>, each on the estimate it named.
           </>
         ) : (
-          <>
-            <code>FirstPrint</code> is the rule the US Treasury wrote for its own bonds.
-          </>
+          "paying on the first print is the rule the US Treasury wrote for its own bonds."
         ),
       links: (
         <>
@@ -81,44 +105,6 @@ function cases(deployments: readonly Deployment[]): Case[] {
           <a href="#rules">The Treasury’s rule</a>
         </>
       ),
-    },
-    {
-      who: "Storm insurance",
-      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
-      question: "What did Mexico’s bond pay after Hurricane Patricia?",
-      sides: [
-        { name: `Bulletin, ${oneLine(day(bulletin.released_at))}`, figure: `${bulletin.value} mb`, so: `Would be $${bond.usd_millions} million` },
-        { name: `Final report, ${oneLine(day(report.released_at))}`, figure: `${report.value} mb`, so: `Paid $${bond.usd_millions_paid} million` },
-      ],
-      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only.",
-      rule: (
-        <>
-          <code>Label(REPORT)</code> waits for the final report, as its terms did.
-        </>
-      ),
-      links: (
-        <>
-          <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
-          <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
-          <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
-        </>
-      ),
-    },
-    {
-      who: "Contracts that follow an index",
-      size: `Ampleforth’s token on Ethereum, then worth about ${worth}`,
-      question: `What was the token’s dollar target on ${day(index.wrong.from)}?`,
-      sides: [
-        { name: "New index, old base", figure: target(index.wrong.target), so: `Wrong for ${index.wrong.runs} days` },
-        { name: "Both on one scale", figure: target(index.wrong.corrected), so: "Fixed by a vote" },
-      ],
-      text: "BEA revised its price index and moved the base year. The contract kept the old base as a constant.",
-      rule: (
-        <>
-          <code>AsOf(date)</code> for both months gives two figures on one scale.
-        </>
-      ),
-      links: <a href="#revision">Run by run</a>,
     },
   ];
 }

@@ -73,12 +73,14 @@ afterEach(cleanup);
 describe("Notes", () => {
   it("reads both coupons from their contracts and applies them to the note size", async () => {
     render(<Notes deployments={[deployment]} />);
-    const first = screen.getByRole("group", { name: "Note on FirstPrint" });
-    const second = screen.getByRole("group", { name: "Note on Label(SECOND)" });
+    const first = screen.getByRole("group", { name: "Note on the first print" });
+    const second = screen.getByRole("group", { name: "Note on the second estimate" });
     await screen.findByText(/The rates are read from the two contracts on testnet/);
     expect(chain.readNote.mock.calls.map((c) => c[1])).toEqual(["CFIRST", "CSECOND"]);
-    expect(within(first).getByText("$44,000")).toBeTruthy();
     expect(within(first).getByText("= 1.00% + 3.4%")).toBeTruthy();
+    // The total belongs to the whole bar, so it doesn't stand in the part that only the growth pays.
+    expect(within(first).getByText("$44,000").closest(".coupon-bar")).toBeNull();
+    expect([...first.querySelectorAll(".coupon-bar > span")].map((s) => s.textContent)).toEqual(["1.00% fixed", "3.4% growth"]);
     expect(within(second).getByText("$53,000")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("The choice of estimate alone moves the coupon by $9,000.");
     expect(within(second).getByText("Paid 53 XLM on a 1,000 XLM note").closest("a")?.getAttribute("href")).toBe(
@@ -102,9 +104,11 @@ describe("Notes", () => {
     const contracts = { swap: { id: "CSWAP", deploy_tx: "d" } };
     render(<Notes deployments={[{ ...deployment, contracts, swaps: [swap] }]} />);
     await screen.findByText(/The rates are read from the two contracts on testnet/);
-    const first = screen.getByRole("group", { name: "Note on FirstPrint" });
+    const first = screen.getByRole("group", { name: "Note on the first print" });
     expect(within(first).getByText("+$9,000").parentElement?.textContent).toBe("+$9,000 with a swap");
-    expect(screen.getByText(/On 1,000 XLM it paid the holder 9 XLM/).textContent).toContain("44 + 9 = 53 XLM");
+    const said = screen.getByText(/On 1,000 XLM it paid the holder 9 XLM/).textContent;
+    expect(said).toContain("a swap from the first print to the second estimate");
+    expect(said).toContain("44 + 9 = 53 XLM");
     expect(screen.getByRole("link", { name: "Swap settled" }).getAttribute("href")).toBe(
       `https://stellar.expert/explorer/testnet/tx/${"c".repeat(64)}`,
     );
