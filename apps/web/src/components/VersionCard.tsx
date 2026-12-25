@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAction } from "../action";
 import { commerceTx, explorer } from "../config";
 import { GDP, PRICES, type Deployment, type FixtureDoc } from "../data";
-import { LABEL_NAMES, day, scaled, utc } from "../format";
+import { day, labelName, periodName, scaled, utc } from "../format";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { versionFacts, type Records, type VersionRow } from "../versions";
 import { HashPrint } from "./HashPrint";
@@ -46,10 +46,10 @@ export function VersionCard({
   return (
     <article
       className={`version ${facts.known ? "" : "pending"}`}
-      aria-label={`${row.label} ${row.period}`}
+      aria-label={`${labelName(row.label)}, ${periodName(row.period)}`}
     >
       <header>
-        <h3>{LABEL_NAMES[row.label] ?? row.label}</h3>
+        <h3>{labelName(row.label)}</h3>
         <p className="version-value">
           {status.value !== undefined
             ? `${scaled(status.value, GDP.scale)}%`
@@ -109,7 +109,7 @@ export function VersionCard({
           {failed && !busy && <p className="version-result is-bad">{failed}</p>}
           {checked && (
             <>
-              <p className={`version-result ${checked.ok ? "is-good" : "is-bad"}`}>
+              <p className={`version-result ${checked.ok ? "" : "is-bad"}`}>
                 {verdictText(checked)}
               </p>
               <Checks checks={checked.checks} />

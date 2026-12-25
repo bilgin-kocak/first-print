@@ -339,12 +339,12 @@ describe("VersionCard", () => {
 describe("App", () => {
   it("combines fixtures, the deployment file and on-chain status", async () => {
     render(<App deployments={[deployment]} />);
-    const advCard = screen.getByRole("article", { name: "ADV 20263" });
-    const secondCard = screen.getByRole("article", { name: "SECOND 20263" });
+    const advCard = screen.getByRole("article", { name: "Advance estimate, Q3 2026" });
+    const secondCard = screen.getByRole("article", { name: "Second estimate, Q3 2026" });
     await within(advCard).findByText("On record for good");
     await within(secondCard).findByText("Proposed");
     expect(
-      within(screen.getByRole("article", { name: "THIRD 20263" })).getByText(
+      within(screen.getByRole("article", { name: "Third estimate, Q3 2026" })).getByText(
         "No Commerce hash yet",
       ),
     ).toBeTruthy();
@@ -479,7 +479,7 @@ describe("App", () => {
   it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
     render(<App deployments={[deployment]} />);
     const section = openFold("Jobs figures flip too");
-    const first = within(section).getByRole("article", { name: "FIRST 202506" });
+    const first = within(section).getByRole("article", { name: "First print, June 2025" });
     await within(first).findByText("On record for good");
     expect(within(first).getByText("+147K")).toBeTruthy();
     expect(within(first).getByText("attested-only")).toBeTruthy();
@@ -487,7 +487,7 @@ describe("App", () => {
     expect(
       within(first).getByText("ALFRED vintage 2025-07-03").closest("a")?.getAttribute("href"),
     ).toContain("alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03");
-    const bench = within(section).getByRole("article", { name: "BENCH 202506" });
+    const bench = within(section).getByRole("article", { name: "Benchmark revision, June 2025" });
     expect(within(bench).getByText("−20K")).toBeTruthy();
     expect(within(bench).getByText("Not on this oracle")).toBeTruthy();
     expect(within(section).getAllByText("attested-only")).toHaveLength(4);
@@ -526,7 +526,7 @@ describe("App", () => {
 
   it("switches quarters, without a frame of the one before", async () => {
     render(<App deployments={[deployment]} />);
-    await within(screen.getByRole("article", { name: "ADV 20263" })).findByText(
+    await within(screen.getByRole("article", { name: "Advance estimate, Q3 2026" })).findByText(
       "On record for good",
     );
     chain.readPeriod.mockReturnValue(new Promise(() => {}));
@@ -539,7 +539,9 @@ describe("App", () => {
       expect(chain.readPeriod).toHaveBeenLastCalledWith(deployment, "US_REAL_GDP_SAAR", 20261),
     );
     expect(
-      within(screen.getByRole("article", { name: "ADV 20261" })).getByText("Reading the oracle"),
+      within(screen.getByRole("article", { name: "Advance estimate, Q1 2026" })).getByText(
+        "Reading the oracle",
+      ),
     ).toBeTruthy();
     expect(screen.getByText("2.0%")).toBeTruthy();
     expect(screen.getByText("1.6%")).toBeTruthy();

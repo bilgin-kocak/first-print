@@ -220,6 +220,29 @@ describe("Attack", () => {
     expect(screen.queryByText("Asking the contract…")).toBeNull();
   });
 
+  it("names no figure that nobody typed", async () => {
+    render(<Attack deployment={live} chainFor={() => contracts().chain} />);
+    const type = (value: string) =>
+      fireEvent.change(screen.getByLabelText(/The figure you want/), { target: { value } });
+    const record = (figure: string) =>
+      row("Change the first print").queryByText(`Record ${figure} for Q3 2026 instead of 3.4%.`);
+
+    type("0");
+    fireEvent.click(row("Change the first print").getByRole("button"));
+    await waitFor(() => expect(row("Change the first print").getByText("Refused")).toBeTruthy());
+    // None of these is a zero, so the contract's answer to 0.0% says nothing about them.
+    for (const no of ["", "100", "-100", "99.96"]) {
+      type(no);
+      expect(record("your figure")).toBeTruthy();
+      expect(screen.getAllByText("Not tried yet")).toHaveLength(6);
+      expect(screen.getByRole("status").textContent).toBe("Type a number between −99.9 and 99.9.");
+    }
+    type("99.94");
+    expect(record("99.9%")).toBeTruthy();
+    type("0");
+    expect(row("Change the first print").getByText("Refused")).toBeTruthy();
+  });
+
   it("shows an accepted call and a missing answer as what they are", async () => {
     const chain = contracts({
       throwOut: async () => undefined,

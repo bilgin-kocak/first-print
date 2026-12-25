@@ -8,7 +8,7 @@ import {
   targetOf,
   type AttackChain,
   type AttackId,
-  type Outcome,
+  type Reply,
   type Target,
 } from "../attack";
 import { REPO_URL, explorer } from "../config";
@@ -80,7 +80,7 @@ function words(id: AttackId, t: Target, figure: string): Words | undefined {
   }
 }
 
-type State = Outcome | { state: "asking" };
+type State = Reply | { state: "asking" };
 
 function Answer({ is }: { is: State | undefined }) {
   if (!is) return <span className="quiet">Not tried yet</span>;
@@ -106,7 +106,7 @@ function why(is: State | undefined, w: Words): string {
 
 const noResult = (error: string) => `No result: ${error}.`;
 
-type Sent = Outcome | { state: "sending" };
+type Sent = Reply | { state: "sending" };
 
 /**
  * A refused call, sent for real: the visitor's own, or for the admin's key the one that `pnpm demo`
@@ -216,14 +216,14 @@ export function Attack({
   const [sent, setSent] = useState<Record<string, Sent>>({});
   if (!deployment || !target) return null;
 
-  const wanted = Number(text);
-  const valid = text.trim() !== "" && Math.abs(wanted) < 100;
-  const value = BigInt(valid ? Math.round(wanted * 10) : 0);
-  const figure = GDP_GROWTH.value(value);
+  const tenths = Math.round(Number(text) * 10);
+  const valid = text.trim() !== "" && Math.abs(tenths) <= 999;
+  const value = BigInt(valid ? tenths : 0);
+  const figure = valid ? GDP_GROWTH.value(value) : "your figure";
   const tries = ATTACKS.flatMap((id) => {
     const w = words(id, target, figure);
     const key = `${deployment.file}/${id}/${value}`;
-    return w ? [{ id, key, w, is: states[key] }] : [];
+    return w ? [{ id, key, w, is: valid ? states[key] : undefined }] : [];
   });
   const answered = tries.filter((t) => t.is && t.is.state !== "asking").length;
   const refused = tries.filter((t) => t.is?.state === "refused").length;
