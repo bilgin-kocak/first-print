@@ -19,7 +19,8 @@ describe("a market's stored settlement", () => {
 
   it("says what the oracle answered", () => {
     expect(settledAnswer({})).toBeUndefined();
-    expect(settledAnswer(settled("", '{"tag":"NotAsked"}'))).toEqual({ tag: "NotAsked" });
+    for (const tag of ["NotAsked", "Failed"])
+      expect(settledAnswer(settled("", JSON.stringify({ tag })))).toEqual({ tag });
     expect(
       settledAnswer(settled("", '{"tag":"Answered","values":[{"tag":"Unavailable"}]}')),
     ).toEqual({ tag: "Unavailable" });

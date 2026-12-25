@@ -179,9 +179,14 @@ export function settledOutcome(m: Pick<MarketRecord, "settle">): Outcome | undef
   throw new Error(`can't read the market state ${m.settle.state}`);
 }
 
-/** What the oracle told a market when it settled: a version, or why there was none. */
+const NO_VERSION = ["Pending", "Unavailable", "NotAsked", "Failed"] as const;
+
+/**
+ * What the oracle told a market when it settled: a version, or why there was none. `Failed` stands
+ * for an oracle that couldn't be asked by the market's deadline.
+ */
 export type SettledAnswer =
-  { tag: "Ready"; value: string; label: string } | { tag: "Pending" | "Unavailable" | "NotAsked" };
+  { tag: "Ready"; value: string; label: string } | { tag: (typeof NO_VERSION)[number] };
 
 export function settledAnswer(m: Pick<MarketRecord, "settle">): SettledAnswer | undefined {
   if (!m.settle) return undefined;
@@ -190,7 +195,8 @@ export function settledAnswer(m: Pick<MarketRecord, "settle">): SettledAnswer | 
     values?: Array<{ tag: string; values?: string[] }>;
   };
   const { tag, values } = stored.tag === "Answered" ? stored.values![0]! : { tag: stored.tag };
-  if (tag === "Pending" || tag === "Unavailable" || tag === "NotAsked") return { tag };
+  const why = NO_VERSION.find((x) => x === tag);
+  if (why) return { tag: why };
   const [value, label] = values ?? [];
   if (tag !== "Ready" || value === undefined || label === undefined)
     throw new Error(`can't read the oracle's answer ${m.settle.answer}`);

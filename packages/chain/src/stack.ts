@@ -1,8 +1,11 @@
 /**
  * Deploys and configures a First Print stack: wasm uploads, the oracle, market
- * and feed contracts, the series registry, markets, notes and swaps. Every step checks the
- * deployment file (and, where it can, the chain) first, so a rerun after a
- * failure continues where the last run stopped instead of deploying twice.
+ * and feed contracts, the series registry, markets, notes and swaps. Every step
+ * checks the deployment file first, so a rerun after a failure continues where
+ * the last run stopped. A transaction can also go through although its answer
+ * gets lost. Series, markets and bets are therefore looked up on chain too. A
+ * contract, a note or a swap isn't: a rerun makes a second one, and the file
+ * knows only that.
  */
 import { bytesToHex, sha256, SERIES, type SeriesDefinition } from "@first-print/core";
 import type { Policy, Terms } from "@first-print/bindings/market";
