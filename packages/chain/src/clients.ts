@@ -5,31 +5,36 @@ import { Client as OracleClient, Error as OracleErrors } from "@first-print/bind
 import { Client as SwapClient, Error as SwapErrors } from "@first-print/bindings/swap";
 import type { Keypair } from "@stellar/stellar-sdk";
 import type { Net } from "./network";
-import { clientOptions, registerErrorNames } from "./tx";
+import { clientOptions, nativeSac, registerErrorNames, type ErrorNames } from "./tx";
 
 export { FeedClient, MarketClient, NoteClient, OracleClient, SwapClient };
 
-export function oracleClient(net: Net, contractId: string, kp?: Keypair): OracleClient {
-  registerErrorNames(contractId, OracleErrors);
-  return new OracleClient({ contractId, ...clientOptions(net, kp) });
+/** How Stellar's own token contract refuses a transfer. Our contracts pass that on. */
+const TOKEN_ERRORS: ErrorNames = {
+  6: { message: "AccountMissingError" },
+  10: { message: "BalanceError" },
+  11: { message: "BalanceDeauthorizedError" },
+  13: { message: "TrustlineMissingError" },
+};
+
+/** Options for a client of the contract, whose refusals we then know by name. */
+function optionsFor(net: Net, contractId: string, errors: ErrorNames, kp?: Keypair) {
+  registerErrorNames(contractId, errors);
+  registerErrorNames(nativeSac(net), TOKEN_ERRORS);
+  return { contractId, ...clientOptions(net, kp) };
 }
 
-export function marketClient(net: Net, contractId: string, kp?: Keypair): MarketClient {
-  registerErrorNames(contractId, MarketErrors);
-  return new MarketClient({ contractId, ...clientOptions(net, kp) });
-}
+export const oracleClient = (net: Net, contractId: string, kp?: Keypair) =>
+  new OracleClient(optionsFor(net, contractId, OracleErrors, kp));
 
-export function feedClient(net: Net, contractId: string, kp?: Keypair): FeedClient {
-  registerErrorNames(contractId, FeedErrors);
-  return new FeedClient({ contractId, ...clientOptions(net, kp) });
-}
+export const marketClient = (net: Net, contractId: string, kp?: Keypair) =>
+  new MarketClient(optionsFor(net, contractId, MarketErrors, kp));
 
-export function noteClient(net: Net, contractId: string, kp?: Keypair): NoteClient {
-  registerErrorNames(contractId, NoteErrors);
-  return new NoteClient({ contractId, ...clientOptions(net, kp) });
-}
+export const feedClient = (net: Net, contractId: string, kp?: Keypair) =>
+  new FeedClient(optionsFor(net, contractId, FeedErrors, kp));
 
-export function swapClient(net: Net, contractId: string, kp?: Keypair): SwapClient {
-  registerErrorNames(contractId, SwapErrors);
-  return new SwapClient({ contractId, ...clientOptions(net, kp) });
-}
+export const noteClient = (net: Net, contractId: string, kp?: Keypair) =>
+  new NoteClient(optionsFor(net, contractId, NoteErrors, kp));
+
+export const swapClient = (net: Net, contractId: string, kp?: Keypair) =>
+  new SwapClient(optionsFor(net, contractId, SwapErrors, kp));

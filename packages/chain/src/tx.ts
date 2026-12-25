@@ -1,4 +1,5 @@
 import {
+  Address,
   Asset,
   Contract,
   Operation,
@@ -32,10 +33,10 @@ export interface TxRecord {
 const INCLUSION_FEE = "10000";
 
 /**
- * How long a transaction may still get into a ledger, in seconds. Polling once a second, we wait
- * for it as long.
+ * How long a transaction may still get into a ledger, in seconds. We wait for it as long. The
+ * sender's clock sets the limit, so this leaves room for one that is a few minutes slow.
  */
-const VALID_S = 120;
+const VALID_S = 300;
 
 /** The native asset's Stellar Asset Contract id on `net`. */
 export function nativeSac(net: Net): string {
@@ -103,11 +104,12 @@ export function clientOptions(net: Net, kp?: Keypair) {
     allowHttp: net.allowHttp,
     server: rpcServer(net),
     fee: INCLUSION_FEE,
+    timeoutInSeconds: VALID_S,
     ...(kp ? { publicKey: kp.publicKey(), ...contract.basicNodeSigner(kp, net.passphrase) } : {}),
   };
 }
 
-type ErrorNames = Record<number, { message: string }>;
+export type ErrorNames = Record<number, { message: string }>;
 const errorNames = new Map<string, ErrorNames>();
 
 /**
@@ -122,6 +124,33 @@ function errorName(contractId: string, code: number): string {
   return errorNames.get(contractId)?.[code]?.message ?? `contract error #${code}`;
 }
 
+/** The error that an event of the host reports: `error` while a call runs, `host_fn_failed` after. */
+function reported(
+  { event }: xdr.DiagnosticEvent,
+  as: "error" | "host_fn_failed",
+): xdr.ScError | undefined {
+  const [what, why] = event.body.v0.topics;
+  const named = what?.type === "scvSymbol" && what.value.toString() === as;
+  return named && why?.type === "scvError" ? why.value : undefined;
+}
+
+/**
+ * The name of the error code that a simulated call was refused with. The code can come from a
+ * contract that ours called: a token refuses a transfer that way when a balance is too low. The
+ * first contract that reports the code is the one it belongs to.
+ */
+function refusal(t: contract.AssembledTransaction<unknown>, code: number): string {
+  const events = t.simulation && rpc.Api.isSimulationError(t.simulation) ? t.simulation.events : [];
+  const id = events.find((e) => {
+    const err = reported(e, "error");
+    return err?.type === "sceContract" && err.contractCode === code;
+  })?.event.contractId;
+  return errorName(
+    id ? Address.contract(Buffer.from(id.value)).toString() : t.options.contractId,
+    code,
+  );
+}
+
 /** The contract error a simulation returned, if any. */
 function simulatedError(t: contract.AssembledTransaction<unknown>): string | undefined {
   let retval: xdr.ScVal;
@@ -129,7 +158,7 @@ function simulatedError(t: contract.AssembledTransaction<unknown>): string | und
     retval = t.simulationData.result.retval;
   } catch (e) {
     const code = /Error\(Contract, #(\d+)\)/.exec(String(e))?.[1];
-    if (code) return errorName(t.options.contractId, Number(code));
+    if (code) return refusal(t, Number(code));
     throw e;
   }
   if (retval.type !== "scvError") return undefined;
@@ -254,19 +283,10 @@ const hostError = (text: string) => /Error\(\w+, #?\w+\)/.exec(text)?.[0];
 
 /** The same, from the event that the host adds to a transaction it stopped. */
 function failure(events: readonly xdr.DiagnosticEvent[] = []): string | undefined {
-  for (const { event } of events) {
-    const [what, why] = event.body.v0.topics;
-    if (
-      what?.type !== "scvSymbol" ||
-      what.value.toString() !== "host_fn_failed" ||
-      why?.type !== "scvError"
-    )
-      continue;
-    const { value: err } = why;
-    if (err.type === "sceContract") return `Error(Contract, #${err.contractCode})`;
-    return `Error(${err.type.replace(/^sce/, "")}, ${err.code.name.replace(/^scec/, "")})`;
-  }
-  return undefined;
+  const err = events.map((e) => reported(e, "host_fn_failed")).find(Boolean);
+  if (!err) return undefined;
+  if (err.type === "sceContract") return `Error(Contract, #${err.contractCode})`;
+  return `Error(${err.type.replace(/^sce/, "")}, ${err.code.name.replace(/^scec/, "")})`;
 }
 
 /** What a refused call may use. The contracts refuse long before this. */
@@ -349,7 +369,7 @@ export async function sendRefused(
     ledger: final.ledger,
     at: new Date().toISOString(),
     explorer: net.explorerTx(sent.hash),
-    refused: code ? errorName(t.options.contractId, Number(code)) : why,
+    refused: code ? refusal(t, Number(code)) : why,
   };
 }
 

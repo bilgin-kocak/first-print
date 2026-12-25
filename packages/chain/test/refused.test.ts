@@ -6,7 +6,14 @@ import {
   SorobanDataBuilder,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
-import { oracleClient, sendRefused, writeNetwork } from "../src";
+import {
+  ContractCallError,
+  marketClient,
+  oracleClient,
+  read,
+  sendRefused,
+  writeNetwork,
+} from "../src";
 
 type Method = "getLedgerEntries" | "simulateTransaction" | "sendTransaction" | "getTransaction";
 /** Testnet's own answers while a refusal was put on its ledger, request by request. */
@@ -20,11 +27,20 @@ const recorded = JSON.parse(
   >;
 };
 const { answers } = recorded;
+/** Its answer to a bet of more XLM than the account has. The market calls the token, which refuses. */
+const tooMuch = (
+  JSON.parse(
+    readFileSync(
+      new URL("../../../fixtures/live/refused-low-balance.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { simulateTransaction: object }
+).simulateTransaction;
 
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
 const live = JSON.parse(
   readFileSync(new URL("../../../deployments/testnet-live.json", import.meta.url), "utf8"),
-) as { contracts: { oracle: { id: string } } };
+) as { contracts: { oracle: { id: string }; market: { id: string } } };
 const kp = Keypair.random();
 const GDP = { series: "US_REAL_GDP_SAAR", period: 20263 };
 
@@ -143,5 +159,28 @@ describe("sendRefused", () => {
   it("claims no refusal when the call went through after all", async () => {
     const { run } = replay({ final: { ...answers.getTransaction, status: "SUCCESS" } });
     await expect(run()).rejects.toThrow("ended SUCCESS");
+  });
+});
+
+describe("read", () => {
+  it("names a refusal after the contract that it came from", async () => {
+    const refusal = (simulateTransaction: object) => {
+      vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+        const { method } = JSON.parse(init.body) as { method: Method };
+        const result = { ...answers, simulateTransaction }[method];
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+      });
+      const market = marketClient(net, live.contracts.market.id, kp);
+      const side = { tag: "Yes" as const, values: undefined };
+      const bet = market.bet({ user: kp.publicKey(), id: 13n, side, amount: 10n ** 15n });
+      return read("bet", bet).catch((e: unknown) => e);
+    };
+    const refused = await refusal(tooMuch);
+    expect(refused).toBeInstanceOf(ContractCallError);
+    expect(refused).toMatchObject({ what: "bet", contractError: "BalanceError" });
+    // The market has an error 10 of its own. Without the events, nothing says that it isn't that.
+    expect(await refusal({ ...tooMuch, events: [] })).toMatchObject({
+      contractError: "SeriesUnknown",
+    });
   });
 });
