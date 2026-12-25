@@ -20,7 +20,7 @@
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 32px clamp(32px, 6vw, 88px);
   margin-top: clamp(36px, 4vw, 56px);
-  color: #b9c4d6;
+  color: var(--pale);
   font-size: 15px;
 }
 

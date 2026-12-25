@@ -67,7 +67,7 @@
 
 .open-note {
   margin-top: 14px;
-  color: #b9c4d6;
+  color: var(--pale);
   font-size: 15px;
 }
 
@@ -97,7 +97,7 @@
 
 .run-note,
 .run-links {
-  color: #b9c4d6;
+  color: var(--pale);
   font-size: 15px;
 }
 

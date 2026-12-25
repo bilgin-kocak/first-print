@@ -141,7 +141,7 @@
 }
 
 .replay li span:not(.stamp) {
-  color: #b9c4d6;
+  color: var(--pale);
 }
 
 .replay li a {

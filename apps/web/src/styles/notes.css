@@ -54,7 +54,7 @@
   align-items: center;
   overflow: hidden;
   padding-left: 18px;
-  background: #b7c4d7;
+  background: var(--neutral);
   font-weight: 600;
   white-space: nowrap;
 }

@@ -14,7 +14,7 @@
 
 .version.pending {
   border-top-style: dashed;
-  border-top-color: #9fb0c8;
+  border-top-color: var(--edge);
 }
 
 .version-value {

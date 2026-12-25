@@ -22,7 +22,7 @@
 }
 
 .build dd {
-  color: #b9c4d6;
+  color: var(--pale);
 }
 
 .build-code {

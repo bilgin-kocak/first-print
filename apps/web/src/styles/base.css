@@ -28,6 +28,13 @@
   --rule: var(--line);
   --tint: #eef2f8;
   --paper: #ffffff;
+  /* Quieter text on the ink. */
+  --pale: #b9c4d6;
+  /* Around what is waiting or can be picked. */
+  --edge: #9fb0c8;
+  /* A bar that stands for neither YES nor NO, and a month whose answers all stood. */
+  --neutral: #b7c4d7;
+  --unchanged: #b4c0d0;
   --red: #ff542e;
   --red-text: #c8320d;
   --blue: #0e52ff;

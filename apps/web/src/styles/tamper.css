@@ -32,7 +32,7 @@
   position: relative;
   display: block;
   padding: 18px 20px;
-  border: 2px dashed #9fb0c8;
+  border: 2px dashed var(--edge);
   border-radius: 12px;
   cursor: pointer;
 }

@@ -14,7 +14,7 @@
   height: 14px;
   margin-right: 8px;
   border-radius: 3px;
-  background: var(--fill, #b7c4d7);
+  background: var(--fill, var(--neutral));
   vertical-align: -1px;
 }
 
@@ -74,7 +74,7 @@
   bottom: var(--from);
   height: var(--size);
   border-radius: 4px 4px 0 0;
-  background: var(--fill, #b7c4d7);
+  background: var(--fill, var(--neutral));
 }
 
 .feed-bar span {

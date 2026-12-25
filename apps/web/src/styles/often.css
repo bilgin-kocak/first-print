@@ -91,7 +91,7 @@
 .often-stem {
   width: 2px;
   margin-left: -1px;
-  background: #b4c0d0;
+  background: var(--unchanged);
 }
 
 .often-dot,
@@ -100,12 +100,12 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #b4c0d0;
+  background: var(--unchanged);
 }
 
 .often-ring {
   background: var(--paper);
-  box-shadow: inset 0 0 0 2.5px #b4c0d0;
+  box-shadow: inset 0 0 0 2.5px var(--unchanged);
 }
 
 .often-column .often-dot,
