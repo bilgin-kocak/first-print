@@ -400,9 +400,16 @@ function readyAnswer(who: string, r: Resolution): { label: string; value: string
 }
 
 /** Pays a note's coupon (once) and records the oracle's answer behind it. Anyone may send it; here the admin does. */
-export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile; note: NoteRecord; policy: Policy; log: Log }): Promise<NoteRecord> {
+export async function payNote(opts: {
+  net: Net;
+  keys: Keys;
+  file: DeploymentFile;
+  note: NoteRecord;
+  policy: Policy;
+  log: Log;
+}): Promise<NonNullable<NoteRecord["pay"]>> {
   const { net, keys, file, note, policy, log } = opts;
-  if (note.pay) return note;
+  if (note.pay) return note.pay;
   const admin = keys.keypair("admin");
   const oracle = oracleClient(net, file.contract("oracle").id, admin);
   const client = noteClient(net, note.id, admin);
@@ -419,7 +426,7 @@ export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile
   };
   file.record(record);
   log(`note ${note.name}: paid ${payout.coupon} stroops in ${record.hash}`);
-  return note;
+  return note.pay;
 }
 
 export interface SwapSpec {
@@ -496,9 +503,17 @@ export async function openSwap(opts: {
 }
 
 /** Settles a swap (once) and records both answers behind it. Anyone may send it; here the admin does. */
-export async function settleSwap(opts: { net: Net; keys: Keys; file: DeploymentFile; swap: SwapRecord; from: Policy; to: Policy; log: Log }): Promise<SwapRecord> {
+export async function settleSwap(opts: {
+  net: Net;
+  keys: Keys;
+  file: DeploymentFile;
+  swap: SwapRecord;
+  from: Policy;
+  to: Policy;
+  log: Log;
+}): Promise<NonNullable<SwapRecord["settle"]>> {
   const { net, keys, file, swap, log } = opts;
-  if (swap.settle) return swap;
+  if (swap.settle) return swap.settle;
   const admin = keys.keypair("admin");
   const oracle = oracleClient(net, file.contract("oracle").id, admin);
   const ask = async (policy: Policy) =>
@@ -512,5 +527,5 @@ export async function settleSwap(opts: { net: Net; keys: Keys; file: DeploymentF
   swap.settle = { from, to, revision_bps: Number(revisionBps), amount: amount.toString(), tx: record.hash };
   file.record(record);
   log(`swap ${swap.name}: ${amount} stroops to the long side in ${record.hash}`);
-  return swap;
+  return swap.settle;
 }
