@@ -14,6 +14,8 @@ export interface Net {
   explorerContract(id: string): string | undefined;
 }
 
+/** The network that `env` names. The page passes its own, and Node's programs use theirs. */
+// eslint-disable-next-line no-restricted-globals -- read only where the caller passes nothing
 export function writeNetwork(env: NodeJS.ProcessEnv = process.env): Net {
   const name = env.WRITE_NETWORK ?? "testnet";
   if (name === "testnet") {

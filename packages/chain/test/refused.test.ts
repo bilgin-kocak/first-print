@@ -156,8 +156,8 @@ describe("sendRefused", () => {
 });
 
 describe("read", () => {
-  /** What our reader makes of this answer to a simulated bet. */
-  const refusal = (simulateTransaction: object) => {
+  /** A bet whose simulation gave this answer. */
+  const bet = (simulateTransaction: object) => {
     vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
       const { method } = JSON.parse(init.body) as { method: Method };
       const result = { ...answers, simulateTransaction }[method];
@@ -165,9 +165,10 @@ describe("read", () => {
     });
     const market = marketClient(net, live.contracts.market.id, kp);
     const side = { tag: "Yes" as const, values: undefined };
-    const bet = market.bet({ user: kp.publicKey(), id: 13n, side, amount: 10n ** 15n });
-    return read("bet", bet).catch((e: unknown) => e);
+    return market.bet({ user: kp.publicKey(), id: 13n, side, amount: 10n ** 15n });
   };
+  /** What our reader makes of it. */
+  const refusal = (answer: object) => read("bet", bet(answer)).catch((e: unknown) => e);
 
   it("names a refusal after the contract that it came from", async () => {
     const refused = await refusal(tooMuch);
@@ -177,6 +178,13 @@ describe("read", () => {
     expect(await refusal({ ...tooMuch, events: [] })).toMatchObject({
       contractError: "SeriesUnknown",
     });
+  });
+
+  it("names it in a browser too, where Node's Buffer is missing", async () => {
+    const simulated = await bet(tooMuch);
+    vi.stubGlobal("Buffer", undefined);
+    const refused = read("bet", Promise.resolve(simulated));
+    await expect(refused).rejects.toMatchObject({ contractError: "BalanceError" });
   });
 
   it("isn't misled by another error, which the market lived with", async () => {

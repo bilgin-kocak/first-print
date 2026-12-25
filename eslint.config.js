@@ -46,4 +46,21 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   { files: ["apps/web/**/*.{ts,tsx}"], ...reactHooks.configs.flat.recommended },
+  {
+    // What the page loads. Node's globals pass every test here, and stop the page in a browser.
+    files: [
+      "apps/web/src/**/*.{ts,tsx}",
+      "packages/core/src/**/*.ts",
+      "packages/chain/src/{clients,network,payout,records,rpc,tx}.ts",
+    ],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        ...["Buffer", "process", "global", "setImmediate"].map((name) => ({
+          name,
+          message: "A browser doesn't have it.",
+        })),
+      ],
+    },
+  },
 );
