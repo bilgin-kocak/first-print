@@ -9,7 +9,7 @@ import { marketClient, oracleClient } from "@first-print/chain/clients";
 import { ContractCallError, TransactionFailedError, fund, read, sendRefused } from "@first-print/chain/tx";
 import { claimMessage, encodeClaim, networkId, nextPeriod, sha256, signMessage, utf8 } from "@first-print/core";
 import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
-import { netOf } from "./chain";
+import { idOf, netOf } from "./chain";
 import { GDP, type Deployment } from "./data";
 import { STAKE } from "./open-market";
 import { trouble } from "./trouble";
@@ -69,7 +69,7 @@ const badSignature = (text: string) => /Error\(Crypto, /.test(text);
 /** Asks the contracts of `d`. With a `sender`, a call that they refuse is also sent, from that account. */
 export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
   const net = netOf(d);
-  const oracleId = d.contracts!.oracle!.id;
+  const oracleId = d.contracts.oracle.id;
   const oracle = oracleClient(net, oracleId, sender);
   type Call = Promise<contract.AssembledTransaction<unknown>>;
   /** `like` reads the same entries as `call`. */
@@ -124,7 +124,7 @@ export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
     },
     bet: (id) => {
       const user = (sender ?? Keypair.random()).publicKey();
-      const market = marketClient(net, d.contracts!.market!.id, sender);
+      const market = marketClient(net, idOf(d, "market"), sender);
       const bet = { user, id: BigInt(id), side: { tag: "Yes" as const, values: undefined }, amount: STAKE };
       return answer("bet", market.bet(bet), () => market.market({ id: bet.id }));
     },

@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Notes } from "../src/components/Notes";
-import type { Deployment, NoteRecord, SwapRecord } from "../src/data";
+import type { NoteRecord, SwapRecord } from "../src/data";
+import { deploymentOf } from "./builders";
 
 const chain = vi.hoisted(() => ({
   readCoupon: vi.fn<(d: unknown, id: string) => Promise<number>>(),
@@ -34,19 +35,7 @@ const notes: NoteRecord[] = [
     pay: { answer: { label: "SECOND", value: "43" }, coupon_bps: 530, amount: "530000000", tx: "b".repeat(64) },
   },
 ];
-const deployment: Deployment = {
-  file: "testnet.json",
-  kind: "demo",
-  network: "testnet",
-  network_passphrase: "Test SDF Network ; September 2015",
-  rpc_url: "https://rpc.test",
-  created_at: "2026-12-24T14:51:00Z",
-  updated_at: "2026-12-24T14:57:00Z",
-  accounts: {},
-  vintages: [],
-  markets: [],
-  notes,
-};
+const deployment = deploymentOf({ notes });
 
 const swap: SwapRecord = {
   name: "first-to-second",
@@ -108,8 +97,7 @@ describe("Notes", () => {
   });
 
   it("puts the swap where the first coupon falls short", async () => {
-    const contracts = { swap: { id: "CSWAP", deploy_tx: "d" } };
-    render(<Notes deployments={[{ ...deployment, contracts, swaps: [swap] }]} />);
+    render(<Notes deployments={[deploymentOf({ notes, contracts: { swap: { id: "CSWAP", deploy_tx: "d" } }, swaps: [swap] })]} />);
     await screen.findByText(/The rates are read from the two contracts on testnet/);
     const first = screen.getByRole("group", { name: "Note on the first print" });
     expect(within(first).getByText("+$9,000").parentElement?.textContent).toBe("+$9,000 with a swap");

@@ -177,20 +177,20 @@ export function Attack({
   const answered = seen.filter((s) => s && s.state !== "asking").length;
   const refused = seen.filter((s) => s?.state === "refused").length;
 
-  function go(which: readonly AttackId[]) {
-    const chain = chainFor(deployment!);
+  const go = (which: readonly AttackId[]) => {
+    const chain = chainFor(deployment);
     for (const id of which) {
       const key = keyOf(id);
       setStates((old) => ({ ...old, [key]: { state: "asking" } }));
-      void attack(chain, target!, id, value).then((o) => setStates((old) => ({ ...old, [key]: o })));
+      void attack(chain, target, id, value).then((o) => setStates((old) => ({ ...old, [key]: o })));
     }
-  }
+  };
 
-  function send(id: AttackId) {
+  const send = (id: AttackId) => {
     const key = keyOf(id);
     setSent((old) => ({ ...old, [key]: { state: "sending" } }));
-    void sendFor(deployment!, target!, id, value).then((o) => setSent((old) => ({ ...old, [key]: o })));
-  }
+    void sendFor(deployment, target, id, value).then((o) => setSent((old) => ({ ...old, [key]: o })));
+  };
 
   const byAdmin = demo?.txs?.find((t) => t.refused === "NotDisputed")?.hash;
 
@@ -210,7 +210,7 @@ export function Attack({
           {target.attestors.threshold} of the {target.attestors.count} attestor keys can publish a false new figure, and the admin’s key can
           name new attestors. No key changes a figure that is already final, and anyone can check a new one against what Commerce
           posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
-          <Ext href={explorer(deployment).contract(deployment.contracts!.oracle!.id)}>Oracle contract</Ext>
+          <Ext href={explorer(deployment).contract(deployment.contracts.oracle.id)}>Oracle contract</Ext>
         </p>
 
         <div className="attack-bar">

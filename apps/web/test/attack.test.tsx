@@ -15,6 +15,7 @@ import {
   type attackForReal,
 } from "../src/attack";
 import { Attack } from "../src/components/Attack";
+import { deploymentOf } from "./builders";
 import { posting } from "./helpers";
 import { live } from "./live";
 
@@ -225,7 +226,8 @@ describe("Attack", () => {
 
   it("has no admin's key to send with, so it links what the demo's own admin tried", async () => {
     const hash = "cd".repeat(32);
-    const demo = { ...live, kind: "demo" as const, txs: [{ label: "x", hash: "ef".repeat(32) }, { label: "throw out", hash, refused: "NotDisputed" }] };
+    const at = "2026-12-25T02:50:00Z";
+    const demo = deploymentOf({ txs: [{ label: "x", hash: "ef".repeat(32), at }, { label: "throw out", hash, at, refused: "NotDisputed" }] });
     render(<Attack deployment={live} demo={demo} chainFor={() => contracts().chain} />);
     expect(row("Use the admin’s key").queryByRole("link")).toBeNull();
     fireEvent.click(row("Use the admin’s key").getByRole("button"));

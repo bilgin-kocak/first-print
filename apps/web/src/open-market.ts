@@ -8,7 +8,7 @@ import type { Market, Policy, Position, Side, Terms } from "@first-print/binding
 import { marketClient } from "@first-print/chain/clients";
 import { ContractCallError, TransactionFailedError, fund, nativeSac, read, rpcServer, send } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
-import { netOf } from "./chain";
+import { idOf, netOf } from "./chain";
 import type { Deployment } from "./data";
 import type { Figure } from "./figures";
 import { CMP_WORDS, type Cmp } from "./question";
@@ -92,21 +92,13 @@ export function newRun(ask: MarketAsk): Run {
 /** True once a run has nothing more to do. */
 export const finished = (r: Run) => r.error !== undefined || r.steps.every((s) => s.state === "done");
 
-const unwrapped = <T>(what: string, r: unknown): T => {
-  const v = r && typeof r === "object" && "unwrap" in r ? (r as { unwrap(): unknown }).unwrap() : r;
-  if (typeof v !== "bigint") throw new Error(`${what} returned ${String(v)}`);
-  return v as T;
-};
-
 /** The market contract of `d`. */
 export function marketChain(d: Deployment): MarketChain {
-  const oracle = d.contracts?.oracle?.id;
-  const contractId = d.contracts?.market?.id;
-  if (!oracle || !contractId) throw new Error(`${d.file} has no market contract`);
+  const contractId = idOf(d, "market");
   const net = netOf(d);
   const client = (kp?: Keypair) => marketClient(net, contractId, kp);
   return {
-    oracle,
+    oracle: d.contracts.oracle.id,
     token: nativeSac(net),
     ledgerTime: async () => Number((await rpcServer(net).getLatestLedger()).closeTime),
     fund: async (pk) => {
@@ -114,13 +106,13 @@ export function marketChain(d: Deployment): MarketChain {
     },
     create: async (kp, terms) => {
       const r = await send(net, "create", client(kp).create({ creator: kp.publicKey(), terms }));
-      return { id: unwrapped<bigint>("create", r.result), tx: r.record.hash };
+      return { id: r.result, tx: r.record.hash };
     },
     bet: async (kp, id, side, amount) => (await send(net, "bet", client(kp).bet({ user: kp.publicKey(), id, side, amount }))).record.hash,
     settle: async (kp, id) => (await send(net, "settle", client(kp).settle({ id }))).record.hash,
     claim: async (kp, id) => {
       const r = await send(net, "claim", client(kp).claim({ user: kp.publicKey(), id }));
-      return { amount: unwrapped<bigint>("claim", r.result), tx: r.record.hash };
+      return { amount: r.result, tx: r.record.hash };
     },
     market: (id) => read<Market>("market", client().market({ id })),
     position: (id, user) => read<Position>("position", client().position({ id, user })),

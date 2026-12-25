@@ -120,7 +120,7 @@ export function OpenMarket({
   const [side, setSide] = useState<MarketAsk["side"]>("Yes");
   const [runs, setRuns] = useState<Run[]>([]);
   const busy = runs[0] !== undefined && !finished(runs[0]);
-  if (!deployment.contracts?.market) return null;
+  if (!deployment.contracts.market) return null;
 
   function open() {
     const full: MarketAsk = { ...ask, side };

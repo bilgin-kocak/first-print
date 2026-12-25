@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Market, Position, Side } from "@first-print/bindings/market";
+import { payout } from "@first-print/chain/payout";
 import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
 import { explorer } from "../config";
@@ -14,7 +15,6 @@ import {
   nextPairs,
   openAccount,
   owed,
-  payout,
   pays,
   startWith,
   type Contest,
@@ -275,7 +275,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
   const kept = keptAccount()?.publicKey();
 
   /** Runs one action with the visitor's account, made and funded first if it has to be. */
-  async function act(id: number, what: Deed, call: (kp: Keypair) => Promise<Said>, late: (now: Seen, was?: Position) => string | undefined) {
+  const act = async (id: number, what: Deed, call: (kp: Keypair) => Promise<Said>, late: (now: Seen, was?: Position) => string | undefined) => {
     // Another tab may have made an account since this one was opened.
     const known = account ?? openAccount();
     const kp = known ?? Keypair.random();
@@ -285,7 +285,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
     setWork({ id, text: known ? DOING[what] : "Making your test account…" });
     try {
       if (!known) keepAccount(kp);
-      [was] = await Promise.all([chain!.position(BigInt(id), pk).catch(() => undefined), chain!.fund(pk)]);
+      [was] = await Promise.all([chain.position(BigInt(id), pk).catch(() => undefined), chain.fund(pk)]);
       setAccount((old) => old ?? kp);
       setWork({ id, text: DOING[what] });
       result = await call(kp);
@@ -296,7 +296,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
     if (!shown.current || shown.current === pk) setSaid((old) => ({ ...old, [id]: result }));
     setWork(undefined);
     await look([id], shown.current ?? pk);
-  }
+  };
 
   const bet = (id: number, side: SideTag) => {
     const done = `You bet ${xlm(BET)} XLM on ${side.toUpperCase()}.`;

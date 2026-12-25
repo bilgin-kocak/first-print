@@ -59,7 +59,7 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
               <h3>{KIND_NAMES[d.kind]}</h3>
               <p>{KIND_NOTES[d.kind]}</p>
               <dl className="facts">
-                {d.contracts?.oracle && (
+                {d.contracts.oracle && (
                   <>
                     <dt>Oracle</dt>
                     <dd>
@@ -69,7 +69,7 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
                     </dd>
                   </>
                 )}
-                {d.contracts?.market && (
+                {d.contracts.market && (
                   <>
                     <dt>Market</dt>
                     <dd>
@@ -79,7 +79,7 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
                     </dd>
                   </>
                 )}
-                {d.contracts?.feed && (
+                {d.contracts.feed && (
                   <>
                     <dt>Price feed</dt>
                     <dd>
@@ -89,7 +89,7 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
                     </dd>
                   </>
                 )}
-                {d.contracts?.swap && (
+                {d.contracts.swap && (
                   <>
                     <dt>Swap</dt>
                     <dd>
@@ -99,7 +99,7 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
                     </dd>
                   </>
                 )}
-                {d.contracts?.oracle && (
+                {d.contracts.oracle && (
                   <>
                     <dt>Challenges</dt>
                     <dd>open for {d.contracts.oracle.challenge_window.toLocaleString("en-US")} s after each value</dd>

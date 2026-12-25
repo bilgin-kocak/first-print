@@ -1,21 +1,19 @@
 import { useMemo } from "react";
 import type { Market } from "@first-print/bindings/market";
+import { parsePolicy, settledOutcome } from "@first-print/chain/records";
 import { readMarket } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, xlm, type Deployment, type MarketRecord } from "../data";
 import { inUnits } from "../figures";
 import { isNext } from "../next";
-import { settledAs } from "../question";
 import { useReadings, type Reading } from "../readings";
 import { Ext, Fold, Stamp, Unread, utc, type Answer } from "./ui";
 
 /** "FirstPrint", "Label(SECOND)" or "AsOf(1797…)", as the scripts record them, in words. */
 export function ruleName(policy: string): string {
-  if (policy === "FirstPrint") return "First print";
-  const label = /^Label\((\w+)\)$/.exec(policy)?.[1];
-  if (label) return LABEL_NAMES[label] ?? label;
-  const asOf = /^AsOf\((\d+)\)$/.exec(policy)?.[1];
-  return asOf ? `As of ${utc(Number(asOf))}` : policy;
+  const p = parsePolicy(policy);
+  if (p.tag === "FirstPrint") return "First print";
+  return p.tag === "Label" ? (LABEL_NAMES[p.values[0]] ?? p.values[0]) : `As of ${utc(Number(p.values[0]))}`;
 }
 
 /** Why a market is void, by the answer it stored. */
@@ -44,7 +42,7 @@ function outcome(m: MarketRecord, chain: Reading<Market>, now: bigint): { word: 
     const closes = now < m.betting_closes_at ? `Betting closes ${utc(m.betting_closes_at)}.` : "Betting is closed.";
     return { word: "OPEN", is: "wait", text: `${closes} If the figure isn’t final by ${utc(m.resolve_by)}, everyone gets their stake back.` };
   }
-  const word = settledAs(m);
+  const word = settledOutcome(m);
   if (word) return { word, is: ({ YES: "yes", NO: "no", VOID: "void" } as const)[word], text: "As recorded when it settled." };
   return { word: chain.state === "loading" ? "…" : "?", text: chain.state === "loading" ? "Reading the contract" : "" };
 }

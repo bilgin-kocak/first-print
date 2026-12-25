@@ -25,7 +25,7 @@ describe("Limits", () => {
     render(<Limits deployment={live} />);
     expect(answer("Who can stop a wrong figure?")).toContain("for 60 minutes, with a bond of 10 XLM");
     cleanup();
-    const oracle = { ...live.contracts!.oracle!, challenge_window: 300, bond_amount: "20000000" };
+    const oracle = { ...live.contracts.oracle, challenge_window: 300, bond_amount: "20000000" };
     render(<Limits deployment={{ ...live, contracts: { ...live.contracts, oracle } }} />);
     expect(answer("Who can stop a wrong figure?")).toContain("for 5 minutes, with a bond of 2 XLM");
   });

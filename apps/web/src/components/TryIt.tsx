@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
+import { policyText } from "@first-print/chain/records";
 import { readResolution } from "../chain";
 import { explorer } from "../config";
 import { LABEL_NAMES, type Deployment } from "../data";
@@ -13,7 +14,6 @@ import {
   holds,
   knownValues,
   opening,
-  policyCode,
   resolutionCode,
   verdict,
   type Cmp,
@@ -81,7 +81,7 @@ function useAnswers(deployment: Deployment | undefined, figure: Figure, period: 
   const read = useReadings(calls);
   return rules.map((r) => ({ ...r, a: read(question(deployment, figure, period, r.policy)) }));
 }
-const question = (d: Deployment | undefined, figure: Figure, period: number, p: Policy) => `${d?.file}/${figure.series.id}/${period}/${policyCode(p)}`;
+const question = (d: Deployment | undefined, figure: Figure, period: number, p: Policy) => `${d?.file}/${figure.series.id}/${period}/${policyText(p)}`;
 
 function explain(figure: Figure, { key, a }: Rule & { a: Answer }): string {
   if (a.state === "loading") return "Asking the oracle";
@@ -221,7 +221,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
   const decided = new Set(results.map((r) => r.v).filter((v) => v === "YES" || v === "NO"));
   const current = results.find((r) => r.key === picked) ?? results[0]!;
   const ready = current.a.state === "ok" && current.a.value.tag === "Ready" ? current.a.value.values : undefined;
-  const oracle = deployment.contracts!.oracle!;
+  const oracle = deployment.contracts.oracle;
   const firstDay = isoDay(known[0]?.releasedAt ?? 0);
 
   return (
@@ -315,7 +315,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
             <div className="call">
               <h3>What the contract asks</h3>
               <code>
-                oracle.resolve({figure.series.id}, {period}, {policyCode(current.policy)})
+                oracle.resolve({figure.series.id}, {period}, {policyText(current.policy)})
                 <span className="call-answer">
                   {current.a.state === "ok" ? resolutionCode(current.a.value) : current.a.state === "failed" ? `Couldn’t be read: ${current.a.why}` : "…"}
                 </span>

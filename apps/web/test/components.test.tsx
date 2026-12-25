@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market } from "@first-print/bindings/market";
 import type { PeriodState, Resolution, Vintage } from "@first-print/bindings/oracle";
 import { App } from "../src/App";
-import { versionRows, type Deployment, type VersionRow } from "../src/data";
+import { versionRows, type VersionRow } from "../src/data";
 import { Markets } from "../src/components/Markets";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
 import { flipOneByte } from "../src/tamper";
+import { deploymentOf } from "./builders";
 import { fixturePdf, mockFetch, openFold, posting, postingRoutes } from "./helpers";
 
 const chain = vi.hoisted(() => ({
@@ -50,19 +51,8 @@ function attested(label: string, value: bigint): Vintage {
 const adv = posting("43eb3ff0");
 const second = posting("1380dc13");
 
-const deployment: Deployment = {
-  file: "testnet.json",
-  kind: "demo",
-  network: "testnet",
-  network_passphrase: "Test SDF Network ; September 2015",
-  rpc_url: "https://rpc.test",
-  created_at: "2026-12-20T21:00:00Z",
-  updated_at: "2026-12-20T21:05:00Z",
-  accounts: {},
-  contracts: {
-    oracle: { id: "CORACLE", deploy_tx: "d1", challenge_window: 30, bond_amount: "100000000", as_of_grace: 172800 },
-    market: { id: "CMARKET", deploy_tx: "d2" },
-  },
+const deployment = deploymentOf({
+  contracts: { market: { id: "CMARKET", deploy_tx: "d2" } },
   vintages: [
     { series: "US_REAL_GDP_SAAR", period: 20263, label: "ADV", attempt: 0, value: "34", released_at: 1793277000, doc_sha256: adv.memo_hex, tier: "GovAnchored", commerce_tx: adv.tx_hash, propose_tx: "a".repeat(64) },
     { series: "US_REAL_GDP_SAAR", period: 20263, label: "SECOND", attempt: 0, value: "43", released_at: 1795613400, doc_sha256: second.memo_hex, tier: "GovAnchored", commerce_tx: second.tx_hash, propose_tx: "b".repeat(64) },
@@ -89,7 +79,7 @@ const deployment: Deployment = {
     },
   ],
   demo_steps: [{ step: "4b", what: "Re-propose Q3 ADV as 4.1%", outcome: "rejected by the contract: LabelExists" }],
-};
+});
 
 beforeEach(() => {
   chain.readPeriod.mockImplementation(async (...args: unknown[]) => ({

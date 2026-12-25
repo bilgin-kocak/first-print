@@ -1,6 +1,7 @@
 /** The question a market asks ("was growth above 4.0%?") and how one oracle answer decides it. */
-import type { Policy, Resolution } from "@first-print/bindings/oracle";
-import { DEPLOYMENTS, GDP, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "./data";
+import type { Resolution } from "@first-print/bindings/oracle";
+import { settledOutcome, type Outcome } from "@first-print/chain/records";
+import { DEPLOYMENTS, GDP, release, scaled, type Deployment, type FixtureDoc } from "./data";
 import type { Figure } from "./figures";
 
 export type Cmp = "Gt" | "Gte";
@@ -27,26 +28,13 @@ export function opening(values: readonly number[]): { cmp: Cmp; threshold: numbe
   return { cmp: flips("Gte") > flips("Gt") ? "Gte" : "Gt", threshold };
 }
 
-export type Verdict = "YES" | "NO" | "WAIT" | "VOID";
+export type Verdict = Outcome | "WAIT";
 
 /** What a market does with the answer: Pending waits (and voids at its deadline), Unavailable voids. */
 export function verdict(r: Resolution, cmp: Cmp, threshold: bigint): Verdict {
   if (r.tag === "Pending") return "WAIT";
   if (r.tag === "Unavailable") return "VOID";
   return holds(r.values[0], cmp, threshold) ? "YES" : "NO";
-}
-
-/** How a market settled, as the run that settled it recorded. */
-export function settledAs(m: MarketRecord): "YES" | "NO" | "VOID" | undefined {
-  if (!m.settle) return undefined;
-  const state = JSON.parse(m.settle.state) as { tag: string; values?: Array<{ tag: string }> };
-  if (state.tag === "Void") return "VOID";
-  return state.values?.[0]?.tag === "Yes" ? "YES" : "NO";
-}
-
-export function policyCode(p: Policy): string {
-  if (p.tag === "FirstPrint") return "FirstPrint";
-  return `${p.tag}(${p.values[0]})`;
 }
 
 export function resolutionCode(r: Resolution): string {
@@ -103,7 +91,8 @@ export function headline(deployments: readonly Deployment[] = DEPLOYMENTS): Head
   ].flatMap(({ label, policy }) => {
     const doc = release(HEADLINE.period, label);
     if (!doc?.extraction.value) return [];
-    const yes = holds(BigInt(doc.extraction.value), HEADLINE.cmp, HEADLINE.threshold);
+    const value = BigInt(doc.extraction.value);
+    const yes = holds(value, HEADLINE.cmp, HEADLINE.threshold);
     const market = demo?.markets.find(
       (m) =>
         m.series === GDP.id &&
@@ -111,8 +100,8 @@ export function headline(deployments: readonly Deployment[] = DEPLOYMENTS): Head
         m.policy === policy &&
         m.cmp === HEADLINE.cmp &&
         m.threshold === String(HEADLINE.threshold) &&
-        m.settle?.state.includes(yes ? '"Yes"' : '"No"'),
+        settledOutcome(m) === (yes ? "YES" : "NO"),
     );
-    return [{ label, value: scaled(doc.extraction.value, GDP.scale), doc, yes, settleTx: market?.settle?.tx }];
+    return [{ label, value: scaled(value, GDP.scale), doc, yes, settleTx: market?.settle?.tx }];
   });
 }

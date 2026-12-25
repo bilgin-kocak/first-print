@@ -5,6 +5,7 @@
  * nothing.
  */
 import type { Market, Position, Side } from "@first-print/bindings/market";
+import { payout } from "@first-print/chain/payout";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
 import schedule from "../../../fixtures/schedule/next.json";
@@ -89,14 +90,6 @@ export function pays(m: Pick<Market, "yes_pool" | "no_pool">, side: Side["tag"],
 export function chance(m: Pick<Market, "yes_pool" | "no_pool">): number {
   const total = m.yes_pool + m.no_pool;
   return total === 0n ? 50 : Number((m.yes_pool * 1000n) / total) / 10;
-}
-
-/** What a settled market pays this position, collected or not. */
-export function payout(m: Market, p: Position): bigint {
-  if (m.state.tag === "Void") return p.yes + p.no;
-  if (m.state.tag !== "Resolved") return 0n;
-  const [won, pool] = m.state.values[0].tag === "Yes" ? [p.yes, m.yes_pool] : [p.no, m.no_pool];
-  return pool === 0n ? 0n : (won * (m.yes_pool + m.no_pool)) / pool;
 }
 
 /** What it can still collect. */

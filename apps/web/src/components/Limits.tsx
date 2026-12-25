@@ -13,7 +13,7 @@ export function postingLag(): { count: number; shortest: number; longest: number
 
 /** What someone should know before a contract of theirs depends on this version. */
 export function Limits({ deployment }: { deployment?: Deployment }) {
-  const oracle = deployment?.contracts?.oracle;
+  const oracle = deployment?.contracts.oracle;
   if (!oracle) return null;
   const { count, shortest, longest, last } = postingLag();
   return (

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import source from "../../../../fixtures/third-party/stellar-hedge/source.json";
-import { readFeed } from "../chain";
+import { idOf, readFeed } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { LABEL_NAMES, periodName, scaled, xlm, type Deployment, type HedgeRecord } from "../data";
 import { useReadings, type Reading } from "../readings";
@@ -44,7 +44,7 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
 
   const ex = explorer(d);
   const above = figure(d.hedge.threshold);
-  const feed = deployments.find((x) => x.kind === "live" && x.contracts?.feed) ?? d;
+  const feed = deployments.find((x) => x.kind === "live" && x.contracts.feed) ?? d;
   const staked = (m: Settled, side: "Yes" | "No") => m.stakes.filter((s) => s.side === side).reduce((t, s) => t + BigInt(s.amount), 0n);
 
   return (
@@ -93,7 +93,7 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
           <p className="links">
             <Ext href={source.site}>{source.project}</Ext>
             <Ext href={ex.contract(d.hedge.market.id)}>Our copy of its market</Ext>
-            <Ext href={explorer(feed).contract(feed.contracts!.feed!.id)}>Feed contract</Ext>
+            <Ext href={explorer(feed).contract(idOf(feed, "feed"))}>Feed contract</Ext>
             <Ext href={`${REPO_URL}/blob/main/contracts/feed/src/lib.rs`}>Feed source</Ext>
           </p>
         </div>

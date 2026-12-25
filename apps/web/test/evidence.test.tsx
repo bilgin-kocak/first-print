@@ -6,8 +6,9 @@ import { Evidence } from "../src/components/Evidence";
 import { Feed } from "../src/components/Feed";
 import { Revision } from "../src/components/Revision";
 import { Rules } from "../src/components/Rules";
-import type { Deployment, MarketRecord } from "../src/data";
+import type { MarketRecord } from "../src/data";
 import { FEED, feedQuarters } from "../src/feed";
+import { deploymentOf } from "./builders";
 
 afterEach(cleanup);
 
@@ -27,21 +28,12 @@ const market = (id: number, policy: string, state: string, tx: string): MarketRe
   settle: { state, answer: "", tx },
   claims: [],
 });
-const demo: Deployment = {
-  file: "testnet.json",
-  kind: "demo",
-  network: "testnet",
-  network_passphrase: "Test SDF Network ; September 2015",
-  rpc_url: "https://rpc.test",
-  created_at: "2026-12-24T19:12:25Z",
-  updated_at: "2026-12-24T19:17:58Z",
-  accounts: {},
-  vintages: [],
+const demo = deploymentOf({
   markets: [
     market(3, "Label(ADV)", '{"tag":"Void"}', "a".repeat(64)),
     market(4, "FirstPrint", '{"tag":"Resolved","values":[{"tag":"Yes"}]}', "b".repeat(64)),
   ],
-};
+});
 
 describe("Revision", () => {
   it("divides what the contract divided on each side of BEA's change, to scale, with a link to the chain for each", () => {

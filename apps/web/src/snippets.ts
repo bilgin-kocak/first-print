@@ -20,8 +20,8 @@ function simulate(d: Deployment | undefined, id: string | undefined, call: strin
 
 /** The page's opening question, asked of the oracle. */
 export const askCommand = (d: Deployment | undefined) =>
-  simulate(d, d?.contracts?.oracle?.id, `resolve --series ${GDP.id} --period ${HEADLINE.period} --policy '"FirstPrint"'`);
+  simulate(d, d?.contracts.oracle.id, `resolve --series ${GDP.id} --period ${HEADLINE.period} --policy '"FirstPrint"'`);
 
 /** The second estimate, asked of the feed the way a contract that reads prices does. */
 export const feedCommand = (d: Deployment | undefined) =>
-  simulate(d, d?.contracts?.feed?.id, `lastprice --asset '{"Other":"${HEADLINE.period}_SECOND"}'`);
+  simulate(d, d?.contracts.feed?.id, `lastprice --asset '{"Other":"${HEADLINE.period}_SECOND"}'`);

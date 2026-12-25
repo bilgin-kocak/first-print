@@ -3,7 +3,9 @@
  * fixtures and Commerce postings, and the deployment files that the scripts
  * write (`deployments/*.json`). Nothing here is typed in by hand.
  */
-import { SERIES, formatPeriod, formatQuarterPeriod, xlm as plainXlm } from "@first-print/core";
+import type { Contracts, Deployment as DeploymentFile, HedgeRecord, MarketRecord, NoteRecord, SwapRecord, VintageRecord } from "@first-print/chain/records";
+import type { TxRecord } from "@first-print/chain/tx";
+import { SERIES, formatPeriod, formatQuarterPeriod, scaled, xlm as plainXlm } from "@first-print/core";
 import beaIndex from "../../../fixtures/bea/index.json";
 import postingsFile from "../../../fixtures/commerce/postings.json";
 import laborIndex from "../../../fixtures/labor/index.json";
@@ -56,132 +58,16 @@ interface LaborDoc {
   extraction: { ok: boolean; value?: string; level?: string; previous?: string; reason?: string };
 }
 
-export interface VintageRecord {
-  series: string;
-  period: number;
-  label: string;
-  attempt: number;
-  value: string;
-  released_at: number;
-  doc_sha256: string;
-  tier: "GovAnchored" | "AttestedOnly";
-  commerce_tx?: string;
-  source_url?: string;
-  propose_tx: string;
-  /** The transaction that threw it out after a challenge. */
-  voided_tx?: string;
-}
-
-export interface MarketRecord {
-  name: string;
-  id: number;
-  question: string;
-  series: string;
-  period: number;
-  policy: string;
-  cmp: string;
-  threshold: string;
-  betting_closes_at: number;
-  resolve_by: number;
-  create_tx: string;
-  bets: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
-  settle?: { state: string; answer: string; tx?: string };
-  claims: Array<{ role: string; amount: string; tx?: string }>;
-}
-
-/** A GDP-linked note issued by `pnpm demo` (examples/note). */
-export interface NoteRecord {
-  name: string;
-  id: string;
-  series: string;
-  period: number;
-  policy: string;
-  base_bps: number;
-  cap_bps: number;
-  principal: string;
-  fallback_at: number;
-  issue_tx: string;
-  pay?: { answer: { label: string; value: string }; coupon_bps: number; amount: string; tx: string };
-}
-
-/** A swap on the revision between two answers, opened by `pnpm demo` (examples/swap). */
-export interface SwapRecord {
-  name: string;
-  /** Its number in the swap contract, `contracts.swap`. */
-  id: number;
-  series: string;
-  period: number;
-  from: string;
-  to: string;
-  /** Roles in `accounts`: the long side receives an upward revision. */
-  long: string;
-  short: string;
-  notional: string;
-  cap_bps: number;
-  fallback_at: number;
-  open_tx: string;
-  settle?: {
-    from: { label: string; value: string };
-    to: { label: string; value: string };
-    revision_bps: number;
-    amount: string;
-    tx: string;
-  };
-}
-
-/** Markets that `pnpm demo` opens in another author's contracts, which read GDP from the feed. */
-export interface HedgeRecord {
-  guard: { id: string; deploy_tx: string };
-  market: { id: string; deploy_tx: string };
-  /** YES wins above it. 14 decimals, like the feed. */
-  threshold: string;
-  markets: Array<{
-    id: number;
-    /** The feed's name for the figure, such as `20263_SECOND`. */
-    asset: string;
-    create_tx: string;
-    stakes: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
-    resolve?: { status: string; price: string; tx: string };
-    claims: Array<{ role: string; amount: string; tx: string }>;
-  }>;
-}
-
-interface DemoStep {
-  step: string;
-  what: string;
-  outcome: string;
-  tx?: string;
-  explorer?: string;
-}
-
-export interface Deployment {
+/** A deployment file as the scripts write it, of which `loadDeployments` keeps those with an oracle. */
+export interface Deployment extends Omit<DeploymentFile, "contracts" | "key_source" | "txs"> {
   /** File name under deployments/, e.g. testnet-live.json. */
   file: string;
-  kind: "live" | "demo" | "rehearsal";
-  network: string;
-  network_passphrase: string;
-  rpc_url: string;
-  created_at: string;
-  updated_at: string;
-  accounts: Record<string, string>;
-  attestors?: { threshold: number; public_keys_hex: string[] };
-  contracts?: {
-    oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
-    market?: { id: string; deploy_tx: string };
-    /** One series of the oracle as a SEP-40 price feed. */
-    feed?: { id: string; deploy_tx: string; series: string };
-    swap?: { id: string; deploy_tx: string };
-  };
-  series?: Array<{ id: string; unit: string; scale: number; labels: string[]; tx?: string }>;
-  vintages: VintageRecord[];
-  markets: MarketRecord[];
-  notes?: NoteRecord[];
-  swaps?: SwapRecord[];
-  hedge?: HedgeRecord;
-  demo_steps?: DemoStep[];
+  contracts: Contracts & Required<Pick<Contracts, "oracle">>;
   /** Everything the run submitted. `refused` says why the contract refused a call that was sent to be refused. */
-  txs?: Array<{ label: string; hash: string; refused?: string }>;
+  txs?: TxRecord[];
 }
+export type { HedgeRecord, MarketRecord, NoteRecord, SwapRecord, VintageRecord };
+export { scaled };
 
 export const FIXTURES: readonly FixtureDoc[] = (beaIndex as { entries: FixtureDoc[] }).entries;
 export const POSTINGS: readonly Posting[] = (postingsFile as { postings: Posting[] }).postings;
@@ -192,16 +78,17 @@ export const LABOR: readonly LaborDoc[] = (laborIndex as { entries: LaborDoc[] }
 export const STORM_DOCS = stormIndex.entries;
 
 /** Every deployment file in the repo at build time. A missing directory gives none. */
-const deploymentModules = import.meta.glob<Omit<Deployment, "file">>("../../../deployments/*.json", {
+const deploymentModules = import.meta.glob<DeploymentFile>("../../../deployments/*.json", {
   eager: true,
   import: "default",
 });
 
-export function loadDeployments(modules: Record<string, Omit<Deployment, "file">> = deploymentModules): Deployment[] {
+export function loadDeployments(modules: Record<string, DeploymentFile> = deploymentModules): Deployment[] {
   const order = { live: 0, demo: 1, rehearsal: 2 } as const;
   return Object.entries(modules)
-    .map(([path, d]) => ({ ...d, file: path.split("/").pop() ?? path }))
-    .filter((d) => d.contracts?.oracle)
+    .flatMap(([path, d]) =>
+      d.contracts?.oracle ? [{ ...d, contracts: { ...d.contracts, oracle: d.contracts.oracle }, file: path.split("/").pop() ?? path }] : [],
+    )
     .sort((a, b) => order[a.kind] - order[b.kind] || a.file.localeCompare(b.file));
 }
 
@@ -322,15 +209,6 @@ export const LABEL_NAMES: Record<string, string> = {
   UPDATE: "Landfall bulletin",
   REPORT: "Final report",
 };
-
-/** "43" at scale 1 → "4.3". */
-export function scaled(value: string | bigint, scale: number): string {
-  const v = BigInt(value);
-  if (scale === 0) return v.toString();
-  const neg = v < 0n;
-  const digits = (neg ? -v : v).toString().padStart(scale + 1, "0");
-  return `${neg ? "-" : ""}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
-}
 
 /** An amount in XLM with thousands separators: "1,000" or "44.5". */
 export function xlm(stroops: string | bigint): string {

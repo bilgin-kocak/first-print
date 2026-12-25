@@ -192,8 +192,8 @@ describe("marketChain", () => {
   it("refuses mainnet and a deployment on another network", () => {
     expect(() => om.marketChain({ ...live, network: "pubnet" })).toThrow(/testnet or local/);
     expect(() => om.marketChain({ ...live, network_passphrase: "Public Global Stellar Network ; September 2015" })).toThrow(/not on testnet/);
-    expect(() => om.marketChain({ ...live, contracts: { oracle: live.contracts!.oracle! } })).toThrow(/no market contract/);
-    expect(om.marketChain(live).oracle).toBe(live.contracts!.oracle!.id);
+    expect(() => om.marketChain({ ...live, contracts: { oracle: live.contracts.oracle } })).toThrow(/no market contract/);
+    expect(om.marketChain(live).oracle).toBe(live.contracts.oracle.id);
   });
 });
 
@@ -238,7 +238,7 @@ describe("OpenMarket", () => {
   });
 
   it("isn't offered where there is no market contract", () => {
-    const none: Deployment = { ...live, contracts: { oracle: live.contracts!.oracle! } };
+    const none: Deployment = { ...live, contracts: { oracle: live.contracts.oracle } };
     const { container } = render(<OpenMarket deployment={none} ask={ask} />);
     expect(container.innerHTML).toBe("");
   });

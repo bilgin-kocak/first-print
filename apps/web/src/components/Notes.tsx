@@ -137,7 +137,7 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
                 </span>
               </p>
               <p className="quiet links">
-                <Ext href={d.contracts?.swap && ex.contract(d.contracts.swap.id)}>Swap contract</Ext>
+                <Ext href={d.contracts.swap && ex.contract(d.contracts.swap.id)}>Swap contract</Ext>
                 <Ext href={`${REPO_URL}/blob/main/examples/swap/src/lib.rs`}>Swap source</Ext>
               </p>
             </div>

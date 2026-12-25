@@ -1,7 +1,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Outside } from "../src/components/Outside";
-import type { Deployment, HedgeRecord } from "../src/data";
+import type { HedgeRecord } from "../src/data";
+import { deploymentOf } from "./builders";
 
 const chain = vi.hoisted(() => ({
   readFeed: vi.fn<(d: unknown, name: string) => Promise<bigint | undefined>>(),
@@ -12,6 +13,8 @@ const TENTH = 10n ** 13n;
 const market = (id: number, asset: string, status: string, tenths: bigint, winner: string): HedgeRecord["markets"][number] => ({
   id,
   asset,
+  resolves_from: 1,
+  add_asset_tx: "0".repeat(64),
   create_tx: "1".repeat(64),
   stakes: [
     { role: "bettor-yes", side: "Yes", amount: "500000000", tx: "2".repeat(64) },
@@ -20,25 +23,16 @@ const market = (id: number, asset: string, status: string, tenths: bigint, winne
   resolve: { status, price: (tenths * TENTH).toString(), tx: "4".repeat(64) },
   claims: [{ role: winner, amount: "1000000000", tx: "5".repeat(64) }],
 });
-const deployment: Deployment = {
-  file: "testnet.json",
-  kind: "demo",
-  network: "testnet",
-  network_passphrase: "Test SDF Network ; September 2015",
-  rpc_url: "https://rpc.test",
-  created_at: "2026-12-24T20:10:00Z",
-  updated_at: "2026-12-24T20:16:00Z",
-  accounts: {},
-  contracts: { feed: { id: "CDEMOFEED", deploy_tx: "d", series: "US_REAL_GDP_SAAR" } },
-  vintages: [],
-  markets: [],
+const feed = (id: string) => ({ feed: { id, deploy_tx: "d", series: "US_REAL_GDP_SAAR", first_period: 20254 } });
+const deployment = deploymentOf({
+  contracts: feed("CDEMOFEED"),
   hedge: {
-    guard: { id: "CGUARD", deploy_tx: "d" },
-    market: { id: "CMARKET", deploy_tx: "d" },
+    guard: { id: "CGUARD", wasm_sha256: "a", deploy_tx: "d" },
+    market: { id: "CMARKET", wasm_sha256: "b", deploy_tx: "d" },
     threshold: (40n * TENTH).toString(),
     markets: [market(0, "20263_FIRST_PRINT", "ResolvedNo", 34n, "bettor-no"), market(1, "20263_SECOND", "ResolvedYes", 43n, "bettor-yes")],
   },
-};
+});
 
 beforeEach(() => {
   chain.readFeed.mockImplementation(async (_d, name) => (name === "20263_SECOND" ? 43n : 34n) * TENTH);
@@ -75,12 +69,7 @@ describe("Outside", () => {
   });
 
   it("links the live oracle's feed once there is one", () => {
-    const live: Deployment = {
-      ...deployment,
-      kind: "live",
-      hedge: undefined,
-      contracts: { feed: { id: "CLIVEFEED", deploy_tx: "d", series: "US_REAL_GDP_SAAR" } },
-    };
+    const live = deploymentOf({ kind: "live", contracts: feed("CLIVEFEED") });
     render(<Outside deployments={[live, deployment]} />);
     expect(screen.getByRole("link", { name: "Feed contract" }).getAttribute("href")).toMatch(/contract\/CLIVEFEED$/);
     expect(screen.getByRole("link", { name: "Use the feed in your own contract" }).getAttribute("href")).toBe("#build");

@@ -29,7 +29,7 @@ describe("Build", () => {
     render(<Build deployment={live} />);
     const command = askCommand(live)!;
     expect(command).toContain("--send=no");
-    expect(command).toContain(`--id ${live.contracts!.oracle!.id}`);
+    expect(command).toContain(`--id ${live.contracts.oracle.id}`);
     expect(command).toContain("--period 20263");
     expect(screen.getByLabelText("Ask the live oracle from a terminal").textContent).toBe(command);
     fireEvent.click(screen.getByRole("button", { name: "Copy command: Ask the live oracle from a terminal" }));

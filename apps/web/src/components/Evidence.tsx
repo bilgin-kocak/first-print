@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
+import { settledOutcome } from "@first-print/chain/records";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { commerceTx, explorer } from "../config";
 import { GDP, GDP_2025Q3, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "../data";
-import { settledAs } from "../question";
 import { Ext, Fold, Stamp, day } from "./ui";
 
 const BEA_NOTICE = "https://www.bea.gov/news/blog/2025-12-10/economic-release-schedule-updates";
@@ -95,7 +95,7 @@ function Replay({ deployments }: { deployments: readonly Deployment[] }) {
       </div>
       <ul>
         {rows.map(({ m, code, name, text }) => {
-          const outcome = settledAs(m);
+          const outcome = settledOutcome(m);
           return (
             <li key={code}>
               <Stamp is={outcome === "YES" ? "yes" : outcome === "NO" ? "no" : "void"}>{outcome}</Stamp>

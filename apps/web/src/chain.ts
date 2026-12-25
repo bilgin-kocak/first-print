@@ -15,18 +15,19 @@ export function netOf(d: Deployment): Net {
   return net;
 }
 
-function idOf(d: Deployment, contract: "oracle" | "market" | "feed"): string {
-  const id = d.contracts?.[contract]?.id;
-  if (!id) throw new Error(`${d.file} has no ${contract}`);
+/** The address of a contract, which `d` has to have. */
+export function idOf(d: Deployment, contract: keyof Deployment["contracts"]): string {
+  const id = d.contracts[contract]?.id;
+  if (!id) throw new Error(`${d.file} has no ${contract} contract`);
   return id;
 }
 
 export const readPeriod = async (d: Deployment, series: string, period: number) =>
-  read<PeriodState>("oracle.period", oracleClient(netOf(d), idOf(d, "oracle")).period({ series, period }));
+  read<PeriodState>("oracle.period", oracleClient(netOf(d), d.contracts.oracle.id).period({ series, period }));
 
 /** The same call a market makes when it settles. */
 export const readResolution = async (d: Deployment, series: string, period: number, policy: Policy) =>
-  read<Resolution>("oracle.resolve", oracleClient(netOf(d), idOf(d, "oracle")).resolve({ series, period, policy }));
+  read<Resolution>("oracle.resolve", oracleClient(netOf(d), d.contracts.oracle.id).resolve({ series, period, policy }));
 
 export const readMarket = async (d: Deployment, id: number) => read<Market>("market.market", marketClient(netOf(d), idOf(d, "market")).market({ id: BigInt(id) }));
 
