@@ -151,20 +151,19 @@ function refusal(t: contract.AssembledTransaction<unknown>, code: number): strin
   );
 }
 
-/** The contract error a simulation returned, if any. */
+/**
+ * The contract error that stopped a simulated call, if any. It never comes as the call's value: the
+ * host fails a call that returns an error.
+ */
 function simulatedError(t: contract.AssembledTransaction<unknown>): string | undefined {
-  let retval: xdr.ScVal;
   try {
-    retval = t.simulationData.result.retval;
+    void t.simulationData;
+    return undefined;
   } catch (e) {
     const code = /Error\(Contract, #(\d+)\)/.exec(String(e))?.[1];
     if (code) return refusal(t, Number(code));
     throw e;
   }
-  if (retval.type !== "scvError") return undefined;
-  const err = retval.value;
-  if (err.type !== "sceContract") return `host error ${err.type}`;
-  return errorName(t.options.contractId, err.contractCode);
 }
 
 export class ContractCallError extends Error {
@@ -193,24 +192,19 @@ export class TransactionFailedError extends Error {
  */
 type Call<T> = Promise<contract.AssembledTransaction<T | contract.Result<T>>>;
 
+const isResult = <T>(value: T | contract.Result<T>): value is contract.Result<T> =>
+  typeof value === "object" && value !== null && "unwrap" in value;
+
 /** The function's own value, without the SDK's wrapper. */
-function unwrapped<T>(what: string, value: T | contract.Result<T>): T {
-  const wrapped =
-    typeof value === "object" &&
-    value !== null &&
-    "isErr" in value &&
-    typeof value.isErr === "function";
-  if (!wrapped) return value as T;
-  if (value.isErr()) throw new ContractCallError(what, "unrecognised contract error");
-  return value.unwrap();
-}
+const unwrapped = <T>(value: T | contract.Result<T>): T =>
+  isResult(value) ? value.unwrap() : value;
 
 /** Simulated read: returns the function's value, or throws the contract error's name. */
 export async function read<T>(what: string, call: Call<T>): Promise<T> {
   const t = await call;
   const failure = simulatedError(t);
   if (failure) throw new ContractCallError(what, failure);
-  return unwrapped(what, t.result);
+  return unwrapped(t.result);
 }
 
 /**
@@ -259,7 +253,7 @@ export async function send<T>(
   const ledger = got && "ledger" in got ? got.ledger : undefined;
   return {
     record: { label, hash, ledger, at: new Date().toISOString(), explorer: net.explorerTx(hash) },
-    result: unwrapped(label, sent.result),
+    result: unwrapped(sent.result),
   };
 }
 
