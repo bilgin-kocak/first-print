@@ -24,6 +24,7 @@ pub enum Error {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Terms {
+    /// Its US_REAL_GDP_SAAR series must have one decimal.
     pub oracle: Address,
     /// YYYYQ: 20263 is Q3 2026.
     pub period: u32,
@@ -38,6 +39,7 @@ pub struct Terms {
     pub issuer: Address,
     pub holder: Address,
     /// If the estimate is still missing at this time, the coupon is `base_bps`.
+    /// Must be in the future at issue.
     pub fallback_at: u64,
 }
 
@@ -91,6 +93,12 @@ fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
 }
 // END readme
 
+/// How many decimals the oracle's growth figures have.
+fn gdp_scale(env: &Env, oracle: &Address) -> u32 {
+    let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
+    OracleClient::new(env, oracle).series(&gdp).scale
+}
+
 fn terms(env: &Env) -> Terms {
     env.storage()
         .instance()
@@ -121,6 +129,10 @@ impl NoteContract {
             || terms.base_bps < 0
             || terms.cap_bps < terms.base_bps
             || terms.cap_bps > BPS
+            // Else anyone could fix the base coupon before the estimate is out.
+            || terms.fallback_at <= env.ledger().timestamp()
+            // `coupon` counts one unit as 10 basis points.
+            || gdp_scale(&env, &terms.oracle) != 1
         {
             panic_with_error!(&env, Error::InvalidTerms);
         }

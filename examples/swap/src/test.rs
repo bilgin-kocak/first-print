@@ -6,6 +6,7 @@ extern crate std;
 
 use super::*;
 use fp_note::{NoteContract, NoteContractClient, Terms as NoteTerms};
+use fp_types::SeriesConfig;
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
@@ -14,7 +15,7 @@ use soroban_sdk::{
         Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
-    Event, IntoVal,
+    Event, IntoVal, Vec,
 };
 
 const FALLBACK: u64 = 1_800_000_000;
@@ -29,6 +30,25 @@ struct MockOracle;
 
 #[contractimpl]
 impl MockOracle {
+    pub fn __constructor(env: Env, scale: u32) {
+        env.storage()
+            .instance()
+            .set(&symbol_short!("scale"), &scale);
+    }
+
+    pub fn series(env: Env, id: Symbol) -> SeriesConfig {
+        assert_eq!(id, Symbol::new(&env, "US_REAL_GDP_SAAR"));
+        SeriesConfig {
+            unit: symbol_short!("pct"),
+            scale: env
+                .storage()
+                .instance()
+                .get(&symbol_short!("scale"))
+                .unwrap(),
+            labels: Vec::new(&env),
+        }
+    }
+
     pub fn set(env: Env, first: Resolution, second: Resolution) {
         env.storage()
             .instance()
@@ -72,7 +92,7 @@ fn setup() -> Setup {
     }
     Setup {
         swaps: SwapContractClient::new(&env, &env.register(SwapContract, ())),
-        oracle: env.register(MockOracle, ()),
+        oracle: env.register(MockOracle, (1u32,)),
         env,
         token,
         long,
@@ -346,6 +366,26 @@ fn invalid_terms_cannot_be_opened() {
     for change in broken {
         let mut t = s.terms();
         change(&mut t);
+        assert_eq!(s.swaps.try_open(&t), Err(Ok(Error::InvalidTerms)));
+    }
+}
+
+/// Otherwise either side could take its money back while an answer is pending.
+#[test]
+fn a_fallback_that_has_passed_cannot_be_opened() {
+    let s = setup();
+    let mut t = s.terms();
+    t.fallback_at = s.env.ledger().timestamp();
+    assert_eq!(s.swaps.try_open(&t), Err(Ok(Error::InvalidTerms)));
+}
+
+/// `revision` counts one unit as 10 basis points.
+#[test]
+fn a_series_on_another_scale_cannot_be_swapped() {
+    let s = setup();
+    let mut t = s.terms();
+    for scale in [0u32, 2] {
+        t.oracle = s.env.register(MockOracle, (scale,));
         assert_eq!(s.swaps.try_open(&t), Err(Ok(Error::InvalidTerms)));
     }
 }

@@ -3,6 +3,7 @@
 extern crate std;
 
 use super::*;
+use fp_types::SeriesConfig;
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
@@ -11,7 +12,7 @@ use soroban_sdk::{
         Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
-    BytesN, ContractExecutable, Event, IntoVal,
+    BytesN, ContractExecutable, Event, IntoVal, Vec,
 };
 
 const FALLBACK: u64 = 1_800_000_000;
@@ -24,6 +25,25 @@ struct MockOracle;
 
 #[contractimpl]
 impl MockOracle {
+    pub fn __constructor(env: Env, scale: u32) {
+        env.storage()
+            .instance()
+            .set(&symbol_short!("scale"), &scale);
+    }
+
+    pub fn series(env: Env, id: Symbol) -> SeriesConfig {
+        assert_eq!(id, Symbol::new(&env, "US_REAL_GDP_SAAR"));
+        SeriesConfig {
+            unit: symbol_short!("pct"),
+            scale: env
+                .storage()
+                .instance()
+                .get(&symbol_short!("scale"))
+                .unwrap(),
+            labels: Vec::new(&env),
+        }
+    }
+
     pub fn resolve(env: Env, series: Symbol, period: u32, policy: Policy) -> Resolution {
         assert_eq!(series, Symbol::new(&env, "US_REAL_GDP_SAAR"));
         match (period, policy) {
@@ -61,7 +81,7 @@ fn setup() -> Setup {
     let issuer = Address::generate(&env);
     StellarAssetClient::new(&env, &token).mint(&issuer, &FUNDS);
     Setup {
-        oracle: env.register(MockOracle, ()),
+        oracle: env.register(MockOracle, (1u32,)),
         holder: Address::generate(&env),
         env,
         token,
@@ -268,24 +288,37 @@ fn a_policy_the_oracle_rejects_cannot_be_issued() {
     s.issue(s.terms(20263, Policy::Label(symbol_short!("FOURTH"))));
 }
 
+/// The usual terms with this change must fail with `InvalidTerms`.
+fn assert_invalid(change: fn(&Setup, &mut Terms)) {
+    let r = std::panic::catch_unwind(|| {
+        let s = setup();
+        let mut t = s.terms(20263, Policy::FirstPrint);
+        change(&s, &mut t);
+        s.issue(t);
+    });
+    let msg = *r.unwrap_err().downcast::<std::string::String>().unwrap();
+    assert!(msg.contains("Error(Contract, #1)"), "{msg}");
+}
+
 #[test]
 fn invalid_terms_cannot_be_issued() {
-    let broken: [fn(&mut Terms); 4] = [
-        |t| t.principal = 0,
-        |t| t.base_bps = -1,
-        |t| t.cap_bps = t.base_bps - 1,
-        |t| t.cap_bps = 10_001,
-    ];
-    for change in broken {
-        let r = std::panic::catch_unwind(|| {
-            let s = setup();
-            let mut t = s.terms(20263, Policy::FirstPrint);
-            change(&mut t);
-            s.issue(t);
-        });
-        let msg = *r.unwrap_err().downcast::<std::string::String>().unwrap();
-        assert!(msg.contains("Error(Contract, #1)"), "{msg}");
-    }
+    assert_invalid(|_, t| t.principal = 0);
+    assert_invalid(|_, t| t.base_bps = -1);
+    assert_invalid(|_, t| t.cap_bps = t.base_bps - 1);
+    assert_invalid(|_, t| t.cap_bps = 10_001);
+}
+
+/// Otherwise anyone could fix the base coupon while the estimate is pending.
+#[test]
+fn a_fallback_that_has_passed_cannot_be_issued() {
+    assert_invalid(|s, t| t.fallback_at = s.env.ledger().timestamp());
+}
+
+/// `coupon` counts one unit as 10 basis points.
+#[test]
+fn a_series_on_another_scale_cannot_be_issued() {
+    assert_invalid(|s, t| t.oracle = s.env.register(MockOracle, (0u32,)));
+    assert_invalid(|s, t| t.oracle = s.env.register(MockOracle, (2u32,)));
 }
 
 proptest! {

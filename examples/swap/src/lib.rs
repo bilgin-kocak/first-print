@@ -25,6 +25,7 @@ pub enum Error {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Terms {
+    /// Its US_REAL_GDP_SAAR series must have one decimal.
     pub oracle: Address,
     /// YYYYQ: 20263 is Q3 2026.
     pub period: u32,
@@ -41,6 +42,7 @@ pub struct Terms {
     pub cap_bps: i128,
     pub token: Address,
     /// If an answer is still missing at this time, each side gets its money back.
+    /// Must be in the future when the swap opens.
     pub fallback_at: u64,
 }
 
@@ -109,6 +111,12 @@ fn revision(env: &Env, t: &Terms) -> Result<i128, Error> {
 }
 // END readme
 
+/// How many decimals the oracle's growth figures have.
+fn gdp_scale(env: &Env, oracle: &Address) -> u32 {
+    let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
+    OracleClient::new(env, oracle).series(&gdp).scale
+}
+
 /// What each side pays in at the start.
 fn stake(t: &Terms) -> i128 {
     t.notional * t.cap_bps / BPS
@@ -151,6 +159,10 @@ impl SwapContract {
             || !(1..=BPS).contains(&terms.cap_bps)
             || terms.from == terms.to
             || terms.long == terms.short
+            // Else either side could take its money back before the answers are out.
+            || terms.fallback_at <= env.ledger().timestamp()
+            // `revision` counts one unit as 10 basis points.
+            || gdp_scale(&env, &terms.oracle) != 1
         {
             return Err(Error::InvalidTerms);
         }
