@@ -16,7 +16,7 @@ import { neverRun, ownLines, readLcov, type Lines } from "./lcov";
  */
 const FLOORS: Record<string, number> = {
   "packages/core": 99,
-  "packages/chain": 80,
+  "packages/chain": 85,
   "apps/watcher": 90,
   "apps/cli": 65,
   "apps/web": 93,
