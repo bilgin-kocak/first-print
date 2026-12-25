@@ -54,6 +54,20 @@ Every step before the oracle can refuse, and a refusal ends there: nothing is pr
 | 7. Answer a policy | `resolve_policy` in [`crates/fp-types/src/lib.rs`](../crates/fp-types/src/lib.rs) |
 | 8. Turn the answer into a payment | `outcome` and `payout` in [`contracts/market/src/lib.rs`](../contracts/market/src/lib.rs) |
 
+## The site
+
+One page without a server. The figures and links come from committed files (`fixtures/`, `deployments/`), and everything a contract says is asked while the page is open.
+
+| Step | Where |
+|---|---|
+| 1. Read the committed records and documents | [`apps/web/src/data.ts`](../apps/web/src/data.ts) |
+| 2. Ask the contracts by simulated calls, without a signature or a fee | [`chain.ts`](../apps/web/src/chain.ts), kept under each question by [`readings.ts`](../apps/web/src/readings.ts) |
+| 3. Turn an answer into an outcome: YES, NO, refund or wait | [`question.ts`](../apps/web/src/question.ts) |
+| 4. Send what a visitor does, from an account their browser made | [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
+| 5. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
+
+Each section of the page is a component in [`apps/web/src/components`](../apps/web/src/components) with a stylesheet of its own. If one fails, a sentence stands in its place and the others stay.
+
 ## The states of a record
 
 ```mermaid
