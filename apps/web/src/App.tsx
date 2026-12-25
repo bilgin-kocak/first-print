@@ -3,6 +3,7 @@ import { DEPLOYMENTS, type Deployment } from "./data";
 import { useLinks } from "./links";
 import { betting } from "./next";
 import { Attack } from "./components/Attack";
+import { Boundary } from "./components/Boundary";
 import { Build } from "./components/Build";
 import { Cases } from "./components/Cases";
 import { Footer } from "./components/Footer";
@@ -44,16 +45,36 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
     <>
       <Header betting={bets} />
       <main>
-        <Hero deployments={deployments} betting={bets} />
-        <TryIt deployment={deployment} asked={asked} />
-        <Often />
-        <Cases deployments={deployments} />
-        <Next deployment={deployment} now={now} />
-        <Notes deployments={deployments} />
-        <Timeline deployment={deployment} now={now} />
-        <Attack deployment={deployment} demo={deployments.find((d) => d.kind === "demo")} />
-        <Build deployment={deployment} />
-        <Records deployments={deployments} now={now} />
+        <Boundary>
+          <Hero deployments={deployments} betting={bets} />
+        </Boundary>
+        <Boundary id="try">
+          <TryIt deployment={deployment} asked={asked} />
+        </Boundary>
+        <Boundary id="often">
+          <Often />
+        </Boundary>
+        <Boundary id="cases">
+          <Cases deployments={deployments} />
+        </Boundary>
+        <Boundary id="next">
+          <Next deployment={deployment} now={now} />
+        </Boundary>
+        <Boundary id="note">
+          <Notes deployments={deployments} />
+        </Boundary>
+        <Boundary id="timeline">
+          <Timeline deployment={deployment} now={now} />
+        </Boundary>
+        <Boundary id="attack">
+          <Attack deployment={deployment} demo={deployments.find((d) => d.kind === "demo")} />
+        </Boundary>
+        <Boundary id="build">
+          <Build deployment={deployment} />
+        </Boundary>
+        <Boundary id="records">
+          <Records deployments={deployments} now={now} />
+        </Boundary>
       </main>
       <Footer />
     </>
