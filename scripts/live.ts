@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, SERIES, alfredPayemsUrl, isoSeconds, sha256Hex, type OfficialPosting } from "@first-print/core";
+import { DEFAULT_HORIZON, SERIES, alfredPayemsUrl, isoSeconds, sha256Hex, unixSeconds, type OfficialPosting } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   DeploymentFile,
@@ -65,8 +65,8 @@ const THIRD_MARKET: MarketSpec = {
   cmp: "Gte",
   threshold: 43n,
   scale: SERIES.US_REAL_GDP_SAAR.scale,
-  bettingClosesAt: BigInt(Date.parse("2026-12-23T13:29:00Z") / 1000),
-  resolveBy: BigInt(Date.parse("2026-12-28T12:00:00Z") / 1000),
+  bettingClosesAt: BigInt(unixSeconds("2026-12-23T13:29:00Z")),
+  resolveBy: BigInt(unixSeconds("2026-12-28T12:00:00Z")),
   bets: [
     { role: "bettor-yes", side: "Yes", amount: 120n * XLM },
     { role: "bettor-no", side: "No", amount: 80n * XLM },
@@ -309,7 +309,7 @@ async function recordJobs(ctx: OpsContext, r: Release) {
   const url = alfredPayemsUrl(vintage, from);
   const { bytes, meta } = download(url);
   log(`kept ${keep(`payems-${vintage}.csv`, bytes, { url, sha256: sha256Hex(bytes), size: bytes.length, ...meta })}`);
-  const releasedAt = Date.parse(r.released_at) / 1000;
+  const releasedAt = unixSeconds(r.released_at);
   await proposePayems(ctx, { label: r.label, period: r.period, csv: bytes.toString("utf8"), releasedAt, sourceUrl: url });
 }
 

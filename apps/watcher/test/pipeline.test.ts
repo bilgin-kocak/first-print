@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bytesToHex, hexToBytes, sha256Hex, type OfficialPosting } from "@first-print/core";
-import { RefusedError, attest, gdpVintage, paths, prepareGdp, readJson, repoRoot, toContractInput, unixSeconds, type PostingsFile } from "../src/index";
+import { RefusedError, attest, gdpVintage, paths, prepareGdp, readJson, repoRoot, toContractInput, type PostingsFile } from "../src/index";
 import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
 
 interface ClaimCase {
@@ -104,13 +104,9 @@ describe("PDF to signed claim", () => {
     expect(input.value).toBe(34n);
     expect(input.released_at).toBe(1793277000n);
     expect(input.anchor.tier).toEqual({ tag: "GovAnchored", values: undefined });
-    expect(input.anchor.posted_at).toBe(unixSeconds("2026-10-29T12:31:00Z"));
+    expect(input.anchor.posted_at).toBe(1793277060n);
     expect(bytesToHex(input.doc_sha256)).toBe("11".repeat(32));
     expect(bytesToHex(input.anchor.tx_hash)).toBe("22".repeat(32));
-  });
-
-  it("rejects timestamps with fractional seconds", () => {
-    expect(() => unixSeconds("2026-10-29T12:31:00.500Z")).toThrow();
   });
 });
 

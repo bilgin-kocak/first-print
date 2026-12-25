@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { easternOffsetHours, utcDay } from "../src";
+import { easternOffsetHours, isoSeconds, unixSeconds, utcDay } from "../src";
+
+describe("isoSeconds and unixSeconds", () => {
+  it("are each other's opposite", () => {
+    expect(unixSeconds("2026-10-29T12:30:00Z")).toBe(1_793_277_000);
+    expect(isoSeconds(1_793_277_000_000)).toBe("2026-10-29T12:30:00Z");
+  });
+
+  it.each(["2026-10-29T12:31:00.500Z", "soon", ""])("refuse %j", (iso) => {
+    expect(() => unixSeconds(iso)).toThrow(`not a whole second: ${iso}`);
+  });
+});
 
 describe("easternOffsetHours", () => {
   /** What the runtime's own time zone data says about noon in New York on that day. */

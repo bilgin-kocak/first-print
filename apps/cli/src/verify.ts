@@ -5,7 +5,7 @@
  * extracts it, and compares the result with the oracle's record.
  */
 import type { Vintage } from "@first-print/bindings/oracle";
-import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, scaled, type OfficialPosting } from "@first-print/core";
+import { bytesToHex, classifyTransaction, extractorHash, formatPeriod, scaled, unixSeconds, type OfficialPosting } from "@first-print/core";
 import { extractReleaseFromPdf, type ExtractResult, type GdpExtraction } from "@first-print/core/extract";
 import {
   HttpError,
@@ -150,7 +150,7 @@ const sameAnchor = (rec: OracleRecordView, posting: OfficialPosting) =>
   rec.tier === "GovAnchored" &&
   rec.anchorTx === posting.tx_hash &&
   rec.anchorLedger === posting.ledger &&
-  rec.anchorPostedAt === BigInt(Date.parse(posting.posted_at) / 1000);
+  rec.anchorPostedAt === BigInt(unixSeconds(posting.posted_at));
 const recordFor = (records: readonly OracleRecordView[], posting: OfficialPosting) =>
   records.find((v) => v.docSha256 === posting.memo_hex && v.status !== "Voided");
 
@@ -237,7 +237,7 @@ export async function verifyPosting(txHashArg: string, o: VerifyOptions): Promis
     return done({ posting });
   }
   const ex = growth.extraction;
-  const outBeforePosting = ex.releasedAt <= Date.parse(posting.posted_at) / 1000;
+  const outBeforePosting = ex.releasedAt <= unixSeconds(posting.posted_at);
   const released = `released ${ex.releasedAtIso}${outBeforePosting ? "" : ", which is after its hash was posted"}`;
   rows.push(
     {

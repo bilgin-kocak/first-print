@@ -3,11 +3,10 @@
  * find the official Commerce posting whose memo is that hash, read the
  * posting again on Horizon mainnet, extract, and check that the times agree.
  */
-import { classifyTransaction, sha256Hex, type OfficialPosting } from "@first-print/core";
+import { classifyTransaction, sha256Hex, unixSeconds, type OfficialPosting } from "@first-print/core";
 import { extractReleaseFromPdf, type GdpExtraction, type ReleaseFigure } from "@first-print/core/extract";
 import { fetchTransaction } from "./horizon";
 import { paths, readJson, type PostingsFile } from "./fixtures";
-import { unixSeconds } from "./attest";
 
 /** The document or its posting doesn't check out, so there is nothing to sign. Trying again won't help. */
 export class RefusedError extends Error {
@@ -43,7 +42,7 @@ export async function prepareGdp(
 
   const r = (await extractReleaseFromPdf(pdf))[opts.figure ?? "growth"];
   if (!r.ok) throw new RefusedError(`extraction failed (${r.reason})`);
-  if (BigInt(r.extraction.releasedAt) > unixSeconds(posting.posted_at)) {
+  if (r.extraction.releasedAt > unixSeconds(posting.posted_at)) {
     throw new RefusedError("the posting is older than the release time that the document states");
   }
   return { docSha256, posting, extraction: r.extraction };

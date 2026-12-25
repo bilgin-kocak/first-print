@@ -10,6 +10,7 @@ import {
   extractorHash,
   hexToBytes,
   signMessage,
+  unixSeconds,
   type ClaimContext,
   type VintageInput,
 } from "@first-print/core";
@@ -23,12 +24,6 @@ export interface AnchorSource {
   posted_at: string;
 }
 
-export function unixSeconds(iso: string): bigint {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms) || ms % 1000 !== 0) throw new Error(`not a whole-second timestamp: ${iso}`);
-  return BigInt(ms / 1000);
-}
-
 /** A government-anchored GDP vintage from an extraction and the Commerce posting of its hash. */
 export function gdpVintage(ex: GdpExtraction, docSha256Hex: string, posting: AnchorSource): VintageInput {
   return {
@@ -40,7 +35,7 @@ export function gdpVintage(ex: GdpExtraction, docSha256Hex: string, posting: Anc
       tier: "GovAnchored",
       txHash: hexToBytes(posting.tx_hash),
       ledger: posting.ledger,
-      postedAt: unixSeconds(posting.posted_at),
+      postedAt: BigInt(unixSeconds(posting.posted_at)),
     },
     extractor: extractorHash(ex.extractor),
   };

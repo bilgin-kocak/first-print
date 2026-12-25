@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { MarketSpec } from "@first-print/chain";
-import { SERIES } from "@first-print/core";
+import { SERIES, unixSeconds } from "@first-print/core";
 
 /** One entry of fixtures/schedule/next.json: an official release that a market waits for. */
 export interface Release {
@@ -19,7 +19,6 @@ export function loadSchedule(root: string, path = SCHEDULE_PATH): Release[] {
 }
 
 const DAY = 86_400;
-const unix = (iso: string) => Date.parse(iso) / 1000;
 /** Ours, the same on both sides, so that the first person to bet has something to win. Their bets make the odds. */
 const START = 500_000_000n;
 
@@ -39,13 +38,13 @@ export function pair(
     cmp: "Gt" as const,
     threshold: q.threshold,
     scale: q.scale,
-    bettingClosesAt: BigInt(unix(first.released_at) - 60),
+    bettingClosesAt: BigInt(unixSeconds(first.released_at) - 60),
     bets: [
       { role: "bettor-yes" as const, side: "Yes" as const, amount: START },
       { role: "bettor-no" as const, side: "No" as const, amount: START },
     ],
   };
-  const deadline = (r: Release) => BigInt(unix(r.released_at) + 7 * DAY);
+  const deadline = (r: Release) => BigInt(unixSeconds(r.released_at) + 7 * DAY);
   return [
     { ...common, name: `${q.name}-first`, policy: { tag: "FirstPrint", values: undefined }, resolveBy: deadline(first) },
     { ...common, name: `${q.name}-revised`, policy: { tag: "Label", values: [revised.label] }, resolveBy: deadline(revised) },

@@ -22,6 +22,13 @@ export function isoSeconds(at: number = Date.now()): string {
   return new Date(at).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+/** The other way round, in seconds since 1970, as the contracts count time. Throws unless `iso` is a whole second. */
+export function unixSeconds(iso: string): number {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms) || ms % 1000 !== 0) throw new Error(`not a whole second: ${iso}`);
+  return ms / 1000;
+}
+
 /** Midnight UTC of a date that exists, in milliseconds. `month` counts from 0, like the places in MONTHS. */
 export function utcDay(year: number, month: number, day: number): number | undefined {
   const at = new Date(Date.UTC(year, month, day));

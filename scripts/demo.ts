@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { COMMERCE_ACCOUNT, DEFAULT_HORIZON, SERIES, networkId, scaled, sha256, sha256Hex, utf8 } from "@first-print/core";
+import { COMMERCE_ACCOUNT, DEFAULT_HORIZON, SERIES, networkId, scaled, sha256, sha256Hex, unixSeconds, utf8 } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   ContractCallError,
@@ -368,7 +368,7 @@ async function main() {
   }
 
   section("7b", "Attested-only: \"Did June 2025 payrolls grow?\" under each policy");
-  const asOf = Date.parse("2025-10-01T00:00:00Z") / 1000;
+  const asOf = unixSeconds("2025-10-01T00:00:00Z");
   const policies = [
     ...["FIRST", "REV1", "REV2", "BENCH"].map((l) => ({ name: `Label(${l})`, policy: { tag: "Label" as const, values: [l] as const } })),
     { name: "FirstPrint", policy: { tag: "FirstPrint" as const, values: undefined } },
