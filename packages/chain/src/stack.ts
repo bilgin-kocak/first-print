@@ -382,16 +382,16 @@ export async function payNote(opts: { net: Net; keys: Keys; file: DeploymentFile
   const answer = readyAnswer(note.name, await read("resolve", oracle.resolve({ series: note.series, period: note.period, policy })));
   const couponBps = await read("coupon_bps", client.coupon_bps());
   const { record } = await send(net, `pay note ${note.name}`, client.pay());
-  const amount = await read("paid", client.paid());
-  if (typeof amount !== "bigint") throw new Error(`note ${note.name}: paid() is empty after pay()`);
+  const payout = await read("payout", client.payout());
+  if (payout?.holder_held !== 0n) throw new Error(`note ${note.name}: the holder didn't get the coupon in ${record.hash}`);
   note.pay = {
     answer,
     coupon_bps: Number(couponBps),
-    amount: amount.toString(),
+    amount: payout.coupon.toString(),
     tx: record.hash,
   };
   file.record(record);
-  log(`note ${note.name}: paid ${amount} stroops in ${record.hash}`);
+  log(`note ${note.name}: paid ${payout.coupon} stroops in ${record.hash}`);
   return note;
 }
 
@@ -481,8 +481,8 @@ export async function settleSwap(opts: { net: Net; keys: Keys; file: DeploymentF
   const id = BigInt(swap.id);
   const [from, to, revisionBps] = await Promise.all([ask(opts.from), ask(opts.to), read("revision_bps", client.revision_bps({ id }))]);
   const { record } = await send(net, `settle swap ${swap.name}`, client.settle({ id }));
-  const amount = (await read("swap", client.swap({ id }))).paid;
-  if (typeof amount !== "bigint") throw new Error(`swap ${swap.name}: not marked as paid after settle()`);
+  const { paid: amount, long_held, short_held } = await read("swap", client.swap({ id }));
+  if (typeof amount !== "bigint" || long_held + short_held !== 0n) throw new Error(`swap ${swap.name}: not paid out in ${record.hash}`);
   swap.settle = { from, to, revision_bps: Number(revisionBps), amount: amount.toString(), tx: record.hash };
   file.record(record);
   log(`swap ${swap.name}: ${amount} stroops to the long side in ${record.hash}`);

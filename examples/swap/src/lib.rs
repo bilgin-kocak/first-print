@@ -50,6 +50,10 @@ pub struct Swap {
     pub terms: Terms,
     /// What the long side gained, negative for a loss, once `settle` has run.
     pub paid: Option<i128>,
+    /// What the contract holds for each side: first what it paid in, and after
+    /// `settle` whatever its account couldn't take.
+    pub long_held: i128,
+    pub short_held: i128,
 }
 
 #[contracttype]
@@ -123,6 +127,17 @@ fn save(env: &Env, id: u64, swap: &Swap) {
     storage.instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
+/// Sends `to` what is held for it. When the token refuses, it stays held.
+fn send(env: &Env, token: &Address, to: &Address, held: &mut i128) {
+    let (token, here) = (
+        token::Client::new(env, token),
+        env.current_contract_address(),
+    );
+    if *held > 0 && token.try_transfer(&here, to, held) == Ok(Ok(())) {
+        *held = 0;
+    }
+}
+
 #[contract]
 pub struct SwapContract;
 
@@ -150,7 +165,13 @@ impl SwapContract {
         let id: u64 = env.storage().instance().get(&DataKey::Count).unwrap_or(0);
         env.storage().instance().set(&DataKey::Count, &(id + 1));
         let (long, short) = (terms.long.clone(), terms.short.clone());
-        save(&env, id, &Swap { terms, paid: None });
+        let swap = Swap {
+            terms,
+            paid: None,
+            long_held: stake,
+            short_held: stake,
+        };
+        save(&env, id, &swap);
         Opened {
             id,
             long,
@@ -161,30 +182,35 @@ impl SwapContract {
         Ok(id)
     }
 
-    /// Pays the difference and returns the rest of both stakes, once. Anyone
-    /// may call it. Returns what the long side gained, negative for a loss.
+    /// Pays the difference and returns the rest of both stakes. Anyone may call
+    /// it. Returns what the long side gained, negative for a loss.
+    ///
+    /// The first call fixes the amount. A side whose account can't take the
+    /// token doesn't hold up the other: its share waits here for another call.
     pub fn settle(env: Env, id: u64) -> Result<i128, Error> {
         let mut swap = load(&env, id)?;
-        if swap.paid.is_some() {
-            return Err(Error::AlreadySettled);
-        }
         let t = swap.terms.clone();
-        let revision_bps = revision(&env, &t)?;
-        let amount = t.notional * revision_bps / BPS;
-        swap.paid = Some(amount);
+        let amount = match swap.paid {
+            Some(_) if swap.long_held + swap.short_held == 0 => return Err(Error::AlreadySettled),
+            Some(amount) => amount,
+            None => {
+                let revision_bps = revision(&env, &t)?;
+                let amount = t.notional * revision_bps / BPS;
+                swap.paid = Some(amount);
+                swap.long_held += amount;
+                swap.short_held -= amount;
+                Settled {
+                    id,
+                    revision_bps,
+                    amount,
+                }
+                .publish(&env);
+                amount
+            }
+        };
+        send(&env, &t.token, &t.long, &mut swap.long_held);
+        send(&env, &t.token, &t.short, &mut swap.short_held);
         save(&env, id, &swap);
-        let (token, here) = (
-            token::Client::new(&env, &t.token),
-            env.current_contract_address(),
-        );
-        token.transfer(&here, &t.long, &(stake(&t) + amount));
-        token.transfer(&here, &t.short, &(stake(&t) - amount));
-        Settled {
-            id,
-            revision_bps,
-            amount,
-        }
-        .publish(&env);
         Ok(amount)
     }
 

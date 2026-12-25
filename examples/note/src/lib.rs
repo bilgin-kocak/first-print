@@ -41,16 +41,27 @@ pub struct Terms {
     pub fallback_at: u64,
 }
 
+/// What `pay` has fixed and sent.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Payout {
+    pub coupon: i128,
+    /// What the note still holds for a side whose account couldn't take it.
+    pub holder_held: i128,
+    pub issuer_held: i128,
+}
+
 #[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     Terms,
-    Paid,
+    Payout,
 }
 
+/// The coupon is fixed. The token's own events show what was sent.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Paid {
+pub struct Fixed {
     #[topic]
     pub holder: Address,
     pub coupon_bps: i128,
@@ -86,6 +97,17 @@ fn terms(env: &Env) -> Terms {
     env.storage().instance().get(&DataKey::Terms).unwrap()
 }
 
+/// Sends `to` what is held for it. When the token refuses, it stays held.
+fn send(env: &Env, token: &Address, to: &Address, held: &mut i128) {
+    let (token, here) = (
+        token::Client::new(env, token),
+        env.current_contract_address(),
+    );
+    if *held > 0 && token.try_transfer(&here, to, held) == Ok(Ok(())) {
+        *held = 0;
+    }
+}
+
 #[contract]
 pub struct NoteContract;
 
@@ -115,27 +137,36 @@ impl NoteContract {
             .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
     }
 
-    /// Pays the holder the coupon and returns the rest to the issuer, once.
-    /// Anyone may call it.
+    /// Pays the holder the coupon and returns the rest to the issuer. Anyone may
+    /// call it. Returns the coupon.
+    ///
+    /// The first call fixes the coupon. A side whose account can't take the
+    /// token doesn't hold up the other: its share waits here for another call.
     pub fn pay(env: Env) -> Result<i128, Error> {
         let t = terms(&env);
-        if env.storage().instance().has(&DataKey::Paid) {
-            return Err(Error::AlreadyPaid);
-        }
-        let coupon_bps = coupon(&env, &t)?;
-        let amount = t.principal * coupon_bps / BPS;
-        env.storage().instance().set(&DataKey::Paid, &amount);
-        let token = token::Client::new(&env, &t.token);
-        let note = env.current_contract_address();
-        token.transfer(&note, &t.holder, &amount);
-        token.transfer(&note, &t.issuer, &(t.principal * t.cap_bps / BPS - amount));
-        Paid {
-            holder: t.holder,
-            coupon_bps,
-            amount,
-        }
-        .publish(&env);
-        Ok(amount)
+        let mut payout = match Self::payout(env.clone()) {
+            Some(p) if p.holder_held + p.issuer_held == 0 => return Err(Error::AlreadyPaid),
+            Some(p) => p,
+            None => {
+                let coupon_bps = coupon(&env, &t)?;
+                let coupon = t.principal * coupon_bps / BPS;
+                Fixed {
+                    holder: t.holder.clone(),
+                    coupon_bps,
+                    amount: coupon,
+                }
+                .publish(&env);
+                Payout {
+                    coupon,
+                    holder_held: coupon,
+                    issuer_held: t.principal * t.cap_bps / BPS - coupon,
+                }
+            }
+        };
+        send(&env, &t.token, &t.holder, &mut payout.holder_held);
+        send(&env, &t.token, &t.issuer, &mut payout.issuer_held);
+        env.storage().instance().set(&DataKey::Payout, &payout);
+        Ok(payout.coupon)
     }
 
     // -- reads ---------------------------------------------------------------
@@ -149,9 +180,9 @@ impl NoteContract {
         terms(&env)
     }
 
-    /// What `pay` sent the holder, once it has run.
-    pub fn paid(env: Env) -> Option<i128> {
-        env.storage().instance().get(&DataKey::Paid)
+    /// The coupon and what is still to be sent, once `pay` has run.
+    pub fn payout(env: Env) -> Option<Payout> {
+        env.storage().instance().get(&DataKey::Payout)
     }
 }
 

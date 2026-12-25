@@ -6,7 +6,10 @@ use super::*;
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
-    testutils::{Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _},
+    testutils::{
+        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, IssuerFlags,
+        Ledger as _,
+    },
     token::{StellarAssetClient, TokenClient},
     BytesN, ContractExecutable, Event, IntoVal,
 };
@@ -32,6 +35,9 @@ impl MockOracle {
             (20254, _) => Resolution::Unavailable,
             (20202, _) => Resolution::Ready(-329, symbol_short!("ADV"), 1),
             (20203, _) => Resolution::Ready(382, symbol_short!("ADV"), 1),
+            (20264, _) if env.ledger().timestamp() > FALLBACK => {
+                Resolution::Ready(50, symbol_short!("ADV"), 1)
+            }
             _ => Resolution::Pending,
         }
     }
@@ -49,9 +55,9 @@ fn setup() -> Setup {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(FALLBACK - 1);
-    let token = env
-        .register_stellar_asset_contract_v2(Address::generate(&env))
-        .address();
+    let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    asset.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let token = asset.address();
     let issuer = Address::generate(&env);
     StellarAssetClient::new(&env, &token).mint(&issuer, &FUNDS);
     Setup {
@@ -81,6 +87,12 @@ impl Setup {
 
     fn issue(&self, terms: Terms) -> NoteContractClient<'_> {
         NoteContractClient::new(&self.env, &self.env.register(NoteContract, (terms,)))
+    }
+
+    /// Freezes an account, or thaws it. Stands for every account that can't take
+    /// the token, such as one that has lowered the limit of its trustline.
+    fn freeze(&self, a: &Address, frozen: bool) {
+        StellarAssetClient::new(&self.env, &self.token).set_authorized(a, &!frozen);
     }
 
     fn balance(&self, a: &Address) -> i128 {
@@ -113,7 +125,7 @@ fn issue_takes_the_largest_coupon_from_the_issuer() {
     assert_eq!(s.balance(&note.address), 1_000_000_000); // 10% of 1,000 XLM
     assert_eq!(s.balance(&s.issuer), FUNDS - 1_000_000_000);
     assert_eq!(note.terms(), terms);
-    assert_eq!(note.paid(), None);
+    assert_eq!(note.payout(), None);
 }
 
 /// Deployed through the deployer, because `register` mocks a constructor's authorization.
@@ -155,7 +167,7 @@ fn pay_runs_once_empties_the_note_and_emits() {
     let note = s.issue(s.terms(20263, Policy::FirstPrint));
     s.env.set_auths(&[]); // anyone may call it
     note.pay();
-    let ev = Paid {
+    let ev = Fixed {
         holder: s.holder.clone(),
         coupon_bps: 440,
         amount: 440_000_000,
@@ -165,9 +177,58 @@ fn pay_runs_once_empties_the_note_and_emits() {
         std::vec![ev.to_xdr(&s.env, &note.address)]
     );
     assert_eq!(s.balance(&note.address), 0);
-    assert_eq!(note.paid(), Some(440_000_000));
+    let done = Payout {
+        coupon: 440_000_000,
+        holder_held: 0,
+        issuer_held: 0,
+    };
+    assert_eq!(note.payout(), Some(done));
     assert_eq!(note.try_pay(), Err(Ok(Error::AlreadyPaid)));
     assert_eq!(s.balance(&s.holder), 440_000_000);
+}
+
+#[test]
+fn a_side_that_cannot_take_its_money_does_not_hold_up_the_other() {
+    let (coupon, rest) = (440_000_000, 560_000_000);
+    for holder_is_stuck in [true, false] {
+        let s = setup();
+        let note = s.issue(s.terms(20263, Policy::FirstPrint));
+        let (stuck, other, held) = if holder_is_stuck {
+            (&s.holder, &s.issuer, (coupon, 0))
+        } else {
+            (&s.issuer, &s.holder, (0, rest))
+        };
+        let before = (s.balance(stuck), s.balance(other));
+        s.freeze(stuck, true);
+        // The second call finds the account as frozen as the first one did.
+        for _ in 0..2 {
+            assert_eq!(note.pay(), coupon);
+            let left = note.payout().unwrap();
+            assert_eq!((left.holder_held, left.issuer_held), held);
+            let got = (s.balance(stuck) - before.0, s.balance(other) - before.1);
+            assert_eq!(got, (0, coupon + rest - held.0 - held.1));
+        }
+        s.freeze(stuck, false);
+        assert_eq!(note.pay(), coupon);
+        assert_eq!(s.balance(stuck) - before.0, held.0 + held.1);
+        assert_eq!(note.try_pay(), Err(Ok(Error::AlreadyPaid)));
+    }
+}
+
+#[test]
+fn a_share_that_waits_keeps_the_coupon_that_was_fixed() {
+    let s = setup();
+    let note = s.issue(s.terms(20264, Policy::FirstPrint));
+    s.env.ledger().set_timestamp(FALLBACK);
+    s.freeze(&s.holder, true);
+    assert_eq!(note.pay(), 100_000_000); // the base coupon
+    s.env.ledger().set_timestamp(FALLBACK + 1);
+    s.freeze(&s.holder, false);
+    assert_eq!(note.pay(), 100_000_000); // the answer is 5.0% by now
+    assert_eq!(s.balance(&s.holder), 100_000_000);
+    // The coupon was fixed once, so the note says so once.
+    let events = s.env.events().all().filter_by_contract(&note.address);
+    assert_eq!(events, std::vec![]);
 }
 
 #[test]
@@ -230,13 +291,15 @@ fn invalid_terms_cannot_be_issued() {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(64))]
 
-    /// Whatever the terms, the holder and the issuer together get back exactly what the issuer paid in.
+    /// Whatever the terms, and whoever can't take its money at first, the holder
+    /// and the issuer together get back exactly what the issuer paid in.
     #[test]
     fn nothing_is_created_or_stuck(
         principal in 1i128..=FUNDS,
         cap_bps in 0i128..=10_000,
         base in 0i128..=10_000,
         period in prop::sample::select(std::vec![20263u32, 20254, 20202, 20203]),
+        frozen in prop::array::uniform2(any::<bool>()),
     ) {
         let s = setup();
         let mut t = s.terms(period, Policy::FirstPrint);
@@ -245,8 +308,20 @@ proptest! {
         t.base_bps = base.min(cap_bps);
         let note = s.issue(t);
         let reserve = s.balance(&note.address);
+        s.freeze(&s.holder, frozen[0]);
+        s.freeze(&s.issuer, frozen[1]);
         let paid = note.pay();
         prop_assert!((0..=reserve).contains(&paid));
+        let left = note.payout().unwrap();
+        prop_assert!(frozen[0] || left.holder_held == 0);
+        prop_assert!(frozen[1] || left.issuer_held == 0);
+        prop_assert_eq!(s.balance(&note.address), left.holder_held + left.issuer_held);
+        s.freeze(&s.holder, false);
+        s.freeze(&s.issuer, false);
+        if left.holder_held + left.issuer_held > 0 {
+            prop_assert_eq!(note.pay(), paid);
+        }
+        prop_assert_eq!(note.try_pay(), Err(Ok(Error::AlreadyPaid)));
         prop_assert_eq!(s.balance(&note.address), 0);
         prop_assert_eq!(s.balance(&s.holder), paid);
         prop_assert_eq!(s.balance(&s.issuer), FUNDS - paid);

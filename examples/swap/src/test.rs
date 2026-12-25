@@ -9,7 +9,10 @@ use fp_note::{NoteContract, NoteContractClient, Terms as NoteTerms};
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
-    testutils::{Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _},
+    testutils::{
+        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, IssuerFlags,
+        Ledger as _,
+    },
     token::{StellarAssetClient, TokenClient},
     Event, IntoVal,
 };
@@ -60,9 +63,9 @@ fn setup() -> Setup {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(FALLBACK - 1);
-    let token = env
-        .register_stellar_asset_contract_v2(Address::generate(&env))
-        .address();
+    let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    asset.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let token = asset.address();
     let [long, short] = [(); 2].map(|_| Address::generate(&env));
     for a in [&long, &short] {
         StellarAssetClient::new(&env, &token).mint(a, &FUNDS);
@@ -103,6 +106,12 @@ impl Setup {
 
     fn answer(&self, first: Resolution, second: Resolution) {
         MockOracleClient::new(&self.env, &self.oracle).set(&first, &second);
+    }
+
+    /// Freezes an account, or thaws it. Stands for every account that can't take
+    /// the token, such as one that has lowered the limit of its trustline.
+    fn freeze(&self, a: &Address, frozen: bool) {
+        StellarAssetClient::new(&self.env, &self.token).set_authorized(a, &!frozen);
     }
 
     fn balance(&self, a: &Address) -> i128 {
@@ -178,7 +187,13 @@ fn both_sides_sign_the_terms_and_pay_in_the_most_they_can_lose() {
     assert_eq!(s.env.auths(), [signed(&s.long), signed(&s.short)]);
     assert_eq!(s.gains(), (-STAKE, -STAKE));
     assert_eq!(s.balance(&here), 2 * STAKE);
-    assert_eq!(s.swaps.swap(&id), Swap { terms, paid: None });
+    let open = Swap {
+        terms,
+        paid: None,
+        long_held: STAKE,
+        short_held: STAKE,
+    };
+    assert_eq!(s.swaps.swap(&id), open);
 }
 
 #[test]
@@ -216,6 +231,47 @@ fn anyone_can_settle_and_only_once() {
     assert_eq!(s.swaps.swap(&id).paid, Some(9 * XLM));
     assert_eq!(s.swaps.try_settle(&id), Err(Ok(Error::AlreadySettled)));
     assert_eq!(s.gains(), (9 * XLM, -9 * XLM));
+}
+
+#[test]
+fn a_side_that_cannot_take_its_money_does_not_hold_up_the_other() {
+    for (long_is_stuck, held, gains) in [
+        (true, (59 * XLM, 0), (-STAKE, -9 * XLM)),
+        (false, (0, 41 * XLM), (9 * XLM, -STAKE)),
+    ] {
+        let s = setup();
+        let id = s.swaps.open(&s.terms());
+        s.answer(ready(34), ready(43));
+        let stuck = if long_is_stuck { &s.long } else { &s.short };
+        s.freeze(stuck, true);
+        // The second call finds the account as frozen as the first one did.
+        for _ in 0..2 {
+            assert_eq!(s.swaps.settle(&id), 9 * XLM);
+            let swap = s.swaps.swap(&id);
+            assert_eq!((swap.long_held, swap.short_held), held);
+            assert_eq!(s.gains(), gains);
+        }
+        s.freeze(stuck, false);
+        assert_eq!(s.swaps.settle(&id), 9 * XLM);
+        assert_eq!(s.gains(), (9 * XLM, -9 * XLM));
+        assert_eq!(s.swaps.try_settle(&id), Err(Ok(Error::AlreadySettled)));
+    }
+}
+
+#[test]
+fn a_share_that_waits_keeps_the_amount_that_was_fixed() {
+    let s = setup();
+    let id = s.swaps.open(&s.terms());
+    s.env.ledger().set_timestamp(FALLBACK);
+    s.freeze(&s.long, true);
+    assert_eq!(s.swaps.settle(&id), 0);
+    s.answer(ready(34), ready(43)); // too late for this swap
+    s.freeze(&s.long, false);
+    assert_eq!(s.swaps.settle(&id), 0);
+    // The swap was settled once, so it says so once.
+    let events = s.env.events().all().filter_by_contract(&s.swaps.address);
+    assert_eq!(events, std::vec![]);
+    assert_eq!(s.gains(), (0, 0));
 }
 
 #[test]
@@ -297,14 +353,16 @@ fn invalid_terms_cannot_be_opened() {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(64))]
 
-    /// Whatever the terms and the answers, each swap pays out exactly what its
-    /// own two sides paid in, and leaves the other swap's money alone.
+    /// Whatever the terms and the answers, and whoever can't take its money at
+    /// first, each swap pays out exactly what its own two sides paid in, and
+    /// leaves the other swap's money alone.
     #[test]
     fn nothing_is_created_stuck_or_taken_from_another_swap(
         notional in 1i128..=FUNDS / 2,
         cap_bps in 1i128..=10_000,
         first in -400i128..=400,
         revised in -400i128..=400,
+        frozen in prop::array::uniform2(any::<bool>()),
     ) {
         let s = setup();
         let mut t = s.terms();
@@ -312,7 +370,19 @@ proptest! {
         t.cap_bps = cap_bps;
         let (a, b) = (s.swaps.open(&t), s.swaps.open(&s.terms()));
         s.answer(ready(first), ready(revised));
+        s.freeze(&s.long, frozen[0]);
+        s.freeze(&s.short, frozen[1]);
         let gain = s.swaps.settle(&a);
+        let Swap { long_held, short_held, .. } = s.swaps.swap(&a);
+        prop_assert!(frozen[0] || long_held == 0);
+        prop_assert!(frozen[1] || short_held == 0);
+        prop_assert_eq!(s.balance(&s.swaps.address), 2 * STAKE + long_held + short_held);
+        s.freeze(&s.long, false);
+        s.freeze(&s.short, false);
+        if long_held + short_held > 0 {
+            prop_assert_eq!(s.swaps.settle(&a), gain);
+        }
+        prop_assert_eq!(s.swaps.try_settle(&a), Err(Ok(Error::AlreadySettled)));
         prop_assert_eq!(s.gains(), (gain - STAKE, -gain - STAKE));
         prop_assert!(gain.abs() <= notional * cap_bps / BPS);
         prop_assert!(gain == 0 || (gain > 0) == (revised > first));
