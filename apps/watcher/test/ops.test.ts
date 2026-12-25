@@ -211,6 +211,25 @@ describe("settling our markets", () => {
     expect(saved().markets[0]!.settle!.state).toContain("Yes");
   });
 
+  it("goes on when somebody settles the market just before we do, or a node shows that late", async () => {
+    vi.useFakeTimers();
+    openBoth();
+    held.chain.outcomes.set(0n, { state: YES });
+    held.chain.markets.get(0n)!.state = YES;
+    // Our first look, and one after the contract's AlreadySettled, still show an open market.
+    held.chain.behind = 2;
+    const ctx = run();
+    const done = settleAndClaim(ctx, ctx.file.data.markets[0]!);
+    await vi.runAllTimersAsync();
+    await done;
+    expect(held.chain.sent).toEqual(["claim market #0 for bettor-yes"]);
+    expect(saved().markets[0]).toMatchObject({
+      settle: { state: JSON.stringify({ tag: "Resolved", values: [{ tag: "Yes" }] }) },
+      claims: [{ role: "bettor-yes", tx: "tx0" }],
+    });
+    expect(lines[0]).toContain("transaction unknown");
+  });
+
   it("closes a market whose transactions the network has forgotten", async () => {
     openBoth();
     held.chain.outcomes.set(0n, { state: VOID });
