@@ -10,24 +10,42 @@ export interface FetchOptions {
   method?: "GET" | "HEAD";
 }
 
-export class HttpError extends Error {
+/** A server didn't give us what we asked it for. It may the next time. */
+export class FetchError extends Error {
   constructor(
     readonly url: string,
-    readonly status: number,
-    body: string,
+    message: string,
+    options?: ErrorOptions,
   ) {
-    super(`HTTP ${status} for ${url}: ${body.slice(0, 200)}`);
+    super(message, options);
   }
 }
+
+/** It answered, but not with the document. */
+export class HttpError extends FetchError {
+  constructor(
+    url: string,
+    readonly status: number,
+    body = "",
+  ) {
+    super(url, `HTTP ${status} for ${url}${body && `: ${body.slice(0, 200)}`}`);
+  }
+}
+
+/** Node only says "fetch failed" and keeps the reason, such as a name it can't resolve, inside. */
+const reasonOf = (e: unknown): string => {
+  const { message, cause } = e as Error;
+  return cause instanceof Error ? cause.message : message;
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function fetchWithRetry(url: string, opts: FetchOptions = {}): Promise<Response> {
-  const retries = opts.retries ?? 3;
-  let lastError: unknown;
+  const { retries = 3, timeoutMs = 30_000 } = opts;
+  let failure: FetchError | undefined;
   for (let attempt = 0; attempt <= retries; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 30_000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetch(url, {
         method: opts.method,
@@ -38,15 +56,16 @@ export async function fetchWithRetry(url: string, opts: FetchOptions = {}): Prom
       const { status, statusText, headers } = res;
       if (status !== 429 && status < 500)
         return new Response(body.byteLength > 0 ? body : null, { status, statusText, headers });
-      lastError = new HttpError(url, status, new TextDecoder().decode(body));
+      failure = new HttpError(url, status, new TextDecoder().decode(body));
     } catch (e) {
-      lastError = e;
+      const why = controller.signal.aborted ? `not within ${timeoutMs / 1000} s` : reasonOf(e);
+      failure = new FetchError(url, `no answer from ${url}: ${why}`, { cause: e });
     } finally {
       clearTimeout(timer);
     }
     if (attempt < retries) await sleep(1000 * 2 ** attempt);
   }
-  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+  throw failure!;
 }
 
 export async function fetchJson<T>(url: string, opts: FetchOptions = {}): Promise<T> {

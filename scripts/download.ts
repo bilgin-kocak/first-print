@@ -1,9 +1,10 @@
 /** How the documents in fixtures/ are fetched, and kept. */
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { isoSeconds, sha256Hex } from "@first-print/core";
+import { FetchError, HttpError } from "@first-print/watcher";
 
 export interface Download {
   bytes: Uint8Array;
@@ -21,26 +22,21 @@ export interface Download {
 export function download(url: string): Download {
   const tmp = mkdtempSync(join(tmpdir(), "fp-download-"));
   try {
-    execFileSync("curl", [
-      "-sS",
-      "--fail-with-body",
-      "--max-time",
-      "60",
-      "--retry",
-      "3",
-      "-D",
-      join(tmp, "h"),
-      "-o",
-      join(tmp, "b"),
-      url,
-    ]);
+    const curl = spawnSync(
+      "curl",
+      ["-sS", "--max-time", "60", "--retry", "3", "-D", join(tmp, "h"), "-o", join(tmp, "b"), url],
+      { encoding: "utf8" },
+    );
+    if (curl.error) throw curl.error;
+    if (curl.status !== 0)
+      throw new FetchError(url, `no answer from ${url}: ${curl.stderr.trim()}`);
     const head =
       readFileSync(join(tmp, "h"), "utf8")
         .split(/\r?\n\r?\n/)
         .filter(Boolean)
         .at(-1) ?? "";
     const status = Number(/^HTTP\/[\d.]+ (\d{3})/.exec(head)?.[1] ?? 0);
-    if (status !== 200) throw new Error(`HTTP ${status} for ${url}`);
+    if (status !== 200) throw new HttpError(url, status);
     const header = (name: string) =>
       new RegExp(`^${name}: *(.*)$`, "im").exec(head)?.[1]?.trim() ?? null;
     return {

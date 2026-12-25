@@ -311,7 +311,9 @@ describe("fp verify (online)", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(row(await checked, "Document hash")).toMatchObject({
       ok: true,
-      detail: expect.stringMatching(/^bea\.gov unreachable \(fetch failed\); the committed copy/),
+      detail: expect.stringMatching(
+        /^bea\.gov unreachable \(no answer from \S+: fetch failed\); the committed copy/,
+      ),
     });
   });
 

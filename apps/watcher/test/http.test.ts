@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HttpError, fetchJson, fetchWithRetry } from "../src/index";
+import { FetchError, HttpError, fetchJson, fetchWithRetry } from "../src/index";
 
 const FILE = "https://bea.test/release.pdf";
 
@@ -86,11 +86,31 @@ describe("fetchWithRetry", () => {
     expect(asked).toEqual([0]);
   });
 
-  it("reports the last failure once its tries are used up", async () => {
+  it("reports the last failure once its tries are used up, and what was behind it", async () => {
     const asked = serve(() => new Response("busy", { status: 503 }));
-    expect(await run(fetchWithRetry(FILE, { retries: 1 }))).toEqual(
-      new HttpError(FILE, 503, "busy"),
-    );
+    const failure = () => run(fetchWithRetry(FILE, { retries: 1, timeoutMs: 5_000 }));
+    expect(await failure()).toEqual(new HttpError(FILE, 503, "busy"));
     expect(asked).toEqual([0, 1]);
+
+    const throws = (e: Error) => () => {
+      throw e;
+    };
+    const unknown = new Error("getaddrinfo ENOTFOUND bea.test");
+    const messages = [];
+    for (const answer of [
+      throws(new TypeError("fetch failed", { cause: unknown })),
+      throws(new TypeError("terminated")),
+      half((c, signal) => signal.addEventListener("abort", () => c.error(signal.reason))),
+    ]) {
+      serve(answer);
+      const e = await failure();
+      expect(e).toBeInstanceOf(FetchError);
+      messages.push((e as FetchError).message);
+    }
+    expect(messages).toEqual([
+      `no answer from ${FILE}: getaddrinfo ENOTFOUND bea.test`,
+      `no answer from ${FILE}: terminated`,
+      `no answer from ${FILE}: not within 5 s`,
+    ]);
   });
 });
