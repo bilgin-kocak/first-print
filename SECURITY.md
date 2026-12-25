@@ -31,3 +31,5 @@ The live deployment's keys come from one secret, which is stored in GitHub Actio
 ## Known advisories
 
 `cargo audit` names two packages, `crypto-bigint` ([RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387)) and `curve25519-dalek` ([RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620)). Both come with `soroban-sdk` 30.0.0, for the simulated network that the tests run on. Neither is part of a contract: on Stellar the network itself checks the signatures.
+
+`pnpm audit` named none on December 25, 2026. The Stellar SDK for JavaScript brings `axios`, and `package.json` pins that to 1.22.0, which fixes the two that were open.
