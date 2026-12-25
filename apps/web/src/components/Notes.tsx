@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { readCoupon } from "../chain";
 import { REPO_URL, explorer } from "../config";
-import { GDP, type Deployment, type NoteRecord, type SwapRecord } from "../data";
+import { GDP, type Deployment } from "../data";
 import { LABEL_NAMES, periodName, ruleName, scaled, xlm } from "../format";
+import { closingSwap, deposit, paidNotes } from "../notes";
 import { useReadings } from "../readings";
 import { Ext } from "./ui";
 
@@ -11,21 +12,6 @@ const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 const coupon = (principal: number, bps: number) => (principal * bps) / 10_000;
 
-type PaidNote = NoteRecord & { pay: NonNullable<NoteRecord["pay"]> };
-
-export const paidNotes = (d: Deployment | undefined): PaidNote[] => (d?.notes ?? []).flatMap((n) => (n.pay ? [{ ...n, pay: n.pay }] : []));
-
-/** The run's swap between the same two answers, when it paid exactly what the first note is short of. */
-export function closingSwap(d: Deployment, [first, second]: readonly PaidNote[]): Required<SwapRecord> | undefined {
-  if (!first || !second) return undefined;
-  const swap = d.swaps?.find((s) => s.period === first.period && s.from === first.policy && s.to === second.policy);
-  if (!swap?.settle || BigInt(first.pay.amount) + BigInt(swap.settle.amount) !== BigInt(second.pay.amount)) return undefined;
-  return { ...swap, settle: swap.settle };
-}
-
-/** What each side of a swap pays in when it opens: the most it can lose. */
-const deposit = (s: SwapRecord) => (BigInt(s.notional) * BigInt(s.cap_bps)) / 10_000n;
-
 /** "FirstPrint" → "the first print", as it stands in a sentence. */
 const inWords = (policy: string) => `the ${ruleName(policy).toLowerCase()}`;
 
@@ -33,22 +19,25 @@ const inWords = (policy: string) => `the ${ruleName(policy).toLowerCase()}`;
 export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const [principal, setPrincipal] = useState(1_000_000);
   const d = deployments.find((x) => x.notes?.some((n) => n.pay));
-  const notes = useMemo(() => paidNotes(d), [d]);
+  const paid = useMemo(() => paidNotes(d), [d]);
   // Each note's own contract works out its coupon.
-  const read = useReadings(useMemo(() => d && Object.fromEntries(notes.map((n) => [n.id, () => readCoupon(d, n.id)])), [d, notes]));
-  if (!d || notes.length === 0) return null;
+  const read = useReadings(useMemo(() => d && Object.fromEntries(paid.map((n) => [n.id, () => readCoupon(d, n.id)])), [d, paid]));
+  const notes = paid.map((n) => {
+    const now = read(n.id);
+    // The run recorded what each note paid, so an unreachable RPC doesn't empty the section.
+    return { ...n, now, rate: now.state === "ok" ? now.value : n.pay.coupon_bps };
+  });
+  const [first] = notes;
+  if (!d || !first) return null;
 
   const ex = explorer(d);
-  const readings = notes.map((n) => read(n.id));
-  // The run recorded what each note paid, so an unreachable RPC doesn't empty the section.
-  const rates = notes.map((n, i) => (readings[i]!.state === "ok" ? readings[i]!.value : n.pay.coupon_bps));
-  const source = readings.every((r) => r.state === "ok")
+  const source = notes.every((n) => n.now.state === "ok")
     ? `The rates are read from the two contracts on ${d.network}.`
-    : `These are the rates the demo run recorded.${readings.some((r) => r.state === "failed") ? " The two contracts couldn’t be read just now." : ""}`;
+    : `These are the rates the demo run recorded.${notes.some((n) => n.now.state === "failed") ? " The two contracts couldn’t be read just now." : ""}`;
+  const rates = notes.map((n) => n.rate);
   const most = Math.max(...rates);
   const gap = coupon(principal, most - Math.min(...rates));
-  const [first, second] = notes;
-  const swap = closingSwap(d, notes);
+  const swap = closingSwap(d, paid);
 
   return (
     <section id="note" className="band" aria-labelledby="note-h">
@@ -56,7 +45,7 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
         <div className="say">
           <h2 id="note-h">One note, two coupons</h2>
           <p>
-            Both notes below pay {percent(first!.base_bps)} plus {periodName(first!.period)} GDP growth. Issuer, holder and terms are
+            Both notes below pay {percent(first.base_bps)} plus {periodName(first.period)} GDP growth. Issuer, holder and terms are
             the same. Only the estimate that sets the coupon differs, and that was fixed before any figure was on chain.
           </p>
         </div>
@@ -71,30 +60,30 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
           </div>
         </div>
         <div className="coupons">
-          {notes.map((n, i) => (
+          {notes.map((n) => (
             <div key={n.id} className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : "coupon-second"}`} role="group" aria-label={`Note on ${inWords(n.policy)}`}>
               <p className="coupon-name">
                 <strong>Pays on {inWords(n.policy)}</strong>
                 {n.policy === "FirstPrint" && <span> {(LABEL_NAMES[n.pay.answer.label] ?? n.pay.answer.label).toLowerCase()}</span>}
               </p>
               <div className="coupon-track">
-                <div className="coupon-bar" style={{ width: `${(rates[i]! / most) * 100}%` }}>
-                  <span className="coupon-base" style={{ width: `${(n.base_bps / rates[i]!) * 100}%` }}>
+                <div className="coupon-bar" style={{ width: `${(n.rate / most) * 100}%` }}>
+                  <span className="coupon-base" style={{ width: `${(n.base_bps / n.rate) * 100}%` }}>
                     <span aria-hidden="true">{percent(n.base_bps)} fixed</span>
                   </span>
                   <span className="coupon-growth">{scaled(n.pay.answer.value, GDP.scale)}% growth</span>
                 </div>
-                {swap && n === first && most - rates[i]! === swap.settle.revision_bps ? (
+                {swap && n === first && most - n.rate === swap.settle.revision_bps ? (
                   <span className="coupon-swap" aria-hidden="true">
                     <strong>+{usd(coupon(principal, swap.settle.revision_bps))}</strong> with a swap
                   </span>
                 ) : (
-                  rates[i]! < most && <span className="coupon-gap" aria-hidden="true">{usd(coupon(principal, most - rates[i]!))} less</span>
+                  n.rate < most && <span className="coupon-gap" aria-hidden="true">{usd(coupon(principal, most - n.rate))} less</span>
                 )}
               </div>
               <p className="coupon-sum">
-                <span>{percent(rates[i]!)}</span> <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>{" "}
-                <strong>{usd(coupon(principal, rates[i]!))}</strong>
+                <span>{percent(n.rate)}</span> <span>= {percent(n.base_bps)} + {scaled(n.pay.answer.value, GDP.scale)}%</span>{" "}
+                <strong>{usd(coupon(principal, n.rate))}</strong>
               </p>
               <p className="quiet links">
                 <Ext href={ex.tx(n.pay.tx)}>
@@ -125,7 +114,7 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
               </p>
               <p className="payouts">
                 <span className="payout-first">
-                  {xlm(first!.pay.amount)} <Ext href={ex.tx(first!.pay.tx)}>First note</Ext>
+                  {xlm(swap.between[0].pay.amount)} <Ext href={ex.tx(swap.between[0].pay.tx)}>First note</Ext>
                 </span>{" "}
                 <i>+</i>{" "}
                 <span className="payout-swap">
@@ -133,7 +122,7 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
                 </span>{" "}
                 <i>=</i>{" "}
                 <span className="payout-second">
-                  {xlm(second!.pay.amount)} XLM <Ext href={ex.tx(second!.pay.tx)}>Second note</Ext>
+                  {xlm(swap.between[1].pay.amount)} XLM <Ext href={ex.tx(swap.between[1].pay.tx)}>Second note</Ext>
                 </span>
               </p>
               <p className="quiet links">

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Notes } from "../src/components/Notes";
 import type { NoteRecord, SwapRecord } from "../src/data";
+import { closingSwap, deposit, paidNotes } from "../src/notes";
 import { deploymentOf } from "./builders";
 
 const chain = vi.hoisted(() => ({
@@ -60,6 +61,24 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe("closingSwap", () => {
+  const paid = paidNotes(deployment);
+  const from = (swaps: SwapRecord[] | undefined, of = paid) => closingSwap({ ...deployment, swaps }, of);
+
+  it("finds the swap that paid the difference between the two notes", () => {
+    expect(from([{ ...swap, period: 20262 }, swap])).toMatchObject({ name: "first-to-second", between: [{ id: "CFIRST" }, { id: "CSECOND" }] });
+    expect(deposit(swap)).toBe(500_000_000n);
+  });
+
+  it("finds none that is open, runs the other way, pays another amount or has only one note", () => {
+    const { settle, ...open } = swap;
+    for (const other of [open, { ...swap, from: swap.to, to: swap.from }, { ...swap, settle: { ...settle!, amount: "90000001" } }]) expect(from([other])).toBeUndefined();
+    expect(from(undefined)).toBeUndefined();
+    expect(from([swap], paid.slice(0, 1))).toBeUndefined();
+    expect(paidNotes(undefined)).toEqual([]);
+  });
 });
 
 describe("Notes", () => {
