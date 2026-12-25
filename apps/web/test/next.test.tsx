@@ -7,9 +7,9 @@ import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json"
 import { Header } from "../src/components/Header";
 import { Hero } from "../src/components/Hero";
 import { Markets } from "../src/components/Markets";
-import { Next, gap, holding } from "../src/components/Next";
+import { Next } from "../src/components/Next";
 import { type Deployment } from "../src/data";
-import { BET, accountLink, betting, chance, isNext, keepAccount, nextPairs, openAccount, owed, pays, startWith } from "../src/next";
+import { BET, accountLink, betting, chance, fromVisitors, gap, holding, isNext, keepAccount, nextPairs, openAccount, owed, pays, startWith } from "../src/next";
 import type { MarketChain } from "../src/open-market";
 import { live } from "./live";
 
@@ -170,6 +170,13 @@ describe("what a bet pays", () => {
   it("moves the odds", () => {
     expect(chance({ yes_pool: 0n, no_pool: 0n })).toBe(50);
     expect(chance({ yes_pool: 60n, no_pool: 40n })).toBe(60);
+  });
+
+  it("is told apart from our own first bets", () => {
+    const ours = { yes_pool: START, no_pool: START } as Market;
+    expect(fromVisitors(jobs, {})).toBe(0n);
+    expect(fromVisitors(jobs, { 13: { market: ours }, 14: {} })).toBe(0n);
+    expect(fromVisitors(jobs, { 13: { market: { ...ours, yes_pool: START + BET } }, 14: { market: { ...ours, no_pool: START + 2n * BET } } })).toBe(3n * BET);
   });
 });
 

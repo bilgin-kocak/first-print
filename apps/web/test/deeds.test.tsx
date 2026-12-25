@@ -283,6 +283,16 @@ describe("another account's link", () => {
     expect(said()).toBe("You have 10 XLM on YES.");
     expect(n.asked()).toEqual([]);
   });
+
+  it("does nothing any more once the section is gone", () => {
+    const n = network();
+    show(n.chain).unmount();
+    window.localStorage.clear();
+    n.asked();
+    openLink(new URL(accountLink(b)).hash);
+    expect(n.asked()).toEqual([]);
+    expect(keptAccount()).toBeUndefined();
+  });
 });
 
 describe("the pools", () => {

@@ -11,7 +11,8 @@ import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json"
 import schedule from "../../../fixtures/schedule/next.json";
 import type { Deployment, MarketRecord } from "./data";
 import { FIGURES, type Figure } from "./figures";
-import { LABEL_NAMES } from "./format";
+import { LABEL_NAMES, xlm } from "./format";
+import { verdictOf } from "./question";
 
 /** What one press of a button bets: 10 test XLM. */
 export const BET = 100_000_000n;
@@ -93,8 +94,40 @@ export function chance(m: Pick<Market, "yes_pool" | "no_pool">): number {
   return total === 0n ? 50 : Number((m.yes_pool * 1000n) / total) / 10;
 }
 
+/** What visitors have staked in both markets: the pools without the first bets, which are ours. `seen` has the markets by id. */
+export function fromVisitors(pair: Pair, seen: Readonly<Record<number, { market?: Market }>>): bigint {
+  return pair.contests.reduce((sum, { record }) => {
+    const m = seen[record.id]?.market;
+    const ours = record.bets.reduce((s, b) => s + BigInt(b.amount), 0n);
+    return m ? sum + m.yes_pool + m.no_pool - ours : sum;
+  }, 0n);
+}
+
 /** What it can still collect. */
 export const owed = (m: Market, p: Position): bigint => (p.claimed ? 0n : payout(m, p));
+
+/** XLM with one decimal, rounded down: "18.3". */
+export const about = (stroops: bigint): string => xlm((stroops / 1_000_000n) * 1_000_000n);
+
+/** What an account has in a market or, once that has settled, what became of it. */
+export function holding(p: Position | undefined, m?: Market): string {
+  const parts = [p?.yes ? `${xlm(p.yes)} XLM on YES` : "", p?.no ? `${xlm(p.no)} XLM on NO` : ""].filter(Boolean);
+  if (!p || parts.length === 0) return "";
+  const bets = parts.join(" and ");
+  const is = m && verdictOf(m);
+  if (!m || is === "WAIT") return `You have ${bets}.`;
+  if (p.claimed) return `You collected ${about(payout(m, p))} XLM.`;
+  return is === "VOID" ? `You had ${bets}. Everyone gets their stake back.` : `You had ${bets}, and ${is} won.`;
+}
+
+/** What the two bars say together, from the percentages as shown. */
+export function gap(first: number, later: number, version: string): string {
+  const [a, b] = [Math.round(first), Math.round(later)];
+  const name = version.toLowerCase();
+  if (a === b) return `Both versions stand at ${a}% YES. With real money, a gap between the bars would be the market’s forecast of the revision.`;
+  const points = Math.abs(a - b);
+  return `YES stands at ${a}% on the first print and ${b}% on the ${name}. With real money, that gap of ${points} ${points === 1 ? "point" : "points"} would be the market’s forecast of the revision.`;
+}
 
 const KEY = "first-print/testnet-account";
 const LINK = "#account=";
