@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { Command } from "commander";
 import { DEFAULT_HORIZON, EXPLORER, classifyTransaction } from "@first-print/core";
 import { extractGdpFromPdf } from "@first-print/core/extract";
+import { triedLines } from "./bea";
 import { fetchTransaction } from "./horizon";
+import { HttpError } from "./http";
 import { matchMemo } from "./match";
 import { runScan } from "./scan";
 import { paths, readJson, type PostingsFile } from "./fixtures";
@@ -59,13 +61,12 @@ program
       log(`posting ${EXPLORER.pubnetTx(tx.hash)} memo ${c.posting.memo_hex}`);
       memo = c.posting.memo_hex;
     } catch (e) {
-      if (!(e as Error).message.includes("HTTP 404")) throw e;
+      if (!(e instanceof HttpError && e.status === 404)) throw e;
       log("not a transaction hash on Horizon; treating the argument as a memo");
     }
     const r = await matchMemo(memo, { online: o.online });
     if (!r.matched) {
-      log(`NO MATCH: ${r.reason}`);
-      for (const t of r.tried) console.log(`  tried ${t.url} -> ${t.sha256}`);
+      log(`NO MATCH: ${r.reason}${triedLines(r.tried)}`);
       process.exitCode = 1;
       return;
     }

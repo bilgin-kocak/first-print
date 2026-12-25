@@ -261,7 +261,7 @@ describe("watchLoop", () => {
   it("keeps polling when a posting matches no PDF yet, and reports it at most every 15 minutes", async () => {
     const r = rig({
       match: vi.fn(async () =>
-        r.now() < START + 2 * HOUR ? { matched: false as const, tried: [{ url: PDF.url, result: "HTTP 404" }] } : MATCHED),
+        r.now() < START + 2 * HOUR ? { matched: false as const, tried: [{ url: PDF.url, error: "HTTP 404" }] } : MATCHED),
     });
     await watchLoop(WINDOW, r.steps);
     const reports = r.lines.filter((l) => l.includes("no BEA GDP PDF matches yet"));

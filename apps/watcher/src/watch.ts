@@ -7,7 +7,7 @@
  * drive it.
  */
 import { EXPLORER, isoSeconds, type OfficialPosting } from "@first-print/core";
-import type { DownloadedPdf } from "./bea";
+import { triedLines, type DownloadedPdf } from "./bea";
 import type { LiveMatch } from "./poll";
 
 const MINUTE = 60_000;
@@ -148,8 +148,7 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
         if (!m.matched) {
           if (s.now() - (reportedAt.get(p.tx_hash) ?? -Infinity) > UNMATCHED_REPORT_MS) {
             reportedAt.set(p.tx_hash, s.now());
-            const tried = m.tried.map((t) => `\n    ${t.url}: ${t.result}`).join("");
-            s.log(`official posting ${p.tx_hash} (${p.posted_at}) memo ${p.memo_hex}: no BEA GDP PDF matches yet${tried}`);
+            s.log(`official posting ${p.tx_hash} (${p.posted_at}) memo ${p.memo_hex}: no BEA GDP PDF matches yet${triedLines(m.tried)}`);
           }
           continue;
         }

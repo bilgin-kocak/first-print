@@ -44,28 +44,50 @@ export function findGdpPdfLinks(html: string): string[] {
   return [...seen];
 }
 
-/**
- * Discover candidate GDP PDFs: the GDP landing page (the only place the newest release is linked) plus the
- * GDP news archive for the current and previous year.
- */
-export async function discoverGdpPdfs(opts: { includeArchive?: boolean } = {}): Promise<string[]> {
-  const urls = new Set<string>();
-  const landing = await fetchWithRetry(BEA_GDP_PAGE);
-  if (landing.ok) for (const u of findGdpPdfLinks(await landing.text())) urls.add(u);
-  if (opts.includeArchive) {
-    // The archive lists news-release pages (not PDFs) and omits the newest release; follow each news page.
-    const newsPages = new Set<string>();
-    for (const n of [1, 2]) {
-      const res = await fetchWithRetry(BEA_GDP_ARCHIVE(n));
-      if (!res.ok) continue;
-      for (const m of (await res.text()).matchAll(GDP_NEWS_HREF)) newsPages.add(`${BEA_BASE}${m[1]}`);
-    }
-    for (const page of newsPages) {
-      const res = await fetchWithRetry(page);
-      if (res.ok) for (const u of findGdpPdfLinks(await res.text())) urls.add(u);
-    }
-  }
-  return [...urls];
+const GDP_NEWS_HREF = /href="(\/news\/\d{4}\/(?:gdp|gross-domestic-product)[a-z0-9-]*)"/g;
+
+/** An address on bea.gov that a search went to: the hash of the PDF there, or why there is none. */
+export type Tried = { url: string; sha256: string } | { url: string; error: string };
+
+/** One line for each address, to go below a log entry. */
+export const triedLines = (tried: readonly Tried[]): string =>
+  tried.map((t) => `\n    ${t.url}: ${"error" in t ? t.error : `sha256 ${t.sha256}`}`).join("");
+
+export interface Discovery {
+  urls: string[];
+  /** Pages that couldn't be read. A PDF that only they link to is missing from `urls`. */
+  unread: Tried[];
 }
 
-const GDP_NEWS_HREF = /href="(\/news\/\d{4}\/(?:gdp|gross-domestic-product)[a-z0-9-]*)"/g;
+/**
+ * The GDP release PDFs that bea.gov links to: on its GDP page, which is the only one to link to the newest release,
+ * and with `includeArchive` on the pages of this year's and last year's releases.
+ */
+export async function discoverGdpPdfs(opts: { includeArchive?: boolean } = {}): Promise<Discovery> {
+  const urls = new Set<string>();
+  const unread: Tried[] = [];
+  const read = async (url: string): Promise<string> => {
+    try {
+      const res = await fetchWithRetry(url);
+      if (res.ok) return await res.text();
+      unread.push({ url, error: `HTTP ${res.status}` });
+    } catch (e) {
+      unread.push({ url, error: (e as Error).message });
+    }
+    return "";
+  };
+  const addLinksOn = async (page: string) => {
+    for (const url of findGdpPdfLinks(await read(page))) urls.add(url);
+  };
+
+  await addLinksOn(BEA_GDP_PAGE);
+  if (opts.includeArchive) {
+    // The archive links to the releases' web pages, not to their PDFs, and leaves out the newest release.
+    const releases = new Set<string>();
+    for (const n of [1, 2]) {
+      for (const m of (await read(BEA_GDP_ARCHIVE(n))).matchAll(GDP_NEWS_HREF)) releases.add(`${BEA_BASE}${m[1]}`);
+    }
+    for (const page of releases) await addLinksOn(page);
+  }
+  return { urls: [...urls], unread };
+}

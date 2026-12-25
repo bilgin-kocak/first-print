@@ -108,7 +108,7 @@ describe("the posting behind a GDP release", () => {
   const served = [second, third, { url: "https://bea.test/letter.pdf", bytes: letter, sha256: sha256Hex(letter) } as DownloadedPdf];
   const match = async (p: OfficialPosting) => {
     const pdf = served.find((f) => f.sha256 === p.memo_hex);
-    return pdf ? { matched: true as const, pdf } : { matched: false as const, tried: [{ url: second.url, result: "HTTP 404" }] };
+    return pdf ? { matched: true as const, pdf } : { matched: false as const, tried: [{ url: second.url, error: "HTTP 404" }] };
   };
 
   it("is found behind hashes of something else", async () => {

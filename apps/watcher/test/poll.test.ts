@@ -1,88 +1,46 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { COMMERCE_ACCOUNT, sha256Hex } from "@first-print/core";
+import { COMMERCE_ACCOUNT, sha256Hex, type HorizonTransaction } from "@first-print/core";
 import { PdfMatcher, expectedGdpPdfUrls, officialPostingsSince, paginate, repoRoot } from "../src/index";
+import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
 
-const H = "https://horizon.test";
 const OTHER = "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH";
+const HASH = (letter: string) => letter.repeat(64);
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-}
-
-function tx(hash: string, created_at: string, over: Record<string, unknown> = {}) {
-  return {
-    hash,
-    created_at,
-    ledger: 100,
-    successful: true,
-    source_account: COMMERCE_ACCOUNT,
-    source_account_sequence: "1",
-    memo_type: "hash",
-    memo: Buffer.alloc(32, hash.charCodeAt(0)).toString("base64"),
-    operation_count: 1,
-    ...over,
-  };
-}
-
-function selfPayment(hash: string) {
-  return {
-    id: `${hash}-1`,
-    transaction_hash: hash,
-    type: "payment",
-    from: COMMERCE_ACCOUNT,
-    to: COMMERCE_ACCOUNT,
-    amount: "0.0000001",
-    asset_type: "native",
-  };
-}
+/** A posting of the account's, unless `change` makes it something else. Its memo is the same as its hash. */
+const sent = (letter: string, posted_at: string, change: Partial<HorizonTransaction> = {}) =>
+  postingRecord({ tx_hash: HASH(letter), posted_at, memo_hex: HASH(letter) }, { tx: change });
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("officialPostingsSince", () => {
   it("keeps official postings after `since`, oldest first, and skips spam without fetching it", async () => {
-    const txs = [
-      tx("c".repeat(64), "2026-12-23T18:00:00Z"),
-      tx("s".repeat(64), "2026-12-23T17:00:00Z", { source_account: OTHER }),
-      tx("t".repeat(64), "2026-12-23T16:00:00Z", { memo_type: "text", memo: "hello" }),
-      tx("b".repeat(64), "2026-12-23T15:00:00Z"),
-      tx("a".repeat(64), "2026-12-22T09:00:00Z"),
-    ];
-    const fetched: string[] = [];
-    vi.stubGlobal("fetch", async (input: string) => {
-      const url = String(input);
-      fetched.push(url);
-      if (url.startsWith(`${H}/accounts/`)) {
-        const page2 = url.includes("cursor=2");
-        const records = page2 ? txs.slice(3) : txs.slice(0, 3);
-        return json({ _embedded: { records }, _links: { next: { href: `${H}/accounts/${COMMERCE_ACCOUNT}/transactions?cursor=2` } } });
-      }
-      const m = /\/transactions\/([a-z]{64})(\/operations)?/.exec(url);
-      const t = txs.find((x) => x.hash === m?.[1]);
-      if (!t) return json({}, 404);
-      if (m?.[2]) return json({ _embedded: { records: url.includes("cursor") ? [] : [selfPayment(t.hash)] }, _links: { next: { href: `${url}&cursor=x` } } });
-      return json(t);
-    });
-    const { postings, rejected } = await officialPostingsSince(H, "2026-12-23T00:00:00Z");
-    expect(postings.map((p) => p.tx_hash)).toEqual(["b".repeat(64), "c".repeat(64)]);
-    expect(postings[0]!.memo_hex).toBe("62".repeat(32));
-    expect(rejected).toEqual([]);
-    expect(fetched.some((u) => u.includes("s".repeat(64)) || u.includes("t".repeat(64)))).toBe(false);
-    expect(fetched.some((u) => u.includes("a".repeat(64)))).toBe(false);
+    const horizon = new FakeHorizon([
+      sent("c", "2026-12-23T18:00:00Z"),
+      sent("1", "2026-12-23T17:00:00Z", { source_account: OTHER }),
+      sent("2", "2026-12-23T16:00:00Z", { memo_type: "text", memo: "hello" }),
+      sent("b", "2026-12-23T15:00:00Z"),
+      sent("d", "2026-12-23T14:00:00Z", { operation_count: 2 }),
+      sent("a", "2026-12-22T09:00:00Z"),
+    ]);
+    vi.stubGlobal("fetch", horizon.fetch());
+    const { postings, rejected } = await officialPostingsSince(HORIZON, "2026-12-23T00:00:00Z");
+    expect(postings.map((p) => [p.tx_hash, p.memo_hex])).toEqual([[HASH("b"), HASH("b")], [HASH("c"), HASH("c")]]);
+    expect(rejected).toEqual([{ tx_hash: HASH("d"), reason: "operations incomplete (1 of 2)" }]);
+    const looked = (letter: string) => horizon.asked.some((u) => u.includes(HASH(letter)));
+    expect(["c", "1", "2", "b", "d", "a"].filter(looked)).toEqual(["c", "b", "d"]);
   });
 
   it("fails when there is more spam than it can look behind", async () => {
-    let pages = 0;
-    vi.stubGlobal("fetch", async () => {
-      pages++;
-      const records = [tx("s".repeat(64), "2026-12-23T17:00:00Z", { source_account: OTHER })];
-      return json({ _embedded: { records }, _links: { next: { href: `${H}/accounts/x/transactions?cursor=${pages}` } } });
-    });
-    const search = officialPostingsSince(H, "2026-12-23T00:00:00Z", { maxPages: 3 });
+    const spam = Array.from({ length: 9 }, (_, i) => sent(String(i), "2026-12-23T17:00:00Z", { source_account: OTHER }));
+    const horizon = new FakeHorizon(spam);
+    vi.stubGlobal("fetch", horizon.fetch());
+    const search = officialPostingsSince(HORIZON, "2026-12-23T00:00:00Z", { maxPages: 3 });
     await expect(search).rejects.toThrow(`more than 600 transactions on ${COMMERCE_ACCOUNT} since 2026-12-23T00:00:00Z`);
-    expect(pages).toBe(3);
-    await expect(paginate(`${H}/anything`, 2)).rejects.toThrow(`more than 2 pages at ${H}/anything`);
+    expect(horizon.asked).toHaveLength(3);
+    const url = `${HORIZON}/accounts/${COMMERCE_ACCOUNT}/transactions`;
+    await expect(paginate(url, 2)).rejects.toThrow(`more than 2 pages at ${url}`);
   });
 });
 
@@ -133,14 +91,14 @@ describe("PdfMatcher", () => {
   it("matches by hash, reports what it tried, and downloads again only when the file changes", async () => {
     let etag = '"v1"';
     const gets = serve(() => etag);
-    const m = new PdfMatcher(async () => [listed]);
+    const m = new PdfMatcher(async () => ({ urls: [listed], unread: [] }));
 
     const miss = await m.match("00".repeat(32), [guessed]);
     expect(miss).toEqual({
       matched: false,
       tried: [
-        { url: listed, result: `sha256 ${memo}` },
-        { url: guessed, result: "HTTP 404" },
+        { url: listed, sha256: memo },
+        { url: guessed, error: "HTTP 404" },
       ],
     });
     const hit = await m.match(memo, [guessed]);
@@ -152,12 +110,11 @@ describe("PdfMatcher", () => {
     expect(gets).toHaveLength(2);
   });
 
-  it("keeps going when discovery fails", async () => {
+  it("tries the expected addresses when the GDP page can't be read, and says that it couldn't", async () => {
     serve(() => '"v1"');
-    const m = new PdfMatcher(async () => {
-      throw new Error("page down");
-    });
-    const r = await m.match(memo, [listed]);
-    expect(r.matched).toBe(true);
+    const unread = [{ url: "https://www.bea.gov/data/gdp/gross-domestic-product", error: "HTTP 403" }];
+    const m = new PdfMatcher(async () => ({ urls: [], unread }));
+    expect((await m.match(memo, [listed])).matched).toBe(true);
+    expect(await m.match("00".repeat(32), [listed])).toEqual({ matched: false, tried: [...unread, { url: listed, sha256: memo }] });
   });
 });

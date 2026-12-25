@@ -8,7 +8,7 @@ import {
   type HorizonTransaction,
   type OfficialPosting,
 } from "@first-print/core";
-import { BEA_BASE, discoverGdpPdfs, downloadPdf, type DownloadedPdf } from "./bea";
+import { BEA_BASE, discoverGdpPdfs, downloadPdf, type Discovery, type DownloadedPdf, type Tried } from "./bea";
 import { fetchTransaction } from "./horizon";
 import { fetchJson, fetchWithRetry } from "./http";
 
@@ -90,7 +90,7 @@ interface Seen {
 
 export type LiveMatch =
   | { matched: true; pdf: DownloadedPdf }
-  | { matched: false; tried: Array<{ url: string; result: string }> };
+  | { matched: false; tried: Tried[] };
 
 /**
  * Matches memos against the PDFs BEA currently serves. A PDF is downloaded
@@ -100,22 +100,17 @@ export type LiveMatch =
 export class PdfMatcher {
   private readonly seen = new Map<string, Seen>();
 
-  constructor(private readonly discover: () => Promise<string[]> = () => discoverGdpPdfs({ includeArchive: false })) {}
+  constructor(private readonly discover: () => Promise<Discovery> = discoverGdpPdfs) {}
 
   async match(memoHex: string, extraUrls: readonly string[] = []): Promise<LiveMatch> {
     const memo = memoHex.toLowerCase();
-    const tried: Array<{ url: string; result: string }> = [];
-    let listed: string[] = [];
-    try {
-      listed = await this.discover();
-    } catch (e) {
-      tried.push({ url: "(gdp page)", result: `discovery failed: ${(e as Error).message}` });
-    }
-    for (const url of [...new Set([...listed, ...extraUrls])]) {
+    const { urls, unread } = await this.discover();
+    const tried = [...unread];
+    for (const url of new Set([...urls, ...extraUrls])) {
       try {
         const head = await fetchWithRetry(url, { retries: 1, timeoutMs: 30_000, method: "HEAD" });
         if (!head.ok) {
-          tried.push({ url, result: `HTTP ${head.status}` });
+          tried.push({ url, error: `HTTP ${head.status}` });
           continue;
         }
         const etag = head.headers.get("etag");
@@ -127,9 +122,9 @@ export class PdfMatcher {
           this.seen.set(url, s);
         }
         if (s.pdf.sha256 === memo) return { matched: true, pdf: s.pdf };
-        tried.push({ url, result: `sha256 ${s.pdf.sha256}` });
+        tried.push({ url, sha256: s.pdf.sha256 });
       } catch (e) {
-        tried.push({ url, result: `error: ${(e as Error).message}` });
+        tried.push({ url, error: (e as Error).message });
       }
     }
     return { matched: false, tried };

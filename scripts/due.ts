@@ -6,7 +6,7 @@
 import type { Deployment, MarketRecord } from "@first-print/chain";
 import type { OfficialPosting } from "@first-print/core";
 import { extractReleaseFromPdf } from "@first-print/core/extract";
-import type { DownloadedPdf, LiveMatch } from "@first-print/watcher";
+import { triedLines, type DownloadedPdf, type LiveMatch } from "@first-print/watcher";
 import { isRecorded, marketClosed } from "./live-state";
 import type { Release } from "./next-markets";
 
@@ -59,7 +59,7 @@ export async function matchRelease(
   for (const posting of postings) {
     const m = await match(posting);
     if (!m.matched) {
-      log(`posting ${posting.tx_hash} memo ${posting.memo_hex}: no file of BEA's has this hash${m.tried.map((t) => `\n    ${t.url}: ${t.result}`).join("")}`);
+      log(`posting ${posting.tx_hash} memo ${posting.memo_hex}: no file of BEA's has this hash${triedLines(m.tried)}`);
       continue;
     }
     const { growth } = await extractReleaseFromPdf(m.pdf.bytes);
