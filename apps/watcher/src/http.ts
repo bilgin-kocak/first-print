@@ -1,4 +1,7 @@
-/** Small fetch helpers with timeouts and bounded retries (network errors and 5xx/429 only). */
+/**
+ * Small fetch helpers with timeouts and bounded retries (network errors and 5xx/429 only). An answer
+ * is read to its end first, so both also cover a body that stalls or breaks off.
+ */
 
 export interface FetchOptions {
   retries?: number;
@@ -31,11 +34,11 @@ export async function fetchWithRetry(url: string, opts: FetchOptions = {}): Prom
         headers: opts.headers,
         signal: controller.signal,
       });
-      if (res.status === 429 || res.status >= 500) {
-        lastError = new HttpError(url, res.status, await res.text());
-      } else {
-        return res;
-      }
+      const body = await res.arrayBuffer();
+      const { status, statusText, headers } = res;
+      if (status !== 429 && status < 500)
+        return new Response(body.byteLength > 0 ? body : null, { status, statusText, headers });
+      lastError = new HttpError(url, status, new TextDecoder().decode(body));
     } catch (e) {
       lastError = e;
     } finally {
