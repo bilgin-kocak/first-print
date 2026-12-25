@@ -1,6 +1,6 @@
 /** Reads Stellar mainnet through Horizon. */
-import type { HorizonOperation, HorizonTransaction } from "@first-print/core";
-import { fetchJson } from "./http";
+import type { HorizonOperation, HorizonTransaction, OfficialPosting } from "@first-print/core";
+import { fetchJson, HttpError } from "./http";
 
 export interface Page<T> {
   _embedded: { records: T[] };
@@ -19,6 +19,13 @@ export interface HorizonRoot {
 export interface TransactionWithOps {
   tx: HorizonTransaction;
   ops: HorizonOperation[];
+}
+
+/** A mainnet transaction and where it was read. */
+export interface FoundTransaction extends TransactionWithOps {
+  source: OfficialPosting["data_source"];
+  /** The same in words. */
+  from: string;
 }
 
 /**
@@ -46,6 +53,23 @@ export async function fetchTransaction(horizon: string, hash: string): Promise<T
     `${horizon}/transactions/${hash}/operations?limit=200`,
   );
   return { tx, ops };
+}
+
+/**
+ * The same, or undefined where Horizon has no such transaction. SDF's keeps about 13 months, so
+ * every transaction comes to that; `archiveTransaction` still finds it then.
+ */
+export async function horizonTransaction(
+  horizon: string,
+  hash: string,
+): Promise<FoundTransaction | undefined> {
+  try {
+    const found = await fetchTransaction(horizon, hash);
+    return { ...found, source: "horizon", from: "Horizon mainnet" };
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 404) return undefined;
+    throw e;
+  }
 }
 
 /** Every transaction that involves the account, oldest first, as far back as Horizon keeps them. */

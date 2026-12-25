@@ -14,13 +14,7 @@ import {
 } from "@first-print/core";
 import { accountHistory, type HorizonRoot, type TransactionWithOps } from "./horizon";
 import { fetchJson } from "./http";
-import {
-  paths,
-  readJson,
-  writeJson,
-  type ArchivePostingsFile,
-  type PostingsFile,
-} from "./fixtures";
+import { paths, readJson, writeJson, type PostingsFile } from "./fixtures";
 
 const POSTING_RULE =
   "successful AND source_account = account AND memo_type = hash AND every operation is a payment from the account to itself";
@@ -48,6 +42,7 @@ function classifyAll(history: readonly TransactionWithOps[]) {
       ledger: tx.ledger,
       created_at: tx.created_at,
       reason: c.reason,
+      source_sequence: tx.source_account_sequence,
       data_source: "horizon",
     });
   }
@@ -56,24 +51,23 @@ function classifyAll(history: readonly TransactionWithOps[]) {
 
 /**
  * An account numbers its transactions without a gap. So these numbers show
- * whether Horizon left out one that the account sent, which could be a
- * posting. Then this throws, because a list with a hole in it would mislead.
+ * whether the list lacks one that the account sent, which could be a posting.
+ * Then this throws, because a list with a hole in it would mislead.
  */
 function checkSequence(
-  history: readonly TransactionWithOps[],
+  sent: ReadonlyArray<{ source_sequence: string }>,
   accountSequence: string,
 ): PostingsFile["sequence_check"] {
-  const sent = history
-    .filter(({ tx }) => tx.source_account === COMMERCE_ACCOUNT)
-    .map(({ tx }) => BigInt(tx.source_account_sequence));
-  const sorted = [...new Set(sent)].sort((a, b) => (a < b ? -1 : 1));
+  const sorted = [...new Set(sent.map((x) => BigInt(x.source_sequence)))].sort((a, b) =>
+    a < b ? -1 : 1,
+  );
   const [first, last] = [sorted[0], sorted.at(-1)];
   const missing = sequenceGaps(sorted).map(([a, b]) => `${a} to ${b}`);
   if (last !== undefined && last < BigInt(accountSequence))
     missing.push(`${last + 1n} to ${accountSequence}`);
   if (missing.length)
     throw new Error(
-      `Horizon left out transactions that ${COMMERCE_ACCOUNT} sent, with the numbers ${missing.join(", ")}. Nothing was written; scan again`,
+      `transactions that ${COMMERCE_ACCOUNT} sent are missing, with the numbers ${missing.join(", ")}. Nothing was written. Scan again; one that Horizon no longer has is in the history archive`,
     );
   return {
     first_seen: first?.toString() ?? null,
@@ -83,10 +77,20 @@ function checkSequence(
   };
 }
 
+/** Both lists, oldest first. What an earlier scan found stays, also once Horizon has dropped it. */
+function merged<T extends { tx_hash: string; ledger: number }>(
+  listed: readonly T[],
+  seen: readonly T[],
+): T[] {
+  const byHash = new Map([...listed, ...seen].map((x) => [x.tx_hash, x]));
+  return [...byHash.values()].sort((a, b) => a.ledger - b.ledger);
+}
+
 /**
- * Scans Horizon (mainnet) and writes the file. Postings that are older than
- * what Horizon keeps come from fixtures/commerce/archive-postings.json, which
- * was read from SDF's public history archive.
+ * Scans Horizon (mainnet) and brings the file up to date. Horizon keeps about
+ * 13 months. The three transactions that it had already dropped at the first
+ * scan were read from SDF's public history archive
+ * (fixtures/commerce/archive-postings.json).
  */
 export async function runScan(
   opts: { horizon?: string; out?: string; sampleOut?: string; root?: string } = {},
@@ -100,10 +104,10 @@ export async function runScan(
   const history = await accountHistory(horizon, COMMERCE_ACCOUNT);
   const scanned_at = isoSeconds();
 
-  const sequence_check = checkSequence(history, sequence);
-  const { postings, nonOfficial, rejected } = classifyAll(history);
-  const archive = readJson<ArchivePostingsFile>(p.archivePostings);
-  const onHorizon = new Set(postings.map((x) => x.tx_hash));
+  const seen = classifyAll(history);
+  const listed = readJson<PostingsFile>(p.postings);
+  const postings = merged(listed.postings, seen.postings);
+  const others = merged(listed.account_sourced_non_official, seen.nonOfficial);
   const file: PostingsFile = {
     account: COMMERCE_ACCOUNT,
     network: "pubnet",
@@ -118,21 +122,10 @@ export async function runScan(
       history_elder_ledger: root.history_elder_ledger,
     },
     account_sequence: sequence,
-    sequence_check,
-    postings: [...archive.postings.filter((x) => !onHorizon.has(x.tx_hash)), ...postings].sort(
-      (a, b) => a.ledger - b.ledger,
-    ),
-    account_sourced_non_official: [
-      ...archive.non_official.map(({ tx_hash, ledger, created_at, reason }) => ({
-        tx_hash,
-        ledger,
-        created_at,
-        reason,
-        data_source: "history-archive",
-      })),
-      ...nonOfficial,
-    ],
-    rejected,
+    sequence_check: checkSequence([...postings, ...others], sequence),
+    postings,
+    account_sourced_non_official: others,
+    rejected: seen.rejected,
   };
   writeJson(opts.out ?? p.postings, file);
   if (opts.sampleOut) {

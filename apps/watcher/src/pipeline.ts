@@ -1,7 +1,7 @@
 /**
  * The fail-closed path from a PDF to a proposable vintage: hash the bytes,
  * find the official Commerce posting whose memo is that hash, read the
- * posting again on Horizon mainnet, extract, and check that the times agree.
+ * posting again from mainnet, extract, and check that the times agree.
  */
 import {
   classifyTransaction,
@@ -14,12 +14,14 @@ import {
   type GdpExtraction,
   type ReleaseFigure,
 } from "@first-print/core/extract";
-import { fetchTransaction } from "./horizon";
+import { archiveTransaction } from "./archive";
 import { paths, readJson, type PostingsFile } from "./fixtures";
+import { horizonTransaction } from "./horizon";
 
 /**
- * The document or its posting doesn't check out, so there is nothing to sign. Trying again won't
- * help.
+ * The document or its posting doesn't check out as it is now, so there is nothing to sign. Trying
+ * again helps only if one of them has changed: an archive page, for example, is updated some time
+ * after the release.
  */
 export class RefusedError extends Error {
   constructor(readonly reason: string) {
@@ -41,20 +43,17 @@ export async function prepareGdp(
   const postings = opts.postings ?? readJson<PostingsFile>(paths(opts.root).postings).postings;
   const listed = postings.find((p) => p.memo_hex === docSha256);
   if (!listed) throw new RefusedError(`no official Commerce posting has memo ${docSha256}`);
-  if (listed.data_source !== "horizon") {
-    throw new RefusedError(
-      `posting ${listed.tx_hash} predates Horizon's history; check it with fp verify`,
-    );
-  }
 
-  // The list says where to look. What gets signed is what Horizon says now.
-  const { tx, ops } = await fetchTransaction(opts.horizon, listed.tx_hash);
-  const c = classifyTransaction(tx, ops);
-  if (!c.official)
-    throw new RefusedError(`${listed.tx_hash} is not an official posting (${c.reason})`);
-  const { posting } = c;
+  // The list says where to look. What gets signed is what the network says now.
+  const { tx_hash, ledger } = listed;
+  const found =
+    (await horizonTransaction(opts.horizon, tx_hash)) ??
+    (await archiveTransaction(tx_hash, ledger));
+  const c = classifyTransaction(found.tx, found.ops);
+  if (!c.official) throw new RefusedError(`${tx_hash} is not an official posting (${c.reason})`);
+  const posting = { ...c.posting, data_source: found.source };
   if (posting.memo_hex !== docSha256)
-    throw new RefusedError("memo on Horizon differs from the document hash");
+    throw new RefusedError("the memo on chain differs from the document hash");
 
   const r = (await extractReleaseFromPdf(pdf))[opts.figure ?? "growth"];
   if (!r.ok) throw new RefusedError(`extraction failed (${r.reason})`);

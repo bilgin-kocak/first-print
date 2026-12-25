@@ -15,7 +15,6 @@ export function repoRoot(start: string = process.cwd()): string {
 
 export const paths = (root = repoRoot()) => ({
   postings: join(root, "fixtures/commerce/postings.json"),
-  archivePostings: join(root, "fixtures/commerce/archive-postings.json"),
   horizonSample: join(root, "fixtures/commerce/horizon-sample.json"),
   beaDir: join(root, "fixtures/bea"),
   beaSources: join(root, "fixtures/bea/sources.json"),
@@ -43,12 +42,14 @@ export interface PostingsFile {
     last_equals_account_sequence: boolean;
   };
   postings: Array<OfficialPosting & { archive?: ArchiveRef }>;
+  /** What else the account has sent. */
   account_sourced_non_official: Array<{
     tx_hash: string;
     ledger: number;
     created_at: string;
     reason: string;
-    data_source?: string;
+    source_sequence: string;
+    data_source: OfficialPosting["data_source"];
   }>;
   rejected: Record<string, number>;
 }
@@ -58,18 +59,6 @@ export interface ArchiveRef {
   checkpoint: string;
   files: string[];
   note: string;
-}
-
-export interface ArchivePostingsFile {
-  description: string;
-  postings: Array<OfficialPosting & { archive: ArchiveRef }>;
-  non_official: Array<{
-    tx_hash: string;
-    ledger: number;
-    created_at: string;
-    reason: string;
-    archive: ArchiveRef;
-  }>;
 }
 
 export interface BeaSource {

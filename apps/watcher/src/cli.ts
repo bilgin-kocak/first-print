@@ -43,9 +43,7 @@ program
     }
     console.log(`  rejected: ${JSON.stringify(file.rejected)}`);
     const { first_seen, last_seen } = file.sequence_check;
-    console.log(
-      `  the account's own transactions in this window: numbers ${first_seen} to ${last_seen}, none missing`,
-    );
+    console.log(`  the account's own transactions: ${first_seen} to ${last_seen}, none missing`);
   });
 
 program

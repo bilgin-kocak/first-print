@@ -1,8 +1,9 @@
 /**
  * Reads a transaction from a Stellar history archive (SEP-free, plain HTTPS +
- * gzip + XDR), for postings older than SDF Horizon's retention window. The
- * result is shaped like Horizon's records so the same classification rule
- * (core `classifyTransaction`) decides whether it is an official posting.
+ * gzip + XDR), for postings that SDF's Horizon no longer keeps. It holds about
+ * 13 months, so every posting comes to that. The result is shaped like
+ * Horizon's records, so the same classification rule (core
+ * `classifyTransaction`) decides whether it is an official posting.
  */
 import { gunzipSync } from "node:zlib";
 import {
@@ -18,6 +19,7 @@ import {
   xdr,
   type Transaction,
 } from "@stellar/stellar-sdk";
+import type { FoundTransaction } from "./horizon";
 import { fetchWithRetry, HttpError } from "./http";
 
 export const SDF_ARCHIVE = "https://history.stellar.org/prd/core-live/core_live_001";
@@ -77,45 +79,36 @@ function envelopes(entry: xdr.TransactionHistoryEntry): xdr.TransactionEnvelope[
   return out;
 }
 
-export interface ArchiveTransaction {
-  tx: HorizonTransaction;
-  ops: HorizonOperation[];
-  /** Files read, for the record. */
-  files: string[];
-}
-
 /**
- * Finds `txHash` in the checkpoint, checks its result, and returns it in
- * Horizon's shape. `created_at` is the ledger's close time from the ledger
- * file. Throws if the transaction is not in the checkpoint.
+ * Finds `txHash` in the checkpoint that holds `ledger`, checks its result, and
+ * returns it in Horizon's shape. `created_at` is the ledger's close time from
+ * the ledger file. Throws if the transaction is not in the checkpoint: the
+ * archive has no index of hashes, so without the right ledger nothing is found.
  */
 export async function archiveTransaction(
   txHash: string,
-  opts: { checkpoint: string; archive?: string; passphrase?: string },
-): Promise<ArchiveTransaction> {
-  const archive = opts.archive ?? SDF_ARCHIVE;
-  const passphrase = opts.passphrase ?? Networks.PUBLIC;
+  ledger: number,
+  archive = SDF_ARCHIVE,
+): Promise<FoundTransaction> {
+  const checkpoint = checkpointFor(ledger);
   const want = txHash.toLowerCase();
-  const files = (["transactions", "results", "ledger"] as const).map(
-    (k) => `${archive}/${archivePath(k, opts.checkpoint)}`,
-  );
 
   let found:
     { ledger: number; tx: Transaction; outer: Transaction | FeeBumpTransaction } | undefined;
-  for (const rec of xdrRecords(await fetchArchiveFile(archive, "transactions", opts.checkpoint))) {
+  for (const rec of xdrRecords(await fetchArchiveFile(archive, "transactions", checkpoint))) {
     const entry = xdr.TransactionHistoryEntry.fromXdr(rec);
     for (const env of envelopes(entry)) {
-      const outer = TransactionBuilder.fromXDR(env.toXdr("base64"), passphrase);
+      const outer = TransactionBuilder.fromXDR(env.toXdr("base64"), Networks.PUBLIC);
       if (bytesToHex(outer.hash()) !== want) continue;
       const tx = outer instanceof FeeBumpTransaction ? outer.innerTransaction : outer;
       found = { ledger: entry.ledgerSeq, tx, outer };
     }
     if (found) break;
   }
-  if (!found) throw new Error(`transaction ${want} is not in checkpoint ${opts.checkpoint}`);
+  if (!found) throw new Error(`transaction ${want} is not in checkpoint ${checkpoint}`);
 
   let successful: boolean | undefined;
-  for (const rec of xdrRecords(await fetchArchiveFile(archive, "results", opts.checkpoint))) {
+  for (const rec of xdrRecords(await fetchArchiveFile(archive, "results", checkpoint))) {
     const entry = xdr.TransactionHistoryResultEntry.fromXdr(rec);
     if (entry.ledgerSeq !== found.ledger) continue;
     const pair = entry.txResultSet.results.find(
@@ -127,10 +120,10 @@ export async function archiveTransaction(
         pair.result.result.type === "txFeeBumpInnerSuccess";
   }
   if (successful === undefined)
-    throw new Error(`no result for ${want} in checkpoint ${opts.checkpoint}`);
+    throw new Error(`no result for ${want} in checkpoint ${checkpoint}`);
 
   let closeTime: bigint | undefined;
-  for (const rec of xdrRecords(await fetchArchiveFile(archive, "ledger", opts.checkpoint))) {
+  for (const rec of xdrRecords(await fetchArchiveFile(archive, "ledger", checkpoint))) {
     const entry = xdr.LedgerHeaderHistoryEntry.fromXdr(rec);
     if (entry.header.ledgerSeq === found.ledger) closeTime = entry.header.scpValue.closeTime;
   }
@@ -172,5 +165,10 @@ export async function archiveTransaction(
       asset_issuer: native ? undefined : op.asset.getIssuer(),
     };
   });
-  return { tx, ops, files };
+  return {
+    tx,
+    ops,
+    source: "history-archive",
+    from: `SDF history archive checkpoint ${checkpoint}`,
+  };
 }

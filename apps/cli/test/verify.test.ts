@@ -316,11 +316,12 @@ describe("fp verify (online)", () => {
       },
     ]);
     internet({ posting: [] });
-    expect((await verifyPosting(SECOND_TX, online)).rows).toEqual([
+    expect((await verifyPosting("ab".repeat(32), online)).rows).toEqual([
       {
         ok: false,
         check: "Commerce posting",
-        detail: "not on Horizon, and no history-archive checkpoint is recorded for it",
+        detail:
+          "not on Horizon, and not one of the committed postings, which are the only ones that can be looked up in the history archive",
       },
     ]);
   });

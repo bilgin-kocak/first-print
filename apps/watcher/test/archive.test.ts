@@ -61,7 +61,8 @@ describe("history archive", () => {
     it(`re-derives the ${p.posted_at} posting from archive records`, async () => {
       serveArchive();
       expect(checkpointFor(p.ledger)).toBe(p.archive.checkpoint);
-      const { tx, ops } = await archiveTransaction(p.tx_hash, { checkpoint: p.archive.checkpoint });
+      const { tx, ops, from } = await archiveTransaction(p.tx_hash, p.ledger);
+      expect(from).toBe(`SDF history archive checkpoint ${p.archive.checkpoint}`);
       const c = classifyTransaction(tx, ops);
       expect(c.official).toBe(true);
       if (!c.official) return;
@@ -77,8 +78,8 @@ describe("history archive", () => {
 
   it("fails when the transaction is not in the checkpoint", async () => {
     serveArchive();
-    await expect(archiveTransaction("00".repeat(32), { checkpoint: "037f3cbf" })).rejects.toThrow(
-      "not in checkpoint",
+    await expect(archiveTransaction("00".repeat(32), 58670266)).rejects.toThrow(
+      "not in checkpoint 037f3cbf",
     );
   });
 });

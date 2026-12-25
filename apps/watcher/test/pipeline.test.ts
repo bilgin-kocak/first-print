@@ -116,6 +116,23 @@ describe("PDF to signed claim", () => {
     ).toEqual(real);
   });
 
+  it("reads a posting that Horizon no longer has from the history archive", async () => {
+    const real = postingOf("gdp2q25-2nd.pdf");
+    const late: OfficialPosting = { ...real, posted_at: "2025-09-01T00:00:00Z" };
+    vi.stubGlobal("fetch", new FakeHorizon().fetch());
+    const { posting, extraction } = await prepareGdp(pdfOf("gdp2q25-2nd.pdf"), {
+      ...where,
+      postings: [late],
+    });
+    expect(posting).toMatchObject({
+      tx_hash: real.tx_hash,
+      ledger: real.ledger,
+      posted_at: real.posted_at,
+      data_source: "history-archive",
+    });
+    expect(extraction).toMatchObject({ label: "SECOND", period: 20252 });
+  });
+
   it("maps a vintage onto the generated client's field names", () => {
     const v = gdpVintage(
       {
@@ -156,21 +173,13 @@ describe("what is refused", () => {
     expect(await refusal(pdf)).toBe(`no official Commerce posting has memo ${sha256Hex(pdf)}`);
   });
 
-  it("a posting that Horizon no longer has, because its record can't be read again", async () => {
-    const old = postingOf("gdp2q25-2nd.pdf");
-    expect(old.data_source).toBe("history-archive");
-    expect(await refusal(pdfOf("gdp2q25-2nd.pdf"))).toBe(
-      `posting ${old.tx_hash} predates Horizon's history; check it with fp verify`,
-    );
-  });
-
   it("a listed posting that Horizon shows to be something else", async () => {
     horizonSays({ op: { to: "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH" } });
     expect(await refusal(pdfOf(file))).toBe(
       `${posting.tx_hash} is not an official posting (payment is not to itself)`,
     );
     horizonSays({ tx: { memo: Buffer.alloc(32, 7).toString("base64") } });
-    expect(await refusal(pdfOf(file))).toBe("memo on Horizon differs from the document hash");
+    expect(await refusal(pdfOf(file))).toBe("the memo on chain differs from the document hash");
   });
 
   it("a document that its extractor can't read", async () => {

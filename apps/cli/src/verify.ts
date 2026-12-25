@@ -1,8 +1,8 @@
 /**
  * fp verify (SPEC §6.3): an independent check that anyone can run. It reads
- * the posting from mainnet (Horizon, or SDF's history archive for postings
- * older than Horizon keeps), downloads the PDF from bea.gov, hashes and
- * extracts it, and compares the result with the oracle's record.
+ * the posting from mainnet (Horizon, or SDF's history archive once Horizon no
+ * longer has it), downloads the PDF from bea.gov, hashes and extracts it, and
+ * compares the result with the oracle's record.
  */
 import type { Vintage } from "@first-print/bindings/oracle";
 import {
@@ -21,15 +21,13 @@ import {
 } from "@first-print/core/extract";
 import {
   HttpError,
-  SDF_ARCHIVE,
   archiveTransaction,
   downloadPdf,
-  fetchTransaction,
+  horizonTransaction,
   matchMemo,
   officialPostingsSince,
   paths,
   readJson,
-  type ArchivePostingsFile,
   type BeaIndexFile,
   type PostingsFile,
 } from "@first-print/watcher";
@@ -94,66 +92,34 @@ export interface VerifyResult {
   extraction?: GdpExtraction;
 }
 
-/** The postings in the repo: Horizon's, and older ones that were read from the history archive. */
-function committedPostings(root: string): OfficialPosting[] {
-  const p = paths(root);
-  return [
-    ...readJson<PostingsFile>(p.postings).postings,
-    ...readJson<ArchivePostingsFile>(p.archivePostings).postings,
-  ];
-}
-
-/**
- * The transaction from Horizon or, when it is older than Horizon keeps, from the history archive.
- */
-async function readTransaction(txHash: string, o: VerifyOptions) {
-  try {
-    return {
-      ...(await fetchTransaction(o.horizon, txHash)),
-      source: "horizon",
-      from: "Horizon mainnet",
-    } as const;
-  } catch (e) {
-    if (!(e instanceof HttpError && e.status === 404)) throw e;
-  }
-  const known = readJson<ArchivePostingsFile>(paths(o.root).archivePostings).postings.find(
-    (x) => x.tx_hash === txHash,
-  );
-  if (!known) return undefined;
-  const { checkpoint } = known.archive;
-  const { tx, ops } = await archiveTransaction(txHash, {
-    checkpoint,
-    archive: o.archive ?? SDF_ARCHIVE,
-  });
-  return {
-    tx,
-    ops,
-    source: "history-archive",
-    from: `SDF history archive checkpoint ${checkpoint}`,
-  } as const;
-}
+const committedPostings = (root: string): OfficialPosting[] =>
+  readJson<PostingsFile>(paths(root).postings).postings;
 
 async function readPosting(
   txHash: string,
   o: VerifyOptions,
 ): Promise<{ row: Row; posting?: OfficialPosting }> {
   const row = (ok: boolean, detail: string): Row => ({ ok, check: "Commerce posting", detail });
+  const known = committedPostings(o.root).find((x) => x.tx_hash === txHash);
   if (o.offline) {
-    const posting = committedPostings(o.root).find((x) => x.tx_hash === txHash);
-    if (!posting)
-      return { row: row(false, "not in the committed fixtures (run without --offline)") };
+    if (!known) return { row: row(false, "not in the committed fixtures (run without --offline)") };
     return {
-      posting,
+      posting: known,
       row: row(
         true,
-        `from fixtures (offline, not re-fetched): ledger ${posting.ledger}, ${posting.posted_at}`,
+        `from fixtures (offline, not re-fetched): ledger ${known.ledger}, ${known.posted_at}`,
       ),
     };
   }
-  const found = await readTransaction(txHash, o);
+  const found =
+    (await horizonTransaction(o.horizon, txHash)) ??
+    (known && (await archiveTransaction(txHash, known.ledger, o.archive)));
   if (!found)
     return {
-      row: row(false, "not on Horizon, and no history-archive checkpoint is recorded for it"),
+      row: row(
+        false,
+        "not on Horizon, and not one of the committed postings, which are the only ones that can be looked up in the history archive",
+      ),
     };
   const c = classifyTransaction(found.tx, found.ops);
   if (!c.official) return { row: row(false, `not an official posting: ${c.reason}`) };
@@ -347,9 +313,8 @@ export async function postingsOnDate(
   horizon?: string,
 ): Promise<string[]> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("expected YYYY-MM-DD");
-  const on = (all: readonly OfficialPosting[]) => [
-    ...new Set(all.filter((x) => x.posted_at.startsWith(date)).map((x) => x.tx_hash)),
-  ];
+  const on = (all: readonly OfficialPosting[]) =>
+    all.filter((x) => x.posted_at.startsWith(date)).map((x) => x.tx_hash);
   const known = on(committedPostings(root));
   if (known.length > 0 || !horizon) return known;
   return on((await officialPostingsSince(horizon, `${date}T00:00:00Z`)).postings);
