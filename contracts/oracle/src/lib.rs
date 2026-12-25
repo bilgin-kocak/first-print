@@ -561,7 +561,8 @@ impl Oracle {
         )?;
         // Taking the bond before storing the dispute is safe. The host refuses
         // a call back into a contract that is still running, and a failure
-        // further down undoes the transfer.
+        // further down undoes the transfer. When the token refuses, its code
+        // comes back: 10, too little balance, reads as `DuplicateSigner` here.
         if cfg.bond_amount > 0 {
             token::Client::new(&env, &cfg.bond_token).transfer(
                 &challenger,

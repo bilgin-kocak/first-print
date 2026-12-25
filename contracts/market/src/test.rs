@@ -10,7 +10,8 @@ use soroban_sdk::{
     contract, contractimpl, symbol_short,
     testutils::{
         storage::{Instance as _, Persistent as _},
-        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _,
+        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, IssuerFlags,
+        Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
     vec,
@@ -90,7 +91,9 @@ fn setup<'a>() -> Setup<'a> {
     env.mock_all_auths();
     env.ledger().set_timestamp(T0);
     let admin = Address::generate(&env);
-    let token = env.register_stellar_asset_contract_v2(admin).address();
+    let asset = env.register_stellar_asset_contract_v2(admin);
+    asset.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let token = asset.address();
     let oracle = env.register(MockOracle, ());
     let id = env.register(MarketContract, (oracle.clone(), token.clone()));
     Setup {
@@ -350,6 +353,19 @@ fn bet_errors() {
     );
 }
 
+/// The error is the token's, whose code 10 means too little balance.
+#[test]
+fn a_bet_above_the_balance_counts_for_nothing() {
+    let s = setup();
+    let id = s.create();
+    let u = s.user(4);
+    let answer = s.client.try_bet(&u, &id, &Side::Yes, &5);
+    assert_eq!(answer, Err(Ok(Error::SeriesUnknown)));
+    assert_eq!(s.balance(&u), 4);
+    assert_eq!(s.client.market(&id).yes_pool, 0);
+    assert_eq!(s.client.position(&id, &u), Position::default());
+}
+
 #[test]
 fn bet_requires_the_users_auth() {
     let s = setup();
@@ -559,6 +575,21 @@ fn claim_errors() {
     let (id, a, ..) = funded(&s);
     assert_eq!(s.client.try_claim(&a, &id), Err(Ok(Error::NotSettled)));
     assert_eq!(s.client.try_claim(&a, &5), Err(Ok(Error::MarketNotFound)));
+}
+
+/// A frozen account stands for any that can't take the money.
+#[test]
+fn a_payout_that_the_token_refused_can_be_claimed_again() {
+    let s = setup();
+    let (id, a, ..) = funded(&s);
+    s.mock.set(&s.ready(44));
+    s.client.settle(&id);
+    let token = StellarAssetClient::new(&s.env, &s.token);
+    token.set_authorized(&a, &false);
+    assert!(s.client.try_claim(&a, &id).is_err());
+    assert!(!s.client.position(&id, &a).claimed);
+    token.set_authorized(&a, &true);
+    assert_eq!(s.client.claim(&a, &id), 150);
 }
 
 #[test]

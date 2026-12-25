@@ -361,7 +361,8 @@ impl MarketContract {
     // The user signs, and `amount` moves from them into the contract. They may
     // bet again, also on the other side. Refuses an amount below 1
     // (`InvalidAmount`), an unknown market (`MarketNotFound`) and every bet
-    // from `betting_closes_at` on (`BettingClosed`).
+    // from `betting_closes_at` on (`BettingClosed`). When the token refuses, its
+    // code comes back: 10, too little balance, reads as `SeriesUnknown` here.
     pub fn bet(env: Env, user: Address, id: u64, side: Side, amount: i128) -> Result<(), Error> {
         bump_instance(&env);
         user.require_auth();

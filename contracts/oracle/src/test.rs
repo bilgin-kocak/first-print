@@ -9,7 +9,8 @@ use soroban_sdk::{
     symbol_short,
     testutils::{
         storage::{Instance as _, Persistent as _},
-        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _,
+        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, IssuerFlags,
+        Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
     vec, Event, IntoVal,
@@ -50,6 +51,7 @@ pub fn setup_with<'a>(nkeys: u32, threshold: u32, bond: i128) -> Setup<'a> {
     env.ledger().set_sequence_number(1_000);
     let admin = Address::generate(&env);
     let sac = env.register_stellar_asset_contract_v2(admin.clone());
+    sac.issuer().set_flag(IssuerFlags::RevocableFlag);
     let keys: std::vec::Vec<SigningKey> = (0..nkeys).map(test_key).collect();
     let id = env.register(
         Oracle,
@@ -954,6 +956,20 @@ fn challenge_errors() {
     );
 }
 
+/// The error is the token's, whose code 10 means too little balance.
+#[test]
+fn a_challenger_who_cant_pay_the_bond_freezes_nothing() {
+    let s = setup();
+    let env = &s.env;
+    s.propose(Q3, &s.adv());
+    let c = Address::generate(env);
+    let reason = BytesN::from_array(env, &[7; 32]);
+    let adv = symbol_short!("ADV");
+    let answer = s.client.try_challenge(&c, &gdp(env), &Q3, &adv, &reason);
+    assert_eq!(answer, Err(Ok(Error::DuplicateSigner)));
+    assert_eq!(s.status("ADV"), Status::Proposed);
+}
+
 #[test]
 fn challenge_without_bond_moves_no_tokens() {
     let s = setup_with(3, 2, 0);
@@ -1028,6 +1044,24 @@ fn resolve_dispute_void_refunds_challenger() {
     let v = s.client.vintages(&gdp(env), &Q3).get(0).unwrap();
     assert_eq!(v.status, Status::Voided);
     assert_eq!(s.resolve(Policy::FirstPrint), Resolution::Pending);
+}
+
+/// A frozen account stands for any that can't take the money.
+#[test]
+fn a_dispute_stays_open_until_the_bond_can_go_back() {
+    let s = setup();
+    let env = &s.env;
+    s.propose(Q3, &s.adv());
+    let c = s.challenge("ADV");
+    let token = StellarAssetClient::new(env, &s.token);
+    let adv = symbol_short!("ADV");
+    let void = || s.client.try_resolve_dispute(&gdp(env), &Q3, &adv, &false);
+    token.set_authorized(&c, &false);
+    assert!(void().is_err());
+    assert_eq!(s.status("ADV"), Status::Disputed);
+    token.set_authorized(&c, &true);
+    assert_eq!(void(), Ok(Ok(())));
+    assert_eq!(s.balance(&c), BOND * 10);
 }
 
 #[test]
