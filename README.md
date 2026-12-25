@@ -98,13 +98,15 @@ flowchart LR
 4. The **oracle** stores the version as `Proposed`, and it reads as `Final` once the challenge window has passed. Until then anyone can dispute it, and the admin keeps it or voids it. No call changes a stored value or deletes a record: a revision is always a new version.
 5. A **market**, a note or any other contract asks the oracle for the version it named.
 
+Which file holds which rule is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and every function, error and event of the contracts in [docs/INTERFACE.md](docs/INTERFACE.md).
+
 <!-- BEGIN generated:policies -->
 
 | Policy | Answers with | Until then | Who writes this rule by hand today |
 |---|---|---|---|
 | `FirstPrint` | The first estimate that wasn't cancelled, once it is `Final` | `Pending`. If a dispute voids the first print, the answer waits for a corrected one. It never moves on to the second estimate. | [The US Treasury](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), for $2.19 trillion of inflation-protected bonds |
 | `Label(l)` | The estimate named `l`, for example `Label(SECOND)`, once it is `Final` | `Pending`, or `Unavailable` if that release was cancelled | [Kalshi on US growth](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), for 14.6 million contracts: the advance estimate |
-| `AsOf(t)` | The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed | `Pending` | [Kalshi's general terms](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), for 98.8% of its trading: what stood when the contract ended |
+| `AsOf(t)` | The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed. One that is recorded even later still changes the answer, so store the first one you get. | `Pending` | [Kalshi's general terms](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), for 98.8% of its trading: what stood when the contract ended |
 
 <!-- END generated:policies -->
 
@@ -338,7 +340,7 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 
 ## Limitations and roadmap
 
-- **No outside audit.** The contracts have tests, property tests and a fuzz target, but nobody else has reviewed them.
+- **No outside audit.** The contracts have tests, property tests and a fuzz target, but nobody else has reviewed them. [SECURITY.md](SECURITY.md) says what would count as a hole and how to report one.
 - **Two figures from BEA's release.** Extraction covers real GDP growth and the change in PCE prices, both as a quarter's change at an annual rate. Anything else is refused, not guessed.
 - **BEA's PDF is ending.** BEA says this release will be [posted in HTML only from January 2027](https://www.bea.gov/data/gdp/gross-domestic-product), and we found no statement of what Commerce will hash then. A second extractor already reads BEA's web page, and it agrees with the PDF on all 16 releases. But the memo stays the gate: until a document hashes to it, nothing is attested, and markets that wait for that estimate refund.
 - **Postings lag releases.** Commerce has posted between half an hour and more than a day after BEA publishes, so contracts settle that much later.

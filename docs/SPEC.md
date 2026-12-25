@@ -1,5 +1,7 @@
 # First Print — Build Prompt (Claude Code + Codex)
 
+> The brief this project started from on Dec 20, 2026. Only a few dates and times in it were corrected later. What was built instead or in addition is in [PLAN.md §3](PLAN.md#3-spec-clarifications-adopted), and how the code is put together in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 **Hackathon:** Stellar Hacks: Full Orbit (DoraHacks)
 **Deadline:** Dec 29, 2026, 23:00 Istanbul time (20:00 UTC). Plan to submit on Dec 28.
 **Pitch:** *When reality gets revised, which version should your smart contract believe?*

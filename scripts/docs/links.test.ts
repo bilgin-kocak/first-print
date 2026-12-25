@@ -9,7 +9,7 @@ const list = (dir: string, end: string) => readdirSync(join(root, dir)).filter((
 
 const REPO = "https://github.com/bilgin-kocak/first-print";
 const SITE = "https://bilgin-kocak.github.io/first-print/";
-const documents = ["README.md", "AGENTS.md", "scripts/README.md", "ops/README.md", ...list("docs", ".md")];
+const documents = [...list(".", ".md"), "scripts/README.md", "ops/README.md", ...list("docs", ".md")];
 const pages = [...list("apps/web/src", ".ts"), ...list("apps/web/src", ".tsx"), ...list("apps/web/src/components", ".tsx")].map(read).join("\n");
 
 /** The names GitHub gives a document's headings. */

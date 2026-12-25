@@ -1,6 +1,6 @@
 # AGENTS.md
 
-How to build, run and check First Print, for people and for coding agents. The design is in [docs/SPEC.md](docs/SPEC.md), the decisions that refine it are in [docs/PLAN.md](docs/PLAN.md) §3, and the trust assumptions are in [docs/TRUST_MODEL.md](docs/TRUST_MODEL.md).
+How to build, run and check First Print, for people and for coding agents. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says which file holds which rule, [docs/INTERFACE.md](docs/INTERFACE.md) lists what each contract offers, and [docs/TRUST_MODEL.md](docs/TRUST_MODEL.md) says whom you have to trust. The brief is in [docs/SPEC.md](docs/SPEC.md), and the decisions that refine it are in [docs/PLAN.md](docs/PLAN.md) §3.
 
 ## Prerequisites
 
@@ -67,11 +67,11 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 
 ### `pnpm test`
 
-Vitest, offline, less than a minute. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in them, the quoted evidence and the web app (jsdom). It also damages a copy of the fixtures, one file at a time, and expects `pnpm verify:fixtures` to notice.
+Vitest, offline, less than a minute. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in the documents, the interface reference, the quoted evidence and the web app (jsdom). It also damages a copy of the fixtures, one file at a time, and expects `pnpm verify:fixtures` to notice.
 
 ```
- Test Files  73 passed (73)
-      Tests  1165 passed (1165)
+ Test Files  74 passed (74)
+      Tests  1177 passed (1177)
 ```
 
 ### `pnpm test:rust`

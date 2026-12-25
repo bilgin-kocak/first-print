@@ -89,7 +89,7 @@ export function policiesBlock(i: Inputs): string {
       ],
       [
         "`AsOf(t)`",
-        "The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed",
+        "The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed. One that is recorded even later still changes the answer, so store the first one you get.",
         "`Pending`",
         `${link("Kalshi's general terms", STORY.terms)}, for ${percent(leave_out.contracts, contracts)} of its trading: what stood when the contract ended`,
       ],
