@@ -10,6 +10,7 @@ on:
       - apps/web/**
       - packages/core/**
       - packages/bindings/**
+      - packages/chain/**
       - deployments/**
       - fixtures/**
       # The page quotes the example contract and serves the logo and link preview.
@@ -20,8 +21,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -31,6 +30,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read # to ask whether Pages is enabled
     outputs:
       pages: ${{ steps.pages.outcome }}
     steps:
@@ -58,6 +60,9 @@ jobs:
     needs: build
     if: needs.build.outputs.pages == 'success'
     runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

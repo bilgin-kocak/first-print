@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # to publish the site with the result
 
 concurrency:
   group: live
@@ -37,7 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.ref_name }}
 
@@ -71,10 +72,10 @@ jobs:
               'https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-12-04&cosd=2026-10-01' || true
           } 2>&1 | tee "$log"
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         if: steps.req.outputs.action != 'probe'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.req.outputs.action != 'probe'
         with:
           node-version-file: .nvmrc
@@ -133,15 +134,8 @@ jobs:
 
       - name: Commit results
         if: always()
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "first-print-live[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          pnpm -s readme || echo "tables not regenerated"
-          git add ops/live README.md docs
-          if [ -d deployments ]; then git add deployments; fi
-          git commit -m "chore(live): record ${{ steps.req.outputs.action }} run ${{ github.run_id }}" || exit 0
-          for i in 1 2 3 4; do
-            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && exit 0
-            sleep $((i * 5))
-          done
-          exit 1
+          scripts/ci/commit-results.sh "chore(live): record ${{ steps.req.outputs.action }} run ${{ github.run_id }}"

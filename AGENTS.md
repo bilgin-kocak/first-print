@@ -209,9 +209,9 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 | `rehearsal.yml` | by hand | follows this file on a clean Linux machine and a clean Mac: installs, runs the tests and the offline checks, then `pnpm demo` on testnet |
 | `live.yml` | `ops/live/request.json` changes | runs one action on the live deployment, with keys derived from the secret, and commits the result. The actions are listed at the top of the file. |
 | `watch.yml` | `ops/live/watch.json` changes, or by hand | the live watch, in shifts, until its end date. It reads the deployment file once at its start, so restart it after a live action. |
-| `due.yml` | hourly in the week after each release in `fixtures/schedule/next.json`, or by hand | records the figures that the open markets wait for, settles those markets, and commits when something changed |
+| `due.yml` | hourly from Dec 28 to 31 and in the week after each release in `fixtures/schedule/next.json`, or by hand | records the figures that the open markets wait for, settles those markets, and commits when something changed |
 
-A push made by a workflow doesn't start another one. After `live.yml` commits a result, run `web.yml` by hand to publish it.
+The last three commit through `scripts/ci/commit-results.sh`. A push made by a workflow doesn't start another one, so the script asks `web.yml` to publish a changed deployment file.
 
 ## Troubleshooting
 

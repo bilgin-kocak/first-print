@@ -23,7 +23,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 1
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-2:
     needs: shift-1
@@ -31,7 +32,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 2
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-3:
     needs: shift-2
@@ -39,7 +41,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 3
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-4:
     needs: shift-3
@@ -47,7 +50,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 4
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-5:
     needs: shift-4
@@ -55,7 +59,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 5
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-6:
     needs: shift-5
@@ -63,7 +68,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 6
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-7:
     needs: shift-6
@@ -71,7 +77,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 7
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-8:
     needs: shift-7
@@ -79,7 +86,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 8
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-9:
     needs: shift-8
@@ -87,7 +95,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 9
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-10:
     needs: shift-9
@@ -95,7 +104,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 10
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-11:
     needs: shift-10
@@ -103,7 +113,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 11
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-12:
     needs: shift-11
@@ -111,7 +122,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 12
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-13:
     needs: shift-12
@@ -119,7 +131,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 13
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-14:
     needs: shift-13
@@ -127,7 +140,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 14
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-15:
     needs: shift-14
@@ -135,7 +149,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 15
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-16:
     needs: shift-15
@@ -143,7 +158,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 16
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-17:
     needs: shift-16
@@ -151,7 +167,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 17
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-18:
     needs: shift-17
@@ -159,7 +176,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 18
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-19:
     needs: shift-18
@@ -167,7 +185,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 19
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-20:
     needs: shift-19
@@ -175,7 +194,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 20
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-21:
     needs: shift-20
@@ -183,7 +203,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 21
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-22:
     needs: shift-21
@@ -191,7 +212,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 22
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-23:
     needs: shift-22
@@ -199,7 +221,8 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 23
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
 
   shift-24:
     needs: shift-23
@@ -207,4 +230,5 @@ jobs:
     uses: ./.github/workflows/watch-shift.yml
     with:
       shift: 24
-    secrets: inherit
+    secrets:
+      FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}

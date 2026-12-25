@@ -10,19 +10,22 @@ on:
       shift:
         type: number
         required: true
+    secrets:
+      FP_MASTER_SEED:
+        required: true
 
 jobs:
   watch:
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.ref_name }}
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -53,25 +56,9 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "first-print-live[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ops/live deployments
-          git commit -m "chore(live): watch run ${{ github.run_id }} shift ${{ inputs.shift }} (${{ steps.watch.outcome }})" || exit 0
-          for i in 1 2 3 4; do
-            if git pull --rebase origin "$BRANCH"; then
-              # Generated on top of what the branch holds now, so these files never conflict.
-              if pnpm -s readme; then
-                git add README.md docs
-                git commit -q --amend --no-edit
-              else
-                git checkout -q -- .
-              fi
-              if git push origin "HEAD:$BRANCH"; then
-                # A push with this token starts no workflow, so ask for the site's update.
-                git diff --quiet HEAD~1 -- deployments || gh workflow run web.yml --ref "$BRANCH" || echo "site update not started"
-                exit 0
-              fi
-            fi
-            sleep $((i * 5))
-          done
-          exit 1
+          scripts/ci/commit-results.sh "chore(live): watch run ${{ github.run_id }} shift ${{ inputs.shift }} (${{ steps.watch.outcome }})"
+
+      # A shift that can't even start would otherwise take the whole chain down with it within minutes.
+      - name: Let whatever is wrong pass before the next shift
+        if: failure()
+        run: sleep 900
