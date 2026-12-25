@@ -2,7 +2,7 @@
 
 A script for a short screen recording. It has every scene of SPEC §12, and opens on two payments that differ. Everything shown comes from a real run. Before you record:
 
-1. `pnpm demo` writes `deployments/testnet.json`. It takes about six minutes.
+1. `pnpm demo` writes `deployments/testnet.json`. It takes six to eight minutes.
 2. `pnpm readme` refreshes the tables in the README and in [DEPLOYMENTS.md](DEPLOYMENTS.md).
 3. `pnpm web` serves the explorer at http://localhost:5173. The hosted copy at https://bilgin-kocak.github.io/first-print/ shows the committed deployments, so it has your run only once that is pushed to `main`.
 

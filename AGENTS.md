@@ -9,6 +9,7 @@ How to build, run and check First Print, for people and for coding agents. The d
 | Node.js | ≥ 22.13 (`.nvmrc`: 22) | everything in TypeScript |
 | pnpm | 10.28.0 (`packageManager` in package.json) | installing and running scripts |
 | Rust (rustup) | 1.97.0 with the `wasm32v1-none` target, from `rust-toolchain.toml` | contracts and their tests |
+| A C compiler | any recent: `build-essential` on Debian and Ubuntu, `xcode-select --install` on a Mac | Rust's build scripts |
 | Stellar CLI | 30.0.1 | `stellar contract build`, so `pnpm demo` and `pnpm check:wasm` |
 | Docker | any recent | `pnpm demo:local` only |
 
@@ -18,7 +19,7 @@ Clone the repo first; `rustup toolchain install` below reads its `rust-toolchain
 git clone https://github.com/bilgin-kocak/first-print.git && cd first-print
 ```
 
-Install lines (Linux x86_64; on macOS use `brew install rustup` and `cargo install` for the CLI). Install Node.js 22 from nodejs.org or your version manager; then:
+The lines below work on Linux and on a Mac. Install Node.js 22 from nodejs.org or your version manager; then:
 
 ```bash
 corepack enable
@@ -38,11 +39,19 @@ The installer puts `rustup` on your PATH for new shells. In the same shell, load
 rustup toolchain install
 ```
 
+The Stellar CLI on Linux x86_64 (CI checks this tarball's SHA-256: `48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f`):
+
 ```bash
 curl -sSfL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | sudo tar xz -C /usr/local/bin stellar
 ```
 
-CI checks that tarball's SHA-256: `48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f`. Building from source works too, but takes several minutes:
+On a Mac with Apple silicon (SHA-256 `53e126c7be4ec096809a44cececdc7dee5131f261f3c8b85bdafb98053556d55`):
+
+```bash
+sudo mkdir -p /usr/local/bin && curl -sSfL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-aarch64-apple-darwin.tar.gz | sudo tar xz -C /usr/local/bin stellar
+```
+
+Anywhere else, build it from source, which takes several minutes:
 
 ```bash
 cargo install --locked stellar-cli@30.0.1
@@ -79,10 +88,10 @@ Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and c
 
 ### `pnpm demo` (testnet)
 
-Needs Rust, the Stellar CLI and network access to Soroban testnet, Horizon mainnet and bea.gov. It takes about six minutes and needs no keys or accounts.
+Needs Rust, the Stellar CLI and network access to Soroban testnet, Horizon mainnet and bea.gov. It takes six to eight minutes, the first one for compiling, and needs no keys or accounts.
 
 What it does:
-1. Builds the five contracts and refuses to continue if their wasm hashes differ from the ones `packages/bindings` was generated from.
+1. Builds the five contracts. On Linux x86_64 they come out byte for byte as the build that `packages/bindings` was generated from. A Mac gives some of them other bytes; the demo says so and goes on, because the interface is the same. It stops at a contract with another interface.
 2. Creates random testnet keys in `.keys/` (gitignored, reused on the next run) and funds them through friendbot.
 3. Deploys a fresh oracle and market and runs the story in SPEC §2:
    - scans the Commerce account and separates official postings from spam;
@@ -174,7 +183,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
 | `pnpm fetch:labor`, `pnpm fetch:storms` | Download the attested-only documents: June 2025's payroll figure from the St. Louis Fed's archive (`fixtures/labor/`) and Hurricane Patricia's from the National Hurricane Center (`fixtures/storms/`). Files already there are kept unless you add `--refresh`. |
 | `pnpm fetch:evidence [markets\|answers\|rules\|storm\|feeds\|contracts\|open]` | Refetch what [docs/EVIDENCE.md](docs/EVIDENCE.md) and the explorer quote from other parties: how Kalshi and Polymarket settled GDP and how much was traded there, and Kalshi's US jobs markets (`fixtures/markets/`), the US Treasury's rule and the inflation index names in FpML's list (`fixtures/rules/`), every round of Chainlink's US GDP feed, and the 2023 runs of an Ethereum contract that a BEA revision threw off (`fixtures/feeds/`). `answers` compares every question Kalshi has settled on US jobs and growth with the estimates that followed, from the St. Louis Fed's archive of past versions (`fixtures/markets/revised-answers.json`). `storm` reads the terms of a bond that paid Mexico by a hurricane's pressure, and what it paid (`fixtures/cases/`). `contracts` refetches Stellar Hedge's published code by contract ID (`fixtures/third-party/`). `open` reads Kalshi's markets on the questions ours ask about the next figures, and works until those close in January 2027. It refuses a source that no longer says what is quoted. The Bureau of Labor Statistics' guide in `fixtures/rules/` was read in a web reader instead, because bls.gov refuses scripts. Then run `pnpm readme`. |
-| `pnpm check:wasm` | After `pnpm build:contracts`, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from |
+| `pnpm check:wasm` | After `pnpm build:contracts` on Linux x86_64, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from. With `--interface`, other bytes with the same interface pass too, as a Mac builds them. |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
 | `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |
@@ -197,6 +206,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 | `ci.yml` | on a push to `main`, unless only docs or live results changed | formatting, lints and tests in both languages, the contract build, the offline checks, `pnpm demo:local`, three minutes of fuzzing |
 | `attest.yml` | the contracts or their toolchain change | builds the contracts and has GitHub sign the hash of each wasm. The README shows how to check the live oracle's code against it. |
 | `web.yml` | the site or its data change | builds the explorer and publishes it |
+| `rehearsal.yml` | by hand | follows this file on a clean Linux machine and a clean Mac: installs, runs the tests and the offline checks, then `pnpm demo` on testnet |
 | `live.yml` | `ops/live/request.json` changes | runs one action on the live deployment, with keys derived from the secret, and commits the result. The actions are listed at the top of the file. |
 | `watch.yml` | `ops/live/watch.json` changes, or by hand | the live watch, in shifts, until its end date. It reads the deployment file once at its start, so restart it after a live action. |
 | `due.yml` | hourly in the week after each release in `fixtures/schedule/next.json`, or by hand | records the figures that the open markets wait for, settles those markets, and commits when something changed |
@@ -207,7 +217,7 @@ A push made by a workflow doesn't start another one. After `live.yml` commits a 
 
 | Symptom | Cause and fix |
 |---|---|
-| `target/wasm/fp_oracle.wasm is …, the bindings were generated from …` | A different Rust or Stellar CLI version built the contracts. Use the pinned versions (`rustup toolchain install`, `stellar --version` = 30.0.1). Run `pnpm gen:bindings` only if you changed a contract on purpose. |
+| `target/wasm/fp_oracle.wasm is …, the bindings were generated from …` | Another platform than Linux x86_64, or a different Rust or Stellar CLI version, built the contracts. On a Mac, use `pnpm check:wasm --interface`. Otherwise use the pinned versions (`rustup toolchain install`, `stellar --version` = 30.0.1). Run `pnpm gen:bindings` only if you changed a contract on purpose. |
 | friendbot errors or `account not found` on testnet | Testnet was reset or friendbot is rate-limiting. Wait a minute and rerun `pnpm demo`; it starts from scratch. |
 | `stellar container start local` can't pull the image | Docker Hub rate limit. Retry later or `docker login`. |
 | `fp verify` shows `bea.gov unreachable` | It used the committed PDF instead and says so; the check is still the memo comparison. |
