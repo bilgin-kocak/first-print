@@ -4,7 +4,8 @@ import { payout } from "@first-print/chain/payout";
 import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
 import { explorer } from "../config";
-import { PAYEMS, xlm, type Deployment } from "../data";
+import { PAYEMS, type Deployment } from "../data";
+import { monthDay, until, utc, xlm } from "../format";
 import {
   BET,
   accountLink,
@@ -23,7 +24,7 @@ import {
 import { marketChain, type MarketChain } from "../open-market";
 import { verdictOf } from "../question";
 import { trouble, unclear } from "../trouble";
-import { Button, Copy, Ext, Hash, Stamp, monthDay, until, useHandover, utc } from "./ui";
+import { Button, Copy, Ext, Hash, Stamp, useHandover } from "./ui";
 
 /** How often the pools are read again while the section is on screen, so that a bet from elsewhere shows up. */
 const EVERY_MS = 12_000;

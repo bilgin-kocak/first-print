@@ -1,21 +1,15 @@
 import { useMemo } from "react";
 import type { Market } from "@first-print/bindings/market";
-import { parsePolicy, settledOutcome } from "@first-print/chain/records";
+import { settledOutcome } from "@first-print/chain/records";
 import { readMarket } from "../chain";
 import { explorer } from "../config";
-import { LABEL_NAMES, xlm, type Deployment, type MarketRecord } from "../data";
+import type { Deployment, MarketRecord } from "../data";
 import { inUnits } from "../figures";
+import { ruleName, utc, xlm } from "../format";
 import { isNext } from "../next";
 import { settledOn, verdictOf, type Verdict } from "../question";
 import { useReadings, type Reading } from "../readings";
-import { Ext, Fold, Stamp, Unread, utc } from "./ui";
-
-/** "FirstPrint", "Label(SECOND)" or "AsOf(1797…)", as the scripts record them, in words. */
-export function ruleName(policy: string): string {
-  const p = parsePolicy(policy);
-  if (p.tag === "FirstPrint") return "First print";
-  return p.tag === "Label" ? (LABEL_NAMES[p.values[0]] ?? p.values[0]) : `As of ${utc(Number(p.values[0]))}`;
-}
+import { Ext, Fold, Stamp, Unread } from "./ui";
 
 /** Why a market is void, by the answer it stored. */
 function voided(a: Market["answer"]): string {

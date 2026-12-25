@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { readCoupon } from "../chain";
 import { REPO_URL, explorer } from "../config";
-import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment, type NoteRecord, type SwapRecord } from "../data";
+import { GDP, type Deployment, type NoteRecord, type SwapRecord } from "../data";
+import { LABEL_NAMES, periodName, ruleName, scaled, xlm } from "../format";
 import { useReadings } from "../readings";
-import { ruleName } from "./Markets";
 import { Ext } from "./ui";
 
 const PRINCIPALS = [100_000, 1_000_000, 10_000_000];

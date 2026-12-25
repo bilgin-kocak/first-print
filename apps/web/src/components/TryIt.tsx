@@ -3,8 +3,9 @@ import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { policyText } from "@first-print/chain/records";
 import { readResolution } from "../chain";
 import { explorer } from "../config";
-import { LABEL_NAMES, type Deployment } from "../data";
+import type { Deployment } from "../data";
 import { FIGURES, GDP_GROWTH, type Figure } from "../figures";
+import { LABEL_NAMES, day as dayName, oneLine, until, utc } from "../format";
 import type { Asked } from "../links";
 import {
   CMP_WORDS,
@@ -21,7 +22,7 @@ import {
 } from "../question";
 import { useReadings, type Reading } from "../readings";
 import { OpenMarket } from "./OpenMarket";
-import { Ext, Stamp, day as dayName, oneLine, until, utc } from "./ui";
+import { Ext, Stamp } from "./ui";
 
 type Answer = Reading<Resolution>;
 

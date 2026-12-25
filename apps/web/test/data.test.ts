@@ -1,18 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  FIXTURES,
-  LABOR,
-  POSTINGS,
-  gdpPeriods,
-  jobs,
-  loadDeployments,
-  monthName,
-  payrollRows,
-  scaled,
-  versionRows,
-  xlm,
-} from "../src/data";
-import { ruleName } from "../src/components/Markets";
+import { FIXTURES, LABOR, POSTINGS, gdpPeriods, loadDeployments, payrollRows, versionRows } from "../src/data";
+import { jobs, monthName } from "../src/format";
 import { deploymentOf } from "./builders";
 
 describe("build-time data", () => {
@@ -67,20 +55,5 @@ describe("build-time data", () => {
     expect(rows.map((r) => r.doc?.vintage)).toEqual(["2025-07-03", "2025-08-01", "2025-09-05", "2026-02-11"]);
     expect(monthName(202506)).toBe("June 2025");
     expect(jobs(0n)).toBe("0K");
-  });
-
-  it("formats scaled values and stroops", () => {
-    expect(scaled("43", 1)).toBe("4.3");
-    expect(scaled(-6n, 1)).toBe("-0.6");
-    expect(scaled("147", 0)).toBe("147");
-    expect(xlm("1000000000")).toBe("100");
-    expect(xlm(15_000_000n)).toBe("1.5");
-    expect(xlm(12_345_678_901_234_567n)).toBe("1,234,567,890.1234567");
-  });
-
-  it("names the policies the scripts record", () => {
-    expect(ruleName("FirstPrint")).toBe("First print");
-    expect(ruleName("Label(SECOND)")).toBe("Second estimate");
-    expect(ruleName("AsOf(1797800000)")).toMatch(/^As of Dec 2\d, 2026, \d\d:\d\d UTC$/);
   });
 });

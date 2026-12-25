@@ -2,8 +2,9 @@
 import type { Market } from "@first-print/bindings/market";
 import type { Resolution } from "@first-print/bindings/oracle";
 import { settledOutcome, type Outcome } from "@first-print/chain/records";
-import { DEPLOYMENTS, GDP, release, scaled, type Deployment, type FixtureDoc } from "./data";
+import { DEPLOYMENTS, GDP, release, type Deployment, type FixtureDoc } from "./data";
 import type { Figure } from "./figures";
+import { scaled } from "./format";
 
 export type Cmp = "Gt" | "Gte";
 export const CMP_WORDS: Record<Cmp, string> = { Gt: "above", Gte: "at least" };

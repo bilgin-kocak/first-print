@@ -12,10 +12,11 @@ import {
   type Target,
 } from "../attack";
 import { REPO_URL, explorer } from "../config";
-import { periodName, xlm, type Deployment } from "../data";
+import type { Deployment } from "../data";
 import { GDP_GROWTH } from "../figures";
+import { periodName, utc, xlm } from "../format";
 import { STAKE } from "../open-market";
-import { Button, Ext, Status, useHandover, utc } from "./ui";
+import { Button, Ext, Status, useHandover } from "./ui";
 
 interface Words {
   title: string;

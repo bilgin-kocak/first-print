@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { explorer } from "../config";
-import { xlm, type Deployment } from "../data";
+import type { Deployment } from "../data";
+import { xlm } from "../format";
 import { STAKE, finished, marketChain, marketQuestion, newRun, runMarket, type MarketAsk, type MarketChain, type Run, type Step, type StepId } from "../open-market";
 import { settledOn, verdictOf, yesNo, type Verdict } from "../question";
 import { Button, Ext, Icon, Stamp } from "./ui";

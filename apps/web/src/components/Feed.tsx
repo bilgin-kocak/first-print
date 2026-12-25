@@ -1,8 +1,8 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
-import { LABEL_NAMES, periodName } from "../data";
 import { FEED, feedQuarters, type FeedRound } from "../feed";
-import { Ext, Fold, day, utc } from "./ui";
+import { LABEL_NAMES, day, periodName, utc } from "../format";
+import { Ext, Fold } from "./ui";
 
 const QUARTERS = feedQuarters(FEED.rounds);
 const ANSWERS = QUARTERS.flatMap((q) => q.answers.map((a) => ({ ...a, period: q.period })));

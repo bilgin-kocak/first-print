@@ -6,16 +6,17 @@ import index from "../../../../fixtures/feeds/ampleforth-bea-revision.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
-import { GDP, STORM_DOCS, release, scaled, xlm, type Deployment } from "../data";
+import { GDP, STORM_DOCS, release, type Deployment } from "../data";
 import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
+import { day, oneLine, scaled, xlm } from "../format";
 import { askLink } from "../links";
 import { askablePeriods } from "../question";
 import { Evidence } from "./Evidence";
 import { paidNotes } from "./Notes";
 import { Revision, target, worth } from "./Revision";
 import { Rules } from "./Rules";
-import { Ext, Stamp, day, oneLine } from "./ui";
+import { Ext, Stamp } from "./ui";
 
 interface Side {
   name: string;

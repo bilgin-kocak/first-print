@@ -2,9 +2,10 @@ import type { CSSProperties } from "react";
 import { settledOutcome } from "@first-print/chain/records";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { commerceTx, explorer } from "../config";
-import { GDP, GDP_2025Q3, release, scaled, type Deployment, type FixtureDoc, type MarketRecord } from "../data";
+import { GDP, GDP_2025Q3, release, type Deployment, type FixtureDoc, type MarketRecord } from "../data";
+import { day, scaled } from "../format";
 import { yesNo } from "../question";
-import { Ext, Fold, Stamp, day } from "./ui";
+import { Ext, Fold, Stamp } from "./ui";
 
 const BEA_NOTICE = "https://www.bea.gov/news/blog/2025-12-10/economic-release-schedule-updates";
 

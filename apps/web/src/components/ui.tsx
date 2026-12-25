@@ -157,30 +157,3 @@ export function Terminal({ title, command }: { title: string; command: string })
     </div>
   );
 }
-
-const asDate = (t: string | number | bigint) => (typeof t === "string" ? new Date(t) : new Date(Number(t) * 1000));
-
-/** "Oct 29, 2026, 12:30 UTC" */
-export function utc(t: string | number | bigint): string {
-  return `${day(t)}, ${asDate(t).toISOString().slice(11, 16)} UTC`;
-}
-
-/** "Oct 29, 2026", in UTC. */
-export function day(t: string | number | bigint): string {
-  return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-}
-
-/** "Oct 29", in UTC. */
-export function monthDay(t: string | number | bigint): string {
-  return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
-/** "14 days", "5 hours" or "12 minutes" from now. */
-export function until(seconds: number): string {
-  const [n, unit] = seconds >= 172_800 ? [seconds / 86_400, "day"] : seconds >= 7_200 ? [seconds / 3_600, "hour"] : [seconds / 60, "minute"];
-  const whole = Math.max(1, Math.floor(n));
-  return `${whole} ${unit}${whole === 1 ? "" : "s"}`;
-}
-
-/** The same words, never broken across lines: a whole date, or a figure with its unit. */
-export const oneLine = (text: string): string => text.replaceAll(" ", "\u00a0");

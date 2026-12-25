@@ -1,6 +1,7 @@
 import { REPO_URL } from "../config";
-import { FIXTURES, xlm, type Deployment } from "../data";
-import { Ext, Fold, day } from "./ui";
+import { FIXTURES, type Deployment } from "../data";
+import { day, xlm } from "../format";
+import { Ext, Fold } from "./ui";
 
 /** How many hours after a release Commerce posted the hash of its document, over every posting in the fixtures, and the last one's date. */
 export function postingLag(): { count: number; shortest: number; longest: number; last: string } {

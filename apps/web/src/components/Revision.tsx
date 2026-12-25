@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import found from "../../../../fixtures/feeds/ampleforth-bea-revision.json";
-import { Ext, Fold, day } from "./ui";
+import { day } from "../format";
+import { Ext, Fold } from "./ui";
 
 const { base, bea, needless, proposal, runs, wrong } = found;
 const etherscan = (hash: string) => `https://etherscan.io/tx/${hash}`;

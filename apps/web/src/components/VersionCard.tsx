@@ -4,11 +4,12 @@ import type { Status } from "@first-print/core";
 import { useAction } from "../action";
 import { chainStatus, hex } from "../chain";
 import { commerceTx, explorer } from "../config";
-import { FIRST_POSTING, GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type FixtureDoc, type VersionRow } from "../data";
+import { FIRST_POSTING, GDP, PRICES, published, type Deployment, type FixtureDoc, type VersionRow } from "../data";
+import { LABEL_NAMES, day, scaled, until, utc } from "../format";
 import type { Reading } from "../readings";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { HashPrint } from "./HashPrint";
-import { Button, Checks, Ext, Hash, Status as State, day, until, utc, type Tone } from "./ui";
+import { Button, Checks, Ext, Hash, Status as State, type Tone } from "./ui";
 
 const STATUS_TONE: Record<Status, Tone> = { Final: "good", Proposed: "info", Disputed: "warn", Voided: "bad" };
 /** "Final" beside a figure that BEA has since revised reads like a mistake. It is the record that can't change any more. */

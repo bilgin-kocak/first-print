@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { day, monthDay, oneLine, ruleName, scaled, until, utc, xlm } from "../src/format";
+
+describe("format", () => {
+  it("writes times in UTC, from an ISO time or from the ledger's unix seconds", () => {
+    const at = Date.parse("2026-10-29T23:30:00Z") / 1000;
+    for (const t of ["2026-10-29T23:30:00Z", "2026-10-30T02:30:00+03:00", at, BigInt(at)]) {
+      expect(utc(t)).toBe("Oct 29, 2026, 23:30 UTC");
+      expect(day(t)).toBe("Oct 29, 2026");
+      expect(monthDay(t)).toBe("Oct 29");
+    }
+  });
+
+  it("counts down in the largest unit that says something", () => {
+    expect(until(14.6 * 86_400)).toBe("14 days");
+    expect(until(47 * 3_600)).toBe("47 hours");
+    expect(until(119 * 60)).toBe("119 minutes");
+    expect(until(20)).toBe("1 minute");
+  });
+
+  it("keeps a date on one line", () => {
+    expect(oneLine("Oct 29, 2026")).toBe("Oct\u00a029,\u00a02026");
+  });
+
+  it("writes scaled values and stroops", () => {
+    expect(scaled("43", 1)).toBe("4.3");
+    expect(scaled(-6n, 1)).toBe("-0.6");
+    expect(scaled("147", 0)).toBe("147");
+    expect(xlm("1000000000")).toBe("100");
+    expect(xlm(15_000_000n)).toBe("1.5");
+    expect(xlm(12_345_678_901_234_567n)).toBe("1,234,567,890.1234567");
+  });
+
+  it("names the policies the scripts record", () => {
+    expect(ruleName("FirstPrint")).toBe("First print");
+    expect(ruleName("Label(SECOND)")).toBe("Second estimate");
+    expect(ruleName("AsOf(1797800000)")).toMatch(/^As of Dec 2\d, 2026, \d\d:\d\d UTC$/);
+  });
+});

@@ -2,13 +2,14 @@ import { useMemo, type CSSProperties } from "react";
 import kalshi from "../../../../fixtures/markets/jobs-june-2025.json";
 import { readPeriod } from "../chain";
 import { explorer } from "../config";
-import { LABEL_NAMES, PAYEMS, PAYEMS_PERIOD, jobs, monthName, payrollRows, type Deployment, type PayrollRow } from "../data";
+import { PAYEMS, PAYEMS_PERIOD, payrollRows, type Deployment, type PayrollRow } from "../data";
 import { JOBS } from "../figures";
+import { LABEL_NAMES, day, jobs, monthName, utc } from "../format";
 import { askLink } from "../links";
 import { askablePeriods, yesNo } from "../question";
 import { useReadings } from "../readings";
 import { recordsOf, standing, type Records } from "./VersionCard";
-import { Ext, Fold, Hash, Stamp, Status, Unread, day, utc } from "./ui";
+import { Ext, Fold, Hash, Stamp, Status, Unread } from "./ui";
 
 interface Row extends PayrollRow {
   value?: string;

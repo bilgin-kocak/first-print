@@ -1,6 +1,7 @@
 /** The official figures a visitor can ask the oracle about, and how each one is written. */
 import { SERIES } from "@first-print/core";
-import { GDP, PAYEMS, PRICES, STORMS, jobs, monthName, periodName, scaled, stormOf } from "./data";
+import { GDP, PAYEMS, PRICES, STORMS, stormOf } from "./data";
+import { jobs, monthName, periodName, scaled } from "./format";
 
 export interface Figure {
   series: typeof GDP | typeof PRICES | typeof PAYEMS | typeof STORMS;

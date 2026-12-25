@@ -1,10 +1,11 @@
 import { jobs } from "../../../../fixtures/markets/revised-answers.json";
 import { REPO_URL, commerceTx, explorer } from "../config";
-import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
+import { GDP, type Deployment } from "../data";
 import { BONDS, KALSHI_TERMS } from "../demand";
+import { LABEL_NAMES, day, periodName, scaled, xlm } from "../format";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { closingSwap, paidNotes } from "./Notes";
-import { Ext, Stamp, day } from "./ui";
+import { Ext, Stamp } from "./ui";
 import { Watch } from "./Watch";
 
 /** The first estimate is what the FirstPrint rule picks, so the page calls it by that name from the start. */

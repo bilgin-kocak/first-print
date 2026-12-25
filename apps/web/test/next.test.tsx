@@ -8,7 +8,6 @@ import { Header } from "../src/components/Header";
 import { Hero } from "../src/components/Hero";
 import { Markets } from "../src/components/Markets";
 import { Next, gap, holding } from "../src/components/Next";
-import { until } from "../src/components/ui";
 import { type Deployment } from "../src/data";
 import { BET, accountLink, betting, chance, isNext, keepAccount, nextPairs, openAccount, owed, pays, startWith } from "../src/next";
 import type { MarketChain } from "../src/open-market";
@@ -616,13 +615,6 @@ describe("the words", () => {
     expect(gap(54.5, 45.4, "First revision")).toMatch(/^YES stands at 55% on the first print and 45% on the first revision\. With real money, that gap of 10 points would/);
     expect(gap(51, 50, "Second estimate")).toContain("gap of 1 point would");
     expect(gap(50.2, 49.8, "First revision")).toMatch(/^Both versions stand at 50% YES/);
-  });
-
-  it("counts down in the largest unit that says something", () => {
-    expect(until(14.6 * 86_400)).toBe("14 days");
-    expect(until(47 * 3_600)).toBe("47 hours");
-    expect(until(119 * 60)).toBe("119 minutes");
-    expect(until(20)).toBe("1 minute");
   });
 
   it("lists what the account holds", () => {

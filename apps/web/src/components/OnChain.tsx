@@ -1,6 +1,7 @@
 import { HORIZON_URL, REPO_URL, explorer, rpcUrl } from "../config";
 import type { Deployment } from "../data";
-import { Ext, Fold, utc } from "./ui";
+import { utc } from "../format";
+import { Ext, Fold } from "./ui";
 
 const KIND_NAMES: Record<Deployment["kind"], string> = { live: "Live deployment", demo: "Demo run", rehearsal: "Rehearsal" };
 const KIND_NOTES: Record<Deployment["kind"], string> = {

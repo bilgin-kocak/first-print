@@ -5,7 +5,7 @@
  */
 import type { Contracts, Deployment as DeploymentFile, HedgeRecord, MarketRecord, NoteRecord, SwapRecord, VintageRecord } from "@first-print/chain/records";
 import type { TxRecord } from "@first-print/chain/tx";
-import { SERIES, formatPeriod, formatQuarterPeriod, scaled, xlm as plainXlm } from "@first-print/core";
+import { SERIES, formatPeriod } from "@first-print/core";
 import beaIndex from "../../../fixtures/bea/index.json";
 import postingsFile from "../../../fixtures/commerce/postings.json";
 import laborIndex from "../../../fixtures/labor/index.json";
@@ -67,7 +67,6 @@ export interface Deployment extends Omit<DeploymentFile, "contracts" | "key_sour
   txs?: TxRecord[];
 }
 export type { HedgeRecord, MarketRecord, NoteRecord, SwapRecord, VintageRecord };
-export { scaled };
 
 export const FIXTURES: readonly FixtureDoc[] = (beaIndex as { entries: FixtureDoc[] }).entries;
 export const POSTINGS: readonly Posting[] = (postingsFile as { postings: Posting[] }).postings;
@@ -167,23 +166,11 @@ export function payrollRows(deployment?: Deployment, period = PAYEMS_PERIOD): Pa
   }));
 }
 
-/** "202506" → "June 2025". */
-export function monthName(period: number): string {
-  const d = new Date(Date.UTC(Math.floor(period / 100), (period % 100) - 1, 1));
-  return d.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-}
-
 /** The storm that a period of STORMS stands for: 2015220 → { name: "Patricia", year: 2015 }. */
 export function stormOf(period: number): { name: string; year: number } {
   const printed = STORM_DOCS.find((d) => d.period === period)?.name;
   const name = printed ? printed[0] + printed.slice(1).toLowerCase() : formatPeriod(period);
   return { name, year: Math.floor(period / 1000) };
-}
-
-/** A payroll change in thousands: "147" → "+147K", "-13" → "−13K". */
-export function jobs(value: string | bigint): string {
-  const v = BigInt(value);
-  return v > 0n ? `+${v}K` : v < 0n ? `−${-v}K` : "0K";
 }
 
 export function postingByTx(txHash: string): Posting | undefined {
@@ -192,25 +179,4 @@ export function postingByTx(txHash: string): Posting | undefined {
 
 export function fixtureForMemo(memoHex: string): FixtureDoc | undefined {
   return FIXTURES.find((f) => f.sha256 === memoHex.toLowerCase());
-}
-
-export const periodName = (period: number) => formatQuarterPeriod(period);
-
-export const LABEL_NAMES: Record<string, string> = {
-  ADV: "Advance estimate",
-  SECOND: "Second estimate",
-  THIRD: "Third estimate",
-  INITIAL: "Initial estimate",
-  UPDATED: "Updated estimate",
-  FIRST: "First print",
-  REV1: "First revision",
-  REV2: "Second revision",
-  BENCH: "Benchmark revision",
-  UPDATE: "Landfall bulletin",
-  REPORT: "Final report",
-};
-
-/** An amount in XLM with thousands separators: "1,000" or "44.5". */
-export function xlm(stroops: string | bigint): string {
-  return plainXlm(stroops).replace(/^-?\d+/, (whole) => BigInt(whole).toLocaleString("en-US"));
 }

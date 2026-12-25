@@ -2,13 +2,14 @@ import { useState, type DragEvent } from "react";
 import type { OfficialPosting } from "@first-print/core";
 import { useAction } from "../action";
 import { commerceTx } from "../config";
-import { FIXTURES, LABEL_NAMES, POSTINGS, periodName } from "../data";
+import { FIXTURES, POSTINGS } from "../data";
+import { LABEL_NAMES, day, periodName, utc } from "../format";
 import { latestPostings } from "../horizon";
 import { loadPdf } from "../pdf";
 import { useReadings, type Reading } from "../readings";
 import { REFUSED, checkDocument, flipOneByte, type TamperResult } from "../tamper";
 import { HashPrint } from "./HashPrint";
-import { Button, Ext, Hash, Status, day, utc } from "./ui";
+import { Button, Ext, Hash, Status } from "./ui";
 
 const SAMPLE = FIXTURES.find((f) => f.file === "gdp3q26-2nd.pdf") ?? FIXTURES.at(-1);
 const MISMATCH = REFUSED[0];

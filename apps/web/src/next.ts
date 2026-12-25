@@ -9,8 +9,9 @@ import { payout } from "@first-print/chain/payout";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
 import schedule from "../../../fixtures/schedule/next.json";
-import { LABEL_NAMES, type Deployment, type MarketRecord } from "./data";
+import type { Deployment, MarketRecord } from "./data";
 import { FIGURES, type Figure } from "./figures";
+import { LABEL_NAMES } from "./format";
 
 /** What one press of a button bets: 10 test XLM. */
 export const BET = 100_000_000n;
