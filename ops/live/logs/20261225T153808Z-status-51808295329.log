@@ -1,0 +1,15 @@
+{
+  "oracle": "CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR",
+  "market": "CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV",
+  "network": "testnet"
+}
+  US_REAL_GDP_SAAR 20263: 2 recorded
+    ADV attempt 0: value 34 status Final finalizes_at 1797841696
+    SECOND attempt 0: value 43 status Final finalizes_at 1797841701
+  US_PAYEMS_CHG 202612: 0 recorded
+  US_REAL_GDP_SAAR 20264: 0 recorded
+  market #0 us-gdp-2026q3-third-gte-4.3: Open, yes 1200000000 no 800000000
+  market #13 us-jobs-2026-12-gt-75-first: Open, yes 500000000 no 500000000
+  market #14 us-jobs-2026-12-gt-75-revised: Open, yes 500000000 no 500000000
+  market #15 us-gdp-2026q4-gt-1.5-first: Open, yes 500000000 no 500000000
+  market #16 us-gdp-2026q4-gt-1.5-revised: Open, yes 500000000 no 500000000
