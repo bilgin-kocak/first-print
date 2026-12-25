@@ -103,6 +103,8 @@ The two [example contracts](EXAMPLES.md), [`examples/note`](../examples/note/src
 | **Admin** | <ul><li>Register series (immutable once registered, C9)</li><li>Skip a label (a cancelled release)</li><li>Replace the attestor set</li><li>Rule on disputes: keep, and the bond goes to the admin; or void, and the challenger is refunded</li></ul> | Edit or delete a record; move bettors' funds; touch the market contract |
 | **Market settler** (anyone) | Trigger settlement once the answer is known | Choose the answer |
 
+`pnpm demo` runs into four of these limits on purpose, once with all three attestors' keys and once with the admin's. The [failed transactions](../README.md#what-was-refused) are on testnet.
+
 The admin is the main centralization point. A malicious admin could:
 - skip a label before it is proposed, so `Label` markets on it void and `FirstPrint` markets move to the next estimate;
 - install attestor keys it controls;

@@ -61,8 +61,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in them, the quoted evidence and the web app (jsdom).
 
 ```
- Test Files  49 passed (49)
-      Tests  897 passed (897)
+ Test Files  53 passed (53)
+      Tests  921 passed (921)
 ```
 
 ### `pnpm test:rust`
@@ -92,8 +92,7 @@ What it does:
    - puts a SEP-40 price feed on the oracle, deploys Stellar Hedge, another author's market contracts, from the code published on testnet (`fixtures/third-party/`), and asks one question in it on two estimates;
    - rejects an edited PDF;
    - proposes Q2 2026 ADV, Q3 2026 ADV and SECOND, and Q1 2026 ADV, SECOND and THIRD, each hash-checked against Commerce's memo on mainnet;
-   - is rejected with `LabelExists` when it re-proposes ADV;
-   - is rejected with `ThresholdNotMet` when it proposes with one signature;
+   - sends four calls that the contracts refuse, so each one stays on the ledger as a failed transaction: a new figure for the advance estimate, signed by all three attestors (`LabelExists`), a proposal with one signature (`ThresholdNotMet`), a bet after the close (`BettingClosed`), and the admin voiding a final figure (`NotDisputed`);
    - marks the Q3 2025 advance estimate as cancelled and proposes BEA's initial estimate, so the first of those two markets voids and refunds, and the second settles YES;
    - proposes the four June 2025 payroll versions (+147K, +14K, −13K, −20K) as attested-only and resolves "Did June 2025 payrolls grow?" under each policy;
    - challenges a value, so its market voids and refunds;
@@ -170,7 +169,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 |---|---|
 | `pnpm fp markets` | Lists the live deployment's five markets with their state read from chain. `--deployment deployments/testnet.json` lists your `pnpm demo` run's five. |
 | `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim on your own `pnpm demo` run (`deployments/testnet.json`), signing with its keys in `.keys/`. The demo already settles and claims its markets, so a repeat call is refused by the contract. |
-| `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the cheating attempts are simulated calls of the contracts; only "Open the market" and the bets on the next figures send transactions, on testnet, from accounts the browser makes (PLAN C19, C33). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
+| `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the attempts to cheat are simulated calls of the contracts. Only "Open the market", the bets on the next figures and "Send it anyway" send transactions, on testnet, from accounts the browser makes (PLAN C19, C28, C33). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
 | `pnpm fetch:labor`, `pnpm fetch:storms` | Download the attested-only documents: June 2025's payroll figure from the St. Louis Fed's archive (`fixtures/labor/`) and Hurricane Patricia's from the National Hurricane Center (`fixtures/storms/`). Files already there are kept unless you add `--refresh`. |

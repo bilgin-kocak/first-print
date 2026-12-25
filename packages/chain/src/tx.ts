@@ -1,4 +1,4 @@
-import { Asset, Contract, Operation, TransactionBuilder, contract, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { Asset, Contract, Operation, SorobanDataBuilder, TransactionBuilder, contract, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
 import { rpcServer } from "./rpc";
@@ -11,6 +11,8 @@ export interface TxRecord {
   ledger?: number;
   at: string;
   explorer?: string;
+  /** Set on a transaction that failed as intended: why the contract refused the call. */
+  refused?: string;
 }
 
 /**
@@ -179,6 +181,89 @@ export async function send<T>(
   return {
     record: { label, hash, ledger, at: new Date().toISOString(), explorer: net.explorerTx(hash) },
     result: sent.result,
+  };
+}
+
+/** How a call failed, as the host writes it: `Error(Contract, #4)`, `Error(Crypto, InvalidInput)`. */
+const hostError = (text: string) => /Error\(\w+, #?\w+\)/.exec(text)?.[0];
+
+/** The same, from the event that the host adds to a transaction it stopped. */
+function failure(events: readonly xdr.DiagnosticEvent[] = []): string | undefined {
+  for (const { event } of events) {
+    const [what, why] = event.body.v0.topics;
+    if (what?.type !== "scvSymbol" || what.value.toString() !== "host_fn_failed" || why?.type !== "scvError") continue;
+    const { value: err } = why;
+    if (err.type === "sceContract") return `Error(Contract, #${err.contractCode})`;
+    return `Error(${err.type.replace(/^sce/, "")}, ${err.code.name.replace(/^scec/, "")})`;
+  }
+  return undefined;
+}
+
+/** What a refused call may use. The contracts refuse long before this. */
+const REFUSAL = { instructions: 30_000_000, diskReadBytes: 100_000, resourceFee: 3_000_000 };
+
+/**
+ * Sends a call that the contract refuses, so that the refusal is a failed
+ * transaction which anyone can look up. Simulation gives such a call no
+ * footprint, so it borrows the one of `like`, a read of the same entries.
+ * Returns only if the network refused it for the reason that the simulation
+ * gave.
+ */
+export async function sendRefused(
+  net: Net,
+  label: string,
+  kp: Keypair,
+  call: Promise<contract.AssembledTransaction<unknown>>,
+  like: Promise<contract.AssembledTransaction<unknown>>,
+): Promise<TxRecord & { refused: string }> {
+  const [t, reads] = await Promise.all([call, like]);
+  let why: string | undefined;
+  try {
+    void t.simulationData;
+  } catch (e) {
+    why = hostError(String(e));
+    if (!why) throw e;
+  }
+  const op = t.built?.operations[0];
+  if (!why || op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") {
+    throw new Error(`${label}: the contract would accept this call, so it wasn't sent`);
+  }
+  // The sender stands behind the call, for the functions that ask who is calling.
+  const auth = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(op.func.invokeContract),
+      subInvocations: [],
+    }),
+  });
+  const { readOnly, readWrite } = new SorobanDataBuilder(reads.simulationData.transactionData).getFootprint();
+  const data = new SorobanDataBuilder()
+    .setReadOnly([...readOnly, ...readWrite])
+    .setResources(REFUSAL.instructions, REFUSAL.diskReadBytes, 0)
+    .setResourceFee(REFUSAL.resourceFee)
+    .build();
+  const server = rpcServer(net);
+  const fee = String(Number(INCLUSION_FEE) + REFUSAL.resourceFee);
+  const tx = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee, networkPassphrase: net.passphrase })
+    .addOperation(Operation.invokeHostFunction({ func: op.func, auth: [auth] }))
+    .setSorobanData(data)
+    .setTimeout(120)
+    .build();
+  tx.sign(kp);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(sent.errorResult ?? sent.status)}`);
+  const final = await server.pollTransaction(sent.hash, { attempts: 60 });
+  if (final.status !== "FAILED") throw new TransactionFailedError(label, sent.hash, final.status);
+  const said = failure(final.diagnosticEventsXdr);
+  if (said !== why) throw new Error(`${label}: transaction ${sent.hash} failed with ${said ?? "no reason given"}, the simulation with ${why}`);
+  const code = /^Error\(Contract, #(\d+)\)$/.exec(why)?.[1];
+  return {
+    label,
+    hash: sent.hash,
+    ledger: final.ledger,
+    at: new Date().toISOString(),
+    explorer: net.explorerTx(sent.hash),
+    refused: code ? errorName(t.options.contractId, Number(code)) : why,
   };
 }
 

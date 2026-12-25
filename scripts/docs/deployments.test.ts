@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { costsBlock, documentsBlock, laborBlock, liveBlock } from "./deployments";
+import { costsBlock, demoBlock, documentsBlock, laborBlock, liveBlock } from "./deployments";
 import { readInputs } from "./inputs";
 
 const inputs = readInputs(resolve(__dirname, "../.."));
@@ -29,6 +29,16 @@ describe("docs/DEPLOYMENTS.md", () => {
 
   it("says plainly when there is no live deployment", () => {
     expect(liveBlock({ ...inputs, live: undefined })).toMatch(/doesn't exist yet/);
+  });
+
+  it("marks the transactions that the contracts refused as failed, and no other", () => {
+    const refused = demo!.txs.filter((t) => t.refused);
+    const block = demoBlock(inputs);
+    const failed = block.split("\n").filter((row) => row.endsWith("(failed) |"));
+    expect(failed.map((row) => refused.filter((t) => row.includes(`/tx/${t.hash})`)).length)).toEqual(refused.map(() => 1));
+    expect(block).toContain(`${refused.length} of them were sent to be refused`);
+    const none = demoBlock({ ...inputs, demo: { ...demo!, txs: demo!.txs.filter((t) => !t.refused) } });
+    expect(none).not.toMatch(/\(failed\)|sent to be refused/);
   });
 
   it("notices a cost report from another run", () => {

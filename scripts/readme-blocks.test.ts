@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
 import { casesBlock, oftenBlock, problemBlock } from "./docs/overview";
-import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, seriesBlock, settledBlock } from "./readme-blocks";
+import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, refusedBlock, seriesBlock, settledBlock } from "./readme-blocks";
 
 const inputs = readInputs(resolve(__dirname, ".."));
 const demo = inputs.demo!;
@@ -81,6 +81,14 @@ describe("README.md", () => {
     expect(block).toMatch(/\| Our copy of \[Stellar Hedge\].* \| `20263_FIRST_PRINT` \| \*\*NO\*\* on 3\.4 \|/);
     expect(settledBlock({ ...inputs, demo: { ...demo, demo_steps: undefined } })).toContain("| **VOID**, everyone refunded |");
     expect(settledBlock({ ...inputs, demo: undefined })).toMatch(/run `pnpm demo`/);
+  });
+
+  it("lists what the contracts refused in the demo, each with its error and the failed transaction", () => {
+    const rows = rowsOf(refusedBlock(inputs));
+    expect(rows.map((r) => /`(\w+)` \| \[/.exec(r)?.[1])).toEqual(["LabelExists", "ThresholdNotMet", "BettingClosed", "NotDisputed"]);
+    for (const row of rows) expect(row).toMatch(new RegExp(`\\| ${tx} \\|$`));
+    expect(refusedBlock({ ...inputs, demo: { ...demo, txs: demo.txs.filter((t) => !t.refused) } })).toBe("That run sent no call to be refused.");
+    expect(refusedBlock({ ...inputs, demo: undefined })).toMatch(/run `pnpm demo`/);
   });
 
   it("lists the live markets with the version, the close and the refund date of each", () => {

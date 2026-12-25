@@ -112,6 +112,18 @@ export function settledBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/** What the last demo run tried and the contracts refused, each a failed transaction on the ledger. */
+export function refusedBlock(i: Inputs): string {
+  const d = i.demo;
+  if (!d) return `\`${DEMO_PATH}\` doesn't exist yet: run \`pnpm demo\`.`;
+  const why = new Map(d.txs.map((t) => [t.hash, t.refused]));
+  const rows = (d.demo_steps ?? []).flatMap((s) => {
+    const error = s.tx && why.get(s.tx);
+    return error ? [[s.what, `\`${error}\``, writeTx(d, s.tx)]] : [];
+  });
+  return rows.length ? table(["Tried in that run", "The contract's answer", "Failed transaction"], rows) : "That run sent no call to be refused.";
+}
+
 /** The live markets. Anyone can bet on one until its betting closes. */
 export function openBlock(i: Inputs): string {
   const d = i.live;
@@ -177,6 +189,7 @@ export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   ask: askBlock(i),
   contracts: contractsBlock(i),
   settled: settledBlock(i),
+  refused: refusedBlock(i),
   open: openBlock(i),
   code: codeBlock(i),
 });

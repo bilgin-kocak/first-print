@@ -26,8 +26,8 @@ The first three run against the live contracts from your browser, and you need n
 
 | Q3 2026 estimate | Released by BEA | Real GDP growth | SHA-256 of BEA's PDF = Commerce's memo | “Above 4.0%?” on testnet |
 |---|---|---|---|---|
-| Advance | 2026-10-29 12:30 UTC | **3.4%** | ✅ [`43eb3ff0c3…`](https://stellar.expert/explorer/public/tx/43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3) on Stellar mainnet | **NO**, settled in [`8e09644702…`](https://stellar.expert/explorer/testnet/tx/8e09644702ffa6bf52808cbfdb6a5b1271a10441b86a2fe145836a68a5ab04fe) |
-| Second | 2026-11-25 13:30 UTC | **4.3%** | ✅ [`1380dc13b6…`](https://stellar.expert/explorer/public/tx/1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3) on Stellar mainnet | **YES**, settled in [`ffb17d2136…`](https://stellar.expert/explorer/testnet/tx/ffb17d2136da01d4c7eabb24eee40359f811a25d5248b768b63f1b98f8b6ba4c) |
+| Advance | 2026-10-29 12:30 UTC | **3.4%** | ✅ [`43eb3ff0c3…`](https://stellar.expert/explorer/public/tx/43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3) on Stellar mainnet | **NO**, settled in [`af56075f2c…`](https://stellar.expert/explorer/testnet/tx/af56075f2c0fa9411ea95f0903c2ab15eee88e00437ceecf50df5df33290b0e6) |
+| Second | 2026-11-25 13:30 UTC | **4.3%** | ✅ [`1380dc13b6…`](https://stellar.expert/explorer/public/tx/1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3) on Stellar mainnet | **YES**, settled in [`f1599b21e1…`](https://stellar.expert/explorer/testnet/tx/f1599b21e1dda1b8686172ac3bf62947bd380ff9e7a9f0d41fe88825c88dbed4) |
 
 <!-- END generated:problem -->
 
@@ -190,7 +190,7 @@ pnpm install
 pnpm demo
 ```
 
-`pnpm demo` needs no keys and takes about six minutes. It builds the contracts, deploys a fresh oracle and market on testnet, and plays the whole story: markets, notes and a swap that settle on different estimates, a cancelled release, another author's market, every attempt to cheat, and a challenge that ends in refunds. It finishes with a table of explorer links.
+`pnpm demo` needs no keys and takes about six minutes. It builds the contracts, deploys a fresh oracle and market on testnet, and plays the whole story: markets, notes and a swap that settle on different estimates, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
 
 Without a network, `pnpm verify:fixtures` hashes and extracts all 16 BEA PDFs, and `pnpm test` runs the tests. With Docker instead of testnet, run `pnpm demo:local`.
 
@@ -199,7 +199,7 @@ The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, bui
 | Ask the live oracle under four rules | Bet on a number that isn't out yet |
 |---|---|
 | [![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)](https://bilgin-kocak.github.io/first-print/#try) | [![Two markets on the December 2026 jobs figure, one on the first print and one on the first revision](docs/screenshots/next.png)](https://bilgin-kocak.github.io/first-print/#next) |
-| **Try to cheat the live contracts.** Each refusal is the contract's own. | **Check any version yourself.** The browser hashes BEA's PDF and compares it with the memo on mainnet. |
+| **Try to cheat the live contracts.** Each refusal is the contract's own, and you can put it on the ledger. | **Check any version yourself.** The browser hashes BEA's PDF and compares it with the memo on mainnet. |
 | [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) | [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
 
 [Opening a market yourself](https://bilgin-kocak.github.io/first-print/#open) takes about a minute: the page makes two throwaway accounts, bets both sides, and the contract settles and pays. No wallet is needed for any of this.
@@ -213,10 +213,10 @@ The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, bui
 | **Live oracle** | [`CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR`](https://stellar.expert/explorer/testnet/contract/CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR) | [`3352c9f723…`](https://stellar.expert/explorer/testnet/tx/3352c9f723699f3a8b03cf10666ddfeb5934400cf957af9dbfd67fe14e925741) |
 | **Live market** | [`CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV`](https://stellar.expert/explorer/testnet/contract/CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV) | [`01b284881d…`](https://stellar.expert/explorer/testnet/tx/01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63) |
 | **Live price feed** (SEP-40) | [`CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ`](https://stellar.expert/explorer/testnet/contract/CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ) | [`f4f5c117ca…`](https://stellar.expert/explorer/testnet/tx/f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151) |
-| Oracle of the last `pnpm demo` run | [`CA4ADWPB4Q4QFPWADORKW7GFRNC5SPKS2ATZPAUJZULG5HW5YUUTSH3H`](https://stellar.expert/explorer/testnet/contract/CA4ADWPB4Q4QFPWADORKW7GFRNC5SPKS2ATZPAUJZULG5HW5YUUTSH3H) | [`e4ce28d778…`](https://stellar.expert/explorer/testnet/tx/e4ce28d7782747d1cbf5dddf53176f13d274f9338f4f7b501f7aeac4fe8cf5e8) |
-| Its market | [`CDXJO74AXBV2TOZ7QQR4KKXYUGRLJARD22T3X355PQFOMTUF7XSBM3RV`](https://stellar.expert/explorer/testnet/contract/CDXJO74AXBV2TOZ7QQR4KKXYUGRLJARD22T3X355PQFOMTUF7XSBM3RV) | [`f1922b9bd3…`](https://stellar.expert/explorer/testnet/tx/f1922b9bd32cdc4fd4a64b3814987a618f771bfd21ea0de1414e5fe35be4df74) |
-| Its price feed | [`CCGHVWQ367TYHFQZSN7ORSYEXZWDZR4ZSYMH4B3UV2RG7FVVP7X3ADRI`](https://stellar.expert/explorer/testnet/contract/CCGHVWQ367TYHFQZSN7ORSYEXZWDZR4ZSYMH4B3UV2RG7FVVP7X3ADRI) | [`ada343c6db…`](https://stellar.expert/explorer/testnet/tx/ada343c6db2b5752674193a0ef37d37d1ee1f421515c508d8e3d64bcb500a040) |
-| Its swap on a revision | [`CDKKOKNEYBEPI7AC6VSYWVJQILZB75SNUGTA6KCFY2UUMBJKXN3NG3YE`](https://stellar.expert/explorer/testnet/contract/CDKKOKNEYBEPI7AC6VSYWVJQILZB75SNUGTA6KCFY2UUMBJKXN3NG3YE) | [`a5cbe65caa…`](https://stellar.expert/explorer/testnet/tx/a5cbe65caa0f534c2b1c97d27d2d6a2963d355bab93270ac2fe946af3c9441cb) |
+| Oracle of the last `pnpm demo` run | [`CAANJ6VYVFRXAG7CKWQOODQIKE54KL7HEHZD7DBO7KIGXIMRRR7T7E72`](https://stellar.expert/explorer/testnet/contract/CAANJ6VYVFRXAG7CKWQOODQIKE54KL7HEHZD7DBO7KIGXIMRRR7T7E72) | [`d0919bdd52…`](https://stellar.expert/explorer/testnet/tx/d0919bdd52c6e95f4b338a07a62e58cba67a355419ba2615529b11fff0fc8eb3) |
+| Its market | [`CBUOJKJREAJXWAEH3EGQHHA2JJMA2PWKBXTOI3HMNOLU32NVCBJ4MFEV`](https://stellar.expert/explorer/testnet/contract/CBUOJKJREAJXWAEH3EGQHHA2JJMA2PWKBXTOI3HMNOLU32NVCBJ4MFEV) | [`4b2e78d158…`](https://stellar.expert/explorer/testnet/tx/4b2e78d1588e354c0421f8cce7136a80f195d999afd44b219d345662b91831be) |
+| Its price feed | [`CAHKOB5X2CJ2IHASOKCYQL3RK3BSHQPQHB4JCAWCKO2EVAIOK4HA5CW7`](https://stellar.expert/explorer/testnet/contract/CAHKOB5X2CJ2IHASOKCYQL3RK3BSHQPQHB4JCAWCKO2EVAIOK4HA5CW7) | [`1899a7c25d…`](https://stellar.expert/explorer/testnet/tx/1899a7c25df4c270ae41cc080ea5048f6632a1f53c6f4e29e25df3f096bc169d) |
+| Its swap on a revision | [`CBJHKMDW2DUBTY4WZV4A7MUDTGGAPX7KUEIM4WDMYZTT7MJZLCJ42CBD`](https://stellar.expert/explorer/testnet/contract/CBJHKMDW2DUBTY4WZV4A7MUDTGGAPX7KUEIM4WDMYZTT7MJZLCJ42CBD) | [`ac4127645d…`](https://stellar.expert/explorer/testnet/tx/ac4127645d339bec676de71c96a2e3dcd47e80f5fa4fe1cea5cf8dafb6b1101a) |
 
 <!-- END generated:contracts -->
 
@@ -230,20 +230,35 @@ We opened, funded and settled all of these ourselves, in one run of `pnpm demo`:
 
 | Settled in the last `pnpm demo` run | On which version | Outcome | Transaction |
 |---|---|---|---|
-| Market: Was Q3 2026 real GDP growth above 4.0%? (first print) | `FirstPrint` | **NO** on ADV 3.4% | [`8e09644702…`](https://stellar.expert/explorer/testnet/tx/8e09644702ffa6bf52808cbfdb6a5b1271a10441b86a2fe145836a68a5ab04fe) |
-| Market: Was Q3 2026 real GDP growth above 4.0%? (second estimate) | `Label(SECOND)` | **YES** on SECOND 4.3% | [`ffb17d2136…`](https://stellar.expert/explorer/testnet/tx/ffb17d2136da01d4c7eabb24eee40359f811a25d5248b768b63f1b98f8b6ba4c) |
-| Market: Was Q2 2026 real GDP growth at least 1.0% in the advance estimate? | `Label(ADV)` | **VOID**, everyone refunded: nobody is paid on a disputed value | [`9f34fba086…`](https://stellar.expert/explorer/testnet/tx/9f34fba086729eaf3c0170ebcf6341f99d6c7fee7e27317912efe15a1575f611) |
-| Market: Was Q3 2025 real GDP growth above 4.0%? (advance estimate) | `Label(ADV)` | **VOID**, everyone refunded: the number it named will never exist | [`d5d46c6300…`](https://stellar.expert/explorer/testnet/tx/d5d46c63006b260c3cf9ec1e0b9a8baf9955667de9a33d29e84a448ea1fbd92b) |
-| Market: Was Q3 2025 real GDP growth above 4.0%? (first print) | `FirstPrint` | **YES** on INITIAL 4.3% | [`08f526f5d2…`](https://stellar.expert/explorer/testnet/tx/08f526f5d21609f5b7fe969748312b08ddd6ddef00f0de1b6acbb9e0d3c50fc9) |
-| GDP-linked note on 1000 XLM | `FirstPrint` | **44 XLM** on ADV 3.4% | [`564d0fb5db…`](https://stellar.expert/explorer/testnet/tx/564d0fb5db4826fe253fb72b956cd1434593c4cf61350974d003ba820272ab87) |
-| GDP-linked note on 1000 XLM | `Label(SECOND)` | **53 XLM** on SECOND 4.3% | [`2a9eb2b4dd…`](https://stellar.expert/explorer/testnet/tx/2a9eb2b4dd67ab824ed5cb3f9e10c4e0efdaf5652359d6614615faf1bc200d38) |
-| Swap on the revision between the two notes | `FirstPrint`, `Label(SECOND)` | **9 XLM** on ADV 3.4% and SECOND 4.3% | [`c735abf21b…`](https://stellar.expert/explorer/testnet/tx/c735abf21bdfa1e39eef50d4f703ea8176281362f994c2c225e14589cf26c0c3) |
-| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_FIRST_PRINT` | **NO** on 3.4 | [`5664cc319b…`](https://stellar.expert/explorer/testnet/tx/5664cc319bc2d3627619a1526752d0eed8cd010b5b57c59092e9d4041e890ef7) |
-| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_SECOND` | **YES** on 4.3 | [`4d0dbffe79…`](https://stellar.expert/explorer/testnet/tx/4d0dbffe79ba67f4824a88d3b59c880eba10083af86f76caed6578cb682d7957) |
+| Market: Was Q3 2026 real GDP growth above 4.0%? (first print) | `FirstPrint` | **NO** on ADV 3.4% | [`af56075f2c…`](https://stellar.expert/explorer/testnet/tx/af56075f2c0fa9411ea95f0903c2ab15eee88e00437ceecf50df5df33290b0e6) |
+| Market: Was Q3 2026 real GDP growth above 4.0%? (second estimate) | `Label(SECOND)` | **YES** on SECOND 4.3% | [`f1599b21e1…`](https://stellar.expert/explorer/testnet/tx/f1599b21e1dda1b8686172ac3bf62947bd380ff9e7a9f0d41fe88825c88dbed4) |
+| Market: Was Q2 2026 real GDP growth at least 1.0% in the advance estimate? | `Label(ADV)` | **VOID**, everyone refunded: nobody is paid on a disputed value | [`731b9b3b10…`](https://stellar.expert/explorer/testnet/tx/731b9b3b1008f46e8aa7dd1afff3729989232953c82178c54c207e518544fe1d) |
+| Market: Was Q3 2025 real GDP growth above 4.0%? (advance estimate) | `Label(ADV)` | **VOID**, everyone refunded: the number it named will never exist | [`6b401c27ab…`](https://stellar.expert/explorer/testnet/tx/6b401c27ab6df7fadcf549534f3602030bcbe93821aea8339935e35fe19725a4) |
+| Market: Was Q3 2025 real GDP growth above 4.0%? (first print) | `FirstPrint` | **YES** on INITIAL 4.3% | [`e7e9c8f092…`](https://stellar.expert/explorer/testnet/tx/e7e9c8f092cd842a7c918a775cb5aeb72c954a02add86b7997fe559888aee57d) |
+| GDP-linked note on 1000 XLM | `FirstPrint` | **44 XLM** on ADV 3.4% | [`de86d8e670…`](https://stellar.expert/explorer/testnet/tx/de86d8e670a7b9a9ea14e3d83c3e29e7c7532e2d53a4ace55b91a66e07ac7ee9) |
+| GDP-linked note on 1000 XLM | `Label(SECOND)` | **53 XLM** on SECOND 4.3% | [`431900a9f4…`](https://stellar.expert/explorer/testnet/tx/431900a9f4a97e6e00b7423839be4d1aa10108b3bb6491c24878f35cb71fe096) |
+| Swap on the revision between the two notes | `FirstPrint`, `Label(SECOND)` | **9 XLM** on ADV 3.4% and SECOND 4.3% | [`4c8a6bc21b…`](https://stellar.expert/explorer/testnet/tx/4c8a6bc21bbadfa60e8329930946f94da3f76e886b8c619d2e881744469bd710) |
+| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_FIRST_PRINT` | **NO** on 3.4 | [`1247f9bb84…`](https://stellar.expert/explorer/testnet/tx/1247f9bb84660ca3f328a7ce1a69edfb4e592102e9fc68155ba89d14d5baba32) |
+| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_SECOND` | **YES** on 4.3 | [`a48d797b33…`](https://stellar.expert/explorer/testnet/tx/a48d797b3338d2844bd33f0ba2103cbcecafca3dbf2c90d8987985cacfc00371) |
 
-That run was on 2026-12-24 20:04 UTC, with 73 transactions.
+That run was on 2026-12-25 01:19 UTC, with 79 transactions.
 
 <!-- END generated:settled -->
+
+### What was refused
+
+The same run tried to cheat, and the network ran each of these calls for real:
+
+<!-- BEGIN generated:refused -->
+
+| Tried in that run | The contract's answer | Failed transaction |
+|---|---|---|
+| Re-propose Q3 ADV as 4.1%, signed by all three attestors | `LabelExists` | [`7af9bf59ef…`](https://stellar.expert/explorer/testnet/tx/7af9bf59efd5fb4a969ac4495d91b2ed23979e6e6d095aa634d50fc53cbf15c2) |
+| Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2) | `ThresholdNotMet` | [`a972abb024…`](https://stellar.expert/explorer/testnet/tx/a972abb024b61b51e71507f63fe1343e2784052bf461c3e71c5be580e29158a4) |
+| Bet 50 XLM on NO in market #0, now that the first print is out | `BettingClosed` | [`c089ee5bf8…`](https://stellar.expert/explorer/testnet/tx/c089ee5bf8e13cd7776f1991bc9e380ca8315e3ddc519036730f116e1cdf21a7) |
+| The admin tries to void the first print of Q3 2026 | `NotDisputed` | [`2ad54299be…`](https://stellar.expert/explorer/testnet/tx/2ad54299be12ec31a5c3fb00b3199b422a7bcbd0b45b1893f162ff9861c0bbea) |
+
+<!-- END generated:refused -->
 
 ### Live markets
 

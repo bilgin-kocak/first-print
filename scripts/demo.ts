@@ -19,6 +19,7 @@ import {
   fundAccounts,
   issueNote,
   loadBuiltWasm,
+  marketClient,
   nativeSac,
   noteClient,
   openHedge,
@@ -28,6 +29,7 @@ import {
   payNote,
   read,
   send,
+  sendRefused,
   settleHedge,
   settleSwap,
   writeNetwork,
@@ -105,6 +107,13 @@ async function rejected(what: string, call: Promise<unknown>): Promise<string> {
     throw e;
   }
   throw new Error(`${what} was accepted; the demo expected the contract to reject it`);
+}
+
+/** Sends a call that the contract has to refuse and records the failed transaction. `like` reads the same entries. */
+async function refused(label: string, role: string, call: Promise<unknown>, like: Promise<unknown>) {
+  const tx = await sendRefused(net, label, keys.keypair(role), call as never, like as never);
+  file.record(tx);
+  return { tx, outcome: `rejected by the contract: ${tx.refused}` };
 }
 
 async function main() {
@@ -283,14 +292,28 @@ async function main() {
   const ctxFor = (attempt: number, period: number) => ({ networkId: networkId(net.passphrase), oracle: oracleId, series: GDP, period, attempt });
   const sigsFor = (v: typeof forged, period: number, n: number) =>
     attest(keys.attestorSeeds().slice(0, n), ctxFor(0, period), v).sigs.map((s) => ({ index: s.index, sig: Buffer.from(s.sig) }));
-  const e1 = await rejected("propose forged ADV", oracle.propose({ series: GDP, period: 20263, v: toContractInput(forged), sigs: sigsFor(forged, 20263, 3) }));
-  step("4b", "Re-propose Q3 ADV as 4.1%, signed by all three attestors", `rejected by the contract: ${e1}`);
+  const q3 = { series: GDP, period: 20263 };
+  const again = await refused("overwrite Q3 2026 ADV", "admin", oracle.propose({ ...q3, v: toContractInput(forged), sigs: sigsFor(forged, 20263, 3) }), oracle.period(q3));
+  step("4b", "Re-propose Q3 ADV as 4.1%, signed by all three attestors", again.outcome, again.tx);
 
   section("4c", "Tamper: too few attestor signatures");
   const q2second = await prepareGdp(pdf("gdp2q26-2nd.pdf"), { horizon, root });
   const v2 = gdpVintage(q2second.extraction, q2second.docSha256, q2second.posting);
-  const e2 = await rejected("propose with one signature", oracle.propose({ series: GDP, period: 20262, v: toContractInput(v2), sigs: sigsFor(v2, 20262, 1) }));
-  step("4c", "Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2)", `rejected by the contract: ${e2}`);
+  const q2 = { series: GDP, period: 20262 };
+  const one = await refused("propose Q2 2026 SECOND with one signature", "admin", oracle.propose({ ...q2, v: toContractInput(v2), sigs: sigsFor(v2, 20262, 1) }), oracle.period(q2));
+  step("4c", "Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2)", one.outcome, one.tx);
+
+  section("4e", "Cheat: bet once the figure is known");
+  const marketA = { id: BigInt(file.data.markets.find((m) => m.name === "A-first-print")!.id) };
+  const bettor = keys.keypair("bettor-no");
+  const market = marketClient(net, c.market!.id, bettor);
+  const late = await refused(
+    "bet after the close",
+    "bettor-no",
+    market.bet({ ...marketA, user: bettor.publicKey(), side: { tag: "No", values: undefined }, amount: 50n * XLM }),
+    market.market(marketA),
+  );
+  step("4e", `Bet 50 XLM on NO in market #${marketA.id}, now that the first print is out`, late.outcome, late.tx);
 
   section("6", "Settlement after the challenge window");
   await waitUntil(final, `for the ${DEMO_PARAMS.challengeWindow} s challenge window (last proposal ${last.label} ${last.period})`);
@@ -301,6 +324,10 @@ async function main() {
     step("6", `Market #${m.id} [${m.name}]`, `${m.settle!.state.includes("Yes") ? "YES" : m.settle!.state.includes("No") ? "NO" : m.settle!.state} on ${v ? `${v[1]} ${pct(BigInt(v[0]))}` : "?"}`, m.settle!.tx);
     for (const cl of m.claims) step("6", `  ${cl.role} claims market #${m.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
   }
+
+  section("4f", "Cheat: the admin throws out a figure that is final");
+  const out = await refused("throw out Q3 2026 ADV", "admin", oracle.resolve_dispute({ ...q3, label: "ADV", keep: false }), oracle.period(q3));
+  step("4f", "The admin tries to void the first print of Q3 2026", out.outcome, out.tx);
 
   section("6b", "The two notes pay their coupons, and the swap pays the difference between them");
   for (const spec of noteSpecs) {
