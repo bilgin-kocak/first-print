@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-24T23:40:01.358Z",
+  "updated_at": "2026-12-25T02:47:19.842Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -886,6 +886,13 @@
       "ledger": 6426388,
       "at": "2026-12-24T23:40:01.357Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628"
+    },
+    {
+      "label": "renew feed",
+      "hash": "20ab6a74815194ee9611110a913a6358e5603da5f17df7c8546b43a0cdc306fa",
+      "ledger": 6428636,
+      "at": "2026-12-25T02:47:19.842Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/20ab6a74815194ee9611110a913a6358e5603da5f17df7c8546b43a0cdc306fa"
     }
   ],
   "wasm": {
