@@ -177,6 +177,8 @@ export interface Deployment {
   swaps?: SwapRecord[];
   hedge?: HedgeRecord;
   demo_steps?: DemoStep[];
+  /** Everything the run submitted. `refused` says why the contract refused a call that was sent to be refused. */
+  txs?: Array<{ label: string; hash: string; refused?: string }>;
 }
 
 export const FIXTURES: readonly FixtureDoc[] = (beaIndex as { entries: FixtureDoc[] }).entries;

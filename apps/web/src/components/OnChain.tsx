@@ -12,6 +12,7 @@ const KIND_NOTES: Record<Deployment["kind"], string> = {
 function DemoRun({ d }: { d: Deployment }) {
   const ex = explorer(d);
   if (!d.demo_steps?.length) return null;
+  const refused = new Set(d.txs?.filter((t) => t.refused).map((t) => t.hash));
   return (
     <details id="run" className="demo-run">
       <summary>What the demo run did, in {d.demo_steps.length} steps</summary>
@@ -29,7 +30,7 @@ function DemoRun({ d }: { d: Deployment }) {
               <tr key={i}>
                 <td>{s.what}</td>
                 <td>{s.outcome}</td>
-                <td>{s.tx ? <Ext href={ex.tx(s.tx)}>Transaction</Ext> : "No transaction"}</td>
+                <td>{s.tx ? <Ext href={ex.tx(s.tx)}>{refused.has(s.tx) ? "Failed transaction" : "Transaction"}</Ext> : "No transaction"}</td>
               </tr>
             ))}
           </tbody>
@@ -46,8 +47,8 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
     <Fold id="config" title="The contracts, and how to check their code" say="IDs, signed builds and every step of the demo run">
       <p className="fold-say">
         The answers, statuses, notes and markets above are read from these contracts while you look, and “Verify in your browser” fetches
-        the government’s memo from Horizon. Only your bets and “Open the market” send transactions, on testnet, from accounts your
-        browser makes.
+        the government’s memo from Horizon. Only your bets, “Open the market” and “Send it anyway” send transactions, on testnet, from
+        accounts your browser makes.
       </p>
       {deployments.length === 0 && <p>This build has no deployment file.</p>}
       <div className="contracts">

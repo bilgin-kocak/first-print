@@ -2075,7 +2075,7 @@ h1 {
   grid-row: span 3;
   grid-template-rows: subgrid;
   row-gap: 12px;
-  padding-block: 18px 14px;
+  padding-block: 18px 22px;
   border-top: 3px solid var(--ink);
 }
 
@@ -2101,11 +2101,19 @@ h1 {
   font-weight: 700;
 }
 
-/* Room for the reason, so the page doesn't move when the answers come in. */
+/* Room for most of what comes here, so the page hardly moves when the answers come in. */
 .attack-why {
   min-height: 3em;
   font-size: 16px;
   line-height: 1.5;
+}
+
+.attack-why p + p {
+  margin-top: 6px;
+}
+
+.attack-why a {
+  white-space: nowrap;
 }
 
 .attack-limit {
@@ -2338,7 +2346,8 @@ h1 {
   padding-inline: 24px;
 }
 
-.copy {
+.copy,
+.attack-send {
   padding: 0;
   border: 0;
   background: none;
@@ -2926,7 +2935,8 @@ td:last-child {
 @media (max-width: 680px) {
   /* Room for a finger, without moving anything. */
   summary,
-  .copy {
+  .copy,
+  .attack-send {
     padding-block: 10px;
     margin-block: -10px;
   }

@@ -1,10 +1,20 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AttestorSig, VintageInput } from "@first-print/bindings/oracle";
-import { ContractCallError } from "@first-print/chain/tx";
 import { BEA_GDP_EXTRACTOR_ID, ed25519PublicKey, hexToBytes, sha256, signMessage, utf8, verifyMessage } from "@first-print/core";
 import original from "../../../fixtures/live/propose-2026q3-adv.json";
-import { ATTACKS, BAD_SIGNATURE, attack, attackChain, nextQuarter, signaturesIn, targetOf, type AttackChain } from "../src/attack";
+import {
+  ATTACKS,
+  BAD_SIGNATURE,
+  attack,
+  attackChain,
+  nextQuarter,
+  signaturesIn,
+  targetOf,
+  type AttackChain,
+  type Outcome,
+  type attackForReal,
+} from "../src/attack";
 import { Attack } from "../src/components/Attack";
 import { DEPLOYMENTS } from "../src/data";
 import { posting } from "./helpers";
@@ -30,7 +40,7 @@ const sign = (period: number, v: VintageInput): AttestorSig[] =>
 /** The oracle's and the market's checks, in the contracts' order, for attestors whose keys the test holds. */
 function contracts(over: Partial<AttackChain> = {}) {
   const proposals: Array<{ period: number; v: VintageInput; sigs: AttestorSig[] }> = [];
-  const refuse = (code: string) => Promise.reject(new ContractCallError("call", code));
+  const refuse = (code: string) => Promise.resolve({ code });
   const chain: AttackChain = {
     stored: async () => adv,
     now: () => 1_798_000_000n,
@@ -42,8 +52,9 @@ function contracts(over: Partial<AttackChain> = {}) {
       if (v.anchor.posted_at < v.released_at) return refuse("AnchorBeforeRelease");
       if (sigs.length < 2) return refuse("ThresholdNotMet");
       for (const s of sigs) {
-        if (!verifyMessage(ed25519PublicKey(SEEDS[s.index]!), message(period, v), s.sig)) throw new Error("HostError: Error(Crypto, InvalidInput)");
+        if (!verifyMessage(ed25519PublicKey(SEEDS[s.index]!), message(period, v), s.sig)) return refuse(BAD_SIGNATURE);
       }
+      return undefined;
     },
     throwOut: () => refuse("NotDisputed"),
     bet: () => refuse("BettingClosed"),
@@ -156,11 +167,52 @@ describe("Attack", () => {
   });
 
   it("gives another answer than the expected one without the wrong reason", async () => {
-    const chain = contracts({ throwOut: () => Promise.reject(new ContractCallError("call", "VintageNotFound")) }).chain;
+    const chain = contracts({ throwOut: async () => ({ code: "VintageNotFound" }) }).chain;
     render(<Attack deployment={live} chainFor={() => chain} />);
     fireEvent.click(row("Use the admin’s key").getByRole("button"));
     await waitFor(() => expect(row("Use the admin’s key").getByText("VintageNotFound")).toBeTruthy());
     expect(row("Use the admin’s key").queryByText(/challenged in time/)).toBeNull();
+  });
+
+  it("sends a refused try for real once the visitor asks, and links the failed transaction", async () => {
+    const tx = "ab".repeat(32);
+    const sent: unknown[] = [];
+    let answer!: (o: Outcome) => void;
+    const sendFor = (...args: Parameters<typeof attackForReal>) => {
+      sent.push(args.slice(2));
+      return new Promise<Outcome>((r) => (answer = r));
+    };
+    render(<Attack deployment={live} chainFor={() => contracts().chain} sendFor={sendFor} />);
+    expect(screen.queryByRole("button", { name: /Send it anyway/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try all 6" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /Send it anyway/ })).toHaveLength(5));
+    fireEvent.click(screen.getByRole("button", { name: "Send it anyway: Change the first print" }));
+    expect(row("Change the first print").getByText("Sending it from a new test account…")).toBeTruthy();
+    expect(sent).toEqual([["overwrite", 50n]]);
+    answer({ state: "refused", code: "LabelExists", tx });
+    const link = await row("Change the first print").findByRole("link", { name: "a failed transaction" });
+    expect(link.getAttribute("href")).toBe(`https://stellar.expert/explorer/testnet/tx/${tx}`);
+  });
+
+  it("says when a real try didn't get through, and offers it again", async () => {
+    const sendFor = async (): Promise<Outcome> => ({ state: "unread", error: "friendbot 429" });
+    render(<Attack deployment={live} chainFor={() => contracts().chain} sendFor={sendFor} />);
+    fireEvent.click(row("Bet after the close").getByRole("button"));
+    fireEvent.click(await row("Bet after the close").findByRole("button", { name: /Send it anyway/ }));
+    await waitFor(() => expect(row("Bet after the close").getByText(/didn’t get through \(friendbot 429\)/)).toBeTruthy());
+    expect(row("Bet after the close").getByRole("button", { name: /Send it anyway/ })).toBeTruthy();
+    expect(row("Bet after the close").queryByRole("link")).toBeNull();
+  });
+
+  it("has no admin's key to send with, so it links what the demo's own admin tried", async () => {
+    const hash = "cd".repeat(32);
+    const demo = { ...live, kind: "demo" as const, txs: [{ label: "x", hash: "ef".repeat(32) }, { label: "throw out", hash, refused: "NotDisputed" }] };
+    render(<Attack deployment={live} demo={demo} chainFor={() => contracts().chain} />);
+    expect(row("Use the admin’s key").queryByRole("link")).toBeNull();
+    fireEvent.click(row("Use the admin’s key").getByRole("button"));
+    const link = await row("Use the admin’s key").findByRole("link", { name: "a failed transaction" });
+    expect(link.getAttribute("href")).toContain(hash);
+    expect(row("Use the admin’s key").queryByRole("button", { name: /Send it anyway/ })).toBeNull();
   });
 
   it("isn't there without an oracle", () => {

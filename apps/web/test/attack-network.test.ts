@@ -1,0 +1,58 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from "vitest";
+import recorded from "../../../fixtures/live/refused-2026q3-adv.json";
+import { BAD_SIGNATURE, attack, attackChain, attackForReal, targetOf } from "../src/attack";
+import { DEPLOYMENTS } from "../src/data";
+
+const live = DEPLOYMENTS.find((d) => d.kind === "live")!;
+const target = targetOf(live)!;
+
+/** Testnet as it answered when a refusal was put on its ledger. The sender exists once friendbot has made it. */
+function testnet(over: { refused?: object; friendbot?: number } = {}) {
+  const { simulate_refused, simulate_read, ...others } = recorded.answers;
+  const asked: string[] = [];
+  let made = false;
+  vi.stubGlobal("fetch", async (_url: string, init?: { body?: string }) => {
+    if (!init?.body) {
+      made = true;
+      return new Response("{}", { status: over.friendbot ?? 200 });
+    }
+    const { method, params } = JSON.parse(init.body) as { method: string; params: { transaction?: string } };
+    asked.push(method);
+    const proposes = atob(params.transaction ?? "").includes("propose");
+    const answers: Record<string, unknown> = {
+      ...others,
+      ...(made ? {} : { getLedgerEntries: { entries: [], latestLedger: 1 } }),
+      simulateTransaction: proposes ? (over.refused ?? simulate_refused) : simulate_read,
+    };
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: answers[method] }));
+  });
+  return asked;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("a try on testnet", () => {
+  it("only simulates the call, and takes the contract's error from the answer", async () => {
+    const asked = testnet();
+    expect(await attack(attackChain(live), target, "overwrite", 50n)).toEqual({ state: "refused", code: "LabelExists" });
+    expect(new Set(asked)).toEqual(new Set(["simulateTransaction"]));
+  });
+
+  it("says that a signature failed, which stops the host before the contract can name an error", async () => {
+    testnet({ refused: { error: "HostError: Error(Crypto, InvalidInput)", latestLedger: 1 } });
+    expect(await attack(attackChain(live), target, "forge", 50n)).toEqual({ state: "refused", code: BAD_SIGNATURE });
+  });
+
+  it("sent anyway, comes from a new account and leaves a failed transaction", async () => {
+    const asked = testnet();
+    expect(await attackForReal(live, target, "overwrite", 50n)).toEqual({ state: "refused", code: "LabelExists", tx: recorded.hash });
+    expect(asked.filter((m) => m === "sendTransaction")).toHaveLength(1);
+  });
+
+  it("sends nothing without an account to send from", async () => {
+    const asked = testnet({ friendbot: 400 });
+    expect(await attackForReal(live, target, "overwrite", 50n)).toMatchObject({ state: "unread", error: expect.stringContaining("friendbot 400") as string });
+    expect(asked).not.toContain("sendTransaction");
+  });
+});

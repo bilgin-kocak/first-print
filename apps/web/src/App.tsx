@@ -49,7 +49,7 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         <Next deployment={deployment} now={now} />
         <Notes deployments={deployments} />
         <Timeline deployment={deployment} now={now} />
-        <Attack deployment={deployment} />
+        <Attack deployment={deployment} demo={deployments.find((d) => d.kind === "demo")} />
         <Build deployment={deployment} />
         <Records deployments={deployments} now={now} />
       </main>

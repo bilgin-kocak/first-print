@@ -1,13 +1,14 @@
 /**
- * Ways to cheat the deployed contracts, and what the contracts answer. Every
- * try is a simulated call: an RPC node runs the contract's own code on the
- * latest ledger. Nothing is sent, so a try stores nothing and costs nothing.
+ * Ways to cheat the deployed contracts, and what the contracts answer. A try is
+ * a simulated call: an RPC node runs the contract's own code on the latest
+ * ledger, so it stores nothing and costs nothing. The visitor can then send the
+ * refused call for real, which leaves a failed transaction on the ledger.
  */
 import type { AttestorSig, PeriodState, VintageInput } from "@first-print/bindings/oracle";
 import { marketClient, oracleClient } from "@first-print/chain/clients";
-import { ContractCallError, read } from "@first-print/chain/tx";
+import { ContractCallError, fund, read, sendRefused } from "@first-print/chain/tx";
 import { claimMessage, encodeClaim, networkId, sha256, signMessage, utf8 } from "@first-print/core";
-import { Keypair, TransactionBuilder, scValToNative } from "@stellar/stellar-sdk";
+import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
 import { GDP, type Deployment } from "./data";
 import { STAKE, netOf } from "./open-market";
 
@@ -40,7 +41,13 @@ export function targetOf(d: Deployment): Target | undefined {
   };
 }
 
-/** The calls behind the tries, so tests can stand in for the network. Each resolves if the contract would accept it. */
+/** Why a contract said no, and the failed transaction if the call was sent. */
+export interface Refusal {
+  code: string;
+  tx?: string;
+}
+
+/** The calls behind the tries, so tests can stand in for the network. Each resolves to nothing if the contract would accept it. */
 export interface AttackChain {
   /** The first print as the oracle stores it, and the ledger's time. */
   stored(period: number): Promise<VintageInput>;
@@ -49,16 +56,37 @@ export interface AttackChain {
   signatures(proposeTx: string): Promise<AttestorSig[]>;
   /** What an attestor would sign to put `v` on record. */
   message(period: number, v: VintageInput): Uint8Array;
-  propose(period: number, v: VintageInput, sigs: AttestorSig[]): Promise<unknown>;
+  propose(period: number, v: VintageInput, sigs: AttestorSig[]): Promise<Refusal | undefined>;
   /** `resolve_dispute` with `keep = false`, run as the admin. */
-  throwOut(period: number): Promise<unknown>;
-  bet(market: number): Promise<unknown>;
+  throwOut(period: number): Promise<Refusal | undefined>;
+  bet(market: number): Promise<Refusal | undefined>;
 }
 
-export function attackChain(d: Deployment): AttackChain {
+/** What the page shows for a signature that fails: the host stops the call, so there is no contract error to name. */
+export const BAD_SIGNATURE = "ed25519_verify failed";
+const badSignature = (text: string) => /Error\(Crypto, /.test(text);
+
+/** Asks the contracts of `d`. With a `sender`, a call that they refuse is also sent, from that account. */
+export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
   const net = netOf(d);
   const oracleId = d.contracts!.oracle!.id;
-  const oracle = oracleClient(net, oracleId);
+  const oracle = oracleClient(net, oracleId, sender);
+  type Call = Promise<contract.AssembledTransaction<unknown>>;
+  /** `like` reads the same entries as `call`. */
+  async function answer(what: string, call: Call, like: () => Call): Promise<Refusal | undefined> {
+    if (sender) {
+      const { refused, hash } = await sendRefused(net, what, sender, call, like());
+      return { code: badSignature(refused) ? BAD_SIGNATURE : refused, tx: hash };
+    }
+    try {
+      await read(what, call);
+      return undefined;
+    } catch (e) {
+      if (e instanceof ContractCallError) return { code: e.contractError };
+      if (badSignature((e as Error).message)) return { code: BAD_SIGNATURE };
+      throw e;
+    }
+  }
   return {
     stored: async (period) => {
       const p = await read<PeriodState>("period", oracle.period({ series: GDP.id, period }));
@@ -86,12 +114,19 @@ export function attackChain(d: Deployment): AttackChain {
           },
         ),
       ),
-    propose: (period, v, sigs) => read("propose", oracle.propose({ series: GDP.id, period, v, sigs })),
-    throwOut: (period) => read("resolve_dispute", oracle.resolve_dispute({ series: GDP.id, period, label: GDP.labels[0], keep: false })),
+    propose: (period, v, sigs) => {
+      const at = { series: GDP.id, period };
+      return answer("propose", oracle.propose({ ...at, v, sigs }), () => oracle.period(at));
+    },
+    throwOut: (period) => {
+      const at = { series: GDP.id, period };
+      return answer("resolve_dispute", oracle.resolve_dispute({ ...at, label: GDP.labels[0], keep: false }), () => oracle.period(at));
+    },
     bet: (id) => {
-      const user = Keypair.random().publicKey();
-      const market = marketClient(net, d.contracts!.market!.id);
-      return read("bet", market.bet({ user, id: BigInt(id), side: { tag: "Yes", values: undefined }, amount: STAKE }));
+      const user = (sender ?? Keypair.random()).publicKey();
+      const market = marketClient(net, d.contracts!.market!.id, sender);
+      const bet = { user, id: BigInt(id), side: { tag: "Yes" as const, values: undefined }, amount: STAKE };
+      return answer("bet", market.bet(bet), () => market.market({ id: bet.id }));
     },
   };
 }
@@ -109,11 +144,8 @@ export function signaturesIn(envelope: string, passphrase: string): AttestorSig[
 export type AttackId = "overwrite" | "admin" | "invent" | "forge" | "borrow" | "bet";
 export const ATTACKS: readonly AttackId[] = ["overwrite", "admin", "invent", "forge", "borrow", "bet"];
 
-/** What the page shows for a signature that fails: the host stops the call, so there is no contract error to name. */
-export const BAD_SIGNATURE = "ed25519_verify failed";
-
 export type Outcome =
-  | { state: "refused"; code: string }
+  | ({ state: "refused" } & Refusal)
   /** The contract would take the call. Shown as such, never as a refusal. */
   | { state: "accepted" }
   /** The network gave no answer. */
@@ -140,11 +172,20 @@ export async function attack(chain: AttackChain, t: Target, id: AttackId, value:
     return chain.propose(t.next, v, seeds.map((seed, index) => ({ index, sig: signMessage(seed, message) })));
   };
   try {
-    await call();
-    return { state: "accepted" };
+    const refusal = await call();
+    return refusal ? { state: "refused", ...refusal } : { state: "accepted" };
   } catch (e) {
-    if (e instanceof ContractCallError) return { state: "refused", code: e.contractError };
-    const error = (e as Error).message;
-    return /Error\(Crypto, /.test(error) ? { state: "refused", code: BAD_SIGNATURE } : { state: "unread", error };
+    return { state: "unread", error: (e as Error).message };
   }
+}
+
+/** Makes one try for real, from an account made for it. The network runs the call, the contract refuses it and the failed transaction stays. */
+export async function attackForReal(d: Deployment, t: Target, id: AttackId, value: bigint): Promise<Outcome> {
+  const sender = Keypair.random();
+  try {
+    await fund(netOf(d), sender.publicKey(), { attempts: 4, delayMs: 2_000 });
+  } catch (e) {
+    return { state: "unread", error: (e as Error).message };
+  }
+  return attack(attackChain(d, sender), t, id, value);
 }

@@ -1,4 +1,4 @@
-/** Read-only contract calls (simulation only: no signatures, no fees). open-market.ts is the only code that writes. */
+/** Read-only contract calls (simulation only: no signatures, no fees). Only open-market.ts and attack.ts send transactions. */
 import { Client as FeedClient } from "@first-print/bindings/feed";
 import { Client as MarketClient, type Market } from "@first-print/bindings/market";
 import { Client as NoteClient } from "@first-print/bindings/note";

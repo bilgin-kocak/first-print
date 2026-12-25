@@ -1,5 +1,16 @@
 import { useMemo, useState } from "react";
-import { ATTACKS, BAD_SIGNATURE, attack, attackChain, targetOf, type AttackChain, type AttackId, type Outcome, type Target } from "../attack";
+import {
+  ATTACKS,
+  BAD_SIGNATURE,
+  attack,
+  attackChain,
+  attackForReal,
+  targetOf,
+  type AttackChain,
+  type AttackId,
+  type Outcome,
+  type Target,
+} from "../attack";
 import { REPO_URL, explorer } from "../config";
 import { periodName, xlm, type Deployment } from "../data";
 import { GDP_GROWTH } from "../figures";
@@ -83,17 +94,53 @@ function Answer({ is }: { is: State | undefined }) {
 function why(is: State | undefined, w: Words): string {
   if (is?.state === "refused" && is.code === w.code) return w.why;
   if (is?.state === "accepted") return "The contract would take this call.";
-  if (is?.state === "unread") return is.error.split("\n")[0]!.slice(0, 160);
+  if (is?.state === "unread") return firstLine(is.error);
   return "";
+}
+
+const firstLine = (error: string) => error.split("\n")[0]!.slice(0, 160);
+
+type Sent = Outcome | { state: "sending" };
+
+/** A refused call, sent for real: the visitor's own, or for the admin's key the one that `pnpm demo` sent. */
+function OnLedger({ is, tx, name, send }: { is: Sent | undefined; tx: (hash: string) => string | undefined; name: string; send: () => void }) {
+  if (is?.state === "sending") return <p className="quiet">Sending it from a new test account…</p>;
+  if (is?.state === "refused" && is.tx) {
+    return (
+      <p>
+        On the ledger as <Ext href={tx(is.tx)}>a failed transaction</Ext>
+      </p>
+    );
+  }
+  return (
+    <p>
+      {is?.state === "unread" && <>It didn’t get through ({firstLine(is.error)}). </>}
+      <button type="button" className="attack-send" aria-label={`Send it anyway: ${name}`} onClick={send}>
+        Send it anyway
+      </button>
+    </p>
+  );
 }
 
 const START = "5.0";
 
 /** The visitor tries to cheat the deployed contracts. Every answer on the page is the contract's. */
-export function Attack({ deployment, chainFor = attackChain }: { deployment?: Deployment; chainFor?: (d: Deployment) => AttackChain }) {
+export function Attack({
+  deployment,
+  demo,
+  chainFor = attackChain,
+  sendFor = attackForReal,
+}: {
+  deployment?: Deployment;
+  /** The last demo run, whose admin tried it with the real key. */
+  demo?: Deployment;
+  chainFor?: (d: Deployment) => AttackChain;
+  sendFor?: typeof attackForReal;
+}) {
   const target = useMemo(() => deployment && targetOf(deployment), [deployment]);
   const [text, setText] = useState(START);
   const [states, setStates] = useState<Record<string, State>>({});
+  const [sent, setSent] = useState<Record<string, Sent>>({});
   if (!deployment || !target) return null;
 
   const wanted = Number(text);
@@ -115,14 +162,22 @@ export function Attack({ deployment, chainFor = attackChain }: { deployment?: De
     }
   }
 
+  function send(id: AttackId) {
+    const key = keyOf(id);
+    setSent((old) => ({ ...old, [key]: { state: "sending" } }));
+    void sendFor(deployment!, target!, id, value).then((o) => setSent((old) => ({ ...old, [key]: o })));
+  }
+
+  const byAdmin = demo?.txs?.find((t) => t.refused === "NotDisputed")?.hash;
+
   return (
     <section id="attack" className="band" aria-labelledby="attack-h">
       <div className="wrap">
         <div className="say">
           <h2 id="attack-h">Now try to cheat the contract</h2>
           <p>
-            Pick a figure you’d rather see on record and try to get it in. Each try runs the contracts’ code on {deployment.network} and
-            shows what they answer. It’s a simulation, so it stores nothing and costs nothing.
+            Pick a figure you’d rather see on record and try to get it in. A try simulates the call on the live contracts. Send it anyway,
+            no wallet needed, and {deployment.network}’s ledger keeps the failed transaction.
           </p>
         </div>
 
@@ -168,7 +223,19 @@ export function Attack({ deployment, chainFor = attackChain }: { deployment?: De
                   </button>
                   <Answer is={seen[i]} />
                 </div>
-                <p className="attack-why">{why(seen[i], w)}</p>
+                <div className="attack-why" aria-live="polite">
+                  <p>{why(seen[i], w)}</p>
+                  {seen[i]?.state === "refused" &&
+                    (id !== "admin" ? (
+                      <OnLedger is={sent[keyOf(id)]} tx={explorer(deployment).tx} name={w.title} send={() => send(id)} />
+                    ) : (
+                      byAdmin && (
+                        <p>
+                          Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
+                        </p>
+                      )
+                    ))}
+                </div>
               </li>
             );
           })}
