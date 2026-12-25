@@ -2050,6 +2050,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
+  align-content: start;
   align-items: center;
 }
 
