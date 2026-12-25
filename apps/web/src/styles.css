@@ -319,9 +319,12 @@ button:disabled {
   gap: 6px;
 }
 
-.segments-note {
-  align-self: center;
-  margin-left: 8px;
+/* A sentence beside a group of buttons. */
+.segments-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
   color: var(--ink-2);
   font-size: 15px;
 }

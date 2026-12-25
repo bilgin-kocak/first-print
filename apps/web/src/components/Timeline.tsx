@@ -13,7 +13,9 @@ const CANCELLED = 20253;
 export function Timeline({ deployment, now }: { deployment?: Deployment; now: bigint }) {
   const periods = useMemo(() => gdpPeriods(deployment), [deployment]);
   const [period, setPeriod] = useState(periods[0] ?? 0);
-  const [chain, setChain] = useState<ChainView>({ state: "loading" });
+  const [read, setRead] = useState<ChainView & { of?: number }>({ state: "loading" });
+  // What was read for one quarter says nothing about another.
+  const chain: ChainView = read.of === period ? read : { state: "loading" };
   const rows = versionRows(period, deployment);
 
   useEffect(() => {
@@ -23,10 +25,9 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
   useEffect(() => {
     if (!deployment) return;
     let live = true;
-    setChain({ state: "loading" });
     readPeriod(deployment, GDP.id, period).then(
-      (p) => live && setChain({ state: "ok", records: p.vintages }),
-      (e: Error) => live && setChain({ state: "error", error: e.message }),
+      (p) => live && setRead({ of: period, state: "ok", records: p.vintages }),
+      (e: Error) => live && setRead({ of: period, state: "error", error: e.message }),
     );
     return () => {
       live = false;
@@ -44,14 +45,16 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
             Press verify, and your browser prints the hash of BEA’s PDF on top in red. Only the same file lines up.
           </p>
         </div>
-        <div className="segments" role="tablist" aria-label="Quarter">
-          {periods.map((p) => (
-            <button key={p} type="button" role="tab" aria-selected={p === period} onClick={() => setPeriod(p)}>
-              {periodName(p)}
-            </button>
-          ))}
+        <div className="segments-row">
+          <div className="segments" role="group" aria-label="Quarter">
+            {periods.map((p) => (
+              <button key={p} type="button" aria-pressed={p === period} onClick={() => setPeriod(p)}>
+                {periodName(p)}
+              </button>
+            ))}
+          </div>
           {!periods.includes(CANCELLED) && (
-            <span className="segments-note">
+            <span>
               BEA cancelled the first estimate of {periodName(CANCELLED)}. <a href="#evidence">That quarter’s story</a>
             </span>
           )}

@@ -26,7 +26,7 @@ export interface Target {
 }
 
 export function targetOf(d: Deployment): Target | undefined {
-  const first = d.vintages.filter((v) => v.series === GDP.id && v.label === GDP.labels[0]).sort((a, b) => b.period - a.period)[0];
+  const first = d.vintages.filter((v) => v.series === GDP.id && v.label === GDP.labels[0] && !v.voided_tx).sort((a, b) => b.period - a.period)[0];
   if (!first || !d.attestors) return undefined;
   const m = d.markets[0];
   return {

@@ -55,6 +55,15 @@ describe("question", () => {
     expect(knownValues({ ...live, vintages: [] }, GDP, 20261)).toEqual([]);
   });
 
+  it("doesn't offer a version that was thrown out after a challenge", () => {
+    const thrownOut = (match: (v: VintageRecord) => boolean) => ({
+      ...live,
+      vintages: live.vintages.map((v) => (match(v) ? { ...v, voided_tx: "f".repeat(64) } : v)),
+    });
+    expect(knownValues(thrownOut((v) => v.label === "ADV"), GDP, 20261).map((k) => k.value)).toEqual([16, 21]);
+    expect(askablePeriods(thrownOut((v) => v.period === 20263), GDP)[0]).toBe(20262);
+  });
+
   it("opens on the roundest threshold between the versions, compared so that the answer changes most often", () => {
     const asked = (...values: number[]) => {
       const { cmp, threshold } = opening(values);

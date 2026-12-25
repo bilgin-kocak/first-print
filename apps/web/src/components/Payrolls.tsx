@@ -5,7 +5,7 @@ import { explorer } from "../config";
 import { LABEL_NAMES, PAYEMS, PAYEMS_PERIOD, jobs, monthName, payrollRows, type Deployment, type PayrollRow } from "../data";
 import { JOBS } from "../figures";
 import { askLink } from "../links";
-import { versionStatus, type ChainView } from "./VersionCard";
+import { standing, type ChainView } from "./VersionCard";
 import { Ext, Fold, Hash, Stamp, Status, day, utc } from "./ui";
 
 interface Row extends PayrollRow {
@@ -16,10 +16,9 @@ function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low
   const ex = explorer(deployment);
   const { doc } = row;
   const record = row.records.at(-1);
-  const live = chain?.records?.filter((v) => v.status.tag !== "Voided").at(-1);
-  const voided = chain?.records?.filter((v) => v.status.tag === "Voided") ?? [];
-  const value = live ? live.input.value.toString() : row.value;
-  const status = versionStatus({ live, chain, recorded: Boolean(record), released: Boolean(doc || record), deployment, now });
+  const status = standing({ chain, recorded: Boolean(record), released: Boolean(doc || record), deployment, now });
+  const { live, voided } = status;
+  const value = live ? live.input.value.toString() : voided.length ? doc?.extraction.value : row.value;
   const anchored = live?.input.anchor.tier.tag === "GovAnchored";
   const n = Number(value ?? 0);
   const span = high - low;
@@ -36,7 +35,7 @@ function PayrollLine({ row, low, high, deployment, chain, now }: { row: Row; low
       </div>
       <div className={`payroll-bar ${n > 0 ? "is-yes" : "is-no"}`} style={bar}>
         <span aria-hidden="true" />
-        <strong>{value !== undefined ? jobs(value) : "Not yet"}</strong>
+        <strong>{value !== undefined ? jobs(value) : voided.length ? "No record" : "Not yet"}</strong>
       </div>
       {value !== undefined && <Stamp is={n > 0 ? "yes" : "no"}>{n > 0 ? "YES" : "NO"}</Stamp>}
       <details>

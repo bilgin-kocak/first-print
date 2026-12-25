@@ -3,14 +3,18 @@ import type { Vintage } from "@first-print/bindings/oracle";
 import type { Status } from "@first-print/core";
 import { chainStatus, hex } from "../chain";
 import { commerceTx, explorer } from "../config";
-import { GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type VersionRow } from "../data";
+import { FIRST_POSTING, GDP, LABEL_NAMES, PRICES, published, scaled, type Deployment, type VersionRow } from "../data";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { HashPrint } from "./HashPrint";
-import { Checks, Ext, Hash, Status as State, day, utc, type Tone } from "./ui";
+import { Checks, Ext, Hash, Status as State, day, until, utc, type Tone } from "./ui";
 
 const STATUS_TONE: Record<Status, Tone> = { Final: "good", Proposed: "info", Disputed: "warn", Voided: "bad" };
 /** "Final" beside a figure that BEA has since revised reads like a mistake. It is the record that can't change any more. */
-const STATUS_TEXT: Record<Status, string> = { Final: "On record for good", Proposed: "Proposed", Disputed: "Disputed", Voided: "Voided" };
+const STATUS_TEXT: Record<Status, string> = { Final: "On record for good", Proposed: "Proposed", Disputed: "Disputed", Voided: "Voided after a challenge" };
+const STATUS_NOTE: Partial<Record<Status, string>> = {
+  Disputed: "Someone challenged it. Until that is decided, it settles nothing.",
+  Voided: "The oracle holds no value for this version now.",
+};
 
 export interface ChainView {
   state: "loading" | "ok" | "error";
@@ -19,39 +23,43 @@ export interface ChainView {
   error?: string;
 }
 
-export interface VersionStatus {
+/** How one version stands, and how to say it. */
+export interface Standing {
+  /** The oracle's record, unless every one was thrown out. */
+  live?: Vintage;
+  voided: readonly Vintage[];
   text: string;
   tone: Tone;
   note?: string;
 }
 
-/** What a version card says about one label: the oracle's status if it was read, else what the files show. */
-export function versionStatus(o: {
-  live?: Vintage;
+/** What the oracle says about one label if it was read, else what the files show. */
+export function standing(o: {
   chain?: ChainView;
+  /** The deployment file has a record of it. */
   recorded: boolean;
+  /** This build has its document or a record of it. */
   released: boolean;
+  /** It came out before Commerce posted hashes. */
+  early?: boolean;
   deployment?: Deployment;
   now: bigint;
-}): VersionStatus {
-  if (o.live) {
-    const s = chainStatus(o.live, o.now);
-    const left = o.live.finalizes_at - o.now;
-    return {
-      text: STATUS_TEXT[s],
-      tone: STATUS_TONE[s],
-      ...(s === "Proposed" && left > 0n ? { note: `Open to challenge for another ${left} s.` } : {}),
-    };
+}): Standing {
+  const live = o.chain?.records?.filter((v) => v.status.tag !== "Voided").at(-1);
+  const voided = o.chain?.records?.filter((v) => v.status.tag === "Voided") ?? [];
+  const say = (text: string, tone: Tone = "neutral", note?: string): Standing => ({ live, voided, text, tone, note });
+  const stored = live ?? voided.at(-1);
+  if (stored) {
+    const s = chainStatus(stored, o.now);
+    const left = Number(stored.finalizes_at - o.now);
+    const open = s === "Proposed" ? `Open to challenge for another ${left > 120 ? until(left) : `${left} s`}.` : undefined;
+    return say(STATUS_TEXT[s], STATUS_TONE[s], open ?? STATUS_NOTE[s]);
   }
-  if (o.chain?.state === "loading" && o.recorded) return { text: "Reading the oracle", tone: "neutral" };
-  if (o.chain?.state === "error" && o.recorded) return { text: "Recorded, oracle unreachable", tone: "warn" };
-  if (o.recorded) return { text: "Recorded", tone: "neutral" };
-  if (o.released) return { text: o.deployment ? "Not on this oracle" : "No oracle in this build", tone: "neutral" };
-  return {
-    text: "No Commerce hash yet",
-    tone: "neutral",
-    note: "No Commerce posting has been matched to this estimate, so the oracle holds no value for it.",
-  };
+  if (o.chain?.state === "loading") return say("Reading the oracle");
+  if (o.chain?.state === "error") return say(o.recorded ? "Recorded, oracle unreachable" : "Oracle unreachable", "warn");
+  if (o.released) return say(o.deployment ? "Not on this oracle" : "No oracle in this build");
+  if (o.early) return say("No Commerce hash");
+  return say("No Commerce hash yet", "neutral", "No Commerce posting has been matched to this estimate, so the oracle holds no value for it.");
 }
 
 /** A check that couldn't finish, for example with Horizon out of reach, is neither a match nor a mismatch. */
@@ -75,16 +83,19 @@ export function VersionCard({
   const ex = explorer(deployment);
   const fx = row.fixture;
   const record = row.records.at(-1);
-  const live = chain?.records?.filter((v) => v.status.tag !== "Voided").at(-1);
-  const voided = chain?.records?.filter((v) => v.status.tag === "Voided") ?? [];
-  const value = live ? live.input.value.toString() : (record?.value ?? fx?.extraction.value);
-  const releasedAt = fx?.extraction.released_at ?? (record ? record.released_at : undefined);
-  const docHash = fx?.sha256 ?? record?.doc_sha256;
-  const commerce = fx?.posting?.tx_hash ?? record?.commerce_tx;
-  const released = Boolean(fx || record);
-
-  const status = versionStatus({ live, chain, recorded: Boolean(record), released, deployment, now });
-  const out = released ? undefined : published(row.period, row.label);
+  const out = fx || record ? undefined : published(row.period, row.label);
+  const early = out !== undefined && out.on < FIRST_POSTING;
+  const status = standing({ chain, recorded: Boolean(record), released: Boolean(fx || record), early, deployment, now });
+  const { live, voided } = status;
+  // The oracle can have a version that came after this build. Then all that the card knows is what the oracle stores.
+  const stored = live?.input;
+  const anchor = stored?.anchor.tier.tag === "GovAnchored" ? stored.anchor : undefined;
+  const thrownOut = !live && voided.length > 0;
+  const value = stored?.value ?? (thrownOut ? undefined : record?.value) ?? fx?.extraction.value;
+  const releasedAt = fx?.extraction.released_at ?? record?.released_at ?? stored?.released_at;
+  const docHash = fx?.sha256 ?? record?.doc_sha256 ?? (stored && hex(stored.doc_sha256));
+  const commerce = fx?.posting?.tx_hash ?? record?.commerce_tx ?? (anchor && hex(anchor.tx_hash));
+  const known = Boolean(fx || record || live);
 
   async function verify() {
     if (!fx) return;
@@ -98,10 +109,10 @@ export function VersionCard({
 
   const checked = result && result !== "running" && "checks" in result ? result : undefined;
   return (
-    <article className={`version ${released ? "" : "pending"}`} aria-label={`${row.label} ${row.period}`}>
+    <article className={`version ${known ? "" : "pending"}`} aria-label={`${row.label} ${row.period}`}>
       <header>
         <h3>{LABEL_NAMES[row.label] ?? row.label}</h3>
-        <p className="version-value">{value !== undefined ? `${scaled(value, GDP.scale)}%` : "Not yet"}</p>
+        <p className="version-value">{value !== undefined ? `${scaled(value, GDP.scale)}%` : early || thrownOut ? "No record" : "Not yet"}</p>
         <p className="version-state">
           <State tone={status.tone}>{status.text}</State>
           {releasedAt !== undefined && <span>{day(releasedAt)}</span>}
@@ -109,20 +120,28 @@ export function VersionCard({
       </header>
 
       <div className="version-proof">
-        <HashPrint memo={checked?.memo ?? fx?.posting?.memo_hex} file={fx?.posting ? (checked?.memo ? checked.fileHash : undefined) : fx?.sha256} size={184} />
+        <HashPrint
+          memo={checked?.memo ?? (fx ? fx.posting?.memo_hex : anchor && docHash)}
+          file={fx?.posting ? (checked?.memo ? checked.fileHash : undefined) : fx?.sha256}
+          size={184}
+        />
         {fx?.posting && (
           <button type="button" className="button button-line" onClick={() => void verify()} disabled={result === "running"}>
             {result === "running" ? "Verifying…" : result ? "Verify again" : "Verify in your browser"}
           </button>
         )}
         {fx && !fx.posting && <p className="quiet">Released before Commerce began posting hashes. This is the file’s own pattern.</p>}
-        {out ? (
+        {out && !live ? (
           <p className="quiet">
-            BEA published {out.figure}% on {day(out.on)}. The oracle holds no value until Commerce posts the hash of that release.
+            BEA published {out.figure}% on {day(out.on)}
+            {early
+              ? ", before Commerce began posting hashes. There is none to check it against, so it isn’t on the oracle."
+              : ". The oracle holds no value until Commerce posts the hash of that release."}
           </p>
         ) : (
           status.note && <p className="quiet">{status.note}</p>
         )}
+        {live && !fx && <p className="quiet">This page was built before that release was recorded, so it has no copy of the PDF to check.</p>}
         <div role="status">
           {result && result !== "running" && "error" in result && <p className="version-result is-bad">Not verified: {result.error}</p>}
           {checked && (
@@ -167,7 +186,7 @@ export function VersionCard({
           <>
             <dt>Posted</dt>
             <dd>
-              <Ext href={commerceTx(commerce)}>{fx?.posting ? utc(fx.posting.posted_at) : "on mainnet"}</Ext>
+              <Ext href={commerceTx(commerce)}>{fx?.posting ? utc(fx.posting.posted_at) : anchor ? utc(anchor.posted_at) : "on mainnet"}</Ext>
             </dd>
           </>
         )}
@@ -181,11 +200,11 @@ export function VersionCard({
             </dd>
           </>
         )}
-        {live && live.input.anchor.tier.tag === "GovAnchored" && hex(live.input.anchor.tx_hash) !== commerce && (
+        {anchor && hex(anchor.tx_hash) !== commerce && (
           <>
             <dt>Anchor</dt>
             <dd className="is-bad">
-              stored anchor <Hash value={hex(live.input.anchor.tx_hash)} /> differs
+              stored anchor <Hash value={hex(anchor.tx_hash)} /> differs
             </dd>
           </>
         )}

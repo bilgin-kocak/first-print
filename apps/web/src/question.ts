@@ -67,17 +67,20 @@ export interface KnownValue {
   releasedAt: number;
 }
 
+/** What the oracle still holds: a version thrown out after a challenge has no value to settle on. */
+const standing = (d: Deployment, series: Series) => d.vintages.filter((v) => v.series === series.id && !v.voided_tx);
+
 /** Values recorded on a deployment for one period, in release order. They place the marks on the scale. */
 export function knownValues(d: Deployment, series: Series, period: number): KnownValue[] {
   return series.labels.flatMap((label) => {
-    const v = d.vintages.filter((x) => x.series === series.id && x.period === period && x.label === label).at(-1);
+    const v = standing(d, series).filter((x) => x.period === period && x.label === label).at(-1);
     return v ? [{ label, value: Number(v.value), releasedAt: v.released_at }] : [];
   });
 }
 
 /** Periods of a series with at least one version on the deployment's oracle, newest first. */
 export function askablePeriods(d: Deployment, series: Series): number[] {
-  return [...new Set(d.vintages.filter((v) => v.series === series.id).map((v) => v.period))].sort((a, b) => b - a);
+  return [...new Set(standing(d, series).map((v) => v.period))].sort((a, b) => b - a);
 }
 
 export interface HeadlineSide {

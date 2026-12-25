@@ -19,6 +19,8 @@ export interface VintageRecord {
   commerce_tx?: string;
   source_url?: string;
   propose_tx: string;
+  /** The transaction that threw it out after a challenge. */
+  voided_tx?: string;
 }
 
 export interface MarketRecord {

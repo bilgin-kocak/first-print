@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market } from "@first-print/bindings/market";
 import type { PeriodState, Resolution, Vintage } from "@first-print/bindings/oracle";
 import { App } from "../src/App";
-import { versionRows, type Deployment } from "../src/data";
+import { versionRows, type Deployment, type VersionRow } from "../src/data";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
 import { flipOneByte } from "../src/tamper";
@@ -165,6 +165,71 @@ describe("VersionCard", () => {
     render(<VersionCard row={versionRows(20264)[0]!} now={0n} />);
     expect(screen.getByText(/No Commerce posting has been matched to this estimate/)).toBeTruthy();
   });
+
+  it("promises no hash for a release from before Commerce's first posting", () => {
+    render(<VersionCard row={versionRows(20252)[0]!} now={0n} />);
+    expect(screen.getByText("No record")).toBeTruthy();
+    expect(screen.getByText("No Commerce hash")).toBeTruthy();
+    expect(screen.getByText(/^BEA published 3\.0% on Jul 30, 2025, before Commerce began posting hashes\. There is none/)).toBeTruthy();
+    expect(screen.queryByText(/until Commerce posts|yet/i)).toBeNull();
+  });
+
+  describe("with an oracle that has moved on since the build", () => {
+    const now = 1_798_300_000n;
+    const third = versionRows(20263)[2]!;
+    const proposed = { tag: "Proposed", values: undefined } as const;
+    const card = (row: VersionRow, records: Vintage[] | undefined, error?: string) => {
+      const state = error ? ({ state: "error", error } as const) : records ? ({ state: "ok", records } as const) : ({ state: "loading" } as const);
+      return render(<VersionCard row={row} deployment={deployment} now={now} chain={state} />).container;
+    };
+
+    it.each([
+      ["Proposed", proposed, now + 3_000n, "Open to challenge for another 50 minutes."],
+      ["Proposed", proposed, now + 25n, "Open to challenge for another 25 s."],
+      ["Disputed", { tag: "Disputed", values: undefined } as const, now + 3_000n, "Someone challenged it. Until that is decided, it settles nothing."],
+      ["On record for good", proposed, now - 1n, undefined],
+    ])("shows a version that only the oracle knows: %s", (text, status, finalizesAt, note) => {
+      const tx = "ab".repeat(32);
+      const el = card(third, [vintage("THIRD", 43n, tx, status, finalizesAt)]);
+      expect(screen.getByText("4.3%")).toBeTruthy();
+      expect(screen.getByText(text)).toBeTruthy();
+      if (note) expect(screen.getByText(note)).toBeTruthy();
+      expect(screen.getByText("Posted").nextElementSibling?.querySelector("a")?.getAttribute("href")).toContain(tx);
+      expect(screen.getByText(/built before that release was recorded/)).toBeTruthy();
+      expect(el.textContent).not.toMatch(/differs|holds no value|No Commerce/);
+      expect(el.querySelector("canvas")).toBeTruthy();
+    });
+
+    it("doesn't claim to know what an oracle holds that can't be read", () => {
+      card(third, undefined, "rpc down");
+      expect(screen.getByText("Oracle unreachable")).toBeTruthy();
+      cleanup();
+      card(third, undefined);
+      expect(screen.getByText("Reading the oracle")).toBeTruthy();
+    });
+
+    it("says that a record was thrown out, and keeps what BEA's document says", () => {
+      const q2 = versionRows(20262, deployment)[0]!;
+      const record = { ...deployment.vintages[0]!, period: 20262, value: "99" };
+      const voided = vintage("ADV", 99n, adv.tx_hash, { tag: "Voided", values: undefined });
+      card({ ...q2, records: [record] }, [voided]);
+      expect(screen.getByText("Voided after a challenge")).toBeTruthy();
+      expect(screen.getByText("The oracle holds no value for this version now.")).toBeTruthy();
+      expect(screen.getByText("1.5%")).toBeTruthy();
+      expect(screen.getByText("Attempt 0: 9.9%, voided after a challenge")).toBeTruthy();
+      cleanup();
+
+      // Proposed again, with the right figure this time.
+      card({ ...q2, records: [record] }, [voided, { ...vintage("ADV", 15n, adv.tx_hash, proposed, 1n), attempt: 1 }]);
+      expect(screen.getByText("On record for good")).toBeTruthy();
+      expect(screen.getByText("Attempt 0: 9.9%, voided after a challenge")).toBeTruthy();
+    });
+
+    it("still shows an anchor that isn't the posting this build knows", () => {
+      card(versionRows(20263, deployment)[1]!, [vintage("SECOND", 43n, "cd".repeat(32), proposed)]);
+      expect(screen.getByText(/differs/)).toBeTruthy();
+    });
+  });
 });
 
 describe("App", () => {
@@ -253,10 +318,13 @@ describe("App", () => {
     expect(folds.some((f) => f.open)).toBe(false);
   });
 
-  it("switches quarters", async () => {
+  it("switches quarters, without a frame of the one before", async () => {
     render(<App deployments={[deployment]} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Q1 2026" }));
+    await within(screen.getByRole("article", { name: "ADV 20263" })).findByText("On record for good");
+    chain.readPeriod.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(within(screen.getByRole("group", { name: "Quarter" })).getByRole("button", { name: "Q1 2026" }));
     await waitFor(() => expect(chain.readPeriod).toHaveBeenLastCalledWith(deployment, "US_REAL_GDP_SAAR", 20261));
+    expect(within(screen.getByRole("article", { name: "ADV 20261" })).getByText("Reading the oracle")).toBeTruthy();
     expect(screen.getByText("2.0%")).toBeTruthy();
     expect(screen.getByText("1.6%")).toBeTruthy();
     expect(screen.getByText("2.1%")).toBeTruthy();

@@ -6,7 +6,7 @@ import { explorer } from "../config";
 import { PAYEMS, xlm, type Deployment } from "../data";
 import { BET, accountLink, chance, keepAccount, nextPairs, openAccount, owed, pays, type Contest, type Pair } from "../next";
 import { marketChain, type MarketChain } from "../open-market";
-import { Copy, Ext, Hash, Stamp, day, utc } from "./ui";
+import { Copy, Ext, Hash, Stamp, day, until, utc } from "./ui";
 
 /** How often the pools are read again while the section is on screen, so that a bet from elsewhere shows up. */
 const EVERY_MS = 12_000;
@@ -40,13 +40,6 @@ const REFUSED: Record<string, string> = {
 
 /** One decimal, rounded down: "18.3". */
 const about = (stroops: bigint) => xlm((stroops / 1_000_000n) * 1_000_000n);
-
-/** "14 days", "5 hours" or "12 minutes" from now. */
-export function until(seconds: number): string {
-  const [n, unit] = seconds >= 172_800 ? [seconds / 86_400, "day"] : seconds >= 7_200 ? [seconds / 3_600, "hour"] : [seconds / 60, "minute"];
-  const whole = Math.max(1, Math.floor(n));
-  return `${whole} ${unit}${whole === 1 ? "" : "s"}`;
-}
 
 export function holding(p: Position | undefined): string {
   const parts = [p?.yes ? `${xlm(p.yes)} XLM on YES` : "", p?.no ? `${xlm(p.no)} XLM on NO` : ""].filter(Boolean);

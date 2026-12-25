@@ -116,5 +116,12 @@ export function day(t: string | number | bigint): string {
   return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
+/** "14 days", "5 hours" or "12 minutes" from now. */
+export function until(seconds: number): string {
+  const [n, unit] = seconds >= 172_800 ? [seconds / 86_400, "day"] : seconds >= 7_200 ? [seconds / 3_600, "hour"] : [seconds / 60, "minute"];
+  const whole = Math.max(1, Math.floor(n));
+  return `${whole} ${unit}${whole === 1 ? "" : "s"}`;
+}
+
 /** The same words, never broken across lines: a whole date, or a figure with its unit. */
 export const oneLine = (text: string): string => text.replaceAll(" ", "\u00a0");

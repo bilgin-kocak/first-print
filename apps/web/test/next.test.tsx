@@ -5,7 +5,8 @@ import type { Market, Position, Side, State } from "@first-print/bindings/market
 import { ContractCallError } from "@first-print/chain/tx";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
 import { Markets } from "../src/components/Markets";
-import { Next, gap, holding, until } from "../src/components/Next";
+import { Next, gap, holding } from "../src/components/Next";
+import { until } from "../src/components/ui";
 import { type Deployment } from "../src/data";
 import { BET, accountLink, chance, isNext, keepAccount, nextPairs, openAccount, owed, pays } from "../src/next";
 import type { MarketChain } from "../src/open-market";

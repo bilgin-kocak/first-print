@@ -68,6 +68,8 @@ export interface VintageRecord {
   commerce_tx?: string;
   source_url?: string;
   propose_tx: string;
+  /** The transaction that threw it out after a challenge. */
+  voided_tx?: string;
 }
 
 export interface MarketRecord {
@@ -183,6 +185,8 @@ export interface Deployment {
 
 export const FIXTURES: readonly FixtureDoc[] = (beaIndex as { entries: FixtureDoc[] }).entries;
 export const POSTINGS: readonly Posting[] = (postingsFile as { postings: Posting[] }).postings;
+/** The day of Commerce's first posting. A release from before it has no hash, and never will. */
+export const FIRST_POSTING = POSTINGS.map((p) => p.posted_at.slice(0, 10)).sort()[0]!;
 export const LABOR: readonly LaborDoc[] = (laborIndex as { entries: LaborDoc[] }).entries;
 /** The hurricane center's documents. */
 export const STORM_DOCS = stormIndex.entries;
@@ -293,10 +297,6 @@ export function stormOf(period: number): { name: string; year: number } {
 export function jobs(value: string | bigint): string {
   const v = BigInt(value);
   return v > 0n ? `+${v}K` : v < 0n ? `−${-v}K` : "0K";
-}
-
-export function postingForMemo(memoHex: string): Posting | undefined {
-  return POSTINGS.find((p) => p.memo_hex === memoHex.toLowerCase());
 }
 
 export function postingByTx(txHash: string): Posting | undefined {

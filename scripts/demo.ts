@@ -384,6 +384,7 @@ async function main() {
   step("4d", `Market #${cm.id} [C-challenged]`, `${cm.settle!.state.includes("Void") ? "VOID" : cm.settle!.state}: nobody is paid on a disputed value`, cm.settle!.tx);
   for (const cl of cm.claims) step("4d", `  ${cl.role} refunded from market #${cm.id}`, `${BigInt(cl.amount) / XLM} XLM`, cl.tx);
   const { record: rd } = await send(net, "resolve dispute", oracle.resolve_dispute({ series: GDP, period: 20262, label: "ADV", keep: false }));
+  file.data.vintages.find((v) => v.series === GDP && v.period === 20262 && v.label === "ADV")!.voided_tx = rd.hash;
   file.record(rd);
   step("4d", "Admin resolves the dispute (keep = false)", "record voided, challenger's bond refunded", rd);
 
