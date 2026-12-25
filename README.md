@@ -173,11 +173,13 @@ Without a network, `pnpm verify:fixtures` hashes and extracts all 16 BEA PDFs, a
 
 The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, built from `main`, and runs locally with `pnpm web`:
 
-| Ask the live oracle under four rules | Try to cheat the live contracts |
+| Ask the live oracle under four rules | Bet on a number that isn't out yet |
 |---|---|
-| [![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)](https://bilgin-kocak.github.io/first-print/#try) | [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) |
-| **Open a market from the browser.** It makes two throwaway accounts, bets both sides, and the contract settles and pays in about a minute. | **Check any version yourself.** The browser hashes BEA's PDF and compares it with the memo on mainnet. |
-| [![A market opened, settled and paid from the browser](docs/screenshots/open.png)](https://bilgin-kocak.github.io/first-print/#open) | [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
+| [![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)](https://bilgin-kocak.github.io/first-print/#try) | [![Two markets on the December 2026 jobs figure, one on the first print and one on the first revision](docs/screenshots/next.png)](https://bilgin-kocak.github.io/first-print/#next) |
+| **Try to cheat the live contracts.** Each refusal is the contract's own. | **Check any version yourself.** The browser hashes BEA's PDF and compares it with the memo on mainnet. |
+| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) | [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
+
+[Opening a market yourself](https://bilgin-kocak.github.io/first-print/#open) takes about a minute: the page makes two throwaway accounts, bets both sides, and the contract settles and pays. No wallet is needed for any of this.
 
 ## Deployed contracts and transactions
 
