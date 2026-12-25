@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useState, type CSSProperties } from "react";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { FEED, feedQuarters, type FeedRound } from "../feed";
 import { LABEL_NAMES, day, periodName, utc } from "../format";
@@ -21,48 +21,46 @@ function source(r: FeedRound): string {
   return r.label ? `${periodName(r.period)}, ${(LABEL_NAMES[r.label] ?? r.label).toLowerCase()}` : periodName(r.period);
 }
 
-function Bars({ chosen, choose }: { chosen: number; choose: (i: number) => void }) {
-  function move(e: KeyboardEvent) {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    choose(Math.min(ANSWERS.length - 1, Math.max(0, chosen + step)));
-  }
+/**
+ * A bar per answer. The pointer picks one directly, and `said` puts the picked one in words for the slider. The chart is the
+ * slider's label, so after a click the arrow keys go on from there.
+ */
+function Bars({ chosen, choose, said }: { chosen: number; choose: (i: number) => void; said: string }) {
   return (
-    <div
-      className="feed-chart"
-      role="group"
-      tabIndex={0}
-      aria-label="The feed’s answers in order, in percent. The arrow keys move between them, and the table below lists them all."
-      style={{ "--zero": share(-LOW) } as CSSProperties}
-      onKeyDown={move}
-    >
+    <label className="feed-chart" style={{ "--zero": share(-LOW) } as CSSProperties}>
       {QUARTERS.map((q) => (
-        <div key={q.answers[0]!.round} className="feed-quarter" style={{ flexGrow: q.answers.length }}>
-          <div className="feed-bars">
+        <span key={q.answers[0]!.round} className="feed-quarter" style={{ flexGrow: q.answers.length }} aria-hidden="true">
+          <span className="feed-bars">
             {q.answers.map((a) => {
               const i = ANSWERS.findIndex((x) => x.round === a.round);
               const value = Number(a.answer);
               return (
-                <button
+                <span
                   key={a.round}
-                  type="button"
-                  tabIndex={-1}
-                  className={`feed-bar ${a.change === "revision" ? "is-revision" : a.change ? "is-new" : ""}`}
-                  aria-pressed={i === chosen}
+                  className={`feed-bar ${a.change === "revision" ? "is-revision" : a.change ? "is-new" : ""} ${i === chosen ? "is-chosen" : ""}`}
                   onPointerEnter={() => choose(i)}
                   onClick={() => choose(i)}
                   style={{ "--from": share(Math.min(0, value) - LOW), "--size": share(Math.abs(value)) } as CSSProperties}
                 >
                   <span>{a.answer}</span>
-                </button>
+                </span>
               );
             })}
-          </div>
-          <p>{q.period ? periodName(q.period) : ""}</p>
-        </div>
+          </span>
+          <span className="feed-period">{q.period ? periodName(q.period) : ""}</span>
+        </span>
       ))}
-    </div>
+      <input
+        className="over-chart"
+        type="range"
+        min={0}
+        max={ANSWERS.length - 1}
+        value={chosen}
+        onChange={(e) => choose(Number(e.target.value))}
+        aria-label="The feed’s answers in order, in percent. The table below lists them all."
+        aria-valuetext={said}
+      />
+    </label>
   );
 }
 
@@ -71,6 +69,12 @@ export function Feed() {
   const [chosen, setChosen] = useState(ANSWERS.length - 1);
   const now = ANSWERS[chosen]!;
   const before = ANSWERS[chosen - 1];
+  const why =
+    now.change === "revision" && before
+      ? `BEA had revised the ${before.answer} the feed gave before.`
+      : now.change
+        ? "BEA had published a new quarter."
+        : "This was the feed’s first answer.";
   // The first round after the hour the cancelled estimate was due.
   const stale = FEED.rounds.find((r) => Date.parse(r.updated_at) > Date.parse(cancelled.kalshi.closed_at));
   return (
@@ -85,8 +89,12 @@ export function Feed() {
         <span className="is-revision">{CHANGES.revisions} revisions</span>
         <span>the feed’s first answer</span>
       </p>
-      <Bars chosen={chosen} choose={setChosen} />
-      <div className="feed-read" role="status">
+      <Bars
+        chosen={chosen}
+        choose={setChosen}
+        said={`The feed says ${now.answer}, updated ${utc(now.updated_at)}. It doesn’t say ${source(now)}. ${why}`}
+      />
+      <div className="feed-read">
         <div>
           <h3>The feed says</h3>
           <p>
@@ -96,12 +104,7 @@ export function Feed() {
         <div className="feed-missing">
           <h3>It doesn’t say</h3>
           <p>
-            <strong>{source(now)}</strong>{" "}
-            {now.change === "revision" && before
-              ? `BEA had revised the ${before.answer} the feed gave before.`
-              : now.change
-                ? "BEA had published a new quarter."
-                : "This was the feed’s first answer."}
+            <strong>{source(now)}</strong> {why}
           </p>
         </div>
       </div>

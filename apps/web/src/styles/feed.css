@@ -27,9 +27,17 @@
 }
 
 .feed-chart {
+  position: relative;
   display: flex;
   gap: clamp(10px, 2.6vw, 36px);
   margin-top: 52px;
+  cursor: auto;
+}
+
+.feed-chart:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .feed-quarter {
@@ -37,7 +45,8 @@
   min-width: 0;
 }
 
-.feed-quarter p {
+.feed-period {
+  display: block;
   margin-top: 10px;
   color: var(--ink-2);
   font-size: 15px;
@@ -62,9 +71,8 @@
 .feed-bar {
   position: relative;
   flex: 1 1 0;
-  padding: 0;
-  border: 0;
-  background: none;
+  cursor: pointer;
+  user-select: none;
 }
 
 .feed-bar::before {
@@ -90,7 +98,7 @@
   transform: translateX(-50%);
 }
 
-.feed-bar[aria-pressed="true"] span {
+.feed-bar.is-chosen span {
   z-index: 1;
   background: var(--ink);
   color: #fff;

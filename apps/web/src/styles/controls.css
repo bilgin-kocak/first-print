@@ -38,6 +38,17 @@
   color: #fff;
 }
 
+/* A slider that lies unseen over a chart, for the keyboard and for screen readers. The pointer picks from the chart directly. */
+.over-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .segments {
   display: flex;
   flex-wrap: wrap;

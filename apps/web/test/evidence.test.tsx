@@ -125,6 +125,8 @@ describe("Rules", () => {
 });
 
 describe("Feed", () => {
+  const read = () => document.querySelector(".feed-read")!.textContent;
+
   it("groups the answers by quarter and leaves repeats out", () => {
     const quarters = feedQuarters([
       { round: 1, answer: "3.0", updated_at: "" },
@@ -143,23 +145,27 @@ describe("Feed", () => {
     render(<Feed />);
     expect(screen.getByText(/has changed its answer 14 times since Aug 23, 2025/).textContent).toMatch(/new quarter 5 times\. The other 9 times/);
     expect(document.querySelectorAll(".feed-bar.is-revision")).toHaveLength(9);
-    expect(screen.getByRole("status").textContent).toMatch(
+    expect(read()).toMatch(
       /The feed says4\.3 updated Nov 25, 2026, 13:32 UTC.*It doesn’t sayQ3 2026, second estimate BEA had revised the 3\.4/,
     );
   });
 
-  it("says what each answer was on hover and with the arrow keys", () => {
+  it("says what each answer was on hover and with the slider", () => {
     render(<Feed />);
-    const read = () => screen.getByRole("status").textContent;
-    fireEvent.pointerEnter(screen.getByRole("button", { name: "3.4" }));
+    const slider = screen.getByRole<HTMLInputElement>("slider", { name: /^The feed’s answers in order/ });
+    const bar = (answer: string) => screen.getByText(answer, { selector: ".feed-bar span" });
+    expect(slider.value).toBe(slider.max);
+    fireEvent.pointerEnter(bar("3.4"));
     expect(read()).toMatch(/3\.4 updated Oct 29, 2026.*Q3 2026, advance estimate BEA had published a new quarter/);
-    const chart = screen.getByRole("group", { name: /The feed’s answers in order/ });
-    fireEvent.keyDown(chart, { key: "ArrowRight" });
-    expect(read()).toContain("4.3 updated");
-    fireEvent.keyDown(chart, { key: "ArrowRight" });
-    expect(read()).toContain("4.3 updated");
-    fireEvent.pointerEnter(screen.getByRole("button", { name: "3.0" }));
+    expect(slider.getAttribute("aria-valuetext")).toBe(
+      "The feed says 3.4, updated Oct 29, 2026, 12:33 UTC. It doesn’t say Q3 2026, advance estimate. BEA had published a new quarter.",
+    );
+    fireEvent.change(slider, { target: { value: slider.max } });
+    expect(read()).toContain("4.3 updated Nov 25, 2026");
+    fireEvent.pointerEnter(bar("3.0"));
     expect(read()).toMatch(/Q2 2025 This was the feed’s first answer/);
+    expect(slider.value).toBe("0");
+    expect(document.querySelectorAll(".feed-bar.is-chosen")).toHaveLength(1);
   });
 
   it("names the round that repeated an old figure when the cancelled one was due, and lists every round", () => {

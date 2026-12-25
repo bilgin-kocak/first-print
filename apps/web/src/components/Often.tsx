@@ -94,6 +94,7 @@ function Chart({ kind }: { kind: Kind }) {
           );
         })}
         <input
+          className="over-chart"
           type="range"
           min={0}
           max={reports.length - 1}
