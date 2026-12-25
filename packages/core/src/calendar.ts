@@ -45,13 +45,12 @@ export function unixSeconds(iso: string): number {
 
 /**
  * Midnight UTC of a date that exists, in milliseconds. `month` counts from 0, like the places in
- * MONTHS.
+ * MONTHS. The calendar carries a day that the month doesn't have over into another month, and reads
+ * a year below 100 as one of the 1900s.
  */
 export function utcDay(year: number, month: number, day: number): number | undefined {
   const at = new Date(Date.UTC(year, month, day));
-  return at.getUTCFullYear() === year && at.getUTCMonth() === month && at.getUTCDate() === day
-    ? at.getTime()
-    : undefined;
+  return at.getUTCFullYear() === year && at.getUTCMonth() === month ? at.getTime() : undefined;
 }
 
 /**

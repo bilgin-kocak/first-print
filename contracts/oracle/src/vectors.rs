@@ -716,6 +716,20 @@ fn hand_cases() -> StdVec<RawCase> {
             4_000,
             ready(34, "ADV", 1_000)
         ),
+        // SECOND was recorded while ADV was disputed. ADV was then voided and
+        // recorded again.
+        case(
+            "as-of takes the latest release, not the latest record",
+            std::vec![],
+            std::vec![
+                adv(Voided),
+                second(Proposed),
+                pv("ADV", 35, 1_100, 6_000, Proposed)
+            ],
+            as_of(3_000),
+            6_000,
+            ready(43, "SECOND", 3_000)
+        ),
         case(
             "as-of none released",
             std::vec![],

@@ -35,11 +35,19 @@ describe("easternOffsetHours", () => {
 });
 
 describe("utcDay", () => {
-  it("gives midnight of a date that exists, and nothing for one that doesn't", () => {
+  it("gives midnight of a date that exists", () => {
     expect(utcDay(2024, 1, 29)).toBe(Date.parse("2024-02-29T00:00:00Z"));
-    expect(utcDay(2026, 1, 29)).toBeUndefined();
-    expect(utcDay(2026, 12, 1)).toBeUndefined();
-    expect(utcDay(2026, -1, 1)).toBeUndefined();
-    expect(utcDay(2026, 0, 0)).toBeUndefined();
+    expect(utcDay(2026, 11, 31)).toBe(Date.parse("2026-12-31T00:00:00Z"));
+  });
+
+  it.each([
+    ["February 29 of a common year", 2026, 1, 29],
+    ["day 0", 2026, 0, 0],
+    ["January 1 of the next year, as day 366", 2026, 0, 366],
+    ["a month after December", 2026, 12, 1],
+    ["a month before January", 2026, -1, 1],
+    ["a year of two digits", 26, 0, 1],
+  ])("gives nothing for %s", (_what, year, month, day) => {
+    expect(utcDay(year, month, day)).toBeUndefined();
   });
 });

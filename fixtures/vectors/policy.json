@@ -546,6 +546,50 @@
       }
     },
     {
+      "name": "as-of takes the latest release, not the latest record",
+      "labels": [
+        "ADV",
+        "SECOND",
+        "THIRD"
+      ],
+      "skipped": [],
+      "vintages": [
+        {
+          "label": "ADV",
+          "value": "34",
+          "released_at": "1000",
+          "finalizes_at": "2000",
+          "status": "Voided"
+        },
+        {
+          "label": "SECOND",
+          "value": "43",
+          "released_at": "3000",
+          "finalizes_at": "4000",
+          "status": "Proposed"
+        },
+        {
+          "label": "ADV",
+          "value": "35",
+          "released_at": "1100",
+          "finalizes_at": "6000",
+          "status": "Proposed"
+        }
+      ],
+      "policy": {
+        "kind": "AsOf",
+        "t": "3000"
+      },
+      "now": "6000",
+      "as_of_grace": "100",
+      "expected": {
+        "kind": "Ready",
+        "value": "43",
+        "label": "SECOND",
+        "released_at": "3000"
+      }
+    },
+    {
       "name": "as-of none released",
       "labels": [
         "ADV",
