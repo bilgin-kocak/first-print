@@ -1,8 +1,9 @@
-//! Note tests: every error, every oracle answer, who gets paid what, and a
-//! property over random terms.
+//! Note tests: every error, every oracle answer, who gets paid what, a property
+//! over random terms, and one run on the oracle contract itself.
 extern crate std;
 
 use super::*;
+use fp_testkit::{gov, pubkeys, test_key, Claim, SigningKey};
 use fp_types::SeriesConfig;
 use proptest::prelude::*;
 use soroban_sdk::{
@@ -12,7 +13,7 @@ use soroban_sdk::{
         Ledger as _,
     },
     token::{StellarAssetClient, TokenClient},
-    BytesN, ContractExecutable, Event, IntoVal, Vec,
+    vec, BytesN, ContractExecutable, Event, IntoVal, Vec,
 };
 
 const FALLBACK: u64 = 1_800_000_000;
@@ -359,4 +360,54 @@ proptest! {
         prop_assert_eq!(s.balance(&s.holder), paid);
         prop_assert_eq!(s.balance(&s.issuer), FUNDS - paid);
     }
+}
+
+/// Unlike the mock, the oracle wants two signatures on every estimate, and
+/// answers only when nobody can challenge it any more.
+#[test]
+fn with_the_real_oracle_each_note_pays_once_its_estimate_is_final() {
+    use fp_oracle::{Oracle, OracleClient};
+    let s = setup();
+    let env = &s.env;
+    let keys: std::vec::Vec<SigningKey> = (0..3).map(test_key).collect();
+    let window = 3_600u64;
+    let config = (
+        Address::generate(env),
+        pubkeys(env, &keys),
+        2u32,
+        window,
+        s.token.clone(),
+        0i128,
+        0u64,
+    );
+    let oracle = OracleClient::new(env, &env.register(Oracle, config));
+    let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
+    let labels = vec![env, symbol_short!("ADV"), symbol_short!("SECOND")];
+    oracle.register_series(&gdp, &symbol_short!("pct"), &1, &labels);
+    let propose = |label: &str, value: i128, doc: u8| {
+        let v = gov(env, label, value, env.ledger().timestamp() - 3_000, doc);
+        let claim = Claim {
+            oracle: &oracle.address,
+            series: &gdp,
+            period: 20263,
+            attempt: 0,
+            input: &v,
+        };
+        oracle.propose(&gdp, &20263, &v, &claim.sign(env, &keys, &[0, 1]));
+    };
+
+    let [first, revised] = [Policy::FirstPrint, second()].map(|policy| {
+        let mut t = s.terms(20263, policy);
+        t.oracle = oracle.address.clone();
+        t.fallback_at = FALLBACK + 10 * window;
+        s.issue(t)
+    });
+    propose("ADV", 34, 1);
+    assert_eq!(first.try_pay(), Err(Ok(Error::NotFinalYet)));
+    env.ledger().set_timestamp(FALLBACK + window);
+    assert_eq!(first.pay(), 440_000_000); // 44 XLM
+    propose("SECOND", 43, 2);
+    assert_eq!(revised.try_pay(), Err(Ok(Error::NotFinalYet)));
+    env.ledger().set_timestamp(FALLBACK + 2 * window);
+    assert_eq!(revised.pay(), 530_000_000); // 53 XLM
 }

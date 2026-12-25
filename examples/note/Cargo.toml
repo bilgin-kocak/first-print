@@ -16,4 +16,6 @@ fp-types = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+fp-oracle = { path = "../../contracts/oracle" }
+fp-testkit = { workspace = true }
 proptest = { workspace = true }

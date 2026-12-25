@@ -882,6 +882,8 @@ dependencies = [
 name = "fp-note"
 version = "0.1.0"
 dependencies = [
+ "fp-oracle",
+ "fp-testkit",
  "fp-types",
  "proptest",
  "soroban-sdk",
@@ -906,6 +908,8 @@ name = "fp-swap"
 version = "0.1.0"
 dependencies = [
  "fp-note",
+ "fp-oracle",
+ "fp-testkit",
  "fp-types",
  "proptest",
  "soroban-sdk",
