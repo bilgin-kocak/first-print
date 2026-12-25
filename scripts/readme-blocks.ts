@@ -9,12 +9,13 @@ import {
   LIVE_PATH,
   answer,
   contract,
+  formatPeriod,
   formatValue,
   isoUtc,
   link,
   outcome,
   policy,
-  seriesName,
+  seriesMeaning,
   table,
   unixUtc,
   writeTx,
@@ -25,14 +26,44 @@ import { ASKED, casesBlock, oftenBlock, problemBlock } from "./docs/overview";
 
 const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 
-/** "GDP growth (11), PCE prices (11)" */
-function counted(vintages: readonly VintageRecord[]): string {
-  const bySeries = new Map<string, number>();
-  for (const v of vintages) bySeries.set(v.series, (bySeries.get(v.series) ?? 0) + 1);
-  return [...bySeries].map(([series, n]) => `${seriesName(series)} (${n})`).join(", ");
+/** Where the figures of the series without a government hash come from. */
+const ATTESTED_SOURCES: Record<string, string> = {
+  US_PAYEMS_CHG: "BLS figures from the St. Louis Fed's archive",
+  NHC_LANDFALL_MB: "The hurricane center's bulletin and final report",
+};
+
+/** What a contract can ask the live oracle: every series, how to write a period and read an answer, and what is on record. */
+export function seriesBlock(i: Inputs): string {
+  const d = i.live;
+  if (!d?.series) return "No live oracle yet.";
+  const attested = (series: string) => d.vintages.some((v) => v.series === series && v.tier === "AttestedOnly");
+  // The ones with a government hash first.
+  const listed = d.series.toSorted((a, b) => Number(attested(a.id)) - Number(attested(b.id)));
+  const rows = listed.map((s) => {
+    const records = d.vintages.filter((v) => v.series === s.id);
+    const periods = [...new Set(records.map((v) => v.period))].sort((a, b) => a - b);
+    const last = periods.at(-1);
+    const example = records.find((v) => v.period === last && v.label === s.labels[0]);
+    if (last === undefined || !example) throw new Error(`the live oracle holds no first figure of ${s.id}`);
+    const storm = i.storms.find((x) => x.series === s.id && x.period === last);
+    const hurricane = storm && `Hurricane ${storm.name[0]}${storm.name.slice(1).toLowerCase()}`;
+    const held = hurricane ?? [...new Set([periods[0]!, last])].map(formatPeriod).join(" to ");
+    return [
+      `\`${s.id}\``,
+      `${seriesMeaning(s.id)}. \`${example.value}\` is ${formatValue(s.id, example.value)}`,
+      `\`${last}\` is ${formatPeriod(last)}${hurricane ? `, ${hurricane}` : ""}`,
+      s.labels.map((l) => `\`${l}\``).join(", "),
+      held,
+      attested(s.id) ? `${ATTESTED_SOURCES[s.id] ?? "Documents without a hash"}. **Attested-only**` : "BEA's report, whose hash Commerce posted",
+    ];
+  });
+  return [
+    table(["Series", "What it is, and how to read a value", "Period", "Estimates, in order", "On record", "Behind each figure"], rows),
+    `That is **${d.vintages.length} versions**. Any other period answers \`Pending\`.`,
+  ].join("\n\n");
 }
 
-/** The contracts on testnet, and what the live oracle holds. */
+/** The contracts on testnet. */
 export function contractsBlock(i: Inputs): string {
   const { live, demo } = i;
   if (!live) return `\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run.`;
@@ -40,22 +71,18 @@ export function contractsBlock(i: Inputs): string {
     const c = d?.contracts?.[key];
     return d && c ? [[name, contract(d, c.id), writeTx(d, c.deploy_tx)]] : [];
   };
-  const tier = (t: VintageRecord["tier"]) => counted(live.vintages.filter((v) => v.tier === t));
-  return [
-    table(
-      ["Contract on testnet", "ID", "Deployed in"],
-      [
-        ...row(live, "oracle", "**Live oracle**"),
-        ...row(live, "market", "**Live market**"),
-        ...row(live, "feed", "**Live price feed** (SEP-40)"),
-        ...row(demo, "oracle", "Oracle of the last `pnpm demo` run"),
-        ...row(demo, "market", "Its market"),
-        ...row(demo, "feed", "Its price feed"),
-        ...row(demo, "swap", "Its swap on a revision"),
-      ],
-    ),
-    `The live oracle holds **${live.vintages.length} versions**. From documents whose hash Commerce posted: ${tier("GovAnchored")}. Attested-only: ${tier("AttestedOnly")}.`,
-  ].join("\n\n");
+  return table(
+    ["Contract on testnet", "ID", "Deployed in"],
+    [
+      ...row(live, "oracle", "**Live oracle**"),
+      ...row(live, "market", "**Live market**"),
+      ...row(live, "feed", "**Live price feed** (SEP-40)"),
+      ...row(demo, "oracle", "Oracle of the last `pnpm demo` run"),
+      ...row(demo, "market", "Its market"),
+      ...row(demo, "feed", "Its price feed"),
+      ...row(demo, "swap", "Its swap on a revision"),
+    ],
+  );
 }
 
 /** Everything that settled on the oracle in the last demo run, with the transaction of each. */
@@ -77,7 +104,7 @@ export function settledBlock(i: Inputs): string {
     if (s.settle) add("Swap on the revision between the two notes", `\`${policy(s.from)}\`, \`${policy(s.to)}\``, `**${xlm(s.settle.amount)} XLM** on ${on(s.series, s.settle.from)} and ${on(s.series, s.settle.to)}`, s.settle.tx);
   }
   for (const m of d.hedge?.markets ?? []) {
-    if (m.resolve) add(`[Stellar Hedge](${HEDGE}), another author's market, its code unchanged`, `\`${m.asset}\``, `${HEDGE_OUTCOMES[m.resolve.status] ?? m.resolve.status} on ${feedFigure(m.resolve.price)}`, m.resolve.tx);
+    if (m.resolve) add(`Our copy of [Stellar Hedge](${HEDGE}), another author's market, its code unchanged`, `\`${m.asset}\``, `${HEDGE_OUTCOMES[m.resolve.status] ?? m.resolve.status} on ${feedFigure(m.resolve.price)}`, m.resolve.tx);
   }
   return [
     table(["Settled in the last `pnpm demo` run", "On which version", "Outcome", "Transaction"], rows),
@@ -146,6 +173,7 @@ export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   often: oftenBlock(i),
   cases: casesBlock(i),
   integration: snippet(i.examples.note, "examples/note/src/lib.rs"),
+  series: seriesBlock(i),
   ask: askBlock(i),
   contracts: contractsBlock(i),
   settled: settledBlock(i),

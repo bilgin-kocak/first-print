@@ -4,17 +4,19 @@
 
 **Official numbers get revised. First Print lets a Stellar contract choose, before any money moves, which version it will pay on.**
 
+It runs on Stellar testnet. In this version one developer holds every key, and all settlements shown here are our own demo ([what's real and what's simplified](#whats-real-and-whats-simplified)).
+
 > *When reality gets revised, which version should your smart contract believe?*
 
 [![One question, two official answers: the first print of 3.4% settles NO, the second estimate of 4.3% settles YES](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
 
-**[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)**
+**[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
 
-These run against contracts on Stellar testnet, and you need no wallet.
+The first three run against the live contracts from your browser, and you need no wallet.
 
 - **The oracle** keeps every version of an official figure as a record of its own and never overwrites one. For US growth and inflation, each record carries the hash that the US Department of Commerce itself posted on Stellar mainnet.
-- **A contract** names its version when it is created: the first print, a named estimate, or the value as of a date.
-- **Settled on it so far:** markets, two GDP-linked notes, a swap on the revision between them, and a market that another author wrote for token prices. [Every transaction](#deployed-contracts-and-transactions) is linked.
+- **A contract** names its version when it is created: the *first print* (the first figure the agency publishes), a *named estimate* such as the second, or the value *as of a date*.
+- **Our demo has settled** markets, two GDP-linked notes, a swap on the revision between them, and our own copy of a market that another author wrote for token prices. [Every transaction](#deployed-contracts-and-transactions) is linked.
 
 ## The problem
 
@@ -33,7 +35,7 @@ A contract that asks "what was Q3 growth?" without saying *which* estimate can p
 
 <!-- BEGIN generated:often -->
 
-We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid ([every question and figure](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
+We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is 74 of 601, or 12% ([every question and figure](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
 
 <!-- END generated:often -->
 
@@ -43,10 +45,10 @@ It isn't only GDP, and it isn't only prediction markets. In each of these cases 
 
 | Who pays on an official number | One figure | The other figure | On First Print |
 |---|---|---|---|
-| **Prediction markets.** [Kalshi asked](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed): “Will real GDP increase by more than 4.0% in Q3 2025?” BEA cancelled the estimate that its rule named. The market settled anyway, at the figure BEA had last published, for the quarter before. | 3.8%: settled **NO** | 4.3%, a month later: would be **YES** | `Label(ADV)` refunds everyone. `FirstPrint` pays YES. |
+| **Prediction markets.** [Kalshi asked](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed): “Will real GDP increase by more than 4.0% in Q3 2025?” BEA cancelled the estimate that its rule named. The market settled anyway, on the 3.8% of Q2 2025. | 3.8%: settled **NO** | 4.3%, a month later: would be **YES** | A market on the cancelled estimate refunds everyone. One on the first figure BEA published pays YES. |
+| **Contracts that follow an index.** [Ampleforth's token](docs/EVIDENCE.md#in-2023-a-revision-threw-off-a-live-contract) on Ethereum follows a dollar target. BEA revised its price index and moved the base year, and the contract kept the old base. | $1.104: **wrong** for 11 days | $1.166, after a token vote | A contract that asks for both months as of one date gets two figures on one scale. |
+| **Storm insurance.** What did [Mexico's $100 million bond](docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on) pay after Hurricane Patricia? Its terms named the final report. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid | A contract that names the final report waits for it, as the bond did. |
 | **Bonds linked to growth or inflation.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said | The series, the quarter and the version are fixed when the note is issued. |
-| **Storm insurance.** What did [Mexico's $100 million bond](docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on) pay after Hurricane Patricia? Its terms named the final report. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid | `Label(REPORT)` waits for the final report, as its terms did. |
-| **Contracts that follow an index.** [Ampleforth's token](docs/EVIDENCE.md#in-2023-a-revision-threw-off-a-live-contract) on Ethereum follows a dollar target. BEA revised its price index and moved the base year, and the contract kept the old base. | $1.104: **wrong** for 11 days | $1.166, after a token vote | `AsOf(date)` for both months gives two figures on one scale. |
 
 None of them used First Print. $2.19 trillion of US inflation-protected bonds, 34.8 million contracts on Kalshi and $8.6 million traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence). First Print makes it a contract parameter, and the oracle enforces it.
 
@@ -56,7 +58,7 @@ None of them used First Print. $2.19 trillion of US inflation-protected bonds, 3
 
 - **The government's hashes are already here.** Since August 2025 the Commerce Department ([`GAZT5K…XWTY2`](https://stellar.expert/explorer/public/account/GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2)) has posted the SHA-256 of BEA's GDP releases on Stellar mainnet, as `MEMO_HASH` payments to itself. They are buried under spam payments from other accounts.
 - **A hash alone can't settle anything.** The Stellar Development Foundation [wrote](https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar) of the first posting: “Having this data onchain also makes real-world data available for DeFi.” But a Soroban contract can't read a payment's memo, and the memo is a fingerprint, not a figure. First Print supplies the missing step: it filters out the spam, matches each memo to BEA's document, and stores the figure where a contract can read it.
-- **A price feed answers another question.** Chainlink and Pyth distribute the latest values on some chains. A feed of the latest value [doesn't say which estimate it holds](docs/EVIDENCE.md#a-feed-gives-the-latest-number-not-the-estimate). First Print adds settlement policies that name the version, evidence tied to the government's own postings, and challenges that freeze a disputed value, so that a market refunds everyone instead of paying the wrong side.
+- **A price feed answers another question.** Chainlink and Pyth distribute the latest values on some chains. A feed of the latest value [doesn't say which estimate it holds](docs/EVIDENCE.md#a-feed-gives-the-latest-number-not-the-estimate). First Print adds settlement policies that name the version, evidence tied to the government's own postings, and challenges: a value disputed in time is frozen, and a market on it refunds everyone unless the dispute is settled in the value's favour before the market's deadline.
 - **Soroban fits the job.** The oracle checks the attestors' Ed25519 signatures on chain and keeps every version in persistent storage. A contract reads it with one call.
 
 ## How it works
@@ -76,12 +78,12 @@ flowchart LR
 1. The **watcher** keeps only official postings: payments from the Commerce account to itself with a hash memo.
 2. It downloads BEA's PDF, checks that its SHA-256 equals the memo, and extracts the estimate, the release time and two figures: real GDP growth and the change in PCE prices, a US measure of inflation. If anything is missing, unknown or ambiguous, it refuses.
 3. The **attestors** sign a claim that binds the network, the oracle, the figure, its version, the document's hash and the posting. Anyone may submit it.
-4. The **oracle** stores the version as `Proposed`, and it reads as `Final` once the challenge window has passed. There is no update and no delete: a revision is always a new version.
+4. The **oracle** stores the version as `Proposed`, and it reads as `Final` once the challenge window has passed. Until then anyone can dispute it, and the admin keeps it or voids it. No call changes a stored value or deletes a record: a revision is always a new version.
 5. A **market**, a note or any other contract asks the oracle for the version it named.
 
 | Policy | Answers with | Until then |
 |---|---|---|
-| `FirstPrint` | The first estimate that wasn't cancelled, once it is `Final` | `Pending`. If the first print was thrown out after a challenge it stays `Pending`, and never becomes the second. |
+| `FirstPrint` | The first estimate that wasn't cancelled, once it is `Final` | `Pending`. If a dispute voids the first print, the answer waits for a corrected one. It never moves on to the second estimate. |
 | `Label(l)` | The estimate named `l`, for example `Label(SECOND)`, once it is `Final` | `Pending`, or `Unavailable` if that release was cancelled |
 | `AsOf(t)` | The latest estimate released at or before `t`, once every one of them is `Final` and a grace period has passed | `Pending` |
 
@@ -90,7 +92,7 @@ A market pays on `value > threshold` (or ≥, <, ≤). It **refunds every stake*
 | Trust tier | What stands behind the value |
 |---|---|
 | `GovAnchored` | The document's SHA-256 equals the memo of an official Commerce posting. The posting is stored with the version and covered by the signatures, and anyone can repeat the check with `fp verify`. |
-| `AttestedOnly` | Only the attestors' signatures, because the agency posts no hash. US jobs figures and hurricane pressures are attested-only, and labelled that way everywhere. |
+| `AttestedOnly` | Only the attestors' signatures, because the agency posts no hash. US jobs figures and hurricane pressures are attested-only. The site and these documents say so next to each figure. A contract sees the tier in `vintages`; `resolve` returns the value without it. |
 
 ### Use it in your contract
 
@@ -117,7 +119,27 @@ fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
 
 <!-- END generated:integration -->
 
-Add the shared types (`OracleClient`, `Policy`, `Resolution`) next to `soroban-sdk = "=30.0.0"` with `fp-types = { git = "https://github.com/bilgin-kocak/first-print" }`, build with `stellar contract build`, and pass the live oracle's contract ID.
+Add the shared types (`OracleClient`, `Policy`, `Resolution`) next to `soroban-sdk`, build with `stellar contract build`, and pass the live oracle's contract ID:
+
+```toml
+soroban-sdk = "=30.0.0"
+fp-types = { git = "https://github.com/bilgin-kocak/first-print", rev = "1907d3d" }
+```
+
+This is what the live oracle can be asked:
+
+<!-- BEGIN generated:series -->
+
+| Series | What it is, and how to read a value | Period | Estimates, in order | On record | Behind each figure |
+|---|---|---|---|---|---|
+| `US_REAL_GDP_SAAR` | US real GDP, percent change at a seasonally adjusted annual rate (BEA). `34` is 3.4% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
+| `US_PCE_PRICES_SAAR` | US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA). `21` is 2.1% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
+| `US_PAYEMS_CHG` | US total nonfarm payroll change, thousands (BLS). `147` is 147K | `202506` is Jun 2025 | `FIRST`, `REV1`, `REV2`, `BENCH` | Jun 2025 | BLS figures from the St. Louis Fed's archive. **Attested-only** |
+| `NHC_LANDFALL_MB` | Central pressure of a hurricane at landfall, millibars (US National Hurricane Center). `920` is 920 mb | `2015220` is EP202015, Hurricane Patricia | `UPDATE`, `REPORT` | Hurricane Patricia | The hurricane center's bulletin and final report. **Attested-only** |
+
+That is **28 versions**. Any other period answers `Pending`.
+
+<!-- END generated:series -->
 
 You can also ask from a terminal. This needs the Stellar CLI and nothing from this repo; `--send=no` only simulates the call:
 
@@ -147,9 +169,10 @@ The `price` it answers is `430000000000000`: 4.3%, in 14 decimals.
 
 ## Trust model, stated honestly
 
-- **The government's hash authenticates the document**, not First Print. A version whose document doesn't match Commerce's memo can carry a government anchor only if the attestors signed a false one, and anyone can detect that with `fp verify`.
+- **The government's hash authenticates the document**, not First Print. The oracle can't read mainnet, so it takes the attestors' word that a document matches the hash. If they signed a false match, `pnpm fp verify` would show it to anyone.
 - **Extraction is open source and deterministic.** `pnpm verify:fixtures` reruns it offline on every committed PDF. `pnpm fp verify <commerce-tx>` reruns it against mainnet, BEA and the oracle.
 - **In this version the author runs every attestor key and the admin key.** The admin rules on disputes. They are testnet keys.
+- **None of our contracts can be upgraded**, and the market, the notes and the swap have no admin at all.
 - **Jobs and storm data are attested-only.** Neither the Bureau of Labor Statistics nor the National Hurricane Center posts a hash.
 - **Next:** independent attestors, a council instead of one admin for disputes, and zkTLS proofs for agencies that don't post hashes.
 
@@ -195,13 +218,13 @@ The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, bui
 | Its price feed | [`CCGHVWQ367TYHFQZSN7ORSYEXZWDZR4ZSYMH4B3UV2RG7FVVP7X3ADRI`](https://stellar.expert/explorer/testnet/contract/CCGHVWQ367TYHFQZSN7ORSYEXZWDZR4ZSYMH4B3UV2RG7FVVP7X3ADRI) | [`ada343c6db…`](https://stellar.expert/explorer/testnet/tx/ada343c6db2b5752674193a0ef37d37d1ee1f421515c508d8e3d64bcb500a040) |
 | Its swap on a revision | [`CDKKOKNEYBEPI7AC6VSYWVJQILZB75SNUGTA6KCFY2UUMBJKXN3NG3YE`](https://stellar.expert/explorer/testnet/contract/CDKKOKNEYBEPI7AC6VSYWVJQILZB75SNUGTA6KCFY2UUMBJKXN3NG3YE) | [`a5cbe65caa…`](https://stellar.expert/explorer/testnet/tx/a5cbe65caa0f534c2b1c97d27d2d6a2963d355bab93270ac2fe946af3c9441cb) |
 
-The live oracle holds **28 versions**. From documents whose hash Commerce posted: GDP growth (11), PCE prices (11). Attested-only: Jobs added (4), Hurricane pressure (2).
-
 <!-- END generated:contracts -->
 
 [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md) has every step of the demo run, every version, all 16 BEA documents with their Commerce postings, the wasm hashes and the costs.
 
 ### What has settled
+
+We opened, funded and settled all of these ourselves, in one run of `pnpm demo`:
 
 <!-- BEGIN generated:settled -->
 
@@ -215,8 +238,8 @@ The live oracle holds **28 versions**. From documents whose hash Commerce posted
 | GDP-linked note on 1000 XLM | `FirstPrint` | **44 XLM** on ADV 3.4% | [`564d0fb5db…`](https://stellar.expert/explorer/testnet/tx/564d0fb5db4826fe253fb72b956cd1434593c4cf61350974d003ba820272ab87) |
 | GDP-linked note on 1000 XLM | `Label(SECOND)` | **53 XLM** on SECOND 4.3% | [`2a9eb2b4dd…`](https://stellar.expert/explorer/testnet/tx/2a9eb2b4dd67ab824ed5cb3f9e10c4e0efdaf5652359d6614615faf1bc200d38) |
 | Swap on the revision between the two notes | `FirstPrint`, `Label(SECOND)` | **9 XLM** on ADV 3.4% and SECOND 4.3% | [`c735abf21b…`](https://stellar.expert/explorer/testnet/tx/c735abf21bdfa1e39eef50d4f703ea8176281362f994c2c225e14589cf26c0c3) |
-| [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_FIRST_PRINT` | **NO** on 3.4 | [`5664cc319b…`](https://stellar.expert/explorer/testnet/tx/5664cc319bc2d3627619a1526752d0eed8cd010b5b57c59092e9d4041e890ef7) |
-| [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_SECOND` | **YES** on 4.3 | [`4d0dbffe79…`](https://stellar.expert/explorer/testnet/tx/4d0dbffe79ba67f4824a88d3b59c880eba10083af86f76caed6578cb682d7957) |
+| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_FIRST_PRINT` | **NO** on 3.4 | [`5664cc319b…`](https://stellar.expert/explorer/testnet/tx/5664cc319bc2d3627619a1526752d0eed8cd010b5b57c59092e9d4041e890ef7) |
+| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_SECOND` | **YES** on 4.3 | [`4d0dbffe79…`](https://stellar.expert/explorer/testnet/tx/4d0dbffe79ba67f4824a88d3b59c880eba10083af86f76caed6578cb682d7957) |
 
 That run was on 2026-12-24 20:04 UTC, with 73 transactions.
 
@@ -224,7 +247,7 @@ That run was on 2026-12-24 20:04 UTC, with 73 transactions.
 
 ### Live markets
 
-Market 0 opened two days before BEA's third estimate of Q3 2026. The [watcher's log](docs/LIVE_CAPTURE.md) shows how it goes. The other four ask about figures that nobody has yet, and **[anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next)** from a browser. Each question has two markets, one on the first print and one on the estimate that follows:
+Market 0 opened two days before BEA's third estimate of Q3 2026. The [watcher's log](docs/LIVE_CAPTURE.md) shows how it goes. The other four ask about figures that nobody has yet, and **[anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next)** from a browser. Each question has two markets, one on the first print and one on the estimate that follows. The two on growth may end in refunds, because [BEA's PDF is ending](#limitations-and-roadmap):
 
 <!-- BEGIN generated:open -->
 
@@ -271,11 +294,11 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 
 ## Who it's for
 
-- **Prediction markets** on official statistics. They [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which estimate counts, and [a cancelled release](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed) shows what happens when only people enforce it.
-- **Notes and swaps linked to growth or inflation.** [The note](docs/EXAMPLES.md#a-gdp-linked-note) and [the swap](docs/EXAMPLES.md#a-swap-on-the-revision) carry the version in their terms. [Argentina's bonds](docs/EVIDENCE.md#it-has-already-been-to-court) show what a dispute about it can cost.
-- **Parametric insurance.** A storm's pressure at landfall is estimated twice too, and [a bond of Mexico's](docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on) had to say which one it paid on.
-- **Contracts with a price adjustment clause.** The US statistics agency tells their writers to [name the version](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) of the producer price index they follow. First Print has no producer price series yet, and one would be attested-only.
-- **Tokenized funds** that reference official statistics and need a trail from the agency's document to the value on chain. A fund of US inflation-protected bonds is [already a token on Stellar mainnet](docs/EVIDENCE.md#the-rule-is-usually-a-sentence).
+- **Prediction markets** on official statistics, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which estimate counts.
+- **Notes and swaps linked to growth or inflation.** [The note](docs/EXAMPLES.md#a-gdp-linked-note) and [the swap](docs/EXAMPLES.md#a-swap-on-the-revision) carry the version in their terms.
+- **Parametric insurance.** A storm's pressure at landfall is estimated twice too.
+- **Contracts with a price adjustment clause.** The US statistics agency tells their writers to [name the version](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) of the price index they follow. First Print has no producer price series yet.
+- **Tokenized funds** that need a trail from an agency's document to the value on chain. A fund of US inflation-protected bonds is [already a token on Stellar mainnet](docs/EVIDENCE.md#the-rule-is-usually-a-sentence).
 
 ## Limitations and roadmap
 

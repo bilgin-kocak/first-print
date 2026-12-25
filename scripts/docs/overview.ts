@@ -1,6 +1,6 @@
 /** The README's first half: the problem in numbers, how often it decides, and one real case for each kind of contract. */
 import { of } from "./evidence";
-import { ESTIMATES, answer, formatValue, isoUtc, link, mainnetTx, millions, outcome, scaled, table, trillions, writeTx } from "./format";
+import { ESTIMATES, answer, formatPeriod, formatValue, isoUtc, link, mainnetTx, millions, outcome, scaled, table, trillions, writeTx } from "./format";
 import type { Inputs } from "./inputs";
 
 /** The quarter whose two estimates the README opens with. */
@@ -42,7 +42,8 @@ export function problemBlock(i: Inputs): string {
 
 export function oftenBlock(i: Inputs): string {
   const { jobs, growth } = i.answers;
-  return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid ([every question and figure](${STORY.often})).`;
+  const [changed, followed] = [jobs.changed.questions + growth.changed.questions, jobs.followed.questions + growth.followed.questions];
+  return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is ${changed} of ${followed}, or ${Math.round((100 * changed) / followed)}% ([every question and figure](${STORY.often})).`;
 }
 
 /** One real case for each kind of contract that pays on an official number, with both figures it could have paid on. */
@@ -50,9 +51,11 @@ export function casesBlock(i: Inputs): string {
   const { kalshi } = i.cancelled;
   const { bond, storms, revision } = i;
   const first = i.fixtures.find((f) => f.expected.period === 20253);
+  // The last figure BEA had published when the market settled, one quarter too early.
+  const before = i.fixtures.find((f) => f.expected.period === 20252 && scaled(f.expected.value, 1) === String(kalshi.settled_on));
   const { growth, target_argentina, target_courts, payment } = i.court.figures;
   const [bulletin, report] = storms;
-  if (!first || !bulletin || !report) throw new Error("a case is incomplete");
+  if (!first || !before || !bulletin || !report) throw new Error("a case is incomplete");
   const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
   const contracts = millions(Number(i.totals.gdp.advance_estimate.volume_contracts) + Number(i.totals.payrolls.own_report.volume_contracts));
   return [
@@ -60,28 +63,28 @@ export function casesBlock(i: Inputs): string {
       ["Who pays on an official number", "One figure", "The other figure", "On First Print"],
       [
         [
-          `**Prediction markets.** ${link("Kalshi asked", STORY.cancelled)}: “${kalshi.flipped.question}” BEA cancelled the estimate that its rule named. The market settled anyway, at the figure BEA had last published, for the quarter before.`,
+          `**Prediction markets.** ${link("Kalshi asked", STORY.cancelled)}: “${kalshi.flipped.question}” BEA cancelled the estimate that its rule named. The market settled anyway, on the ${kalshi.settled_on}% of ${formatPeriod(before.expected.period)}.`,
           `${kalshi.settled_on}%: settled **${kalshi.flipped.result.toUpperCase()}**`,
           `${scaled(first.expected.value, 1)}%, a month later: would be **YES**`,
-          "`Label(ADV)` refunds everyone. `FirstPrint` pays YES.",
+          "A market on the cancelled estimate refunds everyone. One on the first figure BEA published pays YES.",
+        ],
+        [
+          `**Contracts that follow an index.** ${link("Ampleforth's token", STORY.revision)} on Ethereum follows a dollar target. BEA revised its price index and moved the base year, and the contract kept the old base.`,
+          `${target(revision.wrong.target)}: **wrong** for ${revision.wrong.runs} days`,
+          `${target(revision.wrong.corrected)}, after a token vote`,
+          "A contract that asks for both months as of one date gets two figures on one scale.",
+        ],
+        [
+          `**Storm insurance.** What did ${link(`Mexico's $${bond.usd_millions} million bond`, STORY.storm)} pay after Hurricane Patricia? Its terms named the final report.`,
+          `${bulletin.value} mb that evening: would be **$${bond.usd_millions} million**`,
+          `${report.value} mb in the final report: **$${bond.usd_millions_paid} million** paid`,
+          "A contract that names the final report waits for it, as the bond did.",
         ],
         [
           `**Bonds linked to growth or inflation.** ${link("Did Argentina owe", STORY.court)} its bondholders for 2013? Growth was ${growth.value}. The target was written in old prices, and one clause could be read two ways.`,
           `Target ${target_argentina.value}: **nothing** owed`,
           `Target ${target_courts.value}: about **${payment.value}** owed, two courts said`,
           "The series, the quarter and the version are fixed when the note is issued.",
-        ],
-        [
-          `**Storm insurance.** What did ${link(`Mexico's $${bond.usd_millions} million bond`, STORY.storm)} pay after Hurricane Patricia? Its terms named the final report.`,
-          `${bulletin.value} mb that evening: would be **$${bond.usd_millions} million**`,
-          `${report.value} mb in the final report: **$${bond.usd_millions_paid} million** paid`,
-          "`Label(REPORT)` waits for the final report, as its terms did.",
-        ],
-        [
-          `**Contracts that follow an index.** ${link("Ampleforth's token", STORY.revision)} on Ethereum follows a dollar target. BEA revised its price index and moved the base year, and the contract kept the old base.`,
-          `${target(revision.wrong.target)}: **wrong** for ${revision.wrong.runs} days`,
-          `${target(revision.wrong.corrected)}, after a token vote`,
-          "`AsOf(date)` for both months gives two figures on one scale.",
         ],
       ],
     ),

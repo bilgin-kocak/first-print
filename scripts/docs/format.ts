@@ -1,8 +1,8 @@
 /** How the generated documents write values, times, links and outcomes. */
 import type { Deployment, MarketRecord } from "@first-print/chain";
-import { EXPLORER, SERIES, xlm, type SeriesDefinition } from "@first-print/core";
+import { EXPLORER, SERIES, formatPeriod, xlm, type SeriesDefinition } from "@first-print/core";
 
-export { xlm };
+export { formatPeriod, xlm };
 
 export const DEMO_PATH = "deployments/testnet.json";
 
@@ -48,6 +48,9 @@ function definition(series: string): SeriesDefinition {
 }
 
 export const seriesName = (series: string): string => definition(series).name;
+
+/** What a series measures, without its remark on trust. */
+export const seriesMeaning = (series: string): string => definition(series).description.split(";")[0]!;
 
 export function formatValue(series: string, value: string): string {
   const { scale, unit } = definition(series);

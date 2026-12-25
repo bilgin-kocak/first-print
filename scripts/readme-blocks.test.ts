@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
 import { casesBlock, oftenBlock, problemBlock } from "./docs/overview";
-import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, settledBlock } from "./readme-blocks";
+import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, seriesBlock, settledBlock } from "./readme-blocks";
 
 const inputs = readInputs(resolve(__dirname, ".."));
 const demo = inputs.demo!;
@@ -24,30 +24,46 @@ describe("README.md", () => {
 
   it("says how often a later estimate changed a paid answer", () => {
     expect(oftenBlock(inputs)).toContain("After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid");
+    expect(oftenBlock(inputs)).toContain("Counted by question, that is 74 of 601, or 12%");
   });
 
   it("gives one real case for each kind of contract, with both figures and what each meant", () => {
     const block = casesBlock(inputs);
-    const [market, bond, storm, index, ...rest] = rowsOf(block);
+    const [market, index, storm, bond, ...rest] = rowsOf(block);
     expect(market).toMatch(/\| 3\.8%: settled \*\*NO\*\* \| 4\.3%, a month later: would be \*\*YES\*\* \|/);
+    expect(market).toContain("The market settled anyway, on the 3.8% of Q2 2025.");
     expect(bond).toMatch(/Growth was 2\.93%\..*\| Target 3\.22%: \*\*nothing\*\* owed \| Target 1\.26%: about \*\*€1\.33 billion\*\* owed, two courts said \|/);
-    expect(storm).toMatch(/\| 920 mb that evening: would be \*\*\$100 million\*\* \| 932 mb in the final report: \*\*\$50 million\*\* paid \| `Label\(REPORT\)`/);
-    expect(index).toMatch(/\| \$1\.104: \*\*wrong\*\* for 11 days \| \$1\.166, after a token vote \| `AsOf\(date\)`/);
+    expect(storm).toMatch(/\| 920 mb that evening: would be \*\*\$100 million\*\* \| 932 mb in the final report: \*\*\$50 million\*\* paid \| A contract that names the final report waits for it/);
+    expect(index).toMatch(/\| \$1\.104: \*\*wrong\*\* for 11 days \| \$1\.166, after a token vote \| A contract that asks for both months as of one date/);
+    // The policies' code names come later in the README, with the table that explains them.
+    expect(block).not.toMatch(/`(FirstPrint|Label|AsOf)/);
     expect(rest).toEqual([]);
     expect(block).toContain("None of them used First Print. $2.19 trillion of US inflation-protected bonds, 34.8 million contracts on Kalshi and $8.6 million traded on Polymarket");
     expect(() => casesBlock({ ...inputs, storms: [] })).toThrow(/a case is incomplete/);
   });
 
-  it("names the contracts of the live deployment and of the last demo run, and counts the live versions by tier", () => {
+  it("names the contracts of the live deployment and of the last demo run", () => {
     const block = contractsBlock(inputs);
     for (const c of [live.contracts!.oracle!, live.contracts!.market!, live.contracts!.feed!, demo.contracts!.oracle!, demo.contracts!.swap!]) {
       expect(block).toContain(`[\`${c.id}\`](https://stellar.expert/explorer/testnet/contract/${c.id})`);
       expect(block).toContain(c.deploy_tx);
     }
-    const [anchored, attested] = ["GovAnchored", "AttestedOnly"].map((t) => live.vintages.filter((v) => v.tier === t).length);
-    expect(block).toContain(`**${anchored! + attested!} versions**`);
-    expect(block).toMatch(/From documents whose hash Commerce posted: GDP growth \(\d+\), PCE prices \(\d+\)\. Attested-only: Jobs added \(\d+\), Hurricane pressure \(\d+\)\./);
     expect(contractsBlock({ ...inputs, live: undefined })).toMatch(/doesn't exist yet/);
+  });
+
+  it("tells a developer what the live oracle can be asked: series, periods, estimates, units and what stands behind them", () => {
+    const block = seriesBlock(inputs);
+    const rows = rowsOf(block);
+    expect(rows.map((r) => r.split("`")[1])).toEqual(["US_REAL_GDP_SAAR", "US_PCE_PRICES_SAAR", "US_PAYEMS_CHG", "NHC_LANDFALL_MB"]);
+    expect(rows[0]).toMatch(/ `34` is 3\.4% \| `20263` is Q3 2026 \| `ADV`, `SECOND`, `THIRD` \| Q4 2025 to Q3 2026 \| BEA's report, whose hash Commerce posted \|$/);
+    expect(rows.find((r) => r.includes("US_PAYEMS_CHG"))).toMatch(/`147` is 147K \| `202506` is Jun 2025 \| `FIRST`, `REV1`, `REV2`, `BENCH` \| Jun 2025 \| .*\*\*Attested-only\*\* \|$/);
+    expect(rows.find((r) => r.includes("NHC_LANDFALL_MB"))).toMatch(/`920` is 920 mb \| `2015220` is EP202015, /);
+    for (const s of live.series!) {
+      const attested = live.vintages.some((v) => v.series === s.id && v.tier === "AttestedOnly");
+      expect(rows.find((r) => r.includes(s.id))!.includes("**Attested-only**")).toBe(attested);
+    }
+    expect(block).toContain(`**${live.vintages.length} versions**`);
+    expect(seriesBlock({ ...inputs, live: undefined })).toBe("No live oracle yet.");
   });
 
   it("lists everything that settled in the demo, and why two markets refunded", () => {
@@ -62,7 +78,7 @@ describe("README.md", () => {
     expect(block).toContain("**44 XLM** on ADV 3.4%");
     expect(block).toContain("**53 XLM** on SECOND 4.3%");
     expect(block).toContain("**9 XLM** on ADV 3.4% and SECOND 4.3%");
-    expect(block).toMatch(/`20263_FIRST_PRINT` \| \*\*NO\*\* on 3\.4 \|/);
+    expect(block).toMatch(/\| Our copy of \[Stellar Hedge\].* \| `20263_FIRST_PRINT` \| \*\*NO\*\* on 3\.4 \|/);
     expect(settledBlock({ ...inputs, demo: { ...demo, demo_steps: undefined } })).toContain("| **VOID**, everyone refunded |");
     expect(settledBlock({ ...inputs, demo: undefined })).toMatch(/run `pnpm demo`/);
   });
