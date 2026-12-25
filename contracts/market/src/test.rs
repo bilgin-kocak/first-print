@@ -8,7 +8,10 @@ use fp_types::SeriesConfig;
 use proptest::prelude::*;
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
-    testutils::{Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _},
+    testutils::{
+        storage::{Instance as _, Persistent as _},
+        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _,
+    },
     token::{StellarAssetClient, TokenClient},
     vec, Event, IntoVal,
 };
@@ -235,7 +238,6 @@ fn create_rejects_invalid_terms() {
 #[test]
 fn create_cross_checks_the_oracle_series() {
     let s = setup();
-    let env = &s.env;
     let creator = s.user(0);
     let mut t = s.terms();
     t.series = symbol_short!("NOPE");
@@ -260,7 +262,6 @@ fn create_cross_checks_the_oracle_series() {
         t.policy = policy;
         s.client.create(&creator, &t);
     }
-    let _ = env;
 }
 
 // ---------------------------------------------------------------------------
@@ -524,6 +525,17 @@ fn claim_errors() {
 }
 
 #[test]
+fn claim_requires_the_users_auth() {
+    let s = setup();
+    let (id, a, ..) = funded(&s);
+    s.mock.set(&s.ready(44));
+    s.client.settle(&id);
+    s.env.set_auths(&[]);
+    assert!(matches!(s.client.try_claim(&a, &id), Err(Err(_))));
+    assert!(!s.client.position(&id, &a).claimed);
+}
+
+#[test]
 fn compare_table() {
     let rows = [
         (Cmp::Gt, 44, true),
@@ -538,6 +550,64 @@ fn compare_table() {
     for (cmp, value, want) in rows {
         assert_eq!(compare(value, cmp, 43), want, "{cmp:?} {value}");
     }
+}
+
+// ---------------------------------------------------------------------------
+// TTL (PLAN C11)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn every_call_extends_the_ttl_of_what_it_touches() {
+    let s = setup();
+    let env = &s.env;
+    let (creator, user) = (s.user(0), s.user(100));
+    let market = DataKey::Market(0);
+    let position = DataKey::Position(0, user.clone());
+    let assert_extended = |call: &str, touched: &[&DataKey]| {
+        env.as_contract(&s.id, || {
+            let ttl = env.storage().instance().get_ttl();
+            assert_eq!(ttl, TTL_EXTEND_TO, "{call}, the instance");
+            for (i, key) in touched.iter().enumerate() {
+                let ttl = env.storage().persistent().get_ttl(*key);
+                assert_eq!(ttl, TTL_EXTEND_TO, "{call}, entry {i}");
+            }
+        })
+    };
+    let check = |call: &str, touched: &[&DataKey], run: &dyn Fn()| {
+        // So much later that no earlier extension is enough.
+        let later = env.ledger().sequence() + TTL_EXTEND_TO - TTL_THRESHOLD + 1;
+        env.ledger().set_sequence_number(later);
+        run();
+        assert_extended(call, touched);
+    };
+
+    assert_extended("__constructor", &[]);
+    check("create", &[&market], &|| {
+        s.client.create(&creator, &s.terms());
+    });
+    check("bet", &[&market, &position], &|| {
+        s.client.bet(&user, &0, &Side::Yes, &100);
+    });
+    s.mock.set(&Resolution::Unavailable);
+    env.ledger().set_timestamp(CLOSES);
+    check("settle", &[&market], &|| {
+        s.client.settle(&0);
+    });
+    check("claim", &[&market, &position], &|| {
+        s.client.claim(&user, &0);
+    });
+    check("market", &[&market], &|| {
+        s.client.market(&0);
+    });
+    check("position", &[&position], &|| {
+        s.client.position(&0, &user);
+    });
+    check("market_count", &[], &|| {
+        s.client.market_count();
+    });
+    check("config", &[], &|| {
+        s.client.config();
+    });
 }
 
 // ---------------------------------------------------------------------------
