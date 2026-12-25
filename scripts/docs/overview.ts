@@ -1,6 +1,6 @@
 /** The README's first half: the problem in numbers, how often it decides, and one real case for each kind of contract. */
 import { of } from "./evidence";
-import { ESTIMATES, answer, formatPeriod, formatValue, isoUtc, link, mainnetTx, millions, outcome, scaled, table, trillions, writeTx } from "./format";
+import { ESTIMATES, answer, formatPeriod, formatValue, isoUtc, link, mainnetTx, millions, outcome, scaled, table, trillions, writeTx, xlm } from "./format";
 import type { Inputs } from "./inputs";
 
 /** The quarter whose two estimates the README opens with. */
@@ -38,6 +38,17 @@ export function problemBlock(i: Inputs): string {
       ];
     }),
   );
+}
+
+/** What the same choice was worth to two notes, and that a swap on the revision paid the rest. */
+export function couponsBlock(i: Inputs): string {
+  const [first, second] = ["FirstPrint", "Label(SECOND)"].map((p) => i.demo?.notes?.find((n) => n.policy === p && n.period === ASKED.period)?.pay);
+  const swap = i.demo?.swaps?.find((s) => s.period === ASKED.period && s.from === "FirstPrint" && s.to === "Label(SECOND)")?.settle;
+  if (!first || !second || !swap || BigInt(first.amount) + BigInt(swap.amount) !== BigInt(second.amount)) {
+    throw new Error("two notes and a swap that pays the difference aren't on record");
+  }
+  const paid = (p: { amount: string; tx: string }) => writeTx(i.demo!, p.tx, `${xlm(p.amount)} XLM`);
+  return `The same choice sets what a bond pays. On testnet, two GDP-linked notes with the same terms paid ${paid(first)} on the first print and ${paid(second)} on the second estimate, and a [swap on the revision](docs/EXAMPLES.md#a-swap-on-the-revision) paid the ${paid(swap)} between them: **${xlm(first.amount)} + ${xlm(swap.amount)} = ${xlm(second.amount)}**.`;
 }
 
 export function oftenBlock(i: Inputs): string {

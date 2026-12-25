@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
-import { casesBlock, oftenBlock, problemBlock } from "./docs/overview";
+import { casesBlock, couponsBlock, oftenBlock, problemBlock } from "./docs/overview";
 import { askBlock, codeBlock, contractsBlock, openBlock, readmeBlocks, refusedBlock, seriesBlock, settledBlock } from "./readme-blocks";
 
 const files = readInputs(resolve(__dirname, ".."));
@@ -22,6 +22,15 @@ describe("README.md", () => {
     expect(problemBlock(inputs)).toContain("“Above 4.0%?” on testnet");
     expect(() => problemBlock({ ...inputs, demo: undefined })).toThrow(/aren't on record/);
     expect(() => problemBlock({ ...inputs, fixtures: inputs.fixtures.slice(-1) })).toThrow(/aren't on record/);
+  });
+
+  it("adds up what the two notes and the swap paid, each with its transaction", () => {
+    const block = couponsBlock(inputs);
+    expect(block).toMatch(/paid \[44 XLM\]\([^)]+\) on the first print and \[53 XLM\]\([^)]+\) on the second estimate, .* paid the \[9 XLM\]\([^)]+\) between them: \*\*44 \+ 9 = 53\*\*\.$/);
+    for (const { tx } of [...demo.notes!.map((n) => n.pay!), demo.swaps![0]!.settle!]) expect(block).toContain(`https://stellar.expert/explorer/testnet/tx/${tx})`);
+    const swap = demo.swaps![0]!;
+    const wrong = { ...demo, swaps: [{ ...swap, settle: { ...swap.settle!, amount: "80000000" } }] };
+    for (const run of [wrong, { ...demo, swaps: undefined }, undefined]) expect(() => couponsBlock({ ...inputs, demo: run })).toThrow(/aren't on record/);
   });
 
   it("says how often a later estimate changed a paid answer", () => {

@@ -63,10 +63,11 @@ export const link = (text: string, url: string) => `[${text}](${url})`;
 
 export const mainnetTx = (hash: string) => link(`\`${short(hash)}\``, EXPLORER.pubnetTx(hash));
 
-/** A testnet transaction link; other networks (local) have no explorer. */
-export function writeTx(d: Deployment, hash: string | undefined): string {
+/** A testnet transaction link, on its short hash unless it gets other words; other networks (local) have no explorer. */
+export function writeTx(d: Deployment, hash: string | undefined, shown?: string): string {
   if (!hash) return "—";
-  return d.network === "testnet" ? link(`\`${short(hash)}\``, EXPLORER.testnetTx(hash)) : `\`${short(hash)}\``;
+  const text = shown ?? `\`${short(hash)}\``;
+  return d.network === "testnet" ? link(text, EXPLORER.testnetTx(hash)) : text;
 }
 
 export function contract(d: Deployment, id: string, shown = id): string {

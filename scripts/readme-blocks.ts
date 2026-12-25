@@ -23,7 +23,7 @@ import {
   xlm,
 } from "./docs/format";
 import type { Inputs } from "./docs/inputs";
-import { ASKED, casesBlock, oftenBlock, problemBlock } from "./docs/overview";
+import { ASKED, casesBlock, couponsBlock, oftenBlock, problemBlock } from "./docs/overview";
 
 const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 
@@ -194,6 +194,7 @@ export function codeBlock(i: Inputs): string {
 
 export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   problem: problemBlock(i),
+  coupons: couponsBlock(i),
   often: oftenBlock(i),
   cases: casesBlock(i),
   integration: snippet(i.examples.note, "examples/note/src/lib.rs"),

@@ -35,6 +35,12 @@ The first three run against the live contracts from your browser, and you need n
 
 A contract that asks "what was Q3 growth?" without saying *which* estimate can pay either side, depending on the day it settles.
 
+<!-- BEGIN generated:coupons -->
+
+The same choice sets what a bond pays. On testnet, two GDP-linked notes with the same terms paid [44 XLM](https://stellar.expert/explorer/testnet/tx/eb07e80b3d8c4d24c309f122a5591126185d571a76c0c14dd07fa43f20f3cd65) on the first print and [53 XLM](https://stellar.expert/explorer/testnet/tx/79032c4e3b3f63c448604799bd5fe2067865d3f17615927842ab669f5324f808) on the second estimate, and a [swap on the revision](docs/EXAMPLES.md#a-swap-on-the-revision) paid the [9 XLM](https://stellar.expert/explorer/testnet/tx/293f2f225720570cc39c7d6ab8491dc2f3ef16329613cedcd15f838908dbc5e5) between them: **44 + 9 = 53**.
+
+<!-- END generated:coupons -->
+
 <!-- BEGIN generated:often -->
 
 We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is 74 of 601, or 12% ([every question and figure](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).

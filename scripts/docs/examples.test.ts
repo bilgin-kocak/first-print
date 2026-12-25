@@ -19,6 +19,7 @@ describe("docs/EXAMPLES.md", () => {
     const row = block.split("\n").find((l) => l.startsWith("| #0 in "));
     expect(row).toMatch(/\| `FirstPrint`: ADV 3\.4% \| `Label\(SECOND\)`: SECOND 4\.3% \| \*\*\+0\.90%\*\* \| 9 XLM in \[`[0-9a-f]{10}…`\]\(.*\*\*\$9,000\*\* \|$/);
     expect(block).toContain("The note paid 44 XLM and the swap 9 XLM: 53 XLM together, exactly what the second note paid.");
+    expect(block).toContain("each side had paid in 50 XLM, and the holder got 59 back, the issuer 41.");
     expect(swapBlock({ ...inputs, demo: { ...demo, swaps: undefined } })).toBe("No swap yet: run `pnpm demo`.");
     const swap = demo.swaps![0]!;
     const wrong = { ...demo, swaps: [{ ...swap, settle: { ...swap.settle!, amount: "80000000" } }] };
