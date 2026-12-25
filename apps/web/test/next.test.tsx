@@ -8,23 +8,21 @@ import { Header } from "../src/components/Header";
 import { Hero } from "../src/components/Hero";
 import { Markets } from "../src/components/Markets";
 import { Next } from "../src/components/Next";
+import type { MarketChain } from "../src/market-chain";
 import {
   BET,
-  accountLink,
   betting,
   chance,
   fromVisitors,
   gap,
   holding,
-  isNext,
-  keepAccount,
   nextPairs,
-  openAccount,
+  otherMarkets,
   owed,
   pays,
   startWith,
 } from "../src/next";
-import type { MarketChain } from "../src/open-market";
+import { accountLink, keepAccount, openAccount } from "../src/test-account";
 import { live } from "./live";
 
 const [jobs, growth] = nextPairs(live) as [
@@ -143,10 +141,13 @@ describe("the pairs of markets", () => {
   it("need both markets, and stay out of the list of finished ones", () => {
     const one = { ...live, markets: live.markets.filter((m) => m !== jobs.contests[1].record) };
     expect(nextPairs(one).map((p) => p.period)).toEqual([20264]);
-    expect(live.markets.filter(isNext)).toHaveLength(4);
-    render(
-      <Markets deployments={[{ ...live, markets: live.markets.filter(isNext) }]} now={before} />,
-    );
+    const shown = (d: typeof live) =>
+      live.markets.filter((m) => !otherMarkets(d).includes(m)).map((m) => m.id);
+    expect(shown(live)).toEqual([13, 14, 15, 16]);
+    // A market without its other half is listed with the rest, not left out of both places.
+    expect(otherMarkets(one)).toContain(jobs.contests[0].record);
+    const paired = live.markets.filter((m) => shown(live).includes(m.id));
+    render(<Markets deployments={[{ ...live, markets: paired }]} now={before} />);
     expect(screen.queryAllByRole("article")).toHaveLength(0);
   });
 

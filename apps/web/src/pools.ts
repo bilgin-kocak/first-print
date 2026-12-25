@@ -4,8 +4,8 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Market, Position } from "@first-print/bindings/market";
+import type { MarketChain } from "./market-chain";
 import type { Pair } from "./next";
-import type { MarketChain } from "./open-market";
 
 /**
  * How often the pools are read again while the section is on screen, so that a bet from elsewhere

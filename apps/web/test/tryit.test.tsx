@@ -4,7 +4,8 @@ import type { OracleAnswer, Side, State } from "@first-print/bindings/market";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { settledOutcome } from "@first-print/chain/records";
 import { Hero } from "../src/components/Hero";
-import { TryIt, flags } from "../src/components/TryIt";
+import { flags } from "../src/components/Scale";
+import { TryIt } from "../src/components/TryIt";
 import {
   DEPLOYMENTS,
   FIXTURES,

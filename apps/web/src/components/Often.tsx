@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import { millions } from "@first-print/core";
 import { REPO_URL } from "../config";
+import { monthName } from "../format";
 import { growth, jobs, told, type Answers } from "../revised-answers";
 import { Ext, Section } from "./ui";
 
@@ -20,28 +21,25 @@ interface Kind {
   opens: string;
 }
 
-const JOBS: Kind = {
+const JOBS_CHART: Kind = {
   title: "Jobs added in a month",
   each: "reports",
   answers: jobs,
   step: 100_000,
   axis: (n) => (n === 0 ? "0" : minus(`${n / 1000}K`)),
   figure: (s) => minus(Number(s).toLocaleString("en-US")),
-  period: (p) =>
-    new Date(`${p}-01T00:00:00Z`).toLocaleDateString("en-US", {
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }),
+  // "2025-06"
+  period: (p) => monthName(Number(p.replace("-", ""))),
   opens: "2025-06",
 };
-const GROWTH: Kind = {
+const GROWTH_CHART: Kind = {
   title: "GDP growth in a quarter",
   each: "quarters",
   answers: growth,
   step: 2,
   axis: (n) => minus(`${n}%`),
   figure: (s) => minus(`${s}%`),
+  // "2026-Q3"
   period: (p) => p.split("-").reverse().join(" "),
   opens: "2026-Q3",
 };
@@ -186,8 +184,8 @@ export function Often() {
         </span>
       </p>
       <div className="often">
-        <Chart kind={JOBS} />
-        <Chart kind={GROWTH} />
+        <Chart kind={JOBS_CHART} />
+        <Chart kind={GROWTH_CHART} />
       </div>
       <p className="quiet links often-links">
         <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>

@@ -6,7 +6,7 @@ import { explorer } from "../config";
 import type { Deployment, MarketRecord } from "../data";
 import { inUnits } from "../figures";
 import { ruleName, utc, xlm } from "../format";
-import { chance, isNext } from "../next";
+import { chance, otherMarkets } from "../next";
 import { settledOn, verdictOf, type Verdict } from "../question";
 import { useReadings, type Reading } from "../readings";
 import { Ext, Fold, Stamp, Unread } from "./ui";
@@ -24,7 +24,7 @@ function voided(a: Market["answer"]): string {
  * How the market stands, and that in a sentence: from the contract, or from the run's record if it
  * can't be read.
  */
-function standing(
+function outcomeOf(
   m: MarketRecord,
   chain: Reading<Market>,
   now: bigint,
@@ -113,7 +113,7 @@ function MarketRow({
     m.bets.filter((b) => b.side === side).reduce((t, b) => t + BigInt(b.amount), 0n);
   const yes = chain.state === "ok" ? chain.value.yes_pool : sum("Yes");
   const no = chain.state === "ok" ? chain.value.no_pool : sum("No");
-  const { is, text } = standing(m, chain, now);
+  const { is, text } = outcomeOf(m, chain, now);
 
   return (
     <article
@@ -126,7 +126,7 @@ function MarketRow({
       <div>
         <h3>{m.question}</h3>
         <p>
-          Settles on: <strong>{ruleName(m.policy)}</strong>
+          Settles on: <strong>{ruleName(m.policy)}</strong>{" "}
           <span className="market-kind">
             {deployment.kind === "live" ? "Live market" : "Demo run, on figures already out"}
           </span>
@@ -161,9 +161,8 @@ function MarketRow({
 }
 
 export function Markets({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
-  const all = deployments.flatMap((d) =>
-    d.markets.filter((m) => !isNext(m)).map((m) => ({ d, m })),
-  );
+  // Those on the next figures have a section of their own.
+  const all = deployments.flatMap((d) => otherMarkets(d).map((m) => ({ d, m })));
   return (
     <Fold
       id="markets"

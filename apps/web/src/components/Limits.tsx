@@ -1,6 +1,6 @@
 import { REPO_URL } from "../config";
 import { FIXTURES, type Deployment } from "../data";
-import { day, xlm } from "../format";
+import { day, span, xlm } from "../format";
 import { Ext, Fold } from "./ui";
 
 /**
@@ -63,9 +63,9 @@ export function Limits({ deployment }: { deployment?: Deployment }) {
         <div>
           <dt>Who can stop a wrong figure?</dt>
           <dd>
-            Anyone. A new figure can be challenged for {oracle.challenge_window / 60} minutes, with
-            a bond of {xlm(oracle.bond_amount)} XLM. Contracts that pay on it then wait for the
-            admin’s ruling, up to their own deadline. With real money the window would be 24 hours.
+            Anyone. A new figure can be challenged for {span(oracle.challenge_window)}, with a bond
+            of {xlm(oracle.bond_amount)} XLM. Contracts that pay on it then wait for the admin’s
+            ruling, up to their own deadline. With real money the window would be 24 hours.
           </dd>
         </div>
         <div>

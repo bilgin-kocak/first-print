@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { REPO_URL, VIDEO_ID, VIDEO_URL } from "../config";
+import { opensElsewhere } from "../links";
 import { Ext } from "./ui";
 
 /** `rel=0` keeps other channels' videos off the end screen. */
@@ -44,8 +45,7 @@ function Player({ onClose }: { onClose: () => void }) {
 export function Watch() {
   const [playing, setPlaying] = useState(false);
   function play(e: MouseEvent) {
-    // With one of these keys the browser opens the link elsewhere.
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (opensElsewhere(e)) return;
     e.preventDefault();
     setPlaying(true);
   }

@@ -1,7 +1,7 @@
 import { REPO_URL, commerceTx, explorer } from "../config";
 import { GDP, type Deployment } from "../data";
 import { BONDS, POLYMARKET } from "../demand";
-import { LABEL_NAMES, day, periodName, scaled, xlm } from "../format";
+import { day, labelName, periodName, scaled, xlm } from "../format";
 import { closingSwap, paidNotes } from "../notes";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { jobs } from "../revised-answers";
@@ -12,7 +12,7 @@ import { Watch } from "./Watch";
  * The first estimate is what the FirstPrint rule picks, so the page calls it by that name from the
  * start.
  */
-const NAMES: Record<string, string> = { ...LABEL_NAMES, ADV: "First print" };
+const nameOf = (label: string) => (label === "ADV" ? "First print" : labelName(label));
 
 /**
  * What else the demo run settled, from the payouts it recorded. It says nothing unless all of it
@@ -89,7 +89,7 @@ export function Hero({
             {sides.map((s) => (
               <div key={s.label} className={`print print-${s.outcome.toLowerCase()}`}>
                 <p className="print-name">
-                  {NAMES[s.label]}{" "}
+                  {nameOf(s.label)}{" "}
                   {s.doc.extraction.released_at && <span>{day(s.doc.extraction.released_at)}</span>}
                 </p>
                 <p className="print-value">{s.value}%</p>

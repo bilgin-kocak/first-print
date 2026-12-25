@@ -1,6 +1,6 @@
 import { HORIZON_URL, REPO_URL, explorer, rpcUrl } from "../config";
 import type { Deployment } from "../data";
-import { utc } from "../format";
+import { span, utc } from "../format";
 import { Ext, Fact, Fold } from "./ui";
 
 const KIND_NAMES: Record<Deployment["kind"], string> = {
@@ -97,8 +97,7 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
                   );
                 })}
                 <Fact name="Challenges">
-                  open for {d.contracts.oracle.challenge_window.toLocaleString("en-US")} s after
-                  each value
+                  open for {span(d.contracts.oracle.challenge_window)} after each value
                 </Fact>
                 <Fact name="Read from">{rpcUrl(d)}</Fact>
                 <Fact name="Updated">

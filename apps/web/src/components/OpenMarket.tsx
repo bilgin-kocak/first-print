@@ -2,21 +2,22 @@ import { useEffect, useState } from "react";
 import { explorer } from "../config";
 import type { Deployment } from "../data";
 import { xlm } from "../format";
+import { marketChain, type MarketChain } from "../market-chain";
 import {
   STAKE,
   finished,
-  marketChain,
   marketQuestion,
   newRun,
   runMarket,
   type MarketAsk,
-  type MarketChain,
   type Run,
   type Step,
   type StepId,
 } from "../open-market";
 import { settledOn, verdictOf, yesNo, type Verdict } from "../question";
-import { Button, Ext, Icon, Stamp } from "./ui";
+import { Button, Ext, Icon, Segments, Stamp } from "./ui";
+
+const SIDES = ["Yes", "No"] as const satisfies ReadonlyArray<MarketAsk["side"]>;
 
 const TITLES: Record<StepId, string> = {
   accounts: "Make two test accounts",
@@ -173,19 +174,15 @@ export function OpenMarket({
       <div>
         <div className="open-row">
           <span id="side-label">Your side</span>
-          <div className="segments" role="group" aria-labelledby="side-label">
-            {(["Yes", "No"] as const).map((s) => (
-              <Button
-                key={s}
-                className={`side-${s.toLowerCase()}`}
-                aria-pressed={side === s}
-                off={busy}
-                onClick={() => setSide(s)}
-              >
-                {s.toUpperCase()}
-              </Button>
-            ))}
-          </div>
+          <Segments
+            aria-labelledby="side-label"
+            options={SIDES}
+            chosen={side}
+            name={(s) => s.toUpperCase()}
+            look={(s) => `side-${s.toLowerCase()}`}
+            off={busy}
+            onChoose={setSide}
+          />
           <Button off={busy} onClick={open}>
             {busy ? "Market running…" : runs.length ? "Open another market" : "Open the market"}
           </Button>

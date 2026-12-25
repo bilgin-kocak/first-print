@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Fold } from "../src/components/ui";
 import { JOBS, STORM } from "../src/figures";
 import { askLink, askedIn, useLinks } from "../src/links";
-import { accountLink } from "../src/next";
+import { accountLink } from "../src/test-account";
 
 const visited: string[] = [];
 

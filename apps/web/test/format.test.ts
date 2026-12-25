@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   day,
   jobs,
+  labelName,
   monthDay,
   monthName,
   oneLine,
   periodName,
   ruleName,
   scaled,
-  until,
+  span,
   utc,
   xlm,
 } from "../src/format";
@@ -24,10 +25,11 @@ describe("format", () => {
   });
 
   it("counts down in the largest unit that says something", () => {
-    expect(until(14.6 * 86_400)).toBe("14 days");
-    expect(until(47 * 3_600)).toBe("47 hours");
-    expect(until(119 * 60)).toBe("119 minutes");
-    expect(until(20)).toBe("1 minute");
+    expect(span(14.6 * 86_400)).toBe("14 days");
+    expect(span(47 * 3_600)).toBe("47 hours");
+    expect(span(3_600)).toBe("60 minutes");
+    expect(span(30)).toBe("30 seconds");
+    expect(span(1.5)).toBe("1 second");
   });
 
   it("keeps a date on one line", () => {
@@ -47,6 +49,12 @@ describe("format", () => {
     expect(["147", "-13", 0n].map(jobs)).toEqual(["+147K", "−13K", "0K"]);
     expect(monthName(202506)).toBe("June 2025");
     expect(periodName(20263)).toBe("Q3 2026");
+  });
+
+  it("calls each version by its name, and one without a name by its label", () => {
+    expect(labelName("SECOND")).toBe("Second estimate");
+    expect(labelName("REPORT")).toBe("Final report");
+    expect(labelName("FOURTH")).toBe("FOURTH");
   });
 
   it("names the policies the scripts record", () => {

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { FEED, feedQuarters, type FeedRound } from "../feed";
-import { LABEL_NAMES, day, periodName, utc } from "../format";
+import { day, labelName, periodName, utc } from "../format";
 import { Ext, Fold } from "./ui";
 
 const QUARTERS = feedQuarters(FEED.rounds);
@@ -19,7 +19,7 @@ const share = (n: number) => `${((n / RANGE) * 100).toFixed(2)}%`;
 function source(r: FeedRound): string {
   if (!r.period) return "";
   return r.label
-    ? `${periodName(r.period)}, ${(LABEL_NAMES[r.label] ?? r.label).toLowerCase()}`
+    ? `${periodName(r.period)}, ${labelName(r.label).toLowerCase()}`
     : periodName(r.period);
 }
 

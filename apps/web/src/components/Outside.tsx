@@ -4,7 +4,7 @@ import source from "../../../../fixtures/third-party/stellar-hedge/source.json";
 import { idOf, readFeed } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import type { Deployment, HedgeRecord } from "../data";
-import { LABEL_NAMES, periodName, scaled, xlm } from "../format";
+import { labelName, periodName, scaled, xlm } from "../format";
 import { useReadings, type Reading } from "../readings";
 import { MarketSide } from "./Markets";
 import { Ext, Fold, Stamp } from "./ui";
@@ -19,13 +19,13 @@ const OUTCOMES: Record<string, Outcome> = { ResolvedYes: "YES", ResolvedNo: "NO"
 /** The feed's 14 decimals, without the zeros an estimate never fills: "4.3". */
 const figure = (price: string | bigint) => scaled(price, 14).replace(/(\.\d)0+$/, "$1");
 
-/** `20263_FIRST_PRINT` → "Q3 2026", "first print". */
-function inWords(asset: string): { period: string; version: string } {
+/** What the feed's asset names: `20263_FIRST_PRINT` → "Q3 2026", "first print". */
+function named(asset: string): { period: string; version: string } {
   const [period, ...version] = asset.split("_");
   const label = version.join("_");
   return {
     period: periodName(Number(period)),
-    version: label === "FIRST_PRINT" ? "first print" : (LABEL_NAMES[label] ?? label).toLowerCase(),
+    version: label === "FIRST_PRINT" ? "first print" : labelName(label).toLowerCase(),
   };
 }
 
@@ -77,7 +77,7 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
       </p>
       <div>
         {markets.map((m) => {
-          const { period, version } = inWords(m.asset);
+          const { period, version } = named(m.asset);
           const outcome = OUTCOMES[m.resolve.status];
           const word = outcome ?? m.resolve.status;
           return (

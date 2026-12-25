@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { FIGURES, type Figure } from "./figures";
-import { linksAccount } from "./next";
+import { linksAccount } from "./test-account";
 
 export interface Asked {
   figure: Figure;
@@ -18,6 +18,11 @@ export function askedIn(hash: string): Asked | undefined {
   const figure = FIGURES.find((f) => f.series.id === id);
   return figure && { figure, period: Number(period) };
 }
+
+/** Whether a click opens the link in another tab or window, or saves it: it was made with a key. */
+export const opensElsewhere = (
+  e: Pick<MouseEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">,
+) => e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
 
 /**
  * Goes to a part of the page, for the keyboard as well. The browser does this itself for a link to
@@ -50,8 +55,7 @@ export function useLinks(): Asked | undefined {
     // A second click on a link doesn't change the address, but the visitor may have closed what it
     // opened.
     const onClick = (e: MouseEvent) => {
-      // With one of these keys the browser opens the link elsewhere.
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (opensElsewhere(e)) return;
       const link =
         e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
       if (link) follow(link.hash, false);

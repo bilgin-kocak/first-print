@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { readCoupon } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import { GDP, type Deployment } from "../data";
-import { LABEL_NAMES, periodName, ruleName, scaled, xlm } from "../format";
+import { labelName, periodName, ruleName, scaled, xlm } from "../format";
 import { closingSwap, deposit, paidNotes } from "../notes";
 import { useReadings } from "../readings";
 import { Ext, Section, Segments } from "./ui";
@@ -13,7 +13,7 @@ const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 const coupon = (principal: number, bps: number) => (principal * bps) / 10_000;
 
 /** "FirstPrint" → "the first print", as it stands in a sentence. */
-const inWords = (policy: string) => `the ${ruleName(policy).toLowerCase()}`;
+const theVersion = (policy: string) => `the ${ruleName(policy).toLowerCase()}`;
 
 /**
  * Two notes issued by the demo run with the same terms except the policy: what the choice is worth.
@@ -72,17 +72,14 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
         {notes.map((n) => (
           <div
             key={n.id}
-            className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : "coupon-second"}`}
+            className={`coupon ${n.policy === "FirstPrint" ? "coupon-first" : ""}`}
             role="group"
-            aria-label={`Note on ${inWords(n.policy)}`}
+            aria-label={`Note on ${theVersion(n.policy)}`}
           >
             <p className="coupon-name">
-              <strong>Pays on {inWords(n.policy)}</strong>
+              <strong>Pays on {theVersion(n.policy)}</strong>
               {n.policy === "FirstPrint" && (
-                <span>
-                  {" "}
-                  {(LABEL_NAMES[n.pay.answer.label] ?? n.pay.answer.label).toLowerCase()}
-                </span>
+                <span> {labelName(n.pay.answer.label).toLowerCase()}</span>
               )}
             </p>
             <div className="coupon-track">
@@ -136,10 +133,10 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
           <div id="swap">
             <h3>A swap pays exactly that difference</h3>
             <p>
-              The same two parties opened a swap from {inWords(swap.from)} to {inWords(swap.to)}.
-              Each paid in {xlm(deposit(swap))} XLM, the most it could lose, and the holder got{" "}
-              {xlm(deposit(swap) + BigInt(swap.settle.amount))} back. So the first note and the swap
-              paid what the second note did:
+              The same two parties opened a swap from {theVersion(swap.from)} to{" "}
+              {theVersion(swap.to)}. Each paid in {xlm(deposit(swap))} XLM, the most it could lose,
+              and the holder got {xlm(deposit(swap) + BigInt(swap.settle.amount))} back. So the
+              first note and the swap paid what the second note did:
             </p>
             <p className="payouts">
               <span className="payout-first">
@@ -151,7 +148,7 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
                 {xlm(swap.settle.amount)} <Ext href={ex.tx(swap.settle.tx)}>Swap</Ext>
               </span>{" "}
               <i>=</i>{" "}
-              <span className="payout-second">
+              <span>
                 {xlm(swap.between[1].pay.amount)} XLM{" "}
                 <Ext href={ex.tx(swap.between[1].pay.tx)}>Second note</Ext>
               </span>

@@ -3,20 +3,11 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { explorer } from "../config";
 import { PAYEMS, type Deployment } from "../data";
 import { useDeeds } from "../deeds";
-import { monthDay, until, utc, xlm } from "../format";
-import {
-  accountLink,
-  chance,
-  fromVisitors,
-  gap,
-  keptAccount,
-  nextPairs,
-  startWith,
-  type Pair,
-} from "../next";
-import { marketChain, type MarketChain } from "../open-market";
+import { monthDay, span, utc, xlm } from "../format";
+import { marketChain, type MarketChain } from "../market-chain";
+import { chance, fromVisitors, gap, nextPairs, startWith, type Pair } from "../next";
 import { usePools } from "../pools";
-import { useTestAccount } from "../test-account";
+import { accountLink, keptAccount, useTestAccount } from "../test-account";
 import { ContestRow } from "./ContestRow";
 import { Copy, Ext, Hash, Section, Segments } from "./ui";
 
@@ -42,7 +33,7 @@ function NextFacts({
       <li>
         <strong>
           {now < pair.closesAt
-            ? `Betting closes in ${until(pair.closesAt - now)}`
+            ? `Betting closes in ${span(pair.closesAt - now)}`
             : "Betting is closed"}
         </strong>{" "}
         {utc(pair.closesAt)}, a minute before the first print.

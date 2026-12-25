@@ -27,14 +27,16 @@ export function monthDay(t: string | number | bigint): string {
   return asDate(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-/** "14 days", "5 hours" or "12 minutes" from now. */
-export function until(seconds: number): string {
+/** A length of time, rounded down: "14 days", "5 hours", "60 minutes" or "30 seconds". */
+export function span(seconds: number): string {
   const [n, unit] =
     seconds >= 172_800
       ? [seconds / 86_400, "day"]
       : seconds >= 7_200
         ? [seconds / 3_600, "hour"]
-        : [seconds / 60, "minute"];
+        : seconds > 120
+          ? [seconds / 60, "minute"]
+          : [seconds, "second"];
   const whole = Math.max(1, Math.floor(n));
   return `${whole} ${unit}${whole === 1 ? "" : "s"}`;
 }
@@ -62,7 +64,7 @@ export function xlm(stroops: string | bigint): string {
   return plainXlm(stroops).replace(/^-?\d+/, (whole) => BigInt(whole).toLocaleString("en-US"));
 }
 
-export const LABEL_NAMES: Record<string, string> = {
+const LABEL_NAMES: Record<string, string> = {
   ADV: "Advance estimate",
   SECOND: "Second estimate",
   THIRD: "Third estimate",
@@ -76,11 +78,12 @@ export const LABEL_NAMES: Record<string, string> = {
   REPORT: "Final report",
 };
 
+/** "SECOND" → "Second estimate". A label without a name stands for itself. */
+export const labelName = (label: string) => LABEL_NAMES[label] ?? label;
+
 /** "FirstPrint", "Label(SECOND)" or "AsOf(1797…)", as the scripts record them, in words. */
 export function ruleName(policy: string): string {
   const p = parsePolicy(policy);
   if (p.tag === "FirstPrint") return "First print";
-  return p.tag === "Label"
-    ? (LABEL_NAMES[p.values[0]] ?? p.values[0])
-    : `As of ${utc(Number(p.values[0]))}`;
+  return p.tag === "Label" ? labelName(p.values[0]) : `As of ${utc(Number(p.values[0]))}`;
 }

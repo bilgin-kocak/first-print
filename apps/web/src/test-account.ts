@@ -1,10 +1,48 @@
-/**
- * The visitor's test account while the page is open. next.ts says how the browser keeps one and how
- * a link opens one.
- */
+/** The visitor's test account: how the browser keeps one, how a link opens one, and the hook. */
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { Keypair } from "@stellar/stellar-sdk";
-import { linksAccount, openAccount } from "./next";
+import { Keypair, StrKey } from "@stellar/stellar-sdk";
+
+const KEY = "first-print/testnet-account";
+const LINK = "#account=";
+const accountOf = (secret: string) =>
+  StrKey.isValidEd25519SecretSeed(secret) ? Keypair.fromSecret(secret) : undefined;
+
+/** Whether an address links to an account. */
+export const linksAccount = (hash: string) => hash.startsWith(LINK);
+
+/** A browser can refuse to store anything. Then the account lasts as long as the tab. */
+function storage<T>(run: (s: Storage) => T): T | undefined {
+  try {
+    return run(window.localStorage);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The account this browser keeps. */
+export const keptAccount = (): Keypair | undefined =>
+  accountOf(storage((s) => s.getItem(KEY)) ?? "");
+
+/**
+ * The visitor's account. One that the page's address links to is used instead, and is kept only if
+ * there was none.
+ */
+export function openAccount(): Keypair | undefined {
+  const { hash } = window.location;
+  const linked = linksAccount(hash) ? accountOf(hash.slice(LINK.length)) : undefined;
+  const own = keptAccount();
+  if (linked && !own) keepAccount(linked);
+  return linked ?? own;
+}
+
+/** Stores the account, if the browser lets it. */
+export function keepAccount(kp: Keypair): void {
+  storage((s) => s.setItem(KEY, kp.secret()));
+}
+
+/** A link that opens this account on another device. The part after # is never sent to a server. */
+export const accountLink = (kp: Keypair) =>
+  `${window.location.origin}${window.location.pathname}${LINK}${kp.secret()}`;
 
 export interface TestAccount {
   account?: Keypair;

@@ -1,9 +1,9 @@
 /**
- * Reads from the contracts: simulated calls, without signatures or fees. Only open-market.ts and
- * attack.ts send transactions.
+ * Reads from the contracts: simulated calls, without signatures or fees. Only market-chain.ts and
+ * attack.ts can send transactions.
  */
 import type { Market } from "@first-print/bindings/market";
-import type { PeriodState, Policy, Resolution, Vintage } from "@first-print/bindings/oracle";
+import type { PeriodState, Policy, Resolution } from "@first-print/bindings/oracle";
 import { feedClient, marketClient, noteClient, oracleClient } from "@first-print/chain/clients";
 import { writeNetwork, type Net } from "@first-print/chain/network";
 import { read } from "@first-print/chain/tx";

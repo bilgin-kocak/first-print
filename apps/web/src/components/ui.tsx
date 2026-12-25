@@ -48,7 +48,7 @@ export function Ext({ href, children }: { href: string | undefined; children: Re
   );
 }
 
-/** A hash shown short, with the full value on hover and selectable. */
+/** A hash shown short. The whole of it shows on hover. */
 export function Hash({ value, chars = 10 }: { value: string; chars?: number }) {
   const short = value.length > chars * 2 ? `${value.slice(0, chars)}…${value.slice(-4)}` : value;
   return <code title={value}>{short}</code>;
@@ -99,6 +99,8 @@ export function Segments<T>({
   options,
   chosen,
   name,
+  look,
+  off,
   onChoose,
   ...label
 }: {
@@ -106,14 +108,23 @@ export function Segments<T>({
   chosen: T | undefined;
   /** What an option's button says. No two say the same. */
   name: (option: T) => string;
+  /** A class for an option's button. */
+  look?: (option: T) => string;
+  off?: boolean;
   onChoose: (option: T) => void;
 } & ({ "aria-label": string } | { "aria-labelledby": string })) {
   return (
     <div className="segments" role="group" {...label}>
       {options.map((o) => (
-        <button key={name(o)} type="button" aria-pressed={o === chosen} onClick={() => onChoose(o)}>
+        <Button
+          key={name(o)}
+          className={look?.(o) ?? ""}
+          aria-pressed={o === chosen}
+          off={off}
+          onClick={() => onChoose(o)}
+        >
           {name(o)}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -160,9 +171,9 @@ export function Unread({ what, why }: { what: string; why: string }) {
 }
 
 /**
- * The outcome of a question. The colour always means the same thing: red is NO, blue is YES, yellow
- * has no value yet. Without an outcome it shows that one is on its way, or that it couldn't be
- * read.
+ * The outcome of a question: red is NO, blue is YES, yellow has no value yet. Where outcomes have
+ * words of their own (Cases.tsx), red is the one on the first figure and blue the one on the later.
+ * Without an outcome it shows that one is on its way, or that it couldn't be read.
  */
 export function Stamp({
   is,

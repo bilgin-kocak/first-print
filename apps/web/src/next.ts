@@ -6,12 +6,11 @@
  */
 import type { Market, Position, Side } from "@first-print/bindings/market";
 import { payout } from "@first-print/chain/payout";
-import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
 import schedule from "../../../fixtures/schedule/next.json";
 import type { Deployment, MarketRecord } from "./data";
 import { FIGURES, type Figure } from "./figures";
-import { LABEL_NAMES, xlm } from "./format";
+import { labelName, xlm } from "./format";
 import { verdictOf } from "./question";
 
 /** What one press of a button bets: 10 test XLM. */
@@ -37,19 +36,16 @@ export interface Pair {
   kalshi?: string;
 }
 
-const waitsFor = (m: MarketRecord, r: { series: string; period: number }) =>
-  m.series === r.series && m.period === r.period;
-
-/** True for the markets this section shows, so that the list of finished ones leaves them out. */
-export const isNext = (m: MarketRecord) => schedule.releases.some((r) => waitsFor(m, r));
-
 /** The pairs of `d`, by date of the first figure. */
 export function nextPairs(d: Deployment): Pair[] {
   const pairs: Pair[] = [];
   for (const figure of FIGURES) {
-    const [first, later] = schedule.releases.filter((r) => r.series === figure.series.id);
+    const first = schedule.releases.find((r) => r.series === figure.series.id);
+    const ofIt = (x: { series: string; period: number }) =>
+      x.series === first?.series && x.period === first.period;
+    const later = schedule.releases.find((r) => ofIt(r) && r.label !== first?.label);
     if (!first || !later) continue;
-    const markets = d.markets.filter((m) => waitsFor(m, first));
+    const markets = d.markets.filter(ofIt);
     const onFirst = markets.find((m) => m.policy === "FirstPrint");
     const onLater = markets.find((m) => m.policy === `Label(${later.label})`);
     if (!onFirst || !onLater) continue;
@@ -62,7 +58,7 @@ export function nextPairs(d: Deployment): Pair[] {
         { record: onFirst, version: "First print", releasedAt: first.released_at },
         {
           record: onLater,
-          version: LABEL_NAMES[later.label] ?? later.label,
+          version: labelName(later.label),
           releasedAt: later.released_at,
         },
       ],
@@ -72,6 +68,12 @@ export function nextPairs(d: Deployment): Pair[] {
     });
   }
   return pairs.sort((a, b) => a.closesAt - b.closesAt);
+}
+
+/** The markets of `d` that aren't in one of its pairs. */
+export function otherMarkets(d: Deployment): MarketRecord[] {
+  const paired = new Set(nextPairs(d).flatMap((p) => p.contests.map((c) => c.record.id)));
+  return d.markets.filter((m) => !paired.has(m.id));
 }
 
 /**
@@ -162,45 +164,3 @@ export function gap(first: number, later: number, version: string): string {
   const points = Math.abs(a - b);
   return `YES stands at ${a}% on the first print and ${b}% on the ${name}. With real money, that gap of ${points} ${points === 1 ? "point" : "points"} would be the market’s forecast of the revision.`;
 }
-
-const KEY = "first-print/testnet-account";
-const LINK = "#account=";
-const accountOf = (secret: string) =>
-  StrKey.isValidEd25519SecretSeed(secret) ? Keypair.fromSecret(secret) : undefined;
-
-/** Whether an address links to an account. */
-export const linksAccount = (hash: string) => hash.startsWith(LINK);
-
-/** A browser can refuse to store anything. Then the account lasts as long as the tab. */
-function storage<T>(run: (s: Storage) => T): T | undefined {
-  try {
-    return run(window.localStorage);
-  } catch {
-    return undefined;
-  }
-}
-
-/** The account this browser keeps. */
-export const keptAccount = (): Keypair | undefined =>
-  accountOf(storage((s) => s.getItem(KEY)) ?? "");
-
-/**
- * The visitor's account. One that the page's address links to is used instead, and is kept only if
- * there was none.
- */
-export function openAccount(): Keypair | undefined {
-  const { hash } = window.location;
-  const linked = linksAccount(hash) ? accountOf(hash.slice(LINK.length)) : undefined;
-  const own = keptAccount();
-  if (linked && !own) keepAccount(linked);
-  return linked ?? own;
-}
-
-/** Stores the account, if the browser lets it. */
-export function keepAccount(kp: Keypair): void {
-  storage((s) => s.setItem(KEY, kp.secret()));
-}
-
-/** A link that opens this account on another device. The part after # is never sent to a server. */
-export const accountLink = (kp: Keypair) =>
-  `${window.location.origin}${window.location.pathname}${LINK}${kp.secret()}`;
