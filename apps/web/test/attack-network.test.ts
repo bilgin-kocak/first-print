@@ -7,7 +7,7 @@ import { live } from "./live";
 const target = targetOf(live)!;
 
 /** Testnet as it answered when a refusal was put on its ledger. The sender exists once friendbot has made it. */
-function testnet(over: { refused?: object; friendbot?: number } = {}) {
+function testnet(over: { refused?: object; friendbot?: number; final?: object } = {}) {
   const { simulate_refused, simulate_read, ...others } = recorded.answers;
   const asked: string[] = [];
   let made = false;
@@ -23,6 +23,7 @@ function testnet(over: { refused?: object; friendbot?: number } = {}) {
       ...others,
       ...(made ? {} : { getLedgerEntries: { entries: [], latestLedger: 1 } }),
       simulateTransaction: proposes ? (over.refused ?? simulate_refused) : simulate_read,
+      ...(over.final ? { getTransaction: over.final } : {}),
     };
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: answers[method] }));
   });
@@ -30,6 +31,7 @@ function testnet(over: { refused?: object; friendbot?: number } = {}) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -50,6 +52,15 @@ describe("a try on testnet", () => {
     const asked = testnet();
     expect(await attackForReal(live, target, "overwrite", 50n)).toEqual({ state: "refused", code: "LabelExists", tx: recorded.hash });
     expect(asked.filter((m) => m === "sendTransaction")).toHaveLength(1);
+  });
+
+  it("doesn't call it failed when nobody has seen what became of it, and keeps the transaction to look up", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    testnet({ final: { status: "NOT_FOUND", latestLedger: 1 } });
+    const sent = attackForReal(live, target, "overwrite", 50n);
+    await vi.runAllTimersAsync();
+    expect(await sent).toEqual({ state: "unread", error: "the network gave no clear answer", tx: recorded.hash });
   });
 
   it("sends nothing without an account to send from", async () => {

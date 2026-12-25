@@ -97,6 +97,9 @@ export function VersionCard({
   const docHash = fx?.sha256 ?? record?.doc_sha256 ?? (stored && hex(stored.doc_sha256));
   const commerce = fx?.posting?.tx_hash ?? record?.commerce_tx ?? (anchor && hex(anchor.tx_hash));
   const known = Boolean(fx || record || live);
+  const unread = chain !== undefined && chain.state !== "ok";
+  /** Nothing on the oracle but BEA's figure is out, and that sentence says it all. */
+  const awaited = out !== undefined && !live && !thrownOut && !unread;
 
   async function verify() {
     if (!fx) return;
@@ -133,17 +136,28 @@ export function VersionCard({
           </Button>
         )}
         {fx && !fx.posting && <p className="quiet">Released before Commerce began posting hashes. This is the file’s own pattern.</p>}
-        {out && !live ? (
+        {out && !live && (
           <p className="quiet">
             BEA published {out.figure}% on {day(out.on)}
             {early
               ? ", before Commerce began posting hashes. There is none to check it against, so it isn’t on the oracle."
-              : ". The oracle holds no value until Commerce posts the hash of that release."}
+              : awaited
+                ? ". The oracle holds no value until Commerce posts the hash of that release."
+                : "."}
           </p>
-        ) : (
-          status.note && <p className="quiet">{status.note}</p>
         )}
-        {live && !fx && <p className="quiet">This page was built before that release was recorded, so it has no copy of the PDF to check.</p>}
+        {status.note && !awaited && <p className="quiet">{status.note}</p>}
+        {live && !fx && (
+          <p className="quiet">
+            This page has no copy of the document.{" "}
+            {anchor && (
+              <>
+                To check it yourself, run <code>pnpm fp verify {new Date(Number(anchor.posted_at) * 1000).toISOString().slice(0, 10)}</code> in
+                the repo.
+              </>
+            )}
+          </p>
+        )}
         <div role="status">
           {result === "failed" && <p className="version-result is-bad">Not verified: the PDF couldn’t be read. Try again.</p>}
           {checked && (

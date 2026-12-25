@@ -197,17 +197,33 @@ describe("VersionCard", () => {
       expect(screen.getByText(text)).toBeTruthy();
       if (note) expect(screen.getByText(note)).toBeTruthy();
       expect(screen.getByText("Posted").nextElementSibling?.querySelector("a")?.getAttribute("href")).toContain(tx);
-      expect(screen.getByText(/built before that release was recorded/)).toBeTruthy();
+      expect(screen.getByText(/^This page has no copy of the document\./).textContent).toContain("pnpm fp verify 1970-01-01");
       expect(el.textContent).not.toMatch(/differs|holds no value|No Commerce/);
       expect(el.querySelector("canvas")).toBeTruthy();
     });
 
     it("doesn't claim to know what an oracle holds that can't be read", () => {
-      card(third, undefined, "rpc down");
-      expect(screen.getByText("Oracle unreachable")).toBeTruthy();
-      cleanup();
-      card(third, undefined);
-      expect(screen.getByText("Reading the oracle")).toBeTruthy();
+      for (const [why, text] of [["rpc down", "Oracle unreachable"], [undefined, "Reading the oracle"]] as const) {
+        const el = card(third, undefined, why);
+        expect(screen.getByText(text)).toBeTruthy();
+        expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
+        expect(el.textContent).not.toMatch(/holds no value|until Commerce/);
+        cleanup();
+      }
+    });
+
+    it("doesn't wait for a hash that has come, when the record of it was thrown out", () => {
+      const el = card(third, [vintage("THIRD", 99n, "ab".repeat(32), { tag: "Voided", values: undefined })]);
+      expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
+      expect(screen.getByText("The oracle holds no value for this version now.")).toBeTruthy();
+      expect(el.textContent).not.toMatch(/until Commerce/);
+    });
+
+    it("shows a version that was recorded after this copy of the page's documents", () => {
+      const record = { ...deployment.vintages[0]!, period: 20263, label: "THIRD", value: "43" };
+      card({ ...third, records: [record] }, [vintage("THIRD", 43n, record.commerce_tx!, proposed, 1n)]);
+      expect(screen.getByText("On record for good")).toBeTruthy();
+      expect(screen.getByText(/^This page has no copy of the document\./)).toBeTruthy();
     });
 
     it("says that a record was thrown out, and keeps what BEA's document says", () => {

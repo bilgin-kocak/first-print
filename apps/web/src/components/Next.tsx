@@ -43,7 +43,7 @@ interface Said {
   text: string;
   bad?: boolean;
   tx?: string;
-  /** When the network's answer got lost: what to say once the contract shows that the call went through. */
+  /** What to say instead once the contract shows more: that a call whose answer got lost went through, or that the market has settled. */
   late?: (now: Seen) => string | undefined;
 }
 
@@ -69,6 +69,7 @@ function failed(e: unknown, what: Deed, late: Said["late"]): Said {
     text: why ?? `That didn’t go through: ${trouble(e)}. You can try again.`,
     bad: true,
     tx: e instanceof TransactionFailedError ? e.hash : undefined,
+    late,
   };
 }
 
@@ -140,7 +141,7 @@ function ContestRow({
   const side = (s: SideTag) => (
     <Button className="button next-bet" off={busy} onClick={() => onBet(s)}>
       <strong>Bet {s.toUpperCase()}</strong>
-      <span>{market ? `${xlm(BET)} pays ${about(pays(market, s))} XLM` : `${xlm(BET)} XLM`}</span>
+      <span>{market ? `${xlm(BET)} pays ${about(pays(market, s))} XLM now` : `${xlm(BET)} XLM`}</span>
     </Button>
   );
   return (
@@ -199,6 +200,8 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
   const [work, setWork] = useState<{ id: number; text: string }>();
   const [said, setSaid] = useState<Record<number, Said>>({});
   const box = useRef<HTMLElement>(null);
+  /** The account on the page. It can change while a call is under way. */
+  const shown = useRef<string>(undefined);
   /** Reads can come back out of order; an older one never replaces a newer one. */
   const reads = useRef({ asked: 0, running: 0, shown: {} as Record<number, number> });
   const pair: Pair | undefined = pairs[picked] ?? pairs[0];
@@ -231,6 +234,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
 
   const user = account?.publicKey();
   useEffect(() => {
+    shown.current = user;
     if (!pair) return;
     const ids = pair.contests.map((c) => c.record.id);
     void look(ids, user);
@@ -243,15 +247,20 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
     return () => clearInterval(t);
   }, [pair, user, look]);
 
-  // A link to an account can also be opened in a tab that already shows the page.
+  // While the page is open, a link to an account can be opened in this tab, or another tab can make one.
   useEffect(() => {
     const onHash = () => {
       if (!linksAccount(window.location.hash)) return;
       setAccount((old) => openAccount() ?? old);
       setSaid({});
     };
+    const onStorage = () => setAccount((old) => old ?? openAccount());
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   if (!deployment || !pair || !chain) return null;
@@ -262,6 +271,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
   const pools = (c: Contest) => seen[c.record.id]?.market;
   const chances = pair.contests.flatMap((c) => (pools(c) ? chance(pools(c)!) : []));
   const both = chances.length === 2;
+  const settled = pair.contests.filter((c) => (pools(c)?.state.tag ?? "Open") !== "Open").length;
   const kept = keptAccount()?.publicKey();
 
   /** Runs one action with the visitor's account, made and funded first if it has to be. */
@@ -282,9 +292,10 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
     } catch (e) {
       result = failed(e, what, (now) => late(now, was));
     }
-    setSaid((old) => ({ ...old, [id]: result }));
+    // If the visitor has opened another account's link in the meantime, this isn't about the account on the page.
+    if (!shown.current || shown.current === pk) setSaid((old) => ({ ...old, [id]: result }));
     setWork(undefined);
-    await look([id], pk);
+    await look([id], shown.current ?? pk);
   }
 
   const bet = (id: number, side: SideTag) => {
@@ -335,7 +346,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
             takes real money on the first version only. Here each version has its own market, on {deployment.network}.{" "}
             {anyOpen
               ? "You don’t need a wallet: your first bet makes a test account in this browser."
-              : "Betting has closed. Once a version is final on the oracle, anyone can settle its market."}
+              : `Betting has closed.${settled < 2 ? " Once a version is final on the oracle, anyone can settle its market." : ""}`}
           </p>
         </div>
 
@@ -370,7 +381,7 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
         </div>
         <p className="next-gap">
           {both
-            ? gap(chances[0]!, chances[1]!, later.version)
+            ? settled === 0 && gap(chances[0]!, chances[1]!, later.version)
             : pair.contests.some((c) => seen[c.record.id]?.failed)
               ? ""
               : "Reading the odds from the two markets…"}
@@ -382,25 +393,25 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
             minute before the first print.
           </li>
           <li>
-            <strong>Winners share the pool</strong> Each market settles on its own version. If that version never reaches the oracle, it
-            refunds everyone a week after the release. Anyone can settle it.
+            <strong>Winners share the pool</strong> Every later bet changes what yours pays. Each market settles on its own version, and
+            anyone can settle it. If that version never reaches the oracle, it refunds everyone a week after the release.
           </li>
           <li>
             <strong>The odds started even</strong> The first {start} XLM on each side is ours.{" "}
             {visitors > 0n ? `Visitors have added ${xlm(visitors)} XLM.` : "It is all test money."}
           </li>
-          <li>
-            {pair.figure.series === PAYEMS ? (
-              <>
-                <strong>{pair.figure.note!.lead.replace(/\.$/, "")}</strong> {pair.figure.note!.text}
-              </>
-            ) : (
-              <>
+          {pair.figure.series === PAYEMS ? (
+            <li>
+              <strong>{pair.figure.note!.lead.replace(/\.$/, "")}</strong> {pair.figure.note!.text}
+            </li>
+          ) : (
+            settled < 2 && (
+              <li>
                 <strong>These two may refund</strong> From January, BEA publishes this release only as a web page, and it isn’t known what
                 the Commerce Department will hash. Without a hash that matches BEA’s file, nothing is recorded.
-              </>
-            )}
-          </li>
+              </li>
+            )
+          )}
         </ul>
 
         {account && (
@@ -413,8 +424,10 @@ export function Next({ deployment, now, chainFor = marketChain }: { deployment?:
             <Ext href={ex.account(account.publicKey())}>
               <Hash value={account.publicKey()} chars={6} />
             </Ext>
-            . To collect on another device, <Copy text={accountLink(account)} label="copy a link to it" />. Whoever has the link can use
-            the account.
+            . {kept === user && "Safari deletes it a week after your last click here. "}Save{" "}
+            <a href={accountLink(account)}>the link to it</a> (<Copy text={accountLink(account)} label="copy" />){" "}
+            {kept ? "to be sure that you can collect" : "before you close this tab, or you can’t collect"}. It works on any device, and
+            whoever has it can use the account.
           </p>
         )}
       </div>

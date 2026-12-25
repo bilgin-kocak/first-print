@@ -56,6 +56,13 @@ describe("askedIn", () => {
 });
 
 describe("useLinks", () => {
+  it("leaves a click that opens the link elsewhere to the browser", () => {
+    render(<Page />);
+    for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) fireEvent.click(screen.getByText("Jobs"), { [key]: true });
+    expect(screen.getByText("Nothing asked")).toBeTruthy();
+    expect(visited).toEqual([]);
+  });
+
   it("goes to the part of the page that the address names, and opens the fold it is in", () => {
     window.location.hash = "#court";
     render(<Page />);

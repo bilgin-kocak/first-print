@@ -6,7 +6,7 @@ export function trouble(e: unknown): string {
   console.warn(e);
   if (e instanceof FriendbotError) return "friendbot, which makes the test accounts, didn’t answer";
   if (e instanceof ContractCallError) return `the contract answered ${e.contractError}`;
-  if (e instanceof TransactionFailedError) return "the transaction failed on the ledger";
+  if (e instanceof TransactionFailedError && e.status === "FAILED") return "the transaction failed on the ledger";
   return "the network gave no clear answer";
 }
 

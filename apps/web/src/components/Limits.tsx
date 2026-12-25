@@ -1,20 +1,21 @@
 import { REPO_URL } from "../config";
 import { FIXTURES, xlm, type Deployment } from "../data";
-import { Ext, Fold } from "./ui";
+import { Ext, Fold, day } from "./ui";
 
-/** How many hours after a release Commerce posted the hash of its document, over every posting in the fixtures. */
-export function postingLag(): { count: number; shortest: number; longest: number } {
-  const hours = FIXTURES.flatMap(({ posting, extraction }) =>
-    posting && extraction.released_at ? [(Date.parse(posting.posted_at) - Date.parse(extraction.released_at)) / 3_600_000] : [],
+/** How many hours after a release Commerce posted the hash of its document, over every posting in the fixtures, and the last one's date. */
+export function postingLag(): { count: number; shortest: number; longest: number; last: string } {
+  const posted = FIXTURES.flatMap(({ posting, extraction }) =>
+    posting && extraction.released_at ? [{ at: posting.posted_at, hours: (Date.parse(posting.posted_at) - Date.parse(extraction.released_at)) / 3_600_000 }] : [],
   );
-  return { count: hours.length, shortest: Math.min(...hours), longest: Math.max(...hours) };
+  const hours = posted.map((p) => p.hours);
+  return { count: hours.length, shortest: Math.min(...hours), longest: Math.max(...hours), last: posted.map((p) => p.at).sort().at(-1)! };
 }
 
 /** What someone should know before a contract of theirs depends on this version. */
 export function Limits({ deployment }: { deployment?: Deployment }) {
   const oracle = deployment?.contracts?.oracle;
   if (!oracle) return null;
-  const { count, shortest, longest } = postingLag();
+  const { count, shortest, longest, last } = postingLag();
   return (
     <Fold id="limits" title="Before you rely on it" say="Testnet, one operator, and what happens when Commerce is late">
       <dl className="limits">
@@ -29,8 +30,8 @@ export function Limits({ deployment }: { deployment?: Deployment }) {
         <div>
           <dt>What if Commerce posts late, or stops?</dt>
           <dd>
-            The oracle waits. So far Commerce’s {count} hashes came {shortest.toFixed(1)} to {longest.toFixed(1)} hours after the
-            release. Each market sets its own deadline and refunds everyone once that passes without a figure. From January 2027 BEA
+            The oracle waits. Up to {day(last)}, Commerce’s {count} hashes came {shortest.toFixed(1)} to {longest.toFixed(1)} hours
+            after the release. Each market sets its own deadline and refunds everyone once that passes without a figure. From January 2027 BEA
             publishes GDP only as a web page. An extractor for that page is ready, but nobody knows yet what Commerce will hash.
           </dd>
         </div>

@@ -39,6 +39,8 @@ export function useLinks(): Asked | undefined {
     const onHash = () => follow(window.location.hash, false);
     // A second click on a link doesn't change the address, but the visitor may have closed what it opened.
     const onClick = (e: MouseEvent) => {
+      // With one of these keys the browser opens the link elsewhere.
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
       if (link) follow(link.hash, false);
     };

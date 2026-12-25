@@ -6,7 +6,7 @@
  */
 import type { AttestorSig, PeriodState, VintageInput } from "@first-print/bindings/oracle";
 import { marketClient, oracleClient } from "@first-print/chain/clients";
-import { ContractCallError, fund, read, sendRefused } from "@first-print/chain/tx";
+import { ContractCallError, TransactionFailedError, fund, read, sendRefused } from "@first-print/chain/tx";
 import { claimMessage, encodeClaim, networkId, nextPeriod, sha256, signMessage, utf8 } from "@first-print/core";
 import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
 import { netOf } from "./chain";
@@ -21,7 +21,7 @@ export interface Target {
   value: bigint;
   /** The transaction that proposed that first print. */
   proposeTx: string;
-  /** The quarter after it, which has no figure yet. */
+  /** The quarter after it, which has no figure on the oracle yet. */
   next: number;
   market?: { id: number; question: string; closesAt: number };
   attestors: { threshold: number; count: number };
@@ -148,8 +148,8 @@ export type Outcome =
   | ({ state: "refused" } & Refusal)
   /** The contract would take the call. Shown as such, never as a refusal. */
   | { state: "accepted" }
-  /** The contract gave no answer; `error` says why, in words. */
-  | { state: "unread"; error: string };
+  /** The contract gave no answer; `error` says why, in words. `tx` was sent, but nobody has seen what became of it. */
+  | { state: "unread"; error: string; tx?: string };
 
 /** A figure for a quarter that has none, dressed up as a real release: everything about it is in order but the signatures. */
 function invented(stored: VintageInput, value: bigint, now: bigint): VintageInput {
@@ -175,7 +175,7 @@ export async function attack(chain: AttackChain, t: Target, id: AttackId, value:
     const refusal = await call();
     return refusal ? { state: "refused", ...refusal } : { state: "accepted" };
   } catch (e) {
-    return { state: "unread", error: trouble(e) };
+    return { state: "unread", error: trouble(e), tx: e instanceof TransactionFailedError ? e.hash : undefined };
   }
 }
 

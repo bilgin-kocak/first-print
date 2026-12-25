@@ -18,7 +18,7 @@ describe("Limits", () => {
   it("measures how late Commerce has been from every posting in the repo", () => {
     expect(postingLag().count).toBe(POSTINGS.length);
     render(<Limits deployment={live} />);
-    expect(answer("What if Commerce posts late, or stops?")).toContain("Commerce’s 15 hashes came 0.5 to 28.5 hours after the release");
+    expect(answer("What if Commerce posts late, or stops?")).toContain("Up to Nov 25, 2026, Commerce’s 15 hashes came 0.5 to 28.5 hours after the release");
   });
 
   it("takes the challenge window and the bond from the deployment", () => {

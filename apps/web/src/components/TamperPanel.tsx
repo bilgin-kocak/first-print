@@ -67,8 +67,7 @@ export function TamperPanel() {
   const [failed, setFailed] = useState<string>();
 
   useEffect(() => {
-    const ctl = new AbortController();
-    latestPostings(undefined, ctl.signal).then(
+    latestPostings().then(
       (p) => {
         setLatest(p);
         const fresh = p.filter((x) => !POSTINGS.some((c) => c.tx_hash === x.tx_hash)).length;
@@ -78,9 +77,8 @@ export function TamperPanel() {
             : `plus ${fresh} newer posting${fresh === 1 ? "" : "s"} read from Horizon just now`,
         );
       },
-      (e: Error) => !ctl.signal.aborted && setHorizonNote(`and Horizon can’t be reached (${e.message}), so only those count here`),
+      (e: Error) => setHorizonNote(`and Horizon can’t be reached (${e.message}), so only those count here`),
     );
-    return () => ctl.abort();
   }, []);
 
   async function check(name: string, load: () => Promise<ArrayBuffer | Uint8Array>, expected?: string) {

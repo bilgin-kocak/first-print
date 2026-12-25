@@ -213,6 +213,16 @@ describe("Attack", () => {
     expect(row("Bet after the close").queryByRole("link")).toBeNull();
   });
 
+  it("links the transaction when nobody has seen what became of a real try", async () => {
+    const tx = "ab".repeat(32);
+    const sendFor = async (): Promise<Outcome> => ({ state: "unread", error: "the network gave no clear answer", tx });
+    render(<Attack deployment={live} chainFor={() => contracts().chain} sendFor={sendFor} />);
+    fireEvent.click(row("Bet after the close").getByRole("button"));
+    fireEvent.click(await row("Bet after the close").findByRole("button", { name: /Send it anyway/ }));
+    const link = await row("Bet after the close").findByRole("link", { name: "See if it landed" });
+    expect(link.getAttribute("href")).toBe(`https://stellar.expert/explorer/testnet/tx/${tx}`);
+  });
+
   it("has no admin's key to send with, so it links what the demo's own admin tried", async () => {
     const hash = "cd".repeat(32);
     const demo = { ...live, kind: "demo" as const, txs: [{ label: "x", hash: "ef".repeat(32) }, { label: "throw out", hash, refused: "NotDisputed" }] };

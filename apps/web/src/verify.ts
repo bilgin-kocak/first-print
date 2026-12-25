@@ -23,15 +23,12 @@ export interface VerifyResult {
   memo?: string;
 }
 
-export async function verifyInBrowser(
-  doc: FixtureDoc,
-  opts: { pdfBase?: string; horizon?: string; signal?: AbortSignal } = {},
-): Promise<VerifyResult> {
+export async function verifyInBrowser(doc: FixtureDoc, horizon?: string): Promise<VerifyResult> {
   const checks: Check[] = [];
   const hashes: Pick<VerifyResult, "fileHash" | "memo"> = {};
   const done = () => ({ ok: checks.length > 0 && checks.every((c) => c.ok !== false), checks, ...hashes });
 
-  const res = await fetch(`${opts.pdfBase ?? "pdf/"}${doc.file}`, { signal: opts.signal });
+  const res = await fetch(`pdf/${doc.file}`);
   if (!res.ok) {
     checks.push({ ok: false, check: "Document", detail: `could not load ${doc.file} (${res.status})` });
     return done();
@@ -48,7 +45,7 @@ export async function verifyInBrowser(
 
   let memo: string;
   try {
-    const c = await fetchPosting(txHash, opts.horizon, opts.signal);
+    const c = await fetchPosting(txHash, horizon);
     if (!c.official) {
       checks.push({ ok: false, check: "Commerce posting", detail: `transaction ${txHash} is not an official posting: ${c.reason}` });
       return done();

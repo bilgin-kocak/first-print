@@ -1172,7 +1172,7 @@ h1 {
 /* A bar between its two buttons. The line below the first bar leads to the same point of the second one. */
 .next-row {
   display: grid;
-  grid-template-columns: minmax(170px, 216px) 144px minmax(0, 1fr) 144px;
+  grid-template-columns: minmax(170px, 216px) 162px minmax(0, 1fr) 162px;
   grid-template-rows: 76px auto;
   column-gap: 12px;
   align-items: center;
@@ -2864,7 +2864,7 @@ td:last-child {
 
   .next-row {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto 60px 58px auto;
+    grid-template-rows: auto 60px minmax(58px, auto) auto;
     row-gap: 10px;
   }
 
@@ -3051,6 +3051,10 @@ td:last-child {
   .next-facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+
+  .next-bet {
+    padding-inline: 2px;
   }
 
   .next-gap {

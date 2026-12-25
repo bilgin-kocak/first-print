@@ -18,7 +18,7 @@ describe("verifyInBrowser", () => {
 
   it("matches the Nov 25 PDF to the memo Horizon returns", async () => {
     mockFetch(...postingRoutes(second.file, fixturePdf(second.file), p));
-    const r = await verifyInBrowser(second, { horizon: "https://horizon.test" });
+    const r = await verifyInBrowser(second, "https://horizon.test");
     expect(r.ok).toBe(true);
     expect(r.checks.map((c) => [c.check, c.ok])).toEqual([
       ["Document hash", true],
@@ -30,21 +30,21 @@ describe("verifyInBrowser", () => {
 
   it("fails when one byte of the PDF changed", async () => {
     mockFetch(...postingRoutes(second.file, flipOneByte(fixturePdf(second.file)), p));
-    const r = await verifyInBrowser(second, { horizon: "https://horizon.test" });
+    const r = await verifyInBrowser(second, "https://horizon.test");
     expect(r.ok).toBe(false);
     expect(r.checks.at(-1)).toMatchObject({ check: "Hash = memo", ok: false });
   });
 
   it("fails when the transaction is not an official self-payment", async () => {
     mockFetch(...postingRoutes(second.file, fixturePdf(second.file), p, { to: "GBSOMEONEELSE" }));
-    const r = await verifyInBrowser(second, { horizon: "https://horizon.test" });
+    const r = await verifyInBrowser(second, "https://horizon.test");
     expect(r.ok).toBe(false);
     expect(r.checks.at(-1)?.detail).toContain("not an official posting");
   });
 
   it("fails when Horizon is unreachable for a Horizon-era posting", async () => {
     mockFetch((u) => (u.endsWith(`pdf/${second.file}`) ? new Response(fixturePdf(second.file).slice().buffer) : undefined));
-    const r = await verifyInBrowser(second, { horizon: "https://horizon.test" });
+    const r = await verifyInBrowser(second, "https://horizon.test");
     expect(r.ok).toBe(false);
     expect(r.checks.at(-1)?.check).toBe("Commerce posting");
   });
@@ -52,7 +52,7 @@ describe("verifyInBrowser", () => {
   it("falls back to the committed memo for a posting older than Horizon's history", async () => {
     const old = doc("gdp2q25-2nd.pdf");
     mockFetch((u) => (u.endsWith(`pdf/${old.file}`) ? new Response(fixturePdf(old.file).slice().buffer) : undefined));
-    const r = await verifyInBrowser(old, { horizon: "https://horizon.test" });
+    const r = await verifyInBrowser(old, "https://horizon.test");
     expect(r.ok).toBe(true);
     expect(r.checks[1]).toMatchObject({ check: "Commerce posting", ok: null });
     expect(r.checks[2]).toMatchObject({ check: "Hash = memo", ok: true });
@@ -62,7 +62,7 @@ describe("verifyInBrowser", () => {
     const updated = doc("gdp3q25-updated.pdf");
     const p2 = posting(updated.posting!.tx_hash.slice(0, 8));
     mockFetch(...postingRoutes(updated.file, fixturePdf(updated.file), p2));
-    const r = await verifyInBrowser(updated, { horizon: "https://horizon.test" });
+    const r = await verifyInBrowser(updated, "https://horizon.test");
     expect(r.ok).toBe(false);
     expect(r.checks.at(-1)?.detail).toContain("not the file Commerce posted");
   });

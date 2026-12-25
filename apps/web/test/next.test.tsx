@@ -212,8 +212,13 @@ describe("the visitor's account", () => {
     const f = fakeChain();
     show(f.chain);
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
-    await screen.findByText(/This browser won’t store your test account/);
+    const line = await screen.findByText(/This browser won’t store your test account/);
+    expect(line.textContent).toMatch(/Save the link to it \(copy\) before you close this tab, or you can’t collect\./);
     expect(await row("First print").findByText(/You bet 10 XLM on YES/)).toBeTruthy();
+    // The link is there to keep even if the browser lets nothing be copied.
+    const link = within(line).getByRole("link", { name: "the link to it" }).getAttribute("href")!;
+    window.location.hash = new URL(link).hash;
+    expect(line.textContent).toContain(openAccount()!.publicKey().slice(0, 6));
   });
 
   it("is the one another tab has made in the meantime", async () => {
@@ -224,6 +229,40 @@ describe("the visitor's account", () => {
     await row("First print").findByText(/You bet 10 XLM on YES/);
     expect(f.calls).toEqual([`fund ${b.publicKey()}`, "bet 13 Yes"]);
     expect(openAccount()!.publicKey()).toBe(b.publicKey());
+  });
+
+  it("shows up in a tab that was opened before another tab made it", async () => {
+    const f = fakeChain();
+    show(f.chain);
+    await f.chain.bet(b, 13n, tag("Yes") as Side, BET);
+    keepAccount(b);
+    fireEvent(window, new StorageEvent("storage"));
+    expect(await row("First print").findByText("You have 10 XLM on YES.")).toBeTruthy();
+    // One that is already open stays.
+    keepAccount(a);
+    fireEvent(window, new StorageEvent("storage"));
+    expect(row("First print").getByText("You have 10 XLM on YES.")).toBeTruthy();
+  });
+
+  it("gets no credit for a bet that another one is still placing when its link is opened", async () => {
+    const f = fakeChain();
+    const place = f.chain.bet;
+    let land: () => void = () => {};
+    f.chain.bet = async (...args) => {
+      await new Promise<void>((r) => (land = r));
+      return place(...args);
+    };
+    keepAccount(a);
+    await place(b, 13n, tag("No") as Side, BET);
+    show(f.chain);
+    fireEvent.click(await row("First print").findByRole("button", { name: /Bet YES/ }));
+    await row("First print").findByText("Placing the bet…");
+    window.location.hash = new URL(accountLink(b)).hash;
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    land();
+    expect(await row("First print").findByText("You have 10 XLM on NO.")).toBeTruthy();
+    expect(row("First print").queryByText(/You bet/)).toBeNull();
+    expect(row("First print").getByRole("img", { name: "YES 50%, NO 50%" })).toBeTruthy();
   });
 
   it("changes when a link to one is opened in the same tab, and the page says which one it is", async () => {
@@ -283,6 +322,32 @@ describe("Next", () => {
     expect(screen.getByText(/Betting has closed\. Once a version is final on the oracle, anyone can settle its market\./)).toBeTruthy();
     expect(screen.queryByText(/your first bet/)).toBeNull();
     expect(await row("Second estimate").findByText("WAIT")).toBeTruthy();
+  });
+
+  it("speaks of a forecast, a coming answer and a refund only while there is one to come", async () => {
+    const said = async (f: ReturnType<typeof fakeChain>, now: bigint, figure: string, stamps: readonly [string, string]) => {
+      const { container } = show(f.chain, now);
+      fireEvent.click(screen.getByRole("button", { name: figure }));
+      const articles = screen.getAllByRole("article");
+      await waitFor(() => expect(articles.map((a) => a.querySelector(".stamp")?.textContent)).toEqual(stamps));
+      const text = container.textContent;
+      cleanup();
+      return text;
+    };
+    const f = fakeChain();
+    const late = BigInt(growth.closesAt + 86_400 * 40);
+    await f.chain.market(13n);
+    f.markets.set(13n, { yes_pool: START, no_pool: START, state: resolved("Yes") } as Market);
+    const half = await said(f, late, "Jobs, Jan 8", ["YES", "WAIT"]);
+    expect(half).not.toMatch(/forecast/);
+    expect(half).toMatch(/Once a version is final on the oracle, anyone can settle its market\./);
+
+    expect(await said(f, late, "GDP growth, Jan 28", ["WAIT", "WAIT"])).toMatch(/These two may refund.*/);
+    f.markets.set(15n, { yes_pool: START, no_pool: START, state: resolved("Yes") } as Market);
+    f.markets.set(16n, { yes_pool: START, no_pool: START, state: tag("Void") } as Market);
+    const over = await said(f, late, "GDP growth, Jan 28", ["YES", "VOID"]);
+    expect(over).toContain("Betting has closed.");
+    expect(over).not.toMatch(/forecast|Once a version is final|may refund/);
   });
 
   it("offers to settle a market only once its figure can be out", async () => {
@@ -367,6 +432,24 @@ describe("Next", () => {
     await waitFor(() => expect(row("First print").queryByRole("button")).toBeNull());
     // The button is gone, so its message has the keyboard's focus now.
     expect(document.activeElement).toBe(row("First print").getByRole("status"));
+  });
+
+  it("drops a refusal once someone else has settled the market", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    const f = fakeChain();
+    const kp = Keypair.random();
+    keepAccount(kp);
+    await f.chain.bet(kp, 13n, tag("Yes") as Side, BET);
+    show(f.chain, after);
+    fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
+    fireEvent.click(await row("First print").findByRole("button", { name: /Settle/ }));
+    await row("First print").findByText(/Not yet\./);
+    f.markets.get(13n)!.state = resolved("Yes");
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(await row("First print").findByRole("button", { name: /Collect/ })).toBeTruthy();
+    expect(row("First print").queryByText(/Not yet/)).toBeNull();
+    expect(row("First print").getByText("This market has settled.")).toBeTruthy();
   });
 
   it("keeps the focus on a button that can't be pressed right now, and takes no second press", async () => {

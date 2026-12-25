@@ -48,7 +48,7 @@ function words(id: AttackId, t: Target, figure: string): Words {
     case "invent":
       return {
         title: "Publish a figure yourself",
-        say: `Record ${figure} for ${next}, which has no figure yet.`,
+        say: `Record ${figure} for ${next}, which has no figure on the oracle yet.`,
         code: "ThresholdNotMet",
         why: `That takes signatures from ${threshold} of the ${count} attestors.`,
       };
@@ -115,6 +115,7 @@ function OnLedger({ is, tx, name, send }: { is: Sent | undefined; tx: (hash: str
   return (
     <p>
       {is?.state === "unread" && noResult(is.error)}{" "}
+      {is?.state === "unread" && is.tx && <Ext href={tx(is.tx)}>See if it landed</Ext>}{" "}
       <button type="button" className="attack-send" aria-label={`Send it anyway: ${name}`} onClick={send}>
         Send it anyway
       </button>
