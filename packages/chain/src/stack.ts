@@ -22,7 +22,7 @@ export interface OracleParams {
   asOfGrace: bigint;
 }
 
-/** SPEC §6.2 defaults: a one-hour challenge window, a 10 XLM bond, 48 h AsOf grace. */
+/** The live oracle (PLAN C17): a one-hour challenge window, a 10 XLM bond, and AsOf answers two days after their date. */
 export const LIVE_PARAMS: OracleParams = { challengeWindow: 3600n, bondAmount: 100_000_000n, asOfGrace: 172_800n };
 /** The demo uses a 30 s window so a whole cycle runs in minutes. */
 export const DEMO_PARAMS: OracleParams = { challengeWindow: 30n, bondAmount: 100_000_000n, asOfGrace: 172_800n };

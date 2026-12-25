@@ -1,8 +1,8 @@
 /**
  * Role keys. Live operations derive every key from one secret, FP_MASTER_SEED
- * (64 hex characters, a GitHub Actions secret), so the keys survive from the
- * Dec 22 deployment to the Dec 28 claims without being stored anywhere else.
- * Without it, keys are random and kept in FP_KEYS_DIR (default .keys/, gitignored).
+ * (64 hex characters, a GitHub Actions secret), so each run has the same keys
+ * without their being stored anywhere else. Without it, keys are random and
+ * kept in FP_KEYS_DIR (default .keys/, gitignored).
  * Testnet only: none of these keys may ever hold mainnet funds.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

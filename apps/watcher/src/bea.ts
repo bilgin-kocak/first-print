@@ -35,12 +35,6 @@ export async function downloadPdf(url: string): Promise<DownloadedPdf> {
   };
 }
 
-/** Cheap re-upload detector: BEA's ETag and Last-Modified change when a PDF is replaced. */
-export async function headPdf(url: string): Promise<{ status: number; etag: string | null; last_modified: string | null }> {
-  const res = await fetch(url, { method: "HEAD" });
-  return { status: res.status, etag: res.headers.get("etag"), last_modified: res.headers.get("last-modified") };
-}
-
 const GDP_PDF_HREF = /\/sites\/default\/files\/\d{4}-\d{2}\/gdp\dq\d{2}-[a-z0-9]+\.pdf/g;
 
 /** Absolute URLs of GDP news-release PDFs linked from an HTML page (deduplicated, in page order). */

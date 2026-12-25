@@ -263,6 +263,7 @@ impl PriceFeedTrait for FeedContract {
         let mut next = Some(cfg.first_period);
         while let Some(period) = next {
             let vintages = records.vintages(&cfg.series, &period);
+            // The list ends at the first period without a record.
             if vintages.is_empty() {
                 break;
             }

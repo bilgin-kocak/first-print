@@ -31,7 +31,7 @@ export interface Run {
   lastLine?: string;
 }
 
-/** Bootstrap, watch and settle runs, oldest first; probes are connectivity checks and are left out. */
+/** Every run on the live deployment, oldest first. Probes only check the connections and are left out. */
 export function runs(logs: LogFile[]): Array<Run & { lines: Array<[string, string]> }> {
   return logs
     .map((l) => ({ l, m: NAME.exec(l.name) }))
