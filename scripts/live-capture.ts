@@ -5,7 +5,7 @@
  */
 import type { Deployment } from "@first-print/chain";
 import { EXPLORER } from "@first-print/core";
-import { LIVE_PATH, answer, formatValue, outcome, seriesName, xlm } from "./readme-blocks";
+import { LIVE_PATH, answer, formatValue, outcome, seriesName, xlm } from "./docs/format";
 
 export interface LogFile {
   /** e.g. 20261222T101500Z-bootstrap-123.log or 20261223T132500Z-watch-456-shift-1.log */

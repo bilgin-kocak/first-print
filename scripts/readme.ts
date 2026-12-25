@@ -1,46 +1,20 @@
 /**
- * pnpm readme [--check] — regenerate the tables in README.md from
- * deployments/*.json, the files in fixtures/ and docs/costs.json, and
- * docs/LIVE_CAPTURE.md from the live deployment and ops/live/logs/.
- * --check changes nothing and exits 1 if either file is out of date (CI).
+ * pnpm readme [--check] — regenerate the tables in README.md and in
+ * docs/EVIDENCE.md, EXAMPLES.md and DEPLOYMENTS.md from deployments/*.json,
+ * the files in fixtures/ and docs/costs.json, and docs/LIVE_CAPTURE.md from
+ * the live deployment and ops/live/logs/. --check changes nothing and exits 1
+ * if one of them is out of date (CI).
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Deployment } from "@first-print/chain";
+import { costsBlock } from "./docs/deployments";
+import { DOCUMENTS, renderDocument } from "./docs/documents";
+import { readInputs } from "./docs/inputs";
 import { type LogFile, renderLiveCapture } from "./live-capture";
-import { DEMO_PATH, type Inputs, LIVE_PATH, costsBlock, renderBlocks, splice } from "./readme-blocks";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = <T>(rel: string): T | undefined => {
-  const p = resolve(root, rel);
-  return existsSync(p) ? (JSON.parse(readFileSync(p, "utf8")) as T) : undefined;
-};
-
-const inputs: Inputs = {
-  fixtures: read<{ entries: Inputs["fixtures"] }>("fixtures/bea/index.json")!.entries,
-  labor: read<{ entries: Inputs["labor"] }>("fixtures/labor/index.json")?.entries ?? [],
-  demo: read<Deployment>(DEMO_PATH),
-  live: read<Deployment>(LIVE_PATH),
-  markets: read<Inputs["markets"]>("fixtures/markets/gdp-q3-2026.json")!,
-  answers: read<Inputs["answers"]>("fixtures/markets/revised-answers.json")!,
-  cancelled: read<Inputs["cancelled"]>("fixtures/markets/gdp-q3-2025.json")!,
-  jobs: read<Inputs["jobs"]>("fixtures/markets/jobs-june-2025.json")!,
-  totals: read<Inputs["totals"]>("fixtures/markets/kalshi-totals.json")!,
-  onChain: read<Inputs["onChain"]>("fixtures/markets/polymarket-totals.json")!,
-  treasury: read<Inputs["treasury"]>("fixtures/rules/us-tips.json")!,
-  indices: read<Inputs["indices"]>("fixtures/rules/inflation-swaps.json")!,
-  guide: read<Inputs["guide"]>("fixtures/rules/bls-price-adjustment.json")!,
-  hedge: read<Inputs["hedge"]>("fixtures/third-party/stellar-hedge/source.json")!,
-  feed: read<Inputs["feed"]>("fixtures/feeds/chainlink-us-gdp.json")!,
-  revision: read<Inputs["revision"]>("fixtures/feeds/ampleforth-bea-revision.json")!,
-  court: read<Inputs["court"]>("fixtures/cases/argentina-gdp-2013.json")!,
-  examples: {
-    note: readFileSync(resolve(root, "examples/note/src/lib.rs"), "utf8"),
-    swap: readFileSync(resolve(root, "examples/swap/src/lib.rs"), "utf8"),
-  },
-  costs: read<NonNullable<Inputs["costs"]>>("docs/costs.json"),
-};
+const inputs = readInputs(root);
 
 const logDir = resolve(root, "ops/live/logs");
 const logs: LogFile[] = existsSync(logDir)
@@ -50,7 +24,7 @@ const logs: LogFile[] = existsSync(logDir)
   : [];
 
 const outputs: Array<{ path: string; render: (before: string) => string }> = [
-  { path: "README.md", render: (before) => splice(before, renderBlocks(inputs)) },
+  ...Object.keys(DOCUMENTS).map((path) => ({ path, render: (before: string) => renderDocument(path, before, inputs) })),
   { path: "docs/LIVE_CAPTURE.md", render: () => renderLiveCapture(inputs.live, logs) },
 ];
 

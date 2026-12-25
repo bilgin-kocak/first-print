@@ -1,0 +1,90 @@
+/** The README's first half: the problem in numbers, how often it decides, and one real case for each kind of contract. */
+import { of } from "./evidence";
+import { ESTIMATES, answer, formatValue, isoUtc, link, mainnetTx, millions, outcome, scaled, table, trillions, writeTx } from "./format";
+import type { Inputs } from "./inputs";
+
+/** The quarter whose two estimates the README opens with. */
+export const ASKED = { series: "US_REAL_GDP_SAAR", period: 20263 } as const;
+
+/** Where docs/EVIDENCE.md tells each story. */
+const STORY = {
+  often: "docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid",
+  cancelled: "docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed",
+  court: "docs/EVIDENCE.md#it-has-already-been-to-court",
+  storm: "docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on",
+  revision: "docs/EVIDENCE.md#in-2023-a-revision-threw-off-a-live-contract",
+  rules: "docs/EVIDENCE.md#the-rule-is-usually-a-sentence",
+} as const;
+
+/** The two estimates, the hash behind each, and what the same question paid on each. */
+export function problemBlock(i: Inputs): string {
+  const estimates = i.fixtures.filter((f) => f.expected.period === ASKED.period && f.extraction.ok);
+  const markets = i.demo?.markets.filter((m) => m.series === ASKED.series && m.period === ASKED.period && m.settle) ?? [];
+  const asked = new Set(markets.map((m) => `${m.cmp} ${formatValue(m.series, m.threshold)}`));
+  const [question] = asked;
+  if (estimates.length < 2 || asked.size !== 1 || !question?.startsWith("Gt ")) {
+    throw new Error("the two estimates and one question about them aren't on record");
+  }
+  return table(
+    ["Q3 2026 estimate", "Released by BEA", "Real GDP growth", "SHA-256 of BEA's PDF = Commerce's memo", `“Above ${question.slice(3)}?” on testnet`],
+    estimates.map((f) => {
+      const market = markets.find((m) => answer(m).startsWith(`${f.expected.label} `));
+      return [
+        ESTIMATES[f.expected.label] ?? f.expected.label,
+        f.extraction.released_at ? isoUtc(f.extraction.released_at) : "—",
+        `**${formatValue(ASKED.series, f.expected.value)}**`,
+        f.posting && f.memo_match ? `✅ ${mainnetTx(f.posting.tx_hash)} on Stellar mainnet` : "no",
+        market ? `**${outcome(market)}**, settled in ${writeTx(i.demo!, market.settle!.tx)}` : "—",
+      ];
+    }),
+  );
+}
+
+export function oftenBlock(i: Inputs): string {
+  const { jobs, growth } = i.answers;
+  return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid ([every question and figure](${STORY.often})).`;
+}
+
+/** One real case for each kind of contract that pays on an official number, with both figures it could have paid on. */
+export function casesBlock(i: Inputs): string {
+  const { kalshi } = i.cancelled;
+  const { bond, storms, revision } = i;
+  const first = i.fixtures.find((f) => f.expected.period === 20253);
+  const { growth, target_argentina, target_courts, payment } = i.court.figures;
+  const [bulletin, report] = storms;
+  if (!first || !bulletin || !report) throw new Error("a case is incomplete");
+  const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
+  const contracts = millions(Number(i.totals.gdp.advance_estimate.volume_contracts) + Number(i.totals.payrolls.own_report.volume_contracts));
+  return [
+    table(
+      ["Who pays on an official number", "One figure", "The other figure", "On First Print"],
+      [
+        [
+          `**Prediction markets.** ${link("Kalshi asked", STORY.cancelled)}: “${kalshi.flipped.question}” BEA cancelled the estimate that its rule named. The market settled anyway, at the figure BEA had last published, for the quarter before.`,
+          `${kalshi.settled_on}%: settled **${kalshi.flipped.result.toUpperCase()}**`,
+          `${scaled(first.expected.value, 1)}%, a month later: would be **YES**`,
+          "`Label(ADV)` refunds everyone. `FirstPrint` pays YES.",
+        ],
+        [
+          `**Bonds linked to growth or inflation.** ${link("Did Argentina owe", STORY.court)} its bondholders for 2013? Growth was ${growth.value}. The target was written in old prices, and one clause could be read two ways.`,
+          `Target ${target_argentina.value}: **nothing** owed`,
+          `Target ${target_courts.value}: about **${payment.value}** owed, two courts said`,
+          "The series, the quarter and the version are fixed when the note is issued.",
+        ],
+        [
+          `**Storm insurance.** What did ${link(`Mexico's $${bond.usd_millions} million bond`, STORY.storm)} pay after Hurricane Patricia? Its terms named the final report.`,
+          `${bulletin.value} mb that evening: would be **$${bond.usd_millions} million**`,
+          `${report.value} mb in the final report: **$${bond.usd_millions_paid} million** paid`,
+          "`Label(REPORT)` waits for the final report, as its terms did.",
+        ],
+        [
+          `**Contracts that follow an index.** ${link("Ampleforth's token", STORY.revision)} on Ethereum follows a dollar target. BEA revised its price index and moved the base year, and the contract kept the old base.`,
+          `${target(revision.wrong.target)}: **wrong** for ${revision.wrong.runs} days`,
+          `${target(revision.wrong.corrected)}, after a token vote`,
+          "`AsOf(date)` for both months gives two figures on one scale.",
+        ],
+      ],
+    ),
+    `None of them used First Print. ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} contracts on Kalshi and $${millions(Number(i.onChain.us_gdp.volume_usd))} traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](${STORY.rules}). First Print makes it a contract parameter, and the oracle enforces it.`,
+  ].join("\n\n");
+}

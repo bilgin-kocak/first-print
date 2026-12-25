@@ -76,7 +76,7 @@ The market contract has **no admin**:
 
 Property tests check that payouts never exceed the pool, that refunds are exact and that claims are idempotent.
 
-The two example contracts, [`examples/note`](../examples/note/src/lib.rs) and [`examples/swap`](../examples/swap/src/lib.rs), have no admin either:
+The two [example contracts](EXAMPLES.md), [`examples/note`](../examples/note/src/lib.rs) and [`examples/swap`](../examples/swap/src/lib.rs), have no admin either:
 - The most that either side can owe is paid in at the start, so nobody waits for the other side to pay.
 - `pay` and `settle` are open to anyone and work once.
 - `Unavailable` gives the base coupon, or a revision of zero. So does `Pending` after `fallback_at`, if somebody makes the call before the estimate becomes `Final`.
@@ -115,9 +115,17 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 - **One operator runs everything.** In the live deployment the admin and all three attestor keys are derived from one secret: `HMAC-SHA256(FP_MASTER_SEED, "first-print/v1/key/" + role)`. That secret is held as a GitHub Actions secret. In `pnpm demo` they are random keys in `.keys/`. "2 of 3 signatures" exercises the mechanism; it is not independence.
 - **Testnet only.** Stakes are testnet XLM through the native asset contract. Commerce postings are read from mainnet and never written.
 - **Challenge windows are short.** The demo uses 30 s and the live oracle 1 h (C17). The production default would be 24 h.
-- **Labor data is attested-only.** No government hash exists for BLS releases. `pnpm demo` proposes the four June 2025 payroll versions (`US_PAYEMS_CHG`: FIRST +147K, REV1 +14K, REV2 −13K, BENCH −20K) as `AttestedOnly` with an all-zero anchor, and the live oracle holds the same four. The documents are ALFRED vintages of PAYEMS, committed in `fixtures/labor/` with their source URLs; `pnpm verify:fixtures` rehashes and re-extracts them. Nothing but the attestors' signatures says those files are what BLS published, and the web app and README label them that way.
+- **Labor data is attested-only.** No government hash exists for BLS releases. `pnpm demo` proposes the four June 2025 payroll versions (`US_PAYEMS_CHG`: FIRST +147K, REV1 +14K, REV2 −13K, BENCH −20K) as `AttestedOnly` with an all-zero anchor, and the live oracle holds the same four. The documents are ALFRED vintages of PAYEMS, committed in `fixtures/labor/` with their source URLs; `pnpm verify:fixtures` rehashes and re-extracts them. Nothing but the attestors' signatures says those files are what BLS published, and the web app, the README and [DEPLOYMENTS.md](DEPLOYMENTS.md#june-2025-payrolls-attested-only) label them that way.
 - **Storm data is attested-only too.** The US National Hurricane Center posts no hash of its documents. The live oracle holds two versions of Hurricane Patricia's pressure at landfall (`NHC_LANDFALL_MB`: UPDATE 920 mb, REPORT 932 mb), read from the documents in `fixtures/storms/`. The report's cover gives a date without an hour, so its release time is set to the end of that day (UTC), never earlier than the report itself.
 - **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week.
+
+## Limits worth knowing
+
+- **Annual updates.** Once a year BEA also revises earlier quarters. Its Sep 30, 2026 release moved Q1 2026 from 2.1% to 2.5% ([`gdp2q26-3rd.pdf`](../fixtures/bea/gdp2q26-3rd.pdf), page 1). The oracle stores the advance, second and third estimates only, so `AsOf` a later date still answers 2.1% for that quarter.
+- **Renamed releases.** A series' list of estimates is fixed when it is registered. For Q3 2025 BEA published an "initial" and an "updated" estimate instead of the usual three. `pnpm demo` replays that quarter on a series of its own, `US_GDP_2025Q3`, where the admin marks the advance estimate as cancelled, as BEA did. On the regular series the admin could only mark the missing estimates as cancelled, and every market on that quarter would refund.
+- **Late estimates.** After its deadline a market or a note settles on what the oracle says at the first call: a refund (or the base coupon) while the estimate is still pending, or the estimate itself if it has become final by then. Anyone can make that call.
+- **Old postings.** SDF's Horizon doesn't keep the oldest ones. `fp verify` reads them from Stellar's history archive.
+- **Market numbers.** Two `create` calls in the same ledger compete for the next market number, and the later one fails. The explorer retries, and other clients must too.
 
 ## Roadmap
 
