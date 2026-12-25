@@ -4,7 +4,7 @@
  * to this file, in docs/.
  */
 import type { Deployment, VintageRecord } from "@first-print/chain";
-import { nextPeriod } from "@first-print/core";
+import { SERIES, nextPeriod } from "@first-print/core";
 import { HEDGE_OUTCOMES, feedFigure, snippet } from "./docs/examples";
 import {
   DEMO_PATH,
@@ -305,7 +305,11 @@ export function feesBlock(i: Inputs): string {
     if (fees.length === 0) throw new Error(`docs/costs.json has no “${operation}”`);
     return (Math.ceil(Math.max(...fees) / 1e5) / 100).toFixed(2);
   };
-  return `In the last \`pnpm demo\` run, the network charged at most **${most("propose")} XLM** to record a figure and **${most("settle")} XLM** to settle a market on it ([every operation](docs/COSTS.md)).`;
+  // Growth and inflation, each with its estimates of four quarters.
+  const { US_REAL_GDP_SAAR: growth, US_PCE_PRICES_SAAR: prices } = SERIES;
+  const records = 4 * (growth.labels.length + prices.labels.length);
+  const year = Math.ceil(10 * records * Number(most("propose"))) / 10;
+  return `In the last \`pnpm demo\` run, the network charged at most **${most("propose")} XLM** to record a figure and **${most("settle")} XLM** to settle a market on it ([every operation](docs/COSTS.md)). US growth and inflation are ${records} records a year, so keeping both up to date takes at most ${year} XLM in fees.`;
 }
 
 export const readmeBlocks = (i: Inputs): Record<string, string> => ({

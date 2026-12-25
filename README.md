@@ -72,6 +72,8 @@ None of them used First Print. The same choice stands in the terms of $2.19 tril
 
 Of Commerce's first posting, the Stellar Development Foundation [wrote](https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar): “Having this data onchain also makes real-world data available for DeFi.” Among the uses it quoted are “real-time prediction markets for macroeconomic developments” and “tokenized government bonds”. Government debt is there already: when Q3 2026 closed, [Blockworks counted](https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf) tokens for **$1.12 billion** of US Treasury debt and **$319 million** of other governments' debt. A bond that pays by growth or inflation, like a market on either, has to say which version of the figure counts.
 
+The markets are being built already. On GitHub, **60 accounts publish a prediction market for Stellar**, and 21 of them have changed theirs since the start of December 2026 ([how we counted](docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them)). When Chainlink's feeds came to Stellar in October 2026, the foundation [named prediction markets](https://stellar.org/blog/foundation-news/chainlink-is-now-live-on-stellar-unleashing-a-new-wave-of-defi-innovation) among the uses. [Its guide](https://stellar.org/blog/developers/ways-to-read-chainlink-prices-on-stellar-data-feeds-and-data-streams) lists feeds for “nine assets at the time of writing, all priced against USD”. None of those prices can settle a market on growth, inflation or jobs.
+
 <!-- END generated:stellar -->
 
 - **The government's hashes are already here.** Since August 2025 the Commerce Department ([`GAZT5K…XWTY2`](https://stellar.expert/explorer/public/account/GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2)) has posted the SHA-256 of BEA's GDP releases on Stellar mainnet, as `MEMO_HASH` payments to itself. They are buried under spam payments from other accounts.
@@ -188,7 +190,7 @@ The `price` it answers is `430000000000000`: 4.3%, in 14 decimals.
 
 <!-- BEGIN generated:fees -->
 
-In the last `pnpm demo` run, the network charged at most **0.14 XLM** to record a figure and **0.02 XLM** to settle a market on it ([every operation](docs/COSTS.md)).
+In the last `pnpm demo` run, the network charged at most **0.14 XLM** to record a figure and **0.02 XLM** to settle a market on it ([every operation](docs/COSTS.md)). US growth and inflation are 24 records a year, so keeping both up to date takes at most 3.4 XLM in fees.
 
 <!-- END generated:fees -->
 
@@ -334,13 +336,15 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 
 ## Who it's for
 
-- **Prediction markets** on official statistics, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which estimate counts.
+- **Prediction markets** on official statistics, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which estimate counts. They come first: [dozens are being built for Stellar](docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them), and [another author's market](docs/EXAMPLES.md#a-market-built-for-token-prices) settled on First Print's price feed without a change to its code.
 - **Notes and swaps linked to growth or inflation.** [The note](docs/EXAMPLES.md#a-gdp-linked-note) and [the swap](docs/EXAMPLES.md#a-swap-on-the-revision) carry the version in their terms.
 - **Parametric insurance.** A storm's pressure at landfall is estimated twice too.
 - **Contracts with a price adjustment clause.** The US statistics agency tells their writers to [name the version](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) of the price index they follow. First Print has no producer price series yet.
 - **Tokenized funds** that need a trail from an agency's document to the value on chain. A fund of US inflation-protected bonds is [already a token on Stellar mainnet](docs/EVIDENCE.md#the-rule-is-usually-a-sentence).
 
 The first other project to build on it is the author's own. [Fermata](https://github.com/bilgin-kocak/fermata-stellar) holds an AI agent's payment until there is proof of delivery, and its new contract asks First Print whether a figure that the agent bought is right. In a test on testnet, the question was the second estimate of Q3 2026. The answer 4.3% [paid the vendor](https://stellar.expert/explorer/testnet/tx/d3316a6c42367df10419456e07d0d65244cf0dc4870ad89fa9009fcdc7cb1d3e), and the outdated 3.4% [refunded the agent](https://stellar.expert/explorer/testnet/tx/c0c6781dc1e83f79cd5a1de94cd6b3d0e1a1842bf1b988738e8c5f95f4a2c3f5). The contract's code isn't in Fermata's repository yet.
+
+**Who would pay for it.** Reading the oracle is free, and [the fees for recording figures](#use-it-in-your-contract) are small. Independent attestors will be the real cost, because each of them has to fetch, check and sign every document. The platforms that settle on a series could share that cost. Nobody pays for First Print today.
 
 ## Limitations and roadmap
 

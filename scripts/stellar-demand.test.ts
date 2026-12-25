@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { type DemandSources, toStellarDemand } from "./stellar-demand";
+import {
+  type DemandSources,
+  type Repository,
+  isStellarMarket,
+  toStellarDemand,
+} from "./stellar-demand";
+
+const repository = (full_name: string, more: Partial<Repository> = {}): Repository => ({
+  full_name,
+  name: full_name.split("/")[1]!,
+  description: `${full_name} is a prediction market on Stellar`,
+  topics: [],
+  fork: false,
+  pushed_at: "2026-11-30T23:59:59Z",
+  ...more,
+});
+const row = (...cells: string[]) =>
+  `<tr>${cells.map((c) => `<td class="x"><p>${c}</p></td>`).join("")}</tr>`;
+const FEEDS = [row("XLM / USD", "Crypto", "0.5"), row("XAUM reference rate", "Commodity (gold)")];
 
 const sources: DemandSources = {
   post: {
@@ -13,6 +31,34 @@ const sources: DemandSources = {
     text: `Q3 2026 QUARTERLY REPORT Real-World Assets At quarter close, active strategies were the largest asset class at $1.34 billion across 6 instruments, followed by US Treasury debt at $1.12 billion across 16.
 Private credit stood at $548 million, while corporate credit held $538 million across 7 instruments and non-
 US government debt held $319 million across 6. Real estate accounted for $139 million.`,
+  },
+  searches: [
+    {
+      url: "search 1",
+      items: [
+        repository("b/market"),
+        repository("A/app", { pushed_at: "2026-12-01T00:00:00Z" }),
+        repository("a/contracts"),
+        repository("jbeloved700/soroban-playground"),
+      ],
+    },
+    {
+      url: "search 2",
+      items: [
+        repository("b/market"),
+        repository("c/Market"),
+        repository("d/web", { description: "b/market is a prediction market on Stellar" }),
+      ],
+    },
+  ],
+  guide: {
+    url: "guide",
+    html: `<time dateTime="2026-10-19T00:00:00.000Z"></time><p>Data Feeds on Stellar mainnet cover two assets at the time of writing, all priced against USD (feeds change). The list has each.</p>
+<table><tr><td>Solution</td></tr></table><table><thead>${row("Feed", "Asset class", "Threshold")}</thead><tbody>${FEEDS.join("")}</tbody></table>`,
+  },
+  launch: {
+    url: "launch",
+    html: `<time dateTime="2026-10-14T00:00:00.000Z"></time><p>News. With Chainlink’s Data Feeds now live on Stellar, developers can launch lending markets, prediction markets, and more. The rest.</p>`,
   },
 };
 const demand = (more: Partial<DemandSources> = {}) =>
@@ -65,5 +111,68 @@ describe("toStellarDemand", () => {
     expect(() => demand(report("held $319 million", "held little"))).toThrow(
       /doesn't read as expected/,
     );
+  });
+
+  it("counts the accounts with a prediction market, and a project in several accounts once", () => {
+    expect(demand().builders).toEqual({
+      source_urls: ["search 1", "search 2"],
+      accounts: 2,
+      active: { since: "2026-12-01", accounts: 1 },
+      repositories: ["A/app", "a/contracts", "b/market", "c/Market", "d/web"],
+    });
+    expect(() => demand({ searches: [{ url: "search", items: [] }] })).toThrow(/found no/);
+  });
+
+  it("lists Chainlink's feeds, and refuses a list that has something else than prices", () => {
+    expect(demand().feeds).toEqual({
+      source_url: "guide",
+      date: "2026-10-19",
+      quote:
+        "Data Feeds on Stellar mainnet cover two assets at the time of writing, all priced against USD (feeds change).",
+      listed: [
+        { feed: "XLM / USD", kind: "Crypto" },
+        { feed: "XAUM reference rate", kind: "Commodity (gold)" },
+      ],
+      launch: {
+        source_url: "launch",
+        date: "2026-10-14",
+        quote:
+          "With Chainlink’s Data Feeds now live on Stellar, developers can launch lending markets, prediction markets, and more.",
+      },
+    });
+    const guide = (from: string, to: string) => ({
+      guide: { url: "guide", html: sources.guide.html.replace(from, to) },
+    });
+    expect(() => demand(guide(FEEDS[1]!, row("US CPI", "Economic data")))).toThrow(
+      /US CPI on guide is a feed of another kind/,
+    );
+    expect(() => demand(guide(FEEDS[1]!, ""))).toThrow(/lists 1 feeds and says "Data Feeds/);
+    expect(() => demand(guide("Asset class", "Class"))).toThrow(/one list of feeds/);
+    const launch = {
+      url: "launch",
+      html: sources.launch.html.replace("prediction markets", "swaps"),
+    };
+    expect(() => demand({ launch })).toThrow(/names other uses/);
+  });
+});
+
+describe("isStellarMarket", () => {
+  it("goes by the repository's name, description and topics", () => {
+    expect(isStellarMarket(repository("a/b"))).toBe(true);
+    const silent = { description: null };
+    expect(isStellarMarket(repository("a/soroban_prediction-market", silent))).toBe(true);
+    const topics = ["stellar", "prediction-markets"];
+    expect(isStellarMarket(repository("a/b", { ...silent, topics }))).toBe(true);
+  });
+
+  it("leaves out forks, other chains and other uses", () => {
+    expect(isStellarMarket(repository("a/b", { fork: true }))).toBe(false);
+    expect(isStellarMarket(repository("a/b", { description: null }))).toBe(false);
+    for (const description of [
+      "A prediction market on Solana",
+      "Predicts the market price of Stellar",
+      "A market on Stellar",
+    ])
+      expect(isStellarMarket(repository("a/b", { description }))).toBe(false);
   });
 });

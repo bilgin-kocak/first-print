@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-12-25T08:57:58Z",
+  "retrieved_at": "2026-12-25T13:55:49Z",
   "postings": {
     "source_url": "https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar",
     "date": "2025-08-29",
@@ -18,6 +18,63 @@
     "other": {
       "quote": "Private credit stood at $548 million, with Tradable adding 24 instruments in September, while corporate credit held $538 million across 7 instruments and non-US government debt held $319 million across 6.",
       "usd_millions": 319
+    }
+  },
+  "builders": {
+    "source_urls": ["https://github.com/search?q=stellar+prediction+market&type=repositories", "https://github.com/search?q=soroban+prediction+market&type=repositories"],
+    "accounts": 60,
+    "active": {
+      "since": "2026-12-01",
+      "accounts": 21
+    },
+    "repositories": ["0xpochita/sunnyfi", "adetumilara/StellarPay", "aditya-17-eth/Orakel", "Akanimoh12/Stellar-iPredict", "Altacon-Labs/RevMarket", "Arena1X/.github", "Arena1X/InsightArena", "Arpit-Jindal-01/TimeLock-Predictions", "ashtronik/callboard", "chazepay/stellar-bet-backend", "chazepay/stellar-bet-frontend", "damiedee96/Stellar-Prediction-Market", "dgithinjibit/polypulse", "dhnnnn/predictra", "dultimateade/hermes", "emiiryv/Stellar-Decentralized-Prediction-Market", "emretasss/Stellar-Decentralized-Prediction-Market", "GreatShinro/foresight", "Hahfyeex/Stellar-PolyMarket", "Haikeysgit/banter-markets", "harshaljagdale0222/-stellar-prediction-market-level-5", "harshaljagdale0222/stellar-prediction-market", "hoanlv214/triad-guard", "HoomanBuilds/m-prediction", "iClef/InsightArena", "icodejsx/Nova", "iPredict-HQ1/iPredict-Mainnet", "Ivylegend/guarded-markets", "jamesbachini/soromarket", "jerzy-kraszewski/kale-pred", "lazydevpro/stellar-ifthen", "Lumecast/contracts", "Lumecast/frontend", "madhavi-0701/Augura", "marshalbinith/Oraculum", "mavix21/delfos", "max100777/Stellar-Hacks-pulse", "mikecity11/onrecord-stellar", "Nearx-Labs/predict.io", "Neche58/Xelma-Blockchain", "Netwalls/Biddex", "nickthelegend/molfi-predict-app", "nickthelegend/molfi-predict-backend", "nickthelegend/molfi-predict-stellar-monorepo", "oracleguard/veridex-contracts", "oracleguard/veridex-detection", "Payapays/paya-Ai-agent", "Payapays/Paya-dev", "polaiLabs/polai-backend", "polaiLabs/polai-contracts", "polaiLabs/polai-frontend", "PolarisQ-xyz/polaris-contracts", "PolarisQ-xyz/polaris-frontend", "Predictify-org/predictify-contracts", "Presago-Labs/presago", "Presago-Labs/presago-contracts", "resolve-web/resolve-app", "resolve-web/resolve-contract", "resolve-web/resolve-indexer", "resolve-web/resolve-sdk", "samad13/ONILE-SOROBAN", "sektor7k/Stellar-Decentralized-Prediction-Market", "selinbayrakdev/stellarproject1", "solutions-plug/predictIQ", "som425/Som-oracleBet-stellar", "Souvik7661/XLM-Arena", "SPulse-Org/SPulse", "SPulse-Org/SPulse-Contract", "stakcastlabs/StakCast", "stellar-bet/stellar-bet-contracts", "Stellar-tradehub/stellar-trade", "Subho4531/eventhorizon", "theobiabo/lait", "thestatisticia/zyn", "tx-cyber/predefi", "V-PTL-PROTOCOL/V-PTL-backend", "V-PTL-PROTOCOL/V-PTL-contract", "Vatix-Protocol/vatix-backend", "Vatix-Protocol/vatix-contract", "Vatix-Protocol/vatix-landing", "vegaSpectra-labs/Solaris", "vicistar-star/conviction", "vitalspace/spectrabet", "wick-market/wick-protocol", "zeemscript/SPulse", "zeemscript/SPulse-Contract"]
+  },
+  "feeds": {
+    "source_url": "https://stellar.org/blog/developers/ways-to-read-chainlink-prices-on-stellar-data-feeds-and-data-streams",
+    "date": "2026-10-19",
+    "quote": "Data Feeds on Stellar mainnet cover nine assets at the time of writing, all priced against USD (feeds change over time, so treat the table below as a snapshot).",
+    "listed": [
+      {
+        "feed": "XLM / USD",
+        "kind": "Crypto"
+      },
+      {
+        "feed": "BTC / USD",
+        "kind": "Crypto"
+      },
+      {
+        "feed": "ETH / USD",
+        "kind": "Crypto"
+      },
+      {
+        "feed": "LINK / USD",
+        "kind": "Crypto"
+      },
+      {
+        "feed": "USDC / USD",
+        "kind": "Stablecoin"
+      },
+      {
+        "feed": "USDT / USD",
+        "kind": "Stablecoin"
+      },
+      {
+        "feed": "EURC / USD",
+        "kind": "Stablecoin"
+      },
+      {
+        "feed": "XAUM reference rate",
+        "kind": "Commodity (gold)"
+      },
+      {
+        "feed": "FLHY / USD",
+        "kind": "RWA"
+      }
+    ],
+    "launch": {
+      "source_url": "https://stellar.org/blog/foundation-news/chainlink-is-now-live-on-stellar-unleashing-a-new-wave-of-defi-innovation",
+      "date": "2026-10-14",
+      "quote": "With Chainlink’s Data Feeds and Data Streams now live on Stellar, developers have access to the market data needed to launch secure lending markets, prediction markets, perpetual futures, and other innovative onchain financial applications that connect the Stellar network’s growing real world asset (RWA) ecosystem to DeFi."
     }
   }
 }

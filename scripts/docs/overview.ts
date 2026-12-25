@@ -13,6 +13,7 @@ import {
   link,
   mainnetTx,
   millions,
+  month,
   outcome,
   percent,
   scaled,
@@ -36,6 +37,7 @@ const STORY = {
   storm: "docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on",
   revision: "docs/EVIDENCE.md#in-2023-a-revision-threw-off-a-live-contract",
   rules: "docs/EVIDENCE.md#the-rule-is-usually-a-sentence",
+  builders: "docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them",
 } as const;
 
 /** The two estimates, the hash behind each, and what the same question paid on each. */
@@ -102,17 +104,24 @@ export function oftenBlock(i: Inputs): string {
 }
 
 /**
- * What the Stellar Development Foundation quoted as uses for Commerce's postings, and the
- * government debt already on Stellar.
+ * What the Stellar Development Foundation quoted as uses for Commerce's postings, the government
+ * debt already on Stellar, and the prediction markets people publish for it.
  */
-export function stellarBlock({ demand: { postings, debt } }: Inputs): string {
+export function stellarBlock({ demand }: Inputs): string {
+  const { postings, debt, builders, feeds } = demand;
   const us = (debt.us.usd_millions / 1000).toFixed(2);
-  return [
+  const uses = [
     `Of Commerce's first posting, the Stellar Development Foundation ${link("wrote", postings.source_url)}: “${postings.available}”`,
     `Among the uses it quoted are ${part(postings.uses, "real-time prediction markets for macroeconomic developments")} and ${part(postings.also, "tokenized government bonds")}.`,
     `Government debt is there already: when ${debt.quarter} closed, ${link("Blockworks counted", debt.source_url)} tokens for **$${us} billion** of US Treasury debt and **$${debt.other.usd_millions} million** of other governments' debt.`,
     "A bond that pays by growth or inflation, like a market on either, has to say which version of the figure counts.",
-  ].join(" ");
+  ];
+  const markets = [
+    `The markets are being built already. On GitHub, **${builders.accounts} accounts publish a prediction market for Stellar**, and ${builders.active.accounts} of them have changed theirs since the start of ${month(builders.active.since)} (${link("how we counted", STORY.builders)}).`,
+    `When Chainlink's feeds came to Stellar in ${month(feeds.launch.date)}, the foundation ${link("named prediction markets", feeds.launch.source_url)} among the uses. ${link("Its guide", feeds.source_url)} lists feeds for ${part(feeds.quote, "nine assets at the time of writing, all priced against USD")}.`,
+    "None of those prices can settle a market on growth, inflation or jobs.",
+  ];
+  return [uses.join(" "), markets.join(" ")].join("\n\n");
 }
 
 /** The three policies, and who writes the same rule into a contract today. */

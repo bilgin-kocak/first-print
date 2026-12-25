@@ -15,6 +15,7 @@ import {
   link,
   mainnetTx,
   millions,
+  month,
   outcome,
   percent,
   policy,
@@ -436,6 +437,32 @@ export function feedBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/** The prediction markets that people publish for Stellar, and the feeds Chainlink gives them. */
+export function buildersBlock(i: Inputs): string {
+  const { builders, feeds, retrieved_at } = i.demand;
+  const file = "fixtures/markets/stellar-demand.json";
+  const searches = builders.source_urls.map((url) =>
+    link(`“${new URL(url).searchParams.get("q")}”`, url),
+  );
+  const kinds = [...new Set(feeds.listed.map((f) => f.kind))];
+  const { launch } = feeds;
+  return [
+    `GitHub has ${builders.repositories.length} public repositories that say they are a prediction market on Stellar or a part of one. They belong to **${builders.accounts} accounts**, if accounts with the same project count as one. **${builders.active.accounts} of these** have changed theirs since the start of ${month(builders.active.since)}. We searched for ${searches.join(" and ")} and left out forks and what turned out to be something else. We didn't check which of them run. ${link("The list", file)} is in the repo.`,
+    `Chainlink's feeds are live on Stellar too. The Stellar Development Foundation ${link("wrote", launch.source_url)} on ${launch.date} that with them ${part(launch.quote, "developers have access to the market data needed to launch secure lending markets, prediction markets, perpetual futures, and other innovative onchain financial applications")}. ${link("Its guide", feeds.source_url)} says what the feeds cover: ${part(feeds.quote, "nine assets at the time of writing, all priced against USD")}.`,
+    table(
+      ["What Chainlink prices on Stellar", "Feeds"],
+      kinds.map((kind) => [
+        kind,
+        feeds.listed
+          .filter((f) => f.kind === kind)
+          .map((f) => f.feed)
+          .join(", "),
+      ]),
+    ),
+    `_${fetched(retrieved_at, [file])} As far as we know, none of these projects uses First Print._`,
+  ].join("\n\n");
+}
+
 export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
   answers: answersBlock(i),
   terms: termsBlock(i),
@@ -446,4 +473,5 @@ export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
   court: courtBlock(i),
   rules: rulesBlock(i),
   feed: feedBlock(i),
+  builders: buildersBlock(i),
 });

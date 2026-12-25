@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   answersBlock,
+  buildersBlock,
   cancelledBlock,
   correctionBlock,
   courtBlock,
@@ -284,6 +285,20 @@ describe("docs/EVIDENCE.md", () => {
     expect(() =>
       rulesBlock({ ...inputs, guide: { ...guide, size: "BLS gives no estimate." } }),
     ).toThrow(/doesn't say “with a lifetime worth/);
+  });
+
+  it("counts the prediction markets for Stellar, and lists what Chainlink prices there", () => {
+    const { builders, feeds, retrieved_at } = inputs.demand;
+    const block = buildersBlock(inputs);
+    expect(block).toContain(`${builders.repositories.length} public repositories`);
+    expect(block).toContain(
+      `**${builders.accounts} accounts**, if accounts with the same project count as one. **${builders.active.accounts} of these**`,
+    );
+    expect(block).toContain("[“stellar prediction market”](https://github.com/search?q=");
+    expect(block).toContain(feeds.launch.date);
+    expect(block).toContain("| Commodity (gold) | XAUM reference rate |");
+    for (const { feed: name } of feeds.listed) expect(block).toContain(name);
+    expect(block).toContain(retrieved_at.slice(0, 10));
   });
 
   it("counts the feed's revisions apart from its new quarters", () => {

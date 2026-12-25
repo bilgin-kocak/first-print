@@ -95,6 +95,23 @@ describe("README.md", () => {
     expect(() => stellarBlock(changed)).toThrow(/doesn't say “tokenized government bonds”/);
   });
 
+  it("counts the prediction markets for Stellar and says what Chainlink's feeds there cover", () => {
+    const { demand } = inputs;
+    const { builders, feeds } = demand;
+    const block = stellarBlock(inputs);
+    expect(block).toContain(
+      `**${builders.accounts} accounts publish a prediction market for Stellar**, and ${builders.active.accounts} of them have changed theirs since the start of December 2026`,
+    );
+    expect(block).toContain("came to Stellar in October 2026");
+    expect(block).toContain("“nine assets at the time of writing, all priced against USD”");
+    for (const url of [feeds.source_url, feeds.launch.source_url])
+      expect(block).toContain(`](${url})`);
+    const more = { ...feeds, quote: "Data Feeds on Stellar mainnet cover ten assets." };
+    expect(() => stellarBlock({ ...inputs, demand: { ...demand, feeds: more } })).toThrow(
+      /doesn't say “nine assets/,
+    );
+  });
+
   it("says how often a later estimate changed a paid answer", () => {
     expect(oftenBlock(inputs)).toContain(
       "After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid",
@@ -296,6 +313,8 @@ describe("README.md", () => {
     expect(block(transactions)).toContain(
       "**0.11 XLM** to record a figure and **0.01 XLM** to settle a market",
     );
+    // Two series, three estimates, four quarters: 24 times 0.11 is 2.64.
+    expect(block(transactions)).toMatch(/24 records a year, .* at most 2\.7 XLM in fees\.$/);
     expect(() => block(transactions.slice(0, 2))).toThrow(/no “settle”/);
     expect(() => feesBlock({ ...inputs, costs: undefined })).toThrow(/no “propose”/);
   });

@@ -50,7 +50,7 @@ The results are committed, so nobody has to run these. All of them refuse a sour
 | `… markets`, `… open` | `market-evidence.ts` | how Kalshi and Polymarket settled GDP and jobs, in `fixtures/markets/` |
 | `… answers` | `revised-answers.ts` | every such question against the later estimates, in `fixtures/markets/` |
 | `… terms` | `revision-rules.ts` | what their rules say about corrections, in `fixtures/markets/` |
-| `… stellar` | `stellar-demand.ts` | uses of the postings and government debt on Stellar, in `fixtures/markets/` |
+| `… stellar` | `stellar-demand.ts` | uses of the postings, and the government debt, prediction markets and Chainlink feeds on Stellar, in `fixtures/markets/` |
 | `… rules` | `treasury-rule.ts`, `swap-indices.ts` | the US Treasury's rule and the index names of inflation swaps, in `fixtures/rules/` |
 | `… storm` | `storm-bond.ts` | a bond that paid by a hurricane's pressure, in `fixtures/cases/` |
 | `… correction` | `index-correction.ts` | what the US did for its bonds and its pensions when it corrected its price index in 2000, in `fixtures/cases/` |

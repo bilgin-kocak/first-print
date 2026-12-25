@@ -14,7 +14,7 @@ The code of the oracle and of the market is the same since the live ones were de
 - **`fp markets`:** works out every answer a second time and fails if the oracle's differs.
 - **Watcher:** refuses a scan of the Commerce account that misses a transaction, and signs only what Horizon says about a posting.
 - **Site:** play the demo video, put a refused call on the ledger, and never lose a bet when an answer gets lost on the way.
-- **Evidence:** what a later correction did to US pensions and savings bonds in 2000, and how many of the largest markets on Kalshi and Polymarket already have a rule for one.
+- **Evidence:** what a later correction did to US pensions and savings bonds in 2000, how many of the largest markets on Kalshi and Polymarket already have a rule for one, and who builds prediction markets for Stellar.
 - **Documents:** architecture, contract interface, security and contributing guides. The stories and long tables moved from the README into `docs/`.
 
 ## December 24, 2026

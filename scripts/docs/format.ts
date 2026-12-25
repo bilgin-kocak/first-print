@@ -49,6 +49,10 @@ export const unixUtc = (s: number) => utc(new Date(s * 1000));
 
 export const isoUtc = (s: string) => utc(new Date(s));
 
+/** "2026-10-14" → "October 2026". */
+export const month = (day: string) =>
+  new Date(day).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
 function definition(series: string): SeriesDefinition {
   const def = (SERIES as Record<string, SeriesDefinition>)[series];
   if (!def) throw new Error(`unknown series ${series}`);

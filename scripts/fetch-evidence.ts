@@ -56,7 +56,7 @@ import {
   toPolymarketRules,
 } from "./revision-rules";
 import { KALSHI, curl, document, json, kalshi, pdfTexts, writeFixture as write } from "./sources";
-import { toStellarDemand } from "./stellar-demand";
+import { type Repository, type StellarDemand, toStellarDemand } from "./stellar-demand";
 import { toStormBond } from "./storm-bond";
 import { toSwapIndices } from "./swap-indices";
 import { type TreasurySources, toTreasuryRule } from "./treasury-rule";
@@ -611,21 +611,56 @@ async function contracts(): Promise<void> {
   );
 }
 
+/** All that GitHub's search finds for these words, a hundred repositories to a page. */
+function repositories(words: string): { url: string; items: Repository[] } {
+  const q = encodeURIComponent(words).replaceAll("%20", "+");
+  const items: Repository[] = [];
+  for (let page = 1; ; page++) {
+    const found = json<{ total_count: number; incomplete_results: boolean; items: Repository[] }>(
+      `https://api.github.com/search/repositories?q=${q}&per_page=100&page=${page}`,
+    );
+    if (found.incomplete_results) throw new Error(`GitHub's search for "${words}" broke off`);
+    items.push(...found.items);
+    if (items.length >= found.total_count || !found.items.length) break;
+  }
+  return { url: `https://github.com/search?q=${q}&type=repositories`, items };
+}
+
 /**
- * Who could use official figures on Stellar: the uses its foundation quoted, and the government
- * debt that has tokens there.
+ * Who could use official figures on Stellar: the uses its foundation quoted, the government debt
+ * that has tokens there, the prediction markets people publish for it, and what Chainlink's feeds
+ * give them.
  */
 async function stellar(): Promise<void> {
-  const post =
-    "https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar";
-  const report = await document(
-    "https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf",
-  );
+  const file = "markets/stellar-demand.json";
+  const blog = (path: string) => {
+    const url = `https://stellar.org/blog/${path}`;
+    return { url, html: curl(url).toString("utf8") };
+  };
+  const searches = ["stellar prediction market", "soroban prediction market"].map(repositories);
   const demand = toStellarDemand(
-    { post: { url: post, html: curl(post).toString("utf8") }, report },
+    {
+      post: blog("foundation-news/department-of-commerce-posts-gdp-data-on-stellar"),
+      report: await document(
+        "https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf",
+      ),
+      searches,
+      guide: blog(
+        "developers/ways-to-read-chainlink-prices-on-stellar-data-feeds-and-data-streams",
+      ),
+      launch: blog(
+        "foundation-news/chainlink-is-now-live-on-stellar-unleashing-a-new-wave-of-defi-innovation",
+      ),
+    },
     isoSeconds(),
   );
-  write("markets/stellar-demand.json", demand);
+  const known = readJson<Partial<StellarDemand>>(join(repoRoot(), "fixtures", file)).builders;
+  const added = demand.builders.repositories.filter((r) => !known?.repositories.includes(r));
+  write(file, demand);
+  if (added.length) console.log(`  new on GitHub, so read what they are: ${added.join(", ")}`);
+  console.log(
+    `${demand.builders.accounts} accounts publish a prediction market for Stellar, ${demand.builders.active.accounts} of them active since ${demand.builders.active.since}; Chainlink has ${demand.feeds.listed.length} feeds there`,
+  );
   console.log(
     `${demand.debt.quarter}: tokens on Stellar for ${demand.debt.us.usd_millions} million USD of US Treasury debt and ${demand.debt.other.usd_millions} million USD of other government debt`,
   );
