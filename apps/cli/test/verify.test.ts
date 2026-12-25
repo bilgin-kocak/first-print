@@ -2,9 +2,26 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "@first-print/core";
-import { paths, readJson, repoRoot, type BeaIndexFile, type PostingsFile } from "@first-print/watcher";
-import { FakeHorizon, HORIZON, postingRecord, type FakeTransaction } from "@first-print/watcher/testing";
-import { postingsOnDate, recordView, renderResult, verifyPosting, type OracleRecordView } from "../src/index";
+import {
+  paths,
+  readJson,
+  repoRoot,
+  type BeaIndexFile,
+  type PostingsFile,
+} from "@first-print/watcher";
+import {
+  FakeHorizon,
+  HORIZON,
+  postingRecord,
+  type FakeTransaction,
+} from "@first-print/watcher/testing";
+import {
+  postingsOnDate,
+  recordView,
+  renderResult,
+  verifyPosting,
+  type OracleRecordView,
+} from "../src/index";
 
 const root = repoRoot();
 const SECOND_TX = "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3";
@@ -26,16 +43,25 @@ const record: OracleRecordView = {
 };
 
 /** The same document's record in the price series. */
-const pricesRecord: OracleRecordView = { ...record, value: 21n, extractor: sha256Hex(new TextEncoder().encode("bea-pce-prices/1")) };
+const pricesRecord: OracleRecordView = {
+  ...record,
+  value: 21n,
+  extractor: sha256Hex(new TextEncoder().encode("bea-pce-prices/1")),
+};
 
 const offline = (records?: OracleRecordView[], prices: OracleRecordView[] = []) => ({
   root,
   horizon: "unused",
   offline: true,
-  readPeriod: records ? async (series: string) => (series === "US_PCE_PRICES_SAAR" ? prices : records) : undefined,
+  readPeriod: records
+    ? async (series: string) => (series === "US_PCE_PRICES_SAAR" ? prices : records)
+    : undefined,
   oracleName: "test oracle",
 });
-const row = (r: { rows: Array<{ check: string; ok: boolean | null; detail: string }> }, check: string) => r.rows.find((x) => x.check === check);
+const row = (
+  r: { rows: Array<{ check: string; ok: boolean | null; detail: string }> },
+  check: string,
+) => r.rows.find((x) => x.check === check);
 
 describe("fp verify (offline)", () => {
   it("passes when the posting, the PDF, the extraction and the oracle record agree", async () => {
@@ -50,7 +76,9 @@ describe("fp verify (offline)", () => {
       ["Oracle anchor", true],
       ["PCE prices", true],
     ]);
-    expect(row(r, "PCE prices")!.detail).toBe("2.1% in the same document, bea-pce-prices/1; stored in US_PCE_PRICES_SAAR with the same posting, status Final");
+    expect(row(r, "PCE prices")!.detail).toBe(
+      "2.1% in the same document, bea-pce-prices/1; stored in US_PCE_PRICES_SAAR with the same posting, status Final",
+    );
     expect(r.ok).toBe(true);
     expect(renderResult(r)).toContain("result: verified");
   });
@@ -62,16 +90,24 @@ describe("fp verify (offline)", () => {
       return row(r, "PCE prices")!;
     };
     expect((await check({ value: 22n })).detail).toContain("but the oracle has stored SECOND 2.2%");
-    expect((await check({ extractor: record.extractor })).detail).toContain(`extractor sha256 ${record.extractor}`);
+    expect((await check({ extractor: record.extractor })).detail).toContain(
+      `extractor sha256 ${record.extractor}`,
+    );
     expect((await check({ anchorLedger: 1 })).detail).toContain(`anchor ${SECOND_TX}`);
   });
 
   it("doesn't check prices where the oracle has no record of them, or the release has no such label", async () => {
     const r = await verifyPosting(SECOND_TX, offline([record]));
-    expect(row(r, "PCE prices")).toMatchObject({ ok: null, detail: expect.stringContaining("this oracle has no record of it") });
+    expect(row(r, "PCE prices")).toMatchObject({
+      ok: null,
+      detail: expect.stringContaining("this oracle has no record of it"),
+    });
     expect(r.ok).toBe(true);
     const [initial] = await postingsOnDate(root, "2025-12-23");
-    expect(row(await verifyPosting(initial!, offline()), "PCE prices")).toMatchObject({ ok: null, detail: "US_PCE_PRICES_SAAR has no INITIAL estimate" });
+    expect(row(await verifyPosting(initial!, offline()), "PCE prices")).toMatchObject({
+      ok: null,
+      detail: "US_PCE_PRICES_SAAR has no INITIAL estimate",
+    });
   });
 
   it("fails on a stored value that differs from the document", async () => {
@@ -83,7 +119,10 @@ describe("fp verify (offline)", () => {
 
   it("fails on a record signed for another extractor", async () => {
     const r = await verifyPosting(SECOND_TX, offline([{ ...record, extractor: "ab".repeat(32) }]));
-    expect(r.rows.find((x) => x.check === "Oracle extractor")).toMatchObject({ ok: false, detail: expect.stringContaining("ab".repeat(32)) });
+    expect(r.rows.find((x) => x.check === "Oracle extractor")).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("ab".repeat(32)),
+    });
     expect(r.ok).toBe(false);
   });
 
@@ -101,7 +140,12 @@ describe("fp verify (offline)", () => {
         released_at: record.releasedAt,
         doc_sha256: hash(SECOND_MEMO),
         extractor: hash(record.extractor),
-        anchor: { tier: { tag: "GovAnchored", values: undefined }, tx_hash: hash(SECOND_TX), ledger: 65667926, posted_at: record.anchorPostedAt },
+        anchor: {
+          tier: { tag: "GovAnchored", values: undefined },
+          tx_hash: hash(SECOND_TX),
+          ledger: 65667926,
+          posted_at: record.anchorPostedAt,
+        },
       },
     });
     expect(view).toEqual(record);
@@ -121,7 +165,9 @@ describe("fp verify (offline)", () => {
   it("fails, and says how to check the document alone, when the oracle holds nothing for the period", async () => {
     const r = await verifyPosting(SECOND_TX, offline([]));
     expect(row(r, "Oracle record")).toMatchObject({ ok: false });
-    expect(row(r, "Oracle record")!.detail).toContain("holds no version of US_REAL_GDP_SAAR Q3 2026");
+    expect(row(r, "Oracle record")!.detail).toContain(
+      "holds no version of US_REAL_GDP_SAAR Q3 2026",
+    );
     expect(row(r, "Oracle record")!.detail).toContain("--no-oracle");
     expect(r.ok).toBe(false);
   });
@@ -143,7 +189,10 @@ describe("fp verify (offline)", () => {
   it("marks the oracle comparison as not checked without a deployment", async () => {
     const r = await verifyPosting(SECOND_TX, offline());
     expect(row(r, "Oracle record")).toMatchObject({ ok: null });
-    expect(row(r, "PCE prices")).toMatchObject({ ok: true, detail: "2.1% in the same document, bea-pce-prices/1" });
+    expect(row(r, "PCE prices")).toMatchObject({
+      ok: true,
+      detail: "2.1% in the same document, bea-pce-prices/1",
+    });
     expect(r.ok).toBe(true);
   });
 
@@ -156,7 +205,9 @@ describe("fp verify (offline)", () => {
   it("rejects malformed hashes and finds postings by date", async () => {
     await expect(verifyPosting("xyz", offline())).rejects.toThrow("64-hex");
     expect(await postingsOnDate(root, "2026-11-25")).toEqual([SECOND_TX]);
-    expect(await postingsOnDate(root, "2025-08-28")).toEqual(["89e4d300d237db6b67c510f71c8cd2f690868806a6b40a40a5a9755f4954144a"]);
+    expect(await postingsOnDate(root, "2025-08-28")).toEqual([
+      "89e4d300d237db6b67c510f71c8cd2f690868806a6b40a40a5a9755f4954144a",
+    ]);
     await expect(postingsOnDate(root, "Nov 25")).rejects.toThrow("YYYY-MM-DD");
   });
 });
@@ -174,7 +225,10 @@ describe("fp verify (online)", () => {
   };
   const online = { root, horizon: HORIZON };
   const internet = (o: { posting?: FakeTransaction[]; bea?: (url: string) => Response } = {}) =>
-    vi.stubGlobal("fetch", new FakeHorizon(o.posting ?? [postingRecord(posting)]).fetch(o.bea ?? served));
+    vi.stubGlobal(
+      "fetch",
+      new FakeHorizon(o.posting ?? [postingRecord(posting)]).fetch(o.bea ?? served),
+    );
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -184,8 +238,15 @@ describe("fp verify (online)", () => {
   it("reads the posting from Horizon and the document from bea.gov", async () => {
     internet();
     const r = await verifyPosting(SECOND_TX.toUpperCase(), online);
-    expect(r).toMatchObject({ ok: true, txHash: SECOND_TX, posting: { memo_hex: SECOND_MEMO }, extraction: { label: "SECOND", valueText: "4.3" } });
-    expect(row(r, "Commerce posting")!.detail).toBe("official self-payment with MEMO_HASH, Horizon mainnet, ledger 65667926, 2026-11-25T16:54:50Z");
+    expect(r).toMatchObject({
+      ok: true,
+      txHash: SECOND_TX,
+      posting: { memo_hex: SECOND_MEMO },
+      extraction: { label: "SECOND", valueText: "4.3" },
+    });
+    expect(row(r, "Commerce posting")!.detail).toBe(
+      "official self-payment with MEMO_HASH, Horizon mainnet, ledger 65667926, 2026-11-25T16:54:50Z",
+    );
     expect(row(r, "Document hash")!.detail).toBe(`sha256(${url}) = memo ${SECOND_MEMO}`);
   });
 
@@ -193,19 +254,35 @@ describe("fp verify (online)", () => {
     internet({ posting: [] });
     const [old] = await postingsOnDate(root, "2025-08-28");
     const r = await verifyPosting(old!, online);
-    expect(r).toMatchObject({ ok: true, posting: { data_source: "history-archive" }, extraction: { label: "SECOND", period: 20252 } });
-    expect(row(r, "Commerce posting")!.detail).toBe("official self-payment with MEMO_HASH, SDF history archive checkpoint 037f3cbf, ledger 58670266, 2025-08-28T13:02:45Z");
+    expect(r).toMatchObject({
+      ok: true,
+      posting: { data_source: "history-archive" },
+      extraction: { label: "SECOND", period: 20252 },
+    });
+    expect(row(r, "Commerce posting")!.detail).toBe(
+      "official self-payment with MEMO_HASH, SDF history archive checkpoint 037f3cbf, ledger 58670266, 2025-08-28T13:02:45Z",
+    );
   });
 
   it.each([
-    ["replaced the file", () => new Response("another file"), /^bea\.gov now serves different bytes \(sha256 [0-9a-f]{64}\); /],
-    ["took the file down", () => new Response("gone", { status: 404 }), /^bea\.gov answers HTTP 404 for https:\/\/www\.bea\.gov\/\S+\.pdf; /],
+    [
+      "replaced the file",
+      () => new Response("another file"),
+      /^bea\.gov now serves different bytes \(sha256 [0-9a-f]{64}\); /,
+    ],
+    [
+      "took the file down",
+      () => new Response("gone", { status: 404 }),
+      /^bea\.gov answers HTTP 404 for https:\/\/www\.bea\.gov\/\S+\.pdf; /,
+    ],
   ])("uses the committed copy when BEA has %s, and says so", async (_what, bea, why) => {
     internet({ bea });
     const r = await verifyPosting(SECOND_TX, online);
     expect(r.ok).toBe(true);
     expect(row(r, "Document hash")!.detail).toMatch(why);
-    expect(row(r, "Document hash")!.detail).toMatch(new RegExp(`the committed copy, retrieved \\S+, hashes to memo ${SECOND_MEMO}$`));
+    expect(row(r, "Document hash")!.detail).toMatch(
+      new RegExp(`the committed copy, retrieved \\S+, hashes to memo ${SECOND_MEMO}$`),
+    );
   });
 
   it("uses the committed copy when bea.gov can't be reached", async () => {
@@ -217,15 +294,34 @@ describe("fp verify (online)", () => {
     });
     const checked = verifyPosting(SECOND_TX, online);
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(row(await checked, "Document hash")).toMatchObject({ ok: true, detail: expect.stringMatching(/^bea\.gov unreachable \(fetch failed\); the committed copy/) });
+    expect(row(await checked, "Document hash")).toMatchObject({
+      ok: true,
+      detail: expect.stringMatching(/^bea\.gov unreachable \(fetch failed\); the committed copy/),
+    });
   });
 
   it("fails on a transaction that isn't a posting, or that nobody has", async () => {
-    internet({ posting: [postingRecord(posting, { op: { to: "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH" } })] });
-    expect((await verifyPosting(SECOND_TX, online)).rows).toEqual([{ ok: false, check: "Commerce posting", detail: "not an official posting: payment is not to itself" }]);
+    internet({
+      posting: [
+        postingRecord(posting, {
+          op: { to: "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH" },
+        }),
+      ],
+    });
+    expect((await verifyPosting(SECOND_TX, online)).rows).toEqual([
+      {
+        ok: false,
+        check: "Commerce posting",
+        detail: "not an official posting: payment is not to itself",
+      },
+    ]);
     internet({ posting: [] });
     expect((await verifyPosting(SECOND_TX, online)).rows).toEqual([
-      { ok: false, check: "Commerce posting", detail: "not on Horizon, and no history-archive checkpoint is recorded for it" },
+      {
+        ok: false,
+        check: "Commerce posting",
+        detail: "not on Horizon, and no history-archive checkpoint is recorded for it",
+      },
     ]);
   });
 
@@ -238,7 +334,9 @@ describe("fp verify (online)", () => {
     internet({ posting: [postingRecord({ ...posting, memo_hex: "ab".repeat(32) })] });
     const r = await verifyPosting(SECOND_TX, online);
     expect(r.ok).toBe(false);
-    expect(row(r, "Document hash")!.detail).toMatch(/^no BEA GDP PDF hashes to memo (ab){32} \(no GDP PDF that could be read from bea\.gov has this hash \(0 read, 3 failed\)\)$/);
+    expect(row(r, "Document hash")!.detail).toMatch(
+      /^no BEA GDP PDF hashes to memo (ab){32} \(no GDP PDF that could be read from bea\.gov has this hash \(0 read, 3 failed\)\)$/,
+    );
   });
 
   it("fails on a hash that was posted before its document came out, and says why", async () => {
@@ -247,7 +345,8 @@ describe("fp verify (online)", () => {
     expect(row(r, "Extraction")).toEqual({
       ok: false,
       check: "Extraction",
-      detail: "SECOND 2026Q3 = 4.3% (value 43), released 2026-11-25T13:30:00Z, which is after its hash was posted, bea-gdp-headline/1",
+      detail:
+        "SECOND 2026Q3 = 4.3% (value 43), released 2026-11-25T13:30:00Z, which is after its hash was posted, bea-gdp-headline/1",
     });
     expect(r.ok).toBe(false);
   });
@@ -256,17 +355,30 @@ describe("fp verify (online)", () => {
     const notes = new TextEncoder().encode("not a release");
     internet({
       posting: [postingRecord({ ...posting, memo_hex: sha256Hex(notes) })],
-      bea: (asked) => new Response(asked.endsWith(".pdf") ? notes : '<a href="/sites/default/files/2026-11/gdp3q26-2nd.pdf">'),
+      bea: (asked) =>
+        new Response(
+          asked.endsWith(".pdf")
+            ? notes
+            : '<a href="/sites/default/files/2026-11/gdp3q26-2nd.pdf">',
+        ),
     });
     const r = await verifyPosting(SECOND_TX, online);
-    expect(row(r, "Extraction")).toMatchObject({ ok: false, detail: expect.stringMatching(/^refused: /) });
+    expect(row(r, "Extraction")).toMatchObject({
+      ok: false,
+      detail: expect.stringMatching(/^refused: /),
+    });
     expect(r.ok).toBe(false);
   });
 });
 
 describe("postingsOnDate for a posting that is newer than the fixtures", () => {
-  const posted = (letter: string, posted_at: string) => postingRecord({ tx_hash: letter.repeat(64), posted_at, memo_hex: "07".repeat(32) });
-  const horizon = new FakeHorizon([posted("c", "2099-12-29T15:00:00Z"), posted("b", "2099-12-28T15:00:00Z"), posted("a", "2099-12-27T15:00:00Z")]);
+  const posted = (letter: string, posted_at: string) =>
+    postingRecord({ tx_hash: letter.repeat(64), posted_at, memo_hex: "07".repeat(32) });
+  const horizon = new FakeHorizon([
+    posted("c", "2099-12-29T15:00:00Z"),
+    posted("b", "2099-12-28T15:00:00Z"),
+    posted("a", "2099-12-27T15:00:00Z"),
+  ]);
   beforeEach(() => {
     horizon.asked.length = 0;
     vi.stubGlobal("fetch", horizon.fetch());

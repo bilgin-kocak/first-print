@@ -15,7 +15,11 @@ describe("isoSeconds and unixSeconds", () => {
 describe("easternOffsetHours", () => {
   /** What the runtime's own time zone data says about noon in New York on that day. */
   const known = (at: number) => {
-    const hour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(at + 17 * 3_600_000);
+    const hour = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(at + 17 * 3_600_000);
     return 17 - Number(hour);
   };
 
@@ -23,7 +27,8 @@ describe("easternOffsetHours", () => {
     const wrong: string[] = [];
     for (let at = Date.UTC(2007, 0, 1); at < Date.UTC(2041, 0, 1); at += 86_400_000) {
       const d = new Date(at);
-      if (easternOffsetHours(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) !== known(at)) wrong.push(d.toISOString().slice(0, 10));
+      if (easternOffsetHours(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) !== known(at))
+        wrong.push(d.toISOString().slice(0, 10));
     }
     expect(wrong).toEqual([]);
   });

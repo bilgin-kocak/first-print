@@ -1,4 +1,6 @@
-/* The versions of a quarter and their hash patterns: Timeline.tsx, VersionCard.tsx, HashPrint.tsx. */
+/*
+ * The versions of a quarter and their hash patterns: Timeline.tsx, VersionCard.tsx, HashPrint.tsx.
+ */
 
 .versions {
   display: grid;

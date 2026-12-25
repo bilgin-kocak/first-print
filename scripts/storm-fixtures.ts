@@ -27,5 +27,7 @@ export interface StormIndexFile {
 }
 
 export function loadStormIndex(root: string): StormIndexFile {
-  return JSON.parse(readFileSync(join(root, "fixtures/storms/index.json"), "utf8")) as StormIndexFile;
+  return JSON.parse(
+    readFileSync(join(root, "fixtures/storms/index.json"), "utf8"),
+  ) as StormIndexFile;
 }

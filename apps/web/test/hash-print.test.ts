@@ -18,7 +18,8 @@ describe("hashPrint", () => {
       const lines = hashPrint(byte.repeat(32));
       expect(lines.length).toBeGreaterThan(20);
       for (const line of lines) {
-        for (let i = 0; i < line.length; i += 2) expect(Math.hypot(line[i]!, line[i + 1]!)).toBeLessThanOrEqual(1);
+        for (let i = 0; i < line.length; i += 2)
+          expect(Math.hypot(line[i]!, line[i + 1]!)).toBeLessThanOrEqual(1);
       }
     }
   });

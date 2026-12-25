@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import type { OfficialPosting } from "@first-print/core";
-import { RETRY_MS, watchLoop, type DownloadedPdf, type LiveMatch, type WatchSteps, type WatchWindow } from "../src/index";
+import {
+  RETRY_MS,
+  watchLoop,
+  type DownloadedPdf,
+  type LiveMatch,
+  type WatchSteps,
+  type WatchWindow,
+} from "../src/index";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -12,12 +19,19 @@ const WINDOW: WatchWindow = {
   stop: START + 20 * HOUR,
   intervalMs: MINUTE,
 };
-const POSTING = { tx_hash: "a".repeat(64), posted_at: "2026-12-23T16:00:00Z", memo_hex: "b".repeat(64) } as OfficialPosting;
+const POSTING = {
+  tx_hash: "a".repeat(64),
+  posted_at: "2026-12-23T16:00:00Z",
+  memo_hex: "b".repeat(64),
+} as OfficialPosting;
 const PDF = { url: "https://bea.test/gdp3q26-3rd.pdf", sha256: POSTING.memo_hex } as DownloadedPdf;
 const MATCHED: LiveMatch = { matched: true, pdf: PDF };
 const THIRD = { summary: "THIRD is on chain", saved: true };
 
-/** Steps on a clock that only `sleep` moves, with one market to settle. The posting appears at `postedAt`. */
+/**
+ * Steps on a clock that only `sleep` moves, with one market to settle. The posting appears at
+ * `postedAt`.
+ */
 function rig(over: Partial<WatchSteps> = {}, postedAt = START + HOUR) {
   let t = START;
   let open = [WINDOW.until + HOUR];
@@ -89,14 +103,20 @@ describe("watchLoop", () => {
   });
 
   describe("while our file lacks some of the release", () => {
-    /** The first proposal lands an hour in; `parts` says after how many tries all of it is saved. */
+    /**
+     * The first proposal lands an hour in; `parts` says after how many tries all of it is saved.
+     */
     const release = (parts: number) => {
       const triedAt: number[] = [];
       const r = rig({
-        record: async () => (triedAt.length ? { ...THIRD, finalAt: START + 2 * HOUR, saved: triedAt.length >= parts } : undefined),
+        record: async () =>
+          triedAt.length
+            ? { ...THIRD, finalAt: START + 2 * HOUR, saved: triedAt.length >= parts }
+            : undefined,
         propose: async () => {
           triedAt.push(r.now());
-          if (triedAt.length < parts) throw new Error("growth is recorded, PCE prices aren't: RPC unreachable");
+          if (triedAt.length < parts)
+            throw new Error("growth is recorded, PCE prices aren't: RPC unreachable");
         },
       });
       return { r, triedAt };
@@ -125,12 +145,15 @@ describe("watchLoop", () => {
 
     it("saves a record that an earlier run lost, although it is on chain", async () => {
       let saved = false;
-      const r = rig({
-        record: async () => ({ ...THIRD, finalAt: START + 2 * HOUR, saved }),
-        propose: vi.fn(async () => {
-          saved = true;
-        }),
-      }, START);
+      const r = rig(
+        {
+          record: async () => ({ ...THIRD, finalAt: START + 2 * HOUR, saved }),
+          propose: vi.fn(async () => {
+            saved = true;
+          }),
+        },
+        START,
+      );
       await watchLoop(WINDOW, r.steps);
       expect(r.steps.propose).toHaveBeenCalledTimes(1);
       expect(r.settledAt).toHaveLength(1);
@@ -154,17 +177,22 @@ describe("watchLoop", () => {
     });
     await watchLoop(WINDOW, r.steps);
     expect(triedAt).toEqual([START + HOUR, START + HOUR + RETRY_MS]);
-    expect(r.lines).toContain(`REFUSED or failed for ${PDF.url}: RPC unreachable; trying again in 10 min`);
+    expect(r.lines).toContain(
+      `REFUSED or failed for ${PDF.url}: RPC unreachable; trying again in 10 min`,
+    );
   });
 
   it("neither proposes nor settles while the oracle can't be read", async () => {
     const down = START + 12 * HOUR;
-    const r = rig({
-      record: async () => {
-        if (r.now() < down) throw new Error("RPC unreachable");
-        return undefined;
+    const r = rig(
+      {
+        record: async () => {
+          if (r.now() < down) throw new Error("RPC unreachable");
+          return undefined;
+        },
       },
-    }, START);
+      START,
+    );
     await watchLoop(WINDOW, r.steps);
     expect(r.steps.propose).not.toHaveBeenCalled();
     expect(r.settledAt.map((s) => s.at)).toEqual([down]);
@@ -187,13 +215,16 @@ describe("watchLoop", () => {
   it("settles at a contract's own deadline without the record, and ends so the result is saved", async () => {
     let open = [START + 3 * HOUR];
     const settledAt: number[] = [];
-    const r = rig({
-      deadlines: () => open,
-      settle: async () => {
-        settledAt.push(r.now());
-        open = [];
+    const r = rig(
+      {
+        deadlines: () => open,
+        settle: async () => {
+          settledAt.push(r.now());
+          open = [];
+        },
       },
-    }, Infinity);
+      Infinity,
+    );
     await watchLoop(WINDOW, r.steps);
     expect(settledAt).toEqual([START + 3 * HOUR + MINUTE]); // the first poll after the 15 s margin
     expect(r.lines.at(-1)).toBe("settled at the deadline; the next run goes on watching");
@@ -261,7 +292,10 @@ describe("watchLoop", () => {
   it("keeps polling when a posting matches no PDF yet, and reports it at most every 15 minutes", async () => {
     const r = rig({
       match: vi.fn(async () =>
-        r.now() < START + 2 * HOUR ? { matched: false as const, tried: [{ url: PDF.url, error: "HTTP 404" }] } : MATCHED),
+        r.now() < START + 2 * HOUR
+          ? { matched: false as const, tried: [{ url: PDF.url, error: "HTTP 404" }] }
+          : MATCHED,
+      ),
     });
     await watchLoop(WINDOW, r.steps);
     const reports = r.lines.filter((l) => l.includes("no BEA GDP PDF matches yet"));
@@ -278,6 +312,10 @@ describe("watchLoop", () => {
     });
     await watchLoop(later, r.steps);
     expect(r.steps.postings).not.toHaveBeenCalled();
-    expect(r.lines).toEqual(["waiting until 2026-12-23T14:25:00Z", "waiting until 2026-12-23T14:25:00Z", "THIRD is on chain"]);
+    expect(r.lines).toEqual([
+      "waiting until 2026-12-23T14:25:00Z",
+      "waiting until 2026-12-23T14:25:00Z",
+      "THIRD is on chain",
+    ]);
   });
 });

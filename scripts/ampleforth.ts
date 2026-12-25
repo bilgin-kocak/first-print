@@ -19,13 +19,23 @@ export interface Log {
 
 /** The first topic of each event: the keccak-256 hash of its signature. */
 export const EVENTS = {
-  /** Policy, until the correction: LogRebase(uint256 indexed epoch, uint256 exchangeRate, uint256 cpi, int256 requestedSupplyAdjustment, uint256 timestampSec) */
+  /**
+   * Policy, until the correction: LogRebase(uint256 indexed epoch, uint256 exchangeRate, uint256
+   * cpi, int256 requestedSupplyAdjustment, uint256 timestampSec)
+   */
   run: "0x41d948a7f29cc695f5d4b3ec147f766bffa165ddd317470fbe05c86d0a9c3e04",
-  /** Policy, since then: LogRebaseV2(uint256 indexed epoch, uint256 exchangeRate, uint256 targetRate, int256 requestedSupplyAdjustment) */
+  /**
+   * Policy, since then: LogRebaseV2(uint256 indexed epoch, uint256 exchangeRate, uint256
+   * targetRate, int256 requestedSupplyAdjustment)
+   */
   corrected: "0x7399879426afecf71162ff2c4158fd1a28abe8d243658c82f54b0335a843710f",
   /** Token: LogRebase(uint256 indexed epoch, uint256 totalSupply) */
   supply: "0x72725a3b1e5bd622d6bcd1339bb31279c351abe8f541ac7fd320f24e1b1641f2",
-  /** Governor: ProposalCreated(uint256 id, address proposer, address[] targets, uint256[] values, string[] signatures, bytes[] calldatas, uint256 startBlock, uint256 endBlock, string description) */
+  /**
+   * Governor: ProposalCreated(uint256 id, address proposer, address[] targets, uint256[] values,
+   * string[] signatures, bytes[] calldatas, uint256 startBlock, uint256 endBlock, string
+   * description)
+   */
   created: "0x7d84a6263ae0d98d3329bd7b46bb4e8d6f98cd35a7adb45c274c8b7fd5ebd5e0",
   /** Governor: ProposalExecuted(uint256 id) */
   executed: "0x712ae1383f79ac853f8d882153778e0260ef8f03b504e2866e0593e04d2b291f",
@@ -58,7 +68,9 @@ export interface PolicyRun {
   index?: string;
   /** Dollars per AMPL the contract aimed at. */
   target: string;
-  /** AMPL added to all balances together, or taken from them, and how many there were afterwards. */
+  /**
+   * AMPL added to all balances together, or taken from them, and how many there were afterwards.
+   */
   supply_change: string;
   supply: string;
 }
@@ -70,12 +82,31 @@ export interface RevisionCase {
   token: string;
   governor: string;
   bea: BeaRelease;
-  proposal: { id: number; title: string; created_at: string; created_tx: string; executed_at: string; executed_tx: string; quotes: Record<keyof typeof QUOTES, string> };
+  proposal: {
+    id: number;
+    title: string;
+    created_at: string;
+    created_tx: string;
+    executed_at: string;
+    executed_tx: string;
+    quotes: Record<keyof typeof QUOTES, string>;
+  };
   /** The index of July 2019, before and after BEA's change. */
   base: { before: string; after: string };
   /** The runs that divided the changed index by the old base. */
-  wrong: { runs: number; from: string; to: string; target: string; corrected: string; index_before: string; index: string };
-  /** Those of them that added supply although the price was within `percent` of the corrected target. */
+  wrong: {
+    runs: number;
+    from: string;
+    to: string;
+    target: string;
+    corrected: string;
+    index_before: string;
+    index: string;
+  };
+  /**
+   * Those of them that added supply although the price was within `percent` of the corrected
+   * target.
+   */
   needless: { runs: number; percent: number; ampl: string };
   runs: PolicyRun[];
 }
@@ -91,15 +122,20 @@ function fixed(n: bigint, decimals: number): string {
   const s = ((n + unit / 2n) / unit).toString().padStart(decimals + 1, "0");
   return `${s.slice(0, -decimals)}.${s.slice(-decimals)}`;
 }
-const parse = (figure: string) => BigInt(figure.replace(".", "").padEnd(figure.indexOf(".") + 18, "0"));
+const parse = (figure: string) =>
+  BigInt(figure.replace(".", "").padEnd(figure.indexOf(".") + 18, "0"));
 /** The token has nine decimals. */
 const ampl = (n: bigint) => (n / 10n ** 9n).toString();
 
-/** The last argument of ProposalCreated. Its ninth word says where the text's length and bytes are. */
+/**
+ * The last argument of ProposalCreated. Its ninth word says where the text's length and bytes are.
+ */
 function proposalText(l: Log): string {
   const w = words(l.data);
   const at = Number(w[8]) / 32;
-  return Buffer.from(l.data.slice(2 + (at + 1) * 64), "hex").subarray(0, Number(w[at])).toString("utf8");
+  return Buffer.from(l.data.slice(2 + (at + 1) * 64), "hex")
+    .subarray(0, Number(w[at]))
+    .toString("utf8");
 }
 
 /** `timeOf` gives a block's time: the corrected code and the governor don't log one. */
@@ -109,27 +145,41 @@ export function toRevisionCase(
   timeOf: (block: string) => string,
   retrievedAt: string,
 ): RevisionCase {
-  if (logs.created.topics[0] !== EVENTS.created || logs.executed.topics[0] !== EVENTS.executed) throw new Error("these aren't a proposal's logs");
+  if (logs.created.topics[0] !== EVENTS.created || logs.executed.topics[0] !== EVENTS.executed)
+    throw new Error("these aren't a proposal's logs");
   const id = Number(words(logs.created.data)[0]);
-  if (Number(words(logs.executed.data)[0]) !== id) throw new Error(`the executed proposal isn't number ${id}`);
+  if (Number(words(logs.executed.data)[0]) !== id)
+    throw new Error(`the executed proposal isn't number ${id}`);
   const text = proposalText(logs.created);
-  for (const quote of Object.values(QUOTES)) if (!text.includes(quote)) throw new Error(`proposal ${id} doesn't say “${quote}”`);
+  for (const quote of Object.values(QUOTES))
+    if (!text.includes(quote)) throw new Error(`proposal ${id} doesn't say “${quote}”`);
   const figure = (re: RegExp) => {
     const m = re.exec(text)?.[1];
     if (!m) throw new Error(`proposal ${id} doesn't give the index of July 2019`);
     return m;
   };
-  const base = { before: figure(/PCE in July 2019 when AMPL launched was (\d+\.\d{3})/), after: figure(/recorded PCE for July 2019 today is now (\d+\.\d{3})/) };
+  const base = {
+    before: figure(/PCE in July 2019 when AMPL launched was (\d+\.\d{3})/),
+    after: figure(/recorded PCE for July 2019 today is now (\d+\.\d{3})/),
+  };
 
-  const of = (topic: string) => logs.runs.filter((l) => l.topics[0] === topic).sort((a, b) => epochOf(a) - epochOf(b));
+  const of = (topic: string) =>
+    logs.runs.filter((l) => l.topics[0] === topic).sort((a, b) => epochOf(a) - epochOf(b));
   const supplies = new Map(of(EVENTS.supply).map((l) => [epochOf(l), words(l.data)[0]!]));
   const runs = [...of(EVENTS.run), ...of(EVENTS.corrected)].map((l, i, all) => {
     const epoch = epochOf(l);
-    if (epoch !== epochOf(all[0]!) + i) throw new Error(`run ${epoch} doesn't follow the run before it`);
-    const [price, second, change, at] = words(l.data) as [bigint, bigint, bigint, bigint | undefined];
+    if (epoch !== epochOf(all[0]!) + i)
+      throw new Error(`run ${epoch} doesn't follow the run before it`);
+    const [price, second, change, at] = words(l.data) as [
+      bigint,
+      bigint,
+      bigint,
+      bigint | undefined,
+    ];
     const old = l.topics[0] === EVENTS.run;
     const [supply, before] = [supplies.get(epoch), supplies.get(epoch - 1)];
-    if (supply === undefined || (i > 0 && supply - before! !== signed(change))) throw new Error(`run ${epoch} didn't change the supply as it asked`);
+    if (supply === undefined || (i > 0 && supply - before! !== signed(change)))
+      throw new Error(`run ${epoch} didn't change the supply as it asked`);
     return {
       epoch,
       at: old ? isoSeconds(Number(at) * 1000) : timeOf(l.blockNumber),
@@ -146,10 +196,16 @@ export function toRevisionCase(
   const wrong = runs.filter((r) => r.index !== undefined && r.index === changed);
   const before = runs[runs.indexOf(wrong[0]!) - 1];
   const after = runs.find((r) => r.index === undefined);
-  if (changed === undefined || !before?.index || !after) throw new Error("the runs don't cover the days before and after BEA's change");
+  if (changed === undefined || !before?.index || !after)
+    throw new Error("the runs don't cover the days before and after BEA's change");
   const corrected = (changed * ONE) / parse(base.after);
-  if (fixed(after.target, 4) !== fixed(corrected, 4)) throw new Error(`the corrected contract aims at ${fixed(after.target, 4)}, not at ${fixed(corrected, 4)}`);
-  const needless = wrong.filter((r) => r.change > 0n && abs(r.price - corrected) * 100n < corrected * CLOSE);
+  if (fixed(after.target, 4) !== fixed(corrected, 4))
+    throw new Error(
+      `the corrected contract aims at ${fixed(after.target, 4)}, not at ${fixed(corrected, 4)}`,
+    );
+  const needless = wrong.filter(
+    (r) => r.change > 0n && abs(r.price - corrected) * 100n < corrected * CLOSE,
+  );
 
   return {
     retrieved_at: retrievedAt,
@@ -173,7 +229,11 @@ export function toRevisionCase(
       index_before: fixed(before.index, 3),
       index: fixed(changed, 3),
     },
-    needless: { runs: needless.length, percent: Number(CLOSE), ampl: ampl(needless.reduce((sum, r) => sum + r.change, 0n)) },
+    needless: {
+      runs: needless.length,
+      percent: Number(CLOSE),
+      ampl: ampl(needless.reduce((sum, r) => sum + r.change, 0n)),
+    },
     runs: runs.map((r) => ({
       epoch: r.epoch,
       at: r.at,

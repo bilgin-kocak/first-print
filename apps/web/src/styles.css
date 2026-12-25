@@ -1,4 +1,7 @@
-/* The page's styles, a file for each of its parts. The order matters: of two equally specific rules the later one wins. */
+/*
+ * The page's styles, a file for each of its parts. The order matters: of two equally specific rules
+ * the later one wins.
+ */
 
 @import "./styles/base.css";
 @import "./styles/layout.css";

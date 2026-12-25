@@ -14,7 +14,9 @@ import { easternOffsetHours, utcDay } from "./calendar";
 
 export const PAYEMS_EXTRACTOR_ID = "alfred-payems-change/1";
 
-/** ALFRED's CSV of PAYEMS as published on `vintage` (YYYY-MM-DD), starting at `from` (YYYY-MM-01). */
+/**
+ * ALFRED's CSV of PAYEMS as published on `vintage` (YYYY-MM-DD), starting at `from` (YYYY-MM-01).
+ */
 export function alfredPayemsUrl(vintage: string, from: string): string {
   return `https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=${vintage}&cosd=${from}`;
 }
@@ -31,7 +33,10 @@ export type PayemsExtraction =
       value: bigint;
       level: bigint;
       previous: bigint;
-      /** Months published after `period` in this vintage: 0 for the first print, 1 and 2 for the monthly revisions. */
+      /**
+       * Months published after `period` in this vintage: 0 for the first print, 1 and 2 for the
+       * monthly revisions.
+       */
       monthsAfter: number;
     }
   | { ok: false; reason: string };
@@ -53,7 +58,8 @@ export function extractPayemsChange(csv: string, period: number): PayemsExtracti
     if (!m) return refuse(`unexpected row ${JSON.stringify(line)}`);
     const month = Number(m[1]) * 12 + Number(m[2]) - 1;
     const prev = rows.at(-1);
-    if (prev && month !== prev.month + 1) return refuse(`rows are not consecutive months at ${line}`);
+    if (prev && month !== prev.month + 1)
+      return refuse(`rows are not consecutive months at ${line}`);
     rows.push({ month, level: m[3] === "." ? null : BigInt(m[3]!) });
   }
 
@@ -62,10 +68,16 @@ export function extractPayemsChange(csv: string, period: number): PayemsExtracti
   if (!Number.isInteger(period) || mon < 1 || mon > 12) return refuse(`bad period ${period}`);
   const target = year * 12 + mon - 1;
   const i = rows.findIndex((r) => r.month === target);
-  if (i < 1) return refuse(i === -1 ? `${period} is not in this vintage` : `the month before ${period} is not in this vintage`);
+  if (i < 1)
+    return refuse(
+      i === -1
+        ? `${period} is not in this vintage`
+        : `the month before ${period} is not in this vintage`,
+    );
   const level = rows[i]!.level;
   const previous = rows[i - 1]!.level;
-  if (level === null || previous === null) return refuse(`a level for ${period} or the month before is missing`);
+  if (level === null || previous === null)
+    return refuse(`a level for ${period} or the month before is missing`);
 
   return {
     ok: true,
@@ -79,7 +91,9 @@ export function extractPayemsChange(csv: string, period: number): PayemsExtracti
   };
 }
 
-/** FIRST, REV1 and REV2 follow from how many later months the vintage holds; BENCH comes after that. */
+/**
+ * FIRST, REV1 and REV2 follow from how many later months the vintage holds; BENCH comes after that.
+ */
 export function checkPayemsLabel(label: string, monthsAfter: number): string | undefined {
   const expected: Record<string, (n: number) => boolean> = {
     FIRST: (n) => n === 0,
@@ -89,10 +103,15 @@ export function checkPayemsLabel(label: string, monthsAfter: number): string | u
   };
   const ok = expected[label];
   if (!ok) return `unknown label ${label}`;
-  return ok(monthsAfter) ? undefined : `${label} doesn't fit a vintage with ${monthsAfter} later month(s)`;
+  return ok(monthsAfter)
+    ? undefined
+    : `${label} doesn't fit a vintage with ${monthsAfter} later month(s)`;
 }
 
-/** 08:30 in New York on `date` (YYYY-MM-DD), as unix seconds: when the Employment Situation comes out. */
+/**
+ * 08:30 in New York on `date` (YYYY-MM-DD), as unix seconds: when the Employment Situation comes
+ * out.
+ */
 export function blsReleaseTime(date: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const [y, mo, d] = [Number(m?.[1]), Number(m?.[2]) - 1, Number(m?.[3])];

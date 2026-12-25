@@ -2,7 +2,19 @@ import { useEffect, useState } from "react";
 import { explorer } from "../config";
 import type { Deployment } from "../data";
 import { xlm } from "../format";
-import { STAKE, finished, marketChain, marketQuestion, newRun, runMarket, type MarketAsk, type MarketChain, type Run, type Step, type StepId } from "../open-market";
+import {
+  STAKE,
+  finished,
+  marketChain,
+  marketQuestion,
+  newRun,
+  runMarket,
+  type MarketAsk,
+  type MarketChain,
+  type Run,
+  type Step,
+  type StepId,
+} from "../open-market";
 import { settledOn, verdictOf, yesNo, type Verdict } from "../question";
 import { Button, Ext, Icon, Stamp } from "./ui";
 
@@ -13,7 +25,12 @@ const TITLES: Record<StepId, string> = {
   settle: "Close betting and ask the oracle",
   pay: "Pay out",
 };
-const MARKS = { todo: "waiting", doing: "running", done: "passed", failed: "failed" } as const satisfies Record<Step["state"], string>;
+const MARKS = {
+  todo: "waiting",
+  doing: "running",
+  done: "passed",
+  failed: "failed",
+} as const satisfies Record<Step["state"], string>;
 
 function useTick(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -32,10 +49,14 @@ export function resultText(r: Run): { is: Verdict; text: string } | undefined {
   const got = xlm(r.paid.you);
   if (is === "WAIT") return undefined;
   if (is === "VOID") {
-    return { is, text: `The oracle had no final value for this rule by the deadline, so nobody lost: you got your ${got} XLM back, and so did the other side.` };
+    return {
+      is,
+      text: `The oracle had no final value for this rule by the deadline, so nobody lost: you got your ${got} XLM back, and so did the other side.`,
+    };
   }
   const [value, label] = settledOn(r.market) ?? [];
-  const why = value === undefined ? "" : `The oracle answered ${label} ${r.ask.figure.value(value)}. `;
+  const why =
+    value === undefined ? "" : `The oracle answered ${label} ${r.ask.figure.value(value)}. `;
   return {
     is,
     text:
@@ -51,7 +72,10 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
   const left = run.closesAtMs === undefined ? 0 : Math.ceil((run.closesAtMs - now) / 1000);
   const result = resultText(run);
   return (
-    <article className="run" aria-label={run.marketId === undefined ? "new market" : `your market ${run.marketId}`}>
+    <article
+      className="run"
+      aria-label={run.marketId === undefined ? "new market" : `your market ${run.marketId}`}
+    >
       <p>
         <strong>{run.question}</strong> Rule: {run.ask.rule}. You bet {run.ask.side.toUpperCase()}.
       </p>
@@ -61,10 +85,14 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
             <Icon mark={MARKS[s.state]} />
             <span>{TITLES[s.id]}</span>
             {s.id === "settle" && s.state === "doing" && (
-              <span className="run-note">{left > 0 ? `Betting closes in ${left} s` : "Asking the contract"}</span>
+              <span className="run-note">
+                {left > 0 ? `Betting closes in ${left} s` : "Asking the contract"}
+              </span>
             )}
             {s.txs.some((t) => t.lost) && (
-              <span className="run-note">A try can fail when two markets open at the same moment, so it tries again.</span>
+              <span className="run-note">
+                A try can fail when two markets open at the same moment, so it tries again.
+              </span>
             )}
             <span className="run-links">
               {s.id === "accounts" && run.you && run.other && (
@@ -91,7 +119,9 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
         {run.error && (
           <p className="run-result">
             <Icon mark="failed" />{" "}
-            <span>The run stopped: {run.error}. Only test XLM was involved. You can open another market.</span>
+            <span>
+              The run stopped: {run.error}. Only test XLM was involved. You can open another market.
+            </span>
           </p>
         )}
       </div>
@@ -99,7 +129,9 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
   );
 }
 
-/** Turns the question above into a real testnet market. No wallet: the browser makes the accounts. */
+/**
+ * Turns the question above into a real testnet market. No wallet: the browser makes the accounts.
+ */
 export function OpenMarket({
   deployment,
   ask,
@@ -123,7 +155,9 @@ export function OpenMarket({
     const id = runs.length;
     setRuns((old) => [{ id, run: newRun(full) }, ...old]);
     // A run that has stopped can still report a transaction that lands late.
-    void runMarket(chainFor(deployment), full, (run) => setRuns((old) => old.map((r) => (r.id === id ? { id, run } : r))));
+    void runMarket(chainFor(deployment), full, (run) =>
+      setRuns((old) => old.map((r) => (r.id === id ? { id, run } : r))),
+    );
   }
 
   return (
@@ -131,8 +165,9 @@ export function OpenMarket({
       <div>
         <h3>Open this market on testnet</h3>
         <p>
-          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Pick your side. A second test account takes the other
-          one, then the contract settles and pays. It takes about a minute, and you don’t need a wallet.
+          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Pick your side. A second
+          test account takes the other one, then the contract settles and pays. It takes about a
+          minute, and you don’t need a wallet.
         </p>
       </div>
       <div>
@@ -140,7 +175,13 @@ export function OpenMarket({
           <span id="side-label">Your side</span>
           <div className="segments" role="group" aria-labelledby="side-label">
             {(["Yes", "No"] as const).map((s) => (
-              <Button key={s} className={`side-${s.toLowerCase()}`} aria-pressed={side === s} off={busy} onClick={() => setSide(s)}>
+              <Button
+                key={s}
+                className={`side-${s.toLowerCase()}`}
+                aria-pressed={side === s}
+                off={busy}
+                onClick={() => setSide(s)}
+              >
                 {s.toUpperCase()}
               </Button>
             ))}

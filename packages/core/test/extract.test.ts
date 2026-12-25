@@ -15,7 +15,11 @@ import {
 
 const root = join(__dirname, "../../..");
 const index = JSON.parse(readFileSync(join(root, "fixtures/bea/index.json"), "utf8")) as {
-  entries: Array<{ file: string; sha256: string; expected: { label: string; period: number; value: string; prices?: string } }>;
+  entries: Array<{
+    file: string;
+    sha256: string;
+    expected: { label: string; period: number; value: string; prices?: string };
+  }>;
 };
 const pdf = (file: string) => new Uint8Array(readFileSync(join(root, "fixtures/bea", file)));
 
@@ -72,17 +76,25 @@ describe("extractor golden tests on every BEA fixture", () => {
   });
 });
 
-const EMBARGO = "EMBARGOED UNTIL RELEASE AT 8:30 a.m. EST, Wednesday, November 25, 2026 BEA 26\u201350\n";
+const EMBARGO =
+  "EMBARGOED UNTIL RELEASE AT 8:30 a.m. EST, Wednesday, November 25, 2026 BEA 26\u201350\n";
 const CONTACT = "Media: Someone 301-278-9003 someone@bea.gov\n";
 const TITLE = "GDP (Second Estimate) and Corporate Profits,\n3rd Quarter 2026\n";
 const HEADLINE =
   "Real gross domestic product (GDP) increased at an annual rate of 4.3 percent in the third quarter of\n2026 (July, August, and September).\n";
 const page1 = (parts: Partial<Record<"embargo" | "title" | "headline" | "extra", string>> = {}) =>
-  (parts.embargo ?? EMBARGO) + CONTACT + (parts.title ?? TITLE) + (parts.headline ?? HEADLINE) + (parts.extra ?? "");
+  (parts.embargo ?? EMBARGO) +
+  CONTACT +
+  (parts.title ?? TITLE) +
+  (parts.headline ?? HEADLINE) +
+  (parts.extra ?? "");
 
 describe("extractor refusals (fail closed)", () => {
   it("accepts the well-formed synthetic page", () => {
-    const r = extractGdpFromPages([page1(), "Next release: GDP (Third Estimate), 3rd Quarter 2026"]);
+    const r = extractGdpFromPages([
+      page1(),
+      "Next release: GDP (Third Estimate), 3rd Quarter 2026",
+    ]);
     expect(r.ok && [r.extraction.label, r.extraction.value, r.extraction.title]).toEqual([
       "SECOND",
       43n,
@@ -111,7 +123,9 @@ describe("extractor refusals (fail closed)", () => {
   });
 
   it("refuses two labels in the title", () => {
-    const r = extractGdpFromPages([page1({ title: "GDP (Second Estimate) (Third Estimate), 3rd Quarter 2026\n" })]);
+    const r = extractGdpFromPages([
+      page1({ title: "GDP (Second Estimate) (Third Estimate), 3rd Quarter 2026\n" }),
+    ]);
     expect(r).toEqual({ ok: false, reason: "expected one estimate label in the title, found 2" });
   });
 
@@ -121,7 +135,9 @@ describe("extractor refusals (fail closed)", () => {
   });
 
   it("refuses a title naming two different quarters", () => {
-    const r = extractGdpFromPages([page1({ title: "GDP (Second Estimate), 3rd Quarter 2026, 2nd Quarter 2026\n" })]);
+    const r = extractGdpFromPages([
+      page1({ title: "GDP (Second Estimate), 3rd Quarter 2026, 2nd Quarter 2026\n" }),
+    ]);
     expect(r.ok).toBe(false);
   });
 
@@ -139,7 +155,9 @@ describe("extractor refusals (fail closed)", () => {
 
   it("refuses EDT in winter", () => {
     const r = extractGdpFromPages([
-      page1({ embargo: "EMBARGOED UNTIL RELEASE AT 8:30 a.m. EDT, Wednesday, November 25, 2026\n" }),
+      page1({
+        embargo: "EMBARGOED UNTIL RELEASE AT 8:30 a.m. EDT, Wednesday, November 25, 2026\n",
+      }),
     ]);
     expect(r).toEqual({ ok: false, reason: "embargo zone EDT is wrong for that date" });
   });
@@ -164,11 +182,15 @@ describe("text handling", () => {
   });
 
   it("converts EST and EDT embargo times to UTC", () => {
-    expect(parseEmbargo("EMBARGOED UNTIL RELEASE AT 8:30 a.m. EST, Wednesday, December 23, 2026")).toEqual({
+    expect(
+      parseEmbargo("EMBARGOED UNTIL RELEASE AT 8:30 a.m. EST, Wednesday, December 23, 2026"),
+    ).toEqual({
       ok: true,
       releasedAt: Date.UTC(2026, 11, 23, 13, 30) / 1000,
     });
-    expect(parseEmbargo("EMBARGOED UNTIL RELEASE AT 8:30 a.m. EDT, Thursday, October 29, 2026")).toEqual({
+    expect(
+      parseEmbargo("EMBARGOED UNTIL RELEASE AT 8:30 a.m. EDT, Thursday, October 29, 2026"),
+    ).toEqual({
       ok: true,
       releasedAt: Date.UTC(2026, 9, 29, 12, 30) / 1000,
     });
@@ -178,15 +200,21 @@ describe("text handling", () => {
 describe("PCE prices from the same release", () => {
   const page = (prices: string, title = "GDP (Third Estimate), 2nd Quarter 2026") =>
     `EMBARGOED UNTIL RELEASE AT 8:30 a.m. EDT, Wednesday, September 30, 2026 ${title} Real gross domestic product (GDP) increased at an annual rate of 2.2 percent in the second quarter of 2026. ${prices}`;
-  const sentence = "The personal consumption expenditures (PCE) price index increased 5.0 percent, revised down 0.3 percentage point.";
-  const before = (quarter: string) => `The price index for gross domestic purchases increased 5.6 percent in the ${quarter} quarter, revised down 0.2 percentage point from the previous estimate. `;
-  const read = (prices: string, title?: string) => extractReleaseFromPages([page(prices, title)]).prices;
+  const sentence =
+    "The personal consumption expenditures (PCE) price index increased 5.0 percent, revised down 0.3 percentage point.";
+  const before = (quarter: string) =>
+    `The price index for gross domestic purchases increased 5.6 percent in the ${quarter} quarter, revised down 0.2 percentage point from the previous estimate. `;
+  const read = (prices: string, title?: string) =>
+    extractReleaseFromPages([page(prices, title)]).prices;
 
   it.each(index.entries.map((e) => [e.file, e] as const))("%s", async (_file, e) => {
     const { growth, prices } = await extractReleaseFromPdf(pdf(e.file));
     expect(growth.ok).toBe(true);
     if (e.expected.prices === undefined) {
-      expect(prices).toEqual({ ok: false, reason: `US_PCE_PRICES_SAAR has no ${e.expected.label} estimate` });
+      expect(prices).toEqual({
+        ok: false,
+        reason: `US_PCE_PRICES_SAAR has no ${e.expected.label} estimate`,
+      });
       return;
     }
     expect(prices.ok && prices.extraction).toMatchObject({
@@ -200,18 +228,36 @@ describe("PCE prices from the same release", () => {
   });
 
   it("takes the whole index, not the one without food and energy, and keeps the sign", () => {
-    const core = "The PCE price index excluding food and energy increased 3.1 percent, revised down 0.1 percentage point.";
+    const core =
+      "The PCE price index excluding food and energy increased 3.1 percent, revised down 0.1 percentage point.";
     const r = read(before("second") + sentence + core);
-    expect(r.ok && [r.extraction.value, r.extraction.headline]).toEqual([50n, "The personal consumption expenditures (PCE) price index increased 5.0 percent"]);
-    const fell = read(before("second") + sentence.replace("increased", "decreased").replace("5.0", "0.4"));
+    expect(r.ok && [r.extraction.value, r.extraction.headline]).toEqual([
+      50n,
+      "The personal consumption expenditures (PCE) price index increased 5.0 percent",
+    ]);
+    const fell = read(
+      before("second") + sentence.replace("increased", "decreased").replace("5.0", "0.4"),
+    );
     expect(fell.ok && [fell.extraction.value, fell.extraction.valueText]).toEqual([-4n, "-0.4"]);
   });
 
   it.each([
     ["no sentence", "", "expected one sentence on PCE prices, found 0 with 0 in the known form"],
-    ["two sentences", before("second") + sentence + before("second") + sentence, "expected one sentence on PCE prices, found 2 with 2 in the known form"],
-    ["another wording", `${before("second")}The personal consumption expenditures (PCE) price index was unchanged.`, "expected one sentence on PCE prices, found 1 with 0 in the known form"],
-    ["no quarter named before it", sentence, "expected one sentence on PCE prices, found 1 with 0 in the known form"],
+    [
+      "two sentences",
+      before("second") + sentence + before("second") + sentence,
+      "expected one sentence on PCE prices, found 2 with 2 in the known form",
+    ],
+    [
+      "another wording",
+      `${before("second")}The personal consumption expenditures (PCE) price index was unchanged.`,
+      "expected one sentence on PCE prices, found 1 with 0 in the known form",
+    ],
+    [
+      "no quarter named before it",
+      sentence,
+      "expected one sentence on PCE prices, found 1 with 0 in the known form",
+    ],
     ["another quarter", before("first") + sentence, "prices are for Q1, the title says Q2"],
   ])("refuses %s, and still gives growth", (_name, prices, reason) => {
     const r = extractReleaseFromPages([page(prices)]);
@@ -221,6 +267,9 @@ describe("PCE prices from the same release", () => {
 
   it("gives no prices when the release itself is refused", () => {
     const reason = "headline quarter Q2 2026 != title quarter Q3 2026";
-    expect(read(before("second") + sentence, "GDP (Third Estimate), 3rd Quarter 2026")).toEqual({ ok: false, reason });
+    expect(read(before("second") + sentence, "GDP (Third Estimate), 3rd Quarter 2026")).toEqual({
+      ok: false,
+      reason,
+    });
   });
 });

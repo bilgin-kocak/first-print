@@ -6,7 +6,13 @@ import type { RevisionCase } from "../ampleforth";
 import type { FeedHistory } from "../feed-history";
 import type { IndexCorrection } from "../index-correction";
 import type { LaborIndexEntry } from "../labor-fixtures";
-import type { CancelledEstimate, JobsReport, KalshiTotals, MarketEvidence, PolymarketTotals } from "../market-evidence";
+import type {
+  CancelledEstimate,
+  JobsReport,
+  KalshiTotals,
+  MarketEvidence,
+  PolymarketTotals,
+} from "../market-evidence";
 import type { RevisedAnswers } from "../revised-answers";
 import type { RevisionRules } from "../revision-rules";
 import type { StormBond } from "../storm-bond";
@@ -21,7 +27,13 @@ export interface FixtureEntry {
   url: string;
   sha256: string;
   expected: { label: string; period: number; value: string };
-  extraction: { ok: boolean; label?: string; value?: string; released_at?: string; reason?: string };
+  extraction: {
+    ok: boolean;
+    label?: string;
+    value?: string;
+    released_at?: string;
+    reason?: string;
+  };
   prices: { ok: boolean; value?: string; reason?: string };
   posting: { tx_hash: string; posted_at: string; ledger: number; memo_hex: string } | null;
   memo_match: boolean | null;
@@ -48,10 +60,16 @@ export interface JudgmentFigure {
 export interface CourtCase {
   retrieved_at: string;
   judgments: Array<{ citation: string; court: string; date: string; url: string }>;
-  figures: Record<"growth" | "growth_revised" | "target_argentina" | "target_courts" | "payment", JudgmentFigure>;
+  figures: Record<
+    "growth" | "growth_revised" | "target_argentina" | "target_courts" | "payment",
+    JudgmentFigure
+  >;
 }
 
-/** What the agency that publishes an index tells people who tie a contract to it, in its own sentences. */
+/**
+ * What the agency that publishes an index tells people who tie a contract to it, in its own
+ * sentences.
+ */
 export interface ContractGuide {
   retrieved_at: string;
   /** Why `pnpm fetch:evidence` doesn't refetch it. */
@@ -77,7 +95,10 @@ export interface Inputs {
   demo?: Deployment;
   /** deployments/testnet-live.json, written by `pnpm live bootstrap` and the watcher. */
   live?: Deployment;
-  /** fixtures/markets/gdp-q3-2026.json, written by `pnpm fetch:evidence` like the files below except where it says otherwise. */
+  /**
+   * fixtures/markets/gdp-q3-2026.json, written by `pnpm fetch:evidence` like the files below except
+   * where it says otherwise.
+   */
   markets: MarketEvidence;
   /** fixtures/markets/revised-answers.json */
   answers: RevisedAnswers;
@@ -97,13 +118,18 @@ export interface Inputs {
   treasury: TreasuryRule;
   /** fixtures/rules/inflation-swaps.json */
   indices: SwapIndices;
-  /** fixtures/rules/bls-price-adjustment.json, read in a web reader because bls.gov refuses scripts. */
+  /**
+   * fixtures/rules/bls-price-adjustment.json, read in a web reader because bls.gov refuses scripts.
+   */
   guide: ContractGuide;
   /** fixtures/feeds/chainlink-us-gdp.json */
   feed: FeedHistory;
   /** fixtures/feeds/ampleforth-bea-revision.json */
   revision: RevisionCase;
-  /** fixtures/third-party/stellar-hedge/source.json: whose contracts the demo settles on two estimates. */
+  /**
+   * fixtures/third-party/stellar-hedge/source.json: whose contracts the demo settles on two
+   * estimates.
+   */
   hedge: ThirdPartySource;
   /** fixtures/cases/argentina-gdp-2013.json: figures quoted from two public judgments. */
   court: CourtCase;
@@ -113,18 +139,25 @@ export interface Inputs {
   bond: StormBond;
   /** fixtures/cases/us-cpi-error-2000.json: one corrected index, and two rules about it. */
   correction: IndexCorrection;
-  /** examples/note/src/lib.rs and examples/swap/src/lib.rs, compiled and tested by `pnpm test:rust`. */
+  /**
+   * examples/note/src/lib.rs and examples/swap/src/lib.rs, compiled and tested by `pnpm test:rust`.
+   */
   examples: { note: string; swap: string };
   /** docs/costs.json, written by `pnpm cost-report`. */
   costs?: { source: string; transactions: TxCost[] };
 }
 
-/** Reads the committed files. Only the deployments and the cost report can be missing: scripts write them. */
+/**
+ * Reads the committed files. Only the deployments and the cost report can be missing: scripts write
+ * them.
+ */
 export function readInputs(root: string): Inputs {
   const text = (path: string) => readFileSync(join(root, path), "utf8");
   const read = <K extends keyof Inputs>(path: string) => JSON.parse(text(path)) as Inputs[K];
-  const entries = <K extends keyof Inputs>(path: string) => (JSON.parse(text(path)) as { entries: Inputs[K] }).entries;
-  const written = <K extends "demo" | "live" | "costs">(path: string) => (existsSync(join(root, path)) ? read<K>(path) : undefined);
+  const entries = <K extends keyof Inputs>(path: string) =>
+    (JSON.parse(text(path)) as { entries: Inputs[K] }).entries;
+  const written = <K extends "demo" | "live" | "costs">(path: string) =>
+    existsSync(join(root, path)) ? read<K>(path) : undefined;
   return {
     fixtures: entries<"fixtures">("fixtures/bea/index.json"),
     labor: entries<"labor">("fixtures/labor/index.json"),

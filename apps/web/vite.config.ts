@@ -27,7 +27,11 @@ function beaPdfs(): Plugin {
     },
     generateBundle() {
       for (const f of files()) {
-        this.emitFile({ type: "asset", fileName: `pdf/${f}`, source: readFileSync(join(beaDir, f)) });
+        this.emitFile({
+          type: "asset",
+          fileName: `pdf/${f}`,
+          source: readFileSync(join(beaDir, f)),
+        });
       }
     },
   };
@@ -37,9 +41,11 @@ export default defineConfig({
   // Relative asset URLs, so the build works under any path (GitHub Pages serves it under /<repo>/).
   base: "./",
   plugins: [react(), beaPdfs()],
-  // The only static files are the logo, which is also the favicon, and the link preview (docs/brand).
+  // The only static files are the logo, which is also the favicon, and the link preview
+  // (docs/brand).
   publicDir: resolve(root, "docs/brand"),
-  // One script of 1.2 MB, 310 kB compressed. Most of it is the Stellar SDK and React, and the page needs both to ask its first question.
+  // One script of 1.2 MB, 310 kB compressed. Most of it is the Stellar SDK and React, and the page
+  // needs both to ask its first question.
   build: { chunkSizeWarningLimit: 2048 },
   test: {
     name: "web",

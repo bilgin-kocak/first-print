@@ -5,11 +5,14 @@ export function Footer() {
   return (
     <footer className="bottom">
       <div className="wrap">
-        <p className="bottom-line">Official numbers get revised. Choose which version counts before the money moves.</p>
+        <p className="bottom-line">
+          Official numbers get revised. Choose which version counts before the money moves.
+        </p>
         <div className="bottom-row">
           <p>
-            Open-source code extracts the values from BEA’s PDFs and checks each file against the hash Commerce posted. Anyone
-            can repeat it with <code>pnpm fp verify</code>. In this version the author runs the attestors and resolves disputes.
+            Open-source code extracts the values from BEA’s PDFs and checks each file against the
+            hash Commerce posted. Anyone can repeat it with <code>pnpm fp verify</code>. In this
+            version the author runs the attestors and resolves disputes.
           </p>
           <nav aria-label="More">
             <Ext href={REPO_URL}>GitHub</Ext>

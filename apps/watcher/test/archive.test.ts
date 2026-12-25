@@ -2,11 +2,27 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyTransaction } from "@first-print/core";
-import { SDF_ARCHIVE, archivePath, archiveTransaction, checkpointFor, repoRoot, xdrRecords } from "../src/index";
+import {
+  SDF_ARCHIVE,
+  archivePath,
+  archiveTransaction,
+  checkpointFor,
+  repoRoot,
+  xdrRecords,
+} from "../src/index";
 
 const root = repoRoot();
-const archived = JSON.parse(readFileSync(join(root, "fixtures/commerce/archive-postings.json"), "utf8")) as {
-  postings: Array<{ tx_hash: string; ledger: number; posted_at: string; memo_hex: string; source_sequence: string; archive: { checkpoint: string } }>;
+const archived = JSON.parse(
+  readFileSync(join(root, "fixtures/commerce/archive-postings.json"), "utf8"),
+) as {
+  postings: Array<{
+    tx_hash: string;
+    ledger: number;
+    posted_at: string;
+    memo_hex: string;
+    source_sequence: string;
+    archive: { checkpoint: string };
+  }>;
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -17,7 +33,9 @@ function serveArchive() {
     const url = String(input);
     if (!url.startsWith(`${SDF_ARCHIVE}/`)) return new Response("unexpected", { status: 500 });
     try {
-      return new Response(readFileSync(join(root, "fixtures/commerce/archive", url.slice(SDF_ARCHIVE.length + 1))));
+      return new Response(
+        readFileSync(join(root, "fixtures/commerce/archive", url.slice(SDF_ARCHIVE.length + 1))),
+      );
     } catch {
       return new Response("not found", { status: 404 });
     }
@@ -59,6 +77,8 @@ describe("history archive", () => {
 
   it("fails when the transaction is not in the checkpoint", async () => {
     serveArchive();
-    await expect(archiveTransaction("00".repeat(32), { checkpoint: "037f3cbf" })).rejects.toThrow("not in checkpoint");
+    await expect(archiveTransaction("00".repeat(32), { checkpoint: "037f3cbf" })).rejects.toThrow(
+      "not in checkpoint",
+    );
   });
 });

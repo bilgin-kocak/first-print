@@ -1,6 +1,26 @@
-/** The README's first half: the problem in numbers, how often it decides, and one real case for each kind of contract. */
+/**
+ * The README's first half: the problem in numbers, how often it decides, and one real case for each
+ * kind of contract.
+ */
 import { of, part } from "./evidence";
-import { ESTIMATES, answer, billions, formatPeriod, formatValue, isoUtc, link, mainnetTx, millions, outcome, percent, scaled, table, trillions, writeTx, xlm } from "./format";
+import {
+  ESTIMATES,
+  answer,
+  billions,
+  formatPeriod,
+  formatValue,
+  isoUtc,
+  link,
+  mainnetTx,
+  millions,
+  outcome,
+  percent,
+  scaled,
+  table,
+  trillions,
+  writeTx,
+  xlm,
+} from "./format";
 import type { Inputs } from "./inputs";
 
 /** The quarter whose two estimates the README opens with. */
@@ -21,14 +41,23 @@ const STORY = {
 /** The two estimates, the hash behind each, and what the same question paid on each. */
 export function problemBlock(i: Inputs): string {
   const estimates = i.fixtures.filter((f) => f.expected.period === ASKED.period && f.extraction.ok);
-  const markets = i.demo?.markets.filter((m) => m.series === ASKED.series && m.period === ASKED.period && m.settle) ?? [];
+  const markets =
+    i.demo?.markets.filter(
+      (m) => m.series === ASKED.series && m.period === ASKED.period && m.settle,
+    ) ?? [];
   const asked = new Set(markets.map((m) => `${m.cmp} ${formatValue(m.series, m.threshold)}`));
   const [question] = asked;
   if (estimates.length < 2 || asked.size !== 1 || !question?.startsWith("Gt ")) {
     throw new Error("the two estimates and one question about them aren't on record");
   }
   return table(
-    ["Q3 2026 estimate", "Released by BEA", "Real GDP growth", "SHA-256 of BEA's PDF = Commerce's memo", `“Above ${question.slice(3)}?” on testnet`],
+    [
+      "Q3 2026 estimate",
+      "Released by BEA",
+      "Real GDP growth",
+      "SHA-256 of BEA's PDF = Commerce's memo",
+      `“Above ${question.slice(3)}?” on testnet`,
+    ],
     estimates.map((f) => {
       const market = markets.find((m) => answer(m).startsWith(`${f.expected.label} `));
       return [
@@ -44,22 +73,38 @@ export function problemBlock(i: Inputs): string {
 
 /** What the same choice was worth to two notes, and that a swap on the revision paid the rest. */
 export function couponsBlock(i: Inputs): string {
-  const [first, second] = ["FirstPrint", "Label(SECOND)"].map((p) => i.demo?.notes?.find((n) => n.policy === p && n.period === ASKED.period)?.pay);
-  const swap = i.demo?.swaps?.find((s) => s.period === ASKED.period && s.from === "FirstPrint" && s.to === "Label(SECOND)")?.settle;
-  if (!first || !second || !swap || BigInt(first.amount) + BigInt(swap.amount) !== BigInt(second.amount)) {
+  const [first, second] = ["FirstPrint", "Label(SECOND)"].map(
+    (p) => i.demo?.notes?.find((n) => n.policy === p && n.period === ASKED.period)?.pay,
+  );
+  const swap = i.demo?.swaps?.find(
+    (s) => s.period === ASKED.period && s.from === "FirstPrint" && s.to === "Label(SECOND)",
+  )?.settle;
+  if (
+    !first ||
+    !second ||
+    !swap ||
+    BigInt(first.amount) + BigInt(swap.amount) !== BigInt(second.amount)
+  ) {
     throw new Error("two notes and a swap that pays the difference aren't on record");
   }
-  const paid = (p: { amount: string; tx: string }) => writeTx(i.demo!, p.tx, `${xlm(p.amount)} XLM`);
+  const paid = (p: { amount: string; tx: string }) =>
+    writeTx(i.demo!, p.tx, `${xlm(p.amount)} XLM`);
   return `The same choice sets what a bond pays. On testnet, two GDP-linked notes with the same terms paid ${paid(first)} on the first print and ${paid(second)} on the second estimate, and a [swap on the revision](docs/EXAMPLES.md#a-swap-on-the-revision) paid the ${paid(swap)} between them: **${xlm(first.amount)} + ${xlm(swap.amount)} = ${xlm(second.amount)}**.`;
 }
 
 export function oftenBlock(i: Inputs): string {
   const { jobs, growth } = i.answers;
-  const [changed, followed] = [jobs.changed.questions + growth.changed.questions, jobs.followed.questions + growth.followed.questions];
+  const [changed, followed] = [
+    jobs.changed.questions + growth.changed.questions,
+    jobs.followed.questions + growth.followed.questions,
+  ];
   return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is ${changed} of ${followed}, or ${Math.round((100 * changed) / followed)}% ([every question and figure](${STORY.often})).`;
 }
 
-/** What the Stellar Development Foundation quoted as uses for Commerce's postings, and the government debt already on Stellar. */
+/**
+ * What the Stellar Development Foundation quoted as uses for Commerce's postings, and the
+ * government debt already on Stellar.
+ */
 export function stellarBlock({ demand: { postings, debt } }: Inputs): string {
   const us = (debt.us.usd_millions / 1000).toFixed(2);
   return [
@@ -98,13 +143,18 @@ export function policiesBlock(i: Inputs): string {
   );
 }
 
-/** One real case for each kind of contract that pays on an official number, with both figures it could have paid on. */
+/**
+ * One real case for each kind of contract that pays on an official number, with both figures it
+ * could have paid on.
+ */
 export function casesBlock(i: Inputs): string {
   const { kalshi } = i.cancelled;
   const { bond, storms, revision } = i;
   const first = i.fixtures.find((f) => f.expected.period === 20253);
   // The last figure BEA had published when the market settled, one quarter too early.
-  const before = i.fixtures.find((f) => f.expected.period === 20252 && scaled(f.expected.value, 1) === String(kalshi.settled_on));
+  const before = i.fixtures.find(
+    (f) => f.expected.period === 20252 && scaled(f.expected.value, 1) === String(kalshi.settled_on),
+  );
   const { growth, target_argentina, target_courts, payment } = i.court.figures;
   const [bulletin, report] = storms;
   if (!first || !before || !bulletin || !report) throw new Error("a case is incomplete");

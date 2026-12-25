@@ -1,4 +1,7 @@
-/** US Department of Commerce account on Stellar mainnet (read-only source of official release hashes). */
+/**
+ * US Department of Commerce account on Stellar mainnet (read-only source of official release
+ * hashes).
+ */
 export const COMMERCE_ACCOUNT = "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2";
 
 export const NETWORK_PASSPHRASES = {
@@ -21,7 +24,8 @@ export const DEFAULT_RPC = {
 export const EXPLORER = {
   pubnetTx: (hash: string) => `https://stellar.expert/explorer/public/tx/${hash}`,
   pubnetAccount: (id: string) => `https://stellar.expert/explorer/public/account/${id}`,
-  pubnetAsset: (code: string, issuer: string) => `https://stellar.expert/explorer/public/asset/${code}-${issuer}`,
+  pubnetAsset: (code: string, issuer: string) =>
+    `https://stellar.expert/explorer/public/asset/${code}-${issuer}`,
   testnetTx: (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`,
   testnetContract: (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`,
 } as const;
@@ -63,7 +67,8 @@ export const SERIES = {
     scale: 1,
     labels: ["ADV", "INITIAL", "UPDATED"],
     maxTier: "GovAnchored",
-    description: "US real GDP in Q3 2025, percent change at a seasonally adjusted annual rate (BEA)",
+    description:
+      "US real GDP in Q3 2025, percent change at a seasonally adjusted annual rate (BEA)",
   },
   /** The same documents and labels as US_REAL_GDP_SAAR: one release states both figures. */
   US_PCE_PRICES_SAAR: {
@@ -73,7 +78,8 @@ export const SERIES = {
     scale: 1,
     labels: ["ADV", "SECOND", "THIRD"],
     maxTier: "GovAnchored",
-    description: "US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA)",
+    description:
+      "US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA)",
   },
   US_PAYEMS_CHG: {
     id: "US_PAYEMS_CHG",
@@ -82,7 +88,8 @@ export const SERIES = {
     scale: 0,
     labels: ["FIRST", "REV1", "REV2", "BENCH"],
     maxTier: "AttestedOnly",
-    description: "US total nonfarm payroll change, thousands (BLS); attested-only, no government hash exists",
+    description:
+      "US total nonfarm payroll change, thousands (BLS); attested-only, no government hash exists",
   },
   NHC_LANDFALL_MB: {
     id: "NHC_LANDFALL_MB",
@@ -91,7 +98,8 @@ export const SERIES = {
     scale: 0,
     labels: ["UPDATE", "REPORT"],
     maxTier: "AttestedOnly",
-    description: "Central pressure of a hurricane at landfall, millibars (US National Hurricane Center); attested-only, no government hash exists",
+    description:
+      "Central pressure of a hurricane at landfall, millibars (US National Hurricane Center); attested-only, no government hash exists",
   },
 } as const satisfies Record<string, SeriesDefinition>;
 

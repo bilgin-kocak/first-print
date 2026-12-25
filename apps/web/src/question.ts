@@ -15,8 +15,8 @@ export function holds(value: bigint, cmp: Cmp, threshold: bigint): boolean {
 }
 
 /**
- * The question a period opens with: the roundest threshold that its versions, in release order, fall on both sides of,
- * compared so that the answer changes as often as it can.
+ * The question a period opens with: the roundest threshold that its versions, in release order,
+ * fall on both sides of, compared so that the answer changes as often as it can.
  */
 export function opening(values: readonly number[]): { cmp: Cmp; threshold: number } {
   const [low, high] = [Math.min(...values), Math.max(...values)];
@@ -35,7 +35,9 @@ export type Verdict = Outcome | "WAIT";
 
 export const yesNo = (yes: boolean): Outcome => (yes ? "YES" : "NO");
 
-/** What a market does with the answer: Pending waits (and voids at its deadline), Unavailable voids. */
+/**
+ * What a market does with the answer: Pending waits (and voids at its deadline), Unavailable voids.
+ */
 export function verdict(r: Resolution, cmp: Cmp, threshold: bigint): Verdict {
   if (r.tag === "Pending") return "WAIT";
   if (r.tag === "Unavailable") return "VOID";
@@ -48,9 +50,14 @@ export function verdictOf({ state }: Pick<Market, "state">): Verdict {
   return state.tag === "Void" ? "VOID" : yesNo(state.values[0].tag === "Yes");
 }
 
-/** What a market settled on: the value, its label and its release time. Nothing if the oracle had no final value for it. */
+/**
+ * What a market settled on: the value, its label and its release time. Nothing if the oracle had no
+ * final value for it.
+ */
 export function settledOn({ answer }: Pick<Market, "answer">) {
-  return answer.tag === "Answered" && answer.values[0].tag === "Ready" ? answer.values[0].values : undefined;
+  return answer.tag === "Answered" && answer.values[0].tag === "Ready"
+    ? answer.values[0].values
+    : undefined;
 }
 
 export function resolutionCode(r: Resolution): string {
@@ -71,13 +78,21 @@ export interface KnownValue {
   releasedAt: number;
 }
 
-/** What the oracle still holds: a version thrown out after a challenge has no value to settle on. */
-const standing = (d: Deployment, series: Series) => d.vintages.filter((v) => v.series === series.id && !v.voided_tx);
+/**
+ * What the oracle still holds: a version thrown out after a challenge has no value to settle on.
+ */
+const standing = (d: Deployment, series: Series) =>
+  d.vintages.filter((v) => v.series === series.id && !v.voided_tx);
 
-/** Values recorded on a deployment for one period, in release order. They place the marks on the scale. */
+/**
+ * Values recorded on a deployment for one period, in release order. They place the marks on the
+ * scale.
+ */
 export function knownValues(d: Deployment, series: Series, period: number): KnownValue[] {
   return series.labels.flatMap((label) => {
-    const v = standing(d, series).filter((x) => x.period === period && x.label === label).at(-1);
+    const v = standing(d, series)
+      .filter((x) => x.period === period && x.label === label)
+      .at(-1);
     return v ? [{ label, value: Number(v.value), releasedAt: v.released_at }] : [];
   });
 }
@@ -98,7 +113,10 @@ interface HeadlineSide {
 
 export const HEADLINE = { period: 20263, cmp: "Gt" as Cmp, threshold: 40n };
 
-/** The two sides of the page's opening example, from BEA's documents and the demo run's settled markets. */
+/**
+ * The two sides of the page's opening example, from BEA's documents and the demo run's settled
+ * markets.
+ */
 export function headline(deployments: readonly Deployment[] = DEPLOYMENTS): HeadlineSide[] {
   const demo = deployments.find((d) => d.kind === "demo");
   return [

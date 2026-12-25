@@ -4,7 +4,13 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { COMMERCE_ACCOUNT, hexToBytes, type HorizonOperation, type HorizonTransaction, type OfficialPosting } from "@first-print/core";
+import {
+  COMMERCE_ACCOUNT,
+  hexToBytes,
+  type HorizonOperation,
+  type HorizonTransaction,
+  type OfficialPosting,
+} from "@first-print/core";
 import { SDF_ARCHIVE } from "../src/archive";
 import { repoRoot } from "../src/fixtures";
 
@@ -34,8 +40,19 @@ export function postingRecord(
     paging_token: "",
     ...change.tx,
   };
-  const payment = { type: "payment", from: source_account, to: COMMERCE_ACCOUNT, asset_type: "native", amount: p.amount ?? "0.0000001" };
-  return { tx, ops: [{ id: `${tx.hash}-1`, transaction_hash: tx.hash, source_account, ...payment, ...change.op }] };
+  const payment = {
+    type: "payment",
+    from: source_account,
+    to: COMMERCE_ACCOUNT,
+    asset_type: "native",
+    amount: p.amount ?? "0.0000001",
+  };
+  return {
+    tx,
+    ops: [
+      { id: `${tx.hash}-1`, transaction_hash: tx.hash, source_account, ...payment, ...change.op },
+    ],
+  };
 }
 
 export class FakeHorizon {
@@ -49,7 +66,10 @@ export class FakeHorizon {
   ) {}
 
   /** For `vi.stubGlobal("fetch", …)`. `elsewhere` answers for every other server. */
-  fetch(elsewhere: (url: string, init?: RequestInit) => Response | Promise<Response> = () => new Response("not found", { status: 404 })) {
+  fetch(
+    elsewhere: (url: string, init?: RequestInit) => Response | Promise<Response> = () =>
+      new Response("not found", { status: 404 }),
+  ) {
     return async (input: string, init?: RequestInit): Promise<Response> => {
       this.asked.push(input);
       if (input.startsWith(`${HORIZON}/`)) return this.answer(new URL(input));
@@ -61,7 +81,13 @@ export class FakeHorizon {
   private answer(url: URL): Response {
     const [collection, id, part] = url.pathname.split("/").slice(1);
     if (!collection) {
-      return Response.json({ horizon_version: "test", core_version: "test", current_protocol_version: 27, history_elder_ledger: 1, history_latest_ledger: 2 });
+      return Response.json({
+        horizon_version: "test",
+        core_version: "test",
+        current_protocol_version: 27,
+        history_elder_ledger: 1,
+        history_latest_ledger: 2,
+      });
     }
     if (collection === "transactions") {
       const found = this.transactions.find((t) => t.tx.hash === id);
@@ -70,7 +96,9 @@ export class FakeHorizon {
     }
     if (id !== COMMERCE_ACCOUNT) return new Response("not found", { status: 404 });
     if (!part) return Response.json({ sequence: this.o.sequence ?? "1" });
-    const oldestFirst = [...this.transactions].sort((a, b) => a.tx.created_at.localeCompare(b.tx.created_at));
+    const oldestFirst = [...this.transactions].sort((a, b) =>
+      a.tx.created_at.localeCompare(b.tx.created_at),
+    );
     const records =
       part === "operations"
         ? oldestFirst.flatMap(({ tx, ops }) => ops.map((op) => ({ ...op, transaction: tx })))
@@ -84,7 +112,10 @@ export class FakeHorizon {
     const until = from + (this.o.pageSize ?? 2);
     const next = new URL(url);
     next.searchParams.set("cursor", String(until));
-    return Response.json({ _embedded: { records: records.slice(from, until) }, _links: { next: { href: next.href } } });
+    return Response.json({
+      _embedded: { records: records.slice(from, until) },
+      _links: { next: { href: next.href } },
+    });
   }
 }
 

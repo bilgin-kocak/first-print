@@ -8,9 +8,12 @@ const dir = fileURLToPath(new URL("../../../fixtures/third-party/stellar-hedge/"
 const source = JSON.parse(readFileSync(`${dir}source.json`, "utf8")) as ThirdPartySource;
 
 describe("the other author's published contracts", () => {
-  it.each(source.contracts)("$file is the code recorded for its testnet contract", ({ file, sha256 }) => {
-    expect(sha256Hex(readFileSync(dir + file))).toBe(sha256);
-  });
+  it.each(source.contracts)(
+    "$file is the code recorded for its testnet contract",
+    ({ file, sha256 }) => {
+      expect(sha256Hex(readFileSync(dir + file))).toBe(sha256);
+    },
+  );
 
   it("come with their licence and their author's name", () => {
     expect(source.license).toBe("MIT");

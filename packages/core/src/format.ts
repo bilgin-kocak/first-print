@@ -8,7 +8,10 @@ export function scaled(value: string | bigint, scale: number): string {
   return `${v < 0n ? "-" : ""}${digits.slice(0, point)}${scale > 0 ? `.${digits.slice(point)}` : ""}`;
 }
 
-/** Stroops as XLM (1 XLM = 10^7 stroops), without trailing zeros: 1200000000 → "120", 13239 → "0.0013239". */
+/**
+ * Stroops as XLM (1 XLM = 10^7 stroops), without trailing zeros: 1200000000 → "120", 13239 →
+ * "0.0013239".
+ */
 export function xlm(stroops: string | bigint): string {
   return scaled(stroops, 7).replace(/\.?0+$/, "");
 }

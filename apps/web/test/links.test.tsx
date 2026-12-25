@@ -51,14 +51,16 @@ describe("askedIn", () => {
   });
 
   it("asks nothing for a section, or for a figure this page doesn't have", () => {
-    for (const hash of ["", "#try", "#ask=", "#ask=UK_CPI/202506", "#ask=US_PAYEMS_CHG/June"]) expect(askedIn(hash)).toBeUndefined();
+    for (const hash of ["", "#try", "#ask=", "#ask=UK_CPI/202506", "#ask=US_PAYEMS_CHG/June"])
+      expect(askedIn(hash)).toBeUndefined();
   });
 });
 
 describe("useLinks", () => {
   it("leaves a click that opens the link elsewhere to the browser", () => {
     render(<Page />);
-    for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) fireEvent.click(screen.getByText("Jobs"), { [key]: true });
+    for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"])
+      fireEvent.click(screen.getByText("Jobs"), { [key]: true });
     expect(screen.getByText("Nothing asked")).toBeTruthy();
     expect(visited).toEqual([]);
   });
@@ -106,7 +108,9 @@ describe("useLinks", () => {
   it("asks the question in the address the page was opened with", () => {
     window.location.hash = askLink(STORM, 2015220);
     render(<Page />);
-    expect(document.getElementById("try")!.textContent).toBe("Was Hurricane Patricia’s pressure at landfall");
+    expect(document.getElementById("try")!.textContent).toBe(
+      "Was Hurricane Patricia’s pressure at landfall",
+    );
     expect(visited).toEqual(["try"]);
   });
 });

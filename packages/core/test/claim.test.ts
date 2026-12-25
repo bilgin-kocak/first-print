@@ -110,7 +110,10 @@ describe("claim encoding", () => {
   it("changes when any signed field changes", () => {
     const original = bytesToHex(encodeClaim(base.ctx, base.v));
     const variants: Array<[ClaimContext, VintageInput]> = [
-      [{ ...base.ctx, networkId: networkId("Public Global Stellar Network ; September 2015") }, base.v],
+      [
+        { ...base.ctx, networkId: networkId("Public Global Stellar Network ; September 2015") },
+        base.v,
+      ],
       [{ ...base.ctx, oracle: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" }, base.v],
       [{ ...base.ctx, series: "US_REAL_GDP_SAAX" }, base.v],
       [{ ...base.ctx, period: base.ctx.period + 1 }, base.v],
@@ -121,7 +124,10 @@ describe("claim encoding", () => {
       [base.ctx, { ...base.v, docSha256: new Uint8Array(32) }],
       [base.ctx, { ...base.v, anchor: { ...base.v.anchor, tier: "AttestedOnly" } }],
       [base.ctx, { ...base.v, anchor: { ...base.v.anchor, ledger: base.v.anchor.ledger + 1 } }],
-      [base.ctx, { ...base.v, anchor: { ...base.v.anchor, postedAt: base.v.anchor.postedAt + 1n } }],
+      [
+        base.ctx,
+        { ...base.v, anchor: { ...base.v.anchor, postedAt: base.v.anchor.postedAt + 1n } },
+      ],
       [base.ctx, { ...base.v, extractor: extractorHash("bea-gdp-headline/2") }],
     ];
     const seen = new Set([original]);

@@ -3,7 +3,15 @@
  * fixtures and Commerce postings, and the deployment files that the scripts
  * write (`deployments/*.json`). Nothing here is typed in by hand.
  */
-import type { Contracts, Deployment as DeploymentFile, HedgeRecord, MarketRecord, NoteRecord, SwapRecord, VintageRecord } from "@first-print/chain/records";
+import type {
+  Contracts,
+  Deployment as DeploymentFile,
+  HedgeRecord,
+  MarketRecord,
+  NoteRecord,
+  SwapRecord,
+  VintageRecord,
+} from "@first-print/chain/records";
 import type { TxRecord } from "@first-print/chain/tx";
 import { SERIES, formatPeriod } from "@first-print/core";
 import beaIndex from "../../../fixtures/bea/index.json";
@@ -42,7 +50,10 @@ export interface FixtureDoc {
   memo_match?: boolean;
 }
 
-/** One ALFRED vintage of PAYEMS (fixtures/labor/index.json). Attested-only: no government hash exists. */
+/**
+ * One ALFRED vintage of PAYEMS (fixtures/labor/index.json). Attested-only: no government hash
+ * exists.
+ */
 export interface LaborDoc {
   file: string;
   url: string;
@@ -57,12 +68,17 @@ export interface LaborDoc {
   extraction: { ok: boolean; value?: string; level?: string; previous?: string; reason?: string };
 }
 
-/** A deployment file as the scripts write it, of which `loadDeployments` keeps those with an oracle. */
+/**
+ * A deployment file as the scripts write it, of which `loadDeployments` keeps those with an oracle.
+ */
 export interface Deployment extends Omit<DeploymentFile, "contracts" | "key_source" | "txs"> {
   /** File name under deployments/, e.g. testnet-live.json. */
   file: string;
   contracts: Contracts & Required<Pick<Contracts, "oracle">>;
-  /** Everything the run submitted. `refused` says why the contract refused a call that was sent to be refused. */
+  /**
+   * Everything the run submitted. `refused` says why the contract refused a call that was sent to
+   * be refused.
+   */
   txs?: TxRecord[];
 }
 export type { HedgeRecord, MarketRecord, NoteRecord, SwapRecord, VintageRecord };
@@ -81,11 +97,21 @@ const deploymentModules = import.meta.glob<DeploymentFile>("../../../deployments
   import: "default",
 });
 
-export function loadDeployments(modules: Record<string, DeploymentFile> = deploymentModules): Deployment[] {
+export function loadDeployments(
+  modules: Record<string, DeploymentFile> = deploymentModules,
+): Deployment[] {
   const order = { live: 0, demo: 1, rehearsal: 2 } as const;
   return Object.entries(modules)
     .flatMap(([path, d]) =>
-      d.contracts?.oracle ? [{ ...d, contracts: { ...d.contracts, oracle: d.contracts.oracle }, file: path.split("/").pop() ?? path }] : [],
+      d.contracts?.oracle
+        ? [
+            {
+              ...d,
+              contracts: { ...d.contracts, oracle: d.contracts.oracle },
+              file: path.split("/").pop() ?? path,
+            },
+          ]
+        : [],
     )
     .sort((a, b) => order[a.kind] - order[b.kind] || a.file.localeCompare(b.file));
 }
@@ -104,7 +130,9 @@ export const PAYEMS_PERIOD = 202506;
 
 /** BEA's document for one estimate of one quarter, when it could be read. */
 export function release(period: number, label: string): FixtureDoc | undefined {
-  return FIXTURES.find((f) => f.extraction.ok && f.extraction.period === period && f.extraction.label === label);
+  return FIXTURES.find(
+    (f) => f.extraction.ok && f.extraction.period === period && f.extraction.label === label,
+  );
 }
 
 /** The storm that a period of STORMS stands for: 2015220 → { name: "Patricia", year: 2015 }. */

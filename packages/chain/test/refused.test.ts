@@ -1,26 +1,44 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FeeBumpTransaction, Keypair, SorobanDataBuilder, TransactionBuilder } from "@stellar/stellar-sdk";
+import {
+  FeeBumpTransaction,
+  Keypair,
+  SorobanDataBuilder,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
 import { oracleClient, sendRefused, writeNetwork } from "../src";
 
 type Method = "getLedgerEntries" | "simulateTransaction" | "sendTransaction" | "getTransaction";
 /** Testnet's own answers while a refusal was put on its ledger, request by request. */
-const recorded = JSON.parse(readFileSync(new URL("../../../fixtures/live/refused-2026q3-adv.json", import.meta.url), "utf8")) as {
+const recorded = JSON.parse(
+  readFileSync(new URL("../../../fixtures/live/refused-2026q3-adv.json", import.meta.url), "utf8"),
+) as {
   hash: string;
-  answers: Record<Exclude<Method, "simulateTransaction"> | "simulate_refused" | "simulate_read", { [k: string]: unknown }>;
+  answers: Record<
+    Exclude<Method, "simulateTransaction"> | "simulate_refused" | "simulate_read",
+    { [k: string]: unknown }
+  >;
 };
 const { answers } = recorded;
 
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
-const live = JSON.parse(readFileSync(new URL("../../../deployments/testnet-live.json", import.meta.url), "utf8")) as { contracts: { oracle: { id: string } } };
+const live = JSON.parse(
+  readFileSync(new URL("../../../deployments/testnet-live.json", import.meta.url), "utf8"),
+) as { contracts: { oracle: { id: string } } };
 const kp = Keypair.random();
 const GDP = { series: "US_REAL_GDP_SAAR", period: 20263 };
 
-/** Replays the recording to the calls that a refusal makes, and keeps the envelope that would have been sent. */
+/**
+ * Replays the recording to the calls that a refusal makes, and keeps the envelope that would have
+ * been sent.
+ */
 function replay(over: { refused?: object; final?: object } = {}) {
   const sent: string[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
-    const { method, params } = JSON.parse(init.body) as { method: Method; params: { transaction?: string } };
+    const { method, params } = JSON.parse(init.body) as {
+      method: Method;
+      params: { transaction?: string };
+    };
     if (method === "sendTransaction") sent.push(params.transaction!);
     const proposes = method === "simulateTransaction" && calls(params.transaction!) === "propose";
     const result =
@@ -40,16 +58,32 @@ function replay(over: { refused?: object; final?: object } = {}) {
     released_at: 1n,
     doc_sha256: Buffer.alloc(32, 1),
     extractor: Buffer.alloc(32, 2),
-    anchor: { tier: { tag: "GovAnchored" as const, values: undefined }, tx_hash: Buffer.alloc(32, 3), ledger: 1, posted_at: 2n },
+    anchor: {
+      tier: { tag: "GovAnchored" as const, values: undefined },
+      tx_hash: Buffer.alloc(32, 3),
+      ledger: 1,
+      posted_at: 2n,
+    },
   };
-  return { sent, run: () => sendRefused(net, "change the first print", kp, oracle.propose({ ...GDP, v, sigs: [] }), oracle.period(GDP)) };
+  return {
+    sent,
+    run: () =>
+      sendRefused(
+        net,
+        "change the first print",
+        kp,
+        oracle.propose({ ...GDP, v, sigs: [] }),
+        oracle.period(GDP),
+      ),
+  };
 }
 
 function parse(xdr: string) {
   const tx = TransactionBuilder.fromXDR(xdr, net.passphrase);
   if (tx instanceof FeeBumpTransaction) throw new Error("fee bump");
   const op = tx.operations[0]!;
-  if (op.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") throw new Error("not a contract call");
+  if (op.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract")
+    throw new Error("not a contract call");
   return { tx, op, call: op.func.invokeContract };
 }
 const calls = (xdr: string) => parse(xdr).call.functionName.toString();
@@ -77,7 +111,9 @@ describe("sendRefused", () => {
     expect(tx.source).toBe(kp.publicKey());
     expect(kp.verify(tx.hash(), tx.signatures[0]!.signature.value)).toBe(true);
     expect(op.auth!.map((a) => a.credentials.type)).toEqual(["sorobanCredentialsSourceAccount"]);
-    const envelope = tx.toEnvelope().value as { tx: { ext: { value: ConstructorParameters<typeof SorobanDataBuilder>[0] } } };
+    const envelope = tx.toEnvelope().value as {
+      tx: { ext: { value: ConstructorParameters<typeof SorobanDataBuilder>[0] } };
+    };
     const uses = new SorobanDataBuilder(envelope.tx.ext.value);
     const read = new SorobanDataBuilder(answers.simulate_read.transactionData as string);
     const keys = (b: SorobanDataBuilder) => b.getReadOnly().map((k) => k.toXDR("base64"));
@@ -92,9 +128,15 @@ describe("sendRefused", () => {
   });
 
   it("claims no refusal when the transaction failed for another reason than the simulation gave", async () => {
-    const { run } = replay({ refused: { ...answers.simulate_refused, error: "HostError: Error(Contract, #9)" } });
-    await expect(run()).rejects.toThrow(`transaction ${recorded.hash} failed with Error(Contract, #4), the simulation with Error(Contract, #9)`);
-    const { run: again } = replay({ final: { ...answers.getTransaction, diagnosticEventsXdr: [] } });
+    const { run } = replay({
+      refused: { ...answers.simulate_refused, error: "HostError: Error(Contract, #9)" },
+    });
+    await expect(run()).rejects.toThrow(
+      `transaction ${recorded.hash} failed with Error(Contract, #4), the simulation with Error(Contract, #9)`,
+    );
+    const { run: again } = replay({
+      final: { ...answers.getTransaction, diagnosticEventsXdr: [] },
+    });
     await expect(again()).rejects.toThrow("failed with no reason given");
   });
 

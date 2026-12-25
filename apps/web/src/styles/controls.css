@@ -38,7 +38,10 @@
   color: #fff;
 }
 
-/* A slider that lies unseen over a chart, for the keyboard and for screen readers. The pointer picks from the chart directly. */
+/*
+ * A slider that lies unseen over a chart, for the keyboard and for screen readers. The pointer
+ * picks from the chart directly.
+ */
 .over-chart {
   position: absolute;
   inset: 0;

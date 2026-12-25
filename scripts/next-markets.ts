@@ -15,16 +15,21 @@ export interface Release {
 export const SCHEDULE_PATH = "fixtures/schedule/next.json";
 
 export function loadSchedule(root: string, path = SCHEDULE_PATH): Release[] {
-  return (JSON.parse(readFileSync(resolve(root, path), "utf8")) as { releases: Release[] }).releases;
+  return (JSON.parse(readFileSync(resolve(root, path), "utf8")) as { releases: Release[] })
+    .releases;
 }
 
 const DAY = 86_400;
-/** Ours, the same on both sides, so that the first person to bet has something to win. Their bets make the odds. */
+/**
+ * Ours, the same on both sides, so that the first person to bet has something to win. Their bets
+ * make the odds.
+ */
 const START = 500_000_000n;
 
 /**
- * One question under two rules. Both markets close a minute before the first figure is out, so the gap between their
- * odds is what the bettors expect the revision to change. Each waits a week for its figure, then refunds everyone.
+ * One question under two rules. Both markets close a minute before the first figure is out, so the
+ * gap between their odds is what the bettors expect the revision to change. Each waits a week for
+ * its figure, then refunds everyone.
  */
 export function pair(
   q: { name: string; question: string; scale: number; threshold: bigint },
@@ -46,12 +51,25 @@ export function pair(
   };
   const deadline = (r: Release) => BigInt(unixSeconds(r.released_at) + 7 * DAY);
   return [
-    { ...common, name: `${q.name}-first`, policy: { tag: "FirstPrint", values: undefined }, resolveBy: deadline(first) },
-    { ...common, name: `${q.name}-revised`, policy: { tag: "Label", values: [revised.label] }, resolveBy: deadline(revised) },
+    {
+      ...common,
+      name: `${q.name}-first`,
+      policy: { tag: "FirstPrint", values: undefined },
+      resolveBy: deadline(first),
+    },
+    {
+      ...common,
+      name: `${q.name}-revised`,
+      policy: { tag: "Label", values: [revised.label] },
+      resolveBy: deadline(revised),
+    },
   ];
 }
 
-/** The four live markets: December's jobs report and fourth-quarter growth, each on its first figure and on the next one. */
+/**
+ * The four live markets: December's jobs report and fourth-quarter growth, each on its first figure
+ * and on the next one.
+ */
 export function nextMarkets(releases: readonly Release[]): MarketSpec[] {
   const release = (series: string, label: string) => {
     const r = releases.find((x) => x.series === series && x.label === label);
@@ -61,12 +79,22 @@ export function nextMarkets(releases: readonly Release[]): MarketSpec[] {
   const { US_PAYEMS_CHG: jobs, US_REAL_GDP_SAAR: growth } = SERIES;
   return [
     ...pair(
-      { name: "us-jobs-2026-12-gt-75", question: "Did the US add more than 75,000 jobs in December 2026?", scale: jobs.scale, threshold: 75n },
+      {
+        name: "us-jobs-2026-12-gt-75",
+        question: "Did the US add more than 75,000 jobs in December 2026?",
+        scale: jobs.scale,
+        threshold: 75n,
+      },
       release(jobs.id, "FIRST"),
       release(jobs.id, "REV1"),
     ),
     ...pair(
-      { name: "us-gdp-2026q4-gt-1.5", question: "Was Q4 2026 US real GDP growth above 1.5%?", scale: growth.scale, threshold: 15n },
+      {
+        name: "us-gdp-2026q4-gt-1.5",
+        question: "Was Q4 2026 US real GDP growth above 1.5%?",
+        scale: growth.scale,
+        threshold: 15n,
+      },
       release(growth.id, "ADV"),
       release(growth.id, "SECOND"),
     ),

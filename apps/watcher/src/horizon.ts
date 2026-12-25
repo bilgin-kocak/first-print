@@ -21,7 +21,10 @@ export interface TransactionWithOps {
   ops: HorizonOperation[];
 }
 
-/** Follow `_links.next` until an empty page. Throws after `maxPages`, because a part of the answer could mislead. */
+/**
+ * Follow `_links.next` until an empty page. Throws after `maxPages`, because a part of the answer
+ * could mislead.
+ */
 export async function paginate<T>(firstUrl: string, maxPages = 500): Promise<T[]> {
   const out: T[] = [];
   let url: string | undefined = firstUrl;
@@ -39,12 +42,17 @@ export async function paginate<T>(firstUrl: string, maxPages = 500): Promise<T[]
 /** One transaction by its hash. */
 export async function fetchTransaction(horizon: string, hash: string): Promise<TransactionWithOps> {
   const tx = await fetchJson<HorizonTransaction>(`${horizon}/transactions/${hash}`);
-  const ops = await paginate<HorizonOperation>(`${horizon}/transactions/${hash}/operations?limit=200`);
+  const ops = await paginate<HorizonOperation>(
+    `${horizon}/transactions/${hash}/operations?limit=200`,
+  );
   return { tx, ops };
 }
 
 /** Every transaction that involves the account, oldest first, as far back as Horizon keeps them. */
-export async function accountHistory(horizon: string, account: string): Promise<TransactionWithOps[]> {
+export async function accountHistory(
+  horizon: string,
+  account: string,
+): Promise<TransactionWithOps[]> {
   const records = await paginate<HorizonOperation & { transaction?: HorizonTransaction }>(
     `${horizon}/accounts/${account}/operations?order=asc&limit=200&join=transactions&include_failed=true`,
   );

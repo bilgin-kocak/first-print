@@ -162,7 +162,10 @@
 
 .rule {
   display: grid;
-  grid-template: "dot name why stamp" auto "dot hint why stamp" auto / 34px minmax(0, 6fr) minmax(0, 5fr) 92px;
+  grid-template-areas:
+    "dot name why stamp"
+    "dot hint why stamp";
+  grid-template-columns: 34px minmax(0, 6fr) minmax(0, 5fr) 92px;
   align-items: center;
   width: 100%;
   padding: 15px 0;

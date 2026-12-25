@@ -1,6 +1,7 @@
 /**
  * Download the BEA PDFs listed in fixtures/bea/sources.json, hash them, run the extractor and write
- * fixtures/bea/index.json. Needs network access. PDFs already there are kept unless --refresh is given.
+ * fixtures/bea/index.json. Needs network access. PDFs already there are kept unless --refresh is
+ * given.
  *
  *   pnpm fetch:fixtures [--refresh]
  */
@@ -39,7 +40,9 @@ for (const src of sources) {
   const sha256 = sha256Hex(bytes);
   const { growth: r, prices } = await extractReleaseFromPdf(bytes);
   const byMemo = postings.find((x) => x.memo_hex === sha256);
-  const byTx = src.expected_posting_tx ? postings.find((x) => x.tx_hash === src.expected_posting_tx) : undefined;
+  const byTx = src.expected_posting_tx
+    ? postings.find((x) => x.tx_hash === src.expected_posting_tx)
+    : undefined;
   const posting = byMemo ?? byTx;
   entries.push({
     file: src.file,
@@ -63,10 +66,20 @@ for (const src of sources) {
         }
       : { ok: false, reason: r.reason },
     prices: prices.ok
-      ? { ok: true, extractor: prices.extraction.extractor, value: prices.extraction.value.toString(), headline: prices.extraction.headline }
+      ? {
+          ok: true,
+          extractor: prices.extraction.extractor,
+          value: prices.extraction.value.toString(),
+          headline: prices.extraction.headline,
+        }
       : prices,
     posting: posting
-      ? { tx_hash: posting.tx_hash, posted_at: posting.posted_at, ledger: posting.ledger, memo_hex: posting.memo_hex }
+      ? {
+          tx_hash: posting.tx_hash,
+          posted_at: posting.posted_at,
+          ledger: posting.ledger,
+          memo_hex: posting.memo_hex,
+        }
       : null,
     memo_match: posting ? posting.memo_hex === sha256 : null,
     ...(src.note ? { note: src.note } : {}),

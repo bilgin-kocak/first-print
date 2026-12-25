@@ -7,7 +7,10 @@ export const REPO_URL = "https://github.com/bilgin-kocak/first-print";
 export const VIDEO_ID = "Be2tVrXFwQE";
 export const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;
 
-export const HORIZON_URL = (import.meta.env.VITE_HORIZON_URL ?? DEFAULT_HORIZON.pubnet).replace(/\/$/, "");
+export const HORIZON_URL = (import.meta.env.VITE_HORIZON_URL ?? DEFAULT_HORIZON.pubnet).replace(
+  /\/$/,
+  "",
+);
 
 export function rpcUrl(d: Deployment): string {
   return import.meta.env.VITE_RPC_URL ?? d.rpc_url;
@@ -19,7 +22,8 @@ export function explorer(d: Deployment | undefined) {
   return {
     tx: (hash: string) => (testnet ? EXPLORER.testnetTx(hash) : undefined),
     contract: (id: string) => (testnet ? EXPLORER.testnetContract(id) : undefined),
-    account: (id: string) => (testnet ? `https://stellar.expert/explorer/testnet/account/${id}` : undefined),
+    account: (id: string) =>
+      testnet ? `https://stellar.expert/explorer/testnet/account/${id}` : undefined,
   };
 }
 

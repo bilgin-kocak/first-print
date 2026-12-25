@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { loadSchedule, nextMarkets } from "./next-markets";
 
 const releases = loadSchedule(repoRoot());
-const at = (series: string, label: string) => releases.find((r) => r.series === series && r.label === label)!;
+const at = (series: string, label: string) =>
+  releases.find((r) => r.series === series && r.label === label)!;
 const [JOBS, GDP] = [SERIES.US_PAYEMS_CHG.id, SERIES.US_REAL_GDP_SAAR.id];
 
 describe("the release schedule", () => {
@@ -35,7 +36,10 @@ describe("the markets on the next figures", () => {
   });
 
   it("closes betting before the first figure is out, and waits a week for each figure", () => {
-    const [j1, j2, g1, g2] = specs.map((s) => ({ closes: Number(s.bettingClosesAt), by: Number(s.resolveBy) }));
+    const [j1, j2, g1, g2] = specs.map((s) => ({
+      closes: Number(s.bettingClosesAt),
+      by: Number(s.resolveBy),
+    }));
     const iso = (s: number) => new Date(s * 1000).toISOString();
     expect(iso(j1!.closes)).toBe("2027-01-08T13:29:00.000Z");
     expect(iso(j2!.closes)).toBe("2027-01-08T13:29:00.000Z");
@@ -50,7 +54,11 @@ describe("the markets on the next figures", () => {
   });
 
   it("stakes the same on both sides, so the odds start even", () => {
-    for (const s of specs) expect(s.bets.map((b) => [b.side, b.amount])).toEqual([["Yes", 500_000_000n], ["No", 500_000_000n]]);
+    for (const s of specs)
+      expect(s.bets.map((b) => [b.side, b.amount])).toEqual([
+        ["Yes", 500_000_000n],
+        ["No", 500_000_000n],
+      ]);
   });
 
   it("fits what the market contract accepts", () => {

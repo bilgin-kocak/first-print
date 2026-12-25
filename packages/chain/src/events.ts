@@ -13,7 +13,12 @@ const MARGIN = 100;
  * as the RPC node remembers: a week on testnet. `topics` comes from a client's
  * `…EventFilter`.
  */
-export async function eventTx(net: Net, contractId: string, topics: string[], label: string): Promise<TxRecord | undefined> {
+export async function eventTx(
+  net: Net,
+  contractId: string,
+  topics: string[],
+  label: string,
+): Promise<TxRecord | undefined> {
   const server = rpcServer(net);
   const filters = [{ type: "contract" as const, contractIds: [contractId], topics: [topics] }];
   const { latestLedger, oldestLedger } = await server.getHealth();
@@ -22,7 +27,14 @@ export async function eventTx(net: Net, contractId: string, topics: string[], la
     const startLedger = Math.max(end - SPAN, oldestLedger + MARGIN);
     const { events } = await server.getEvents({ filters, startLedger, endLedger: end, limit: 100 });
     const e = events.at(-1);
-    if (e) return { label, hash: e.txHash, ledger: e.ledger, at: e.ledgerClosedAt, explorer: net.explorerTx(e.txHash) };
+    if (e)
+      return {
+        label,
+        hash: e.txHash,
+        ledger: e.ledger,
+        at: e.ledgerClosedAt,
+        explorer: net.explorerTx(e.txHash),
+      };
   }
   return undefined;
 }

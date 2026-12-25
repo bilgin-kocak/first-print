@@ -16,12 +16,18 @@ export interface Figure {
   threshold(v: number | bigint): string;
   /** Short label names for the scale. */
   short: Record<string, string>;
-  /** How far one step of the slider moves the threshold, and how far the scale runs past the outer versions. */
+  /**
+   * How far one step of the slider moves the threshold, and how far the scale runs past the outer
+   * versions.
+   */
   step: number;
   room: number;
   /** Its documents don't all give an hour, so only the day is said. */
   daysOnly?: boolean;
-  /** Said next to the answers: what the figure is, or what stands behind it. `lead` has no full stop. */
+  /**
+   * Said next to the answers: what the figure is, or what stands behind it. `lead` has no full
+   * stop.
+   */
   note?: { lead: string; text: string };
 }
 
@@ -59,7 +65,10 @@ export const JOBS: Figure = {
   ask: (p) => `Was US job growth in ${monthName(p)}`,
   value: (v) => jobs(BigInt(v)),
   // The series counts thousands.
-  threshold: (v) => (BigInt(v) === 0n ? "0" : `${BigInt(v) < 0n ? "−" : ""}${BigInt(v) < 0n ? -BigInt(v) : BigInt(v)},000`),
+  threshold: (v) =>
+    BigInt(v) === 0n
+      ? "0"
+      : `${BigInt(v) < 0n ? "−" : ""}${BigInt(v) < 0n ? -BigInt(v) : BigInt(v)},000`,
   short: { FIRST: "First", REV1: "1st revision", REV2: "2nd revision", BENCH: "Benchmark" },
   step: 5,
   room: 60,

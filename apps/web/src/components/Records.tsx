@@ -19,8 +19,8 @@ export function Records({ deployments, now }: { deployments: readonly Deployment
       title="Don’t take the page’s word for it"
       say={
         <>
-          Its answers, statuses and markets are read from contracts on Stellar while you look. Open a row for the transactions and
-          the sources behind it.
+          Its answers, statuses and markets are read from contracts on Stellar while you look. Open
+          a row for the transactions and the sources behind it.
         </>
       }
     >

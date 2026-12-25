@@ -1,4 +1,7 @@
-/** The visitor's test account while the page is open. next.ts says how the browser keeps one and how a link opens one. */
+/**
+ * The visitor's test account while the page is open. next.ts says how the browser keeps one and how
+ * a link opens one.
+ */
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { linksAccount, openAccount } from "./next";
@@ -7,13 +10,18 @@ export interface TestAccount {
   account?: Keypair;
   /** Its public key. */
   user?: string;
-  /** The public key on the page now, for a call under way: the account can change before that ends. */
+  /**
+   * The public key on the page now, for a call under way: the account can change before that ends.
+   */
   shown: RefObject<string | undefined>;
   /** Puts an account on the page, unless there is one already. */
   show: (kp: Keypair) => void;
 }
 
-/** Calls `opened` when a link to an account is opened in this tab, until the returned function is called. */
+/**
+ * Calls `opened` when a link to an account is opened in this tab, until the returned function is
+ * called.
+ */
 export function onAccountLink(opened: () => void): () => void {
   const onHash = () => {
     if (linksAccount(window.location.hash)) opened();

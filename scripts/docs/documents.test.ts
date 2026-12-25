@@ -17,23 +17,31 @@ describe("splice", () => {
   });
 
   it("refuses unknown and missing blocks", () => {
-    expect(() => splice("a.md", before, {})).toThrow("a.md has a generated:x block that nothing generates");
-    expect(() => splice("a.md", before, { x: "1", y: "2" })).toThrow("a.md lacks generated blocks: y");
+    expect(() => splice("a.md", before, {})).toThrow(
+      "a.md has a generated:x block that nothing generates",
+    );
+    expect(() => splice("a.md", before, { x: "1", y: "2" })).toThrow(
+      "a.md lacks generated blocks: y",
+    );
   });
 });
 
 describe("relink", () => {
   it("reaches files named from the root from where the document is", () => {
-    const text = "[a](docs/COSTS.md) [b](fixtures/x.json) [c](docs/EVIDENCE.md#rules) [d](#here) [e](https://bea.gov/a.pdf)";
+    const text =
+      "[a](docs/COSTS.md) [b](fixtures/x.json) [c](docs/EVIDENCE.md#rules) [d](#here) [e](https://bea.gov/a.pdf)";
     expect(relink("README.md", text)).toBe(text);
-    expect(relink("docs/EVIDENCE.md", text)).toBe("[a](COSTS.md) [b](../fixtures/x.json) [c](#rules) [d](#here) [e](https://bea.gov/a.pdf)");
+    expect(relink("docs/EVIDENCE.md", text)).toBe(
+      "[a](COSTS.md) [b](../fixtures/x.json) [c](#rules) [d](#here) [e](https://bea.gov/a.pdf)",
+    );
   });
 });
 
 describe.each(Object.keys(DOCUMENTS))("%s", (path) => {
   const text = readFileSync(resolve(root, path), "utf8");
 
-  // Whether the committed tables are current is for `pnpm readme --check`: a demo run of your own changes them.
+  // Whether the committed tables are current is for `pnpm readme --check`: a demo run of your own
+  // changes them.
   it("holds every block that is generated for it, and no other", () => {
     const once = renderDocument(path, text, inputs);
     expect(renderDocument(path, once, inputs)).toBe(once);
@@ -44,6 +52,7 @@ describe.each(Object.keys(DOCUMENTS))("%s", (path) => {
     const all = Object.values(DOCUMENTS[path]!(inputs)).join("\n");
     for (const h of all.match(/\b[0-9a-f]{64}\b/g) ?? []) expect(source).toContain(h);
     for (const id of all.match(/\bC[A-Z2-7]{55}\b/g) ?? []) expect(source).toContain(id);
-    for (const short of all.match(/`([0-9a-f]{10})…`/g) ?? []) expect(source).toContain(short.slice(1, 11));
+    for (const short of all.match(/`([0-9a-f]{10})…`/g) ?? [])
+      expect(source).toContain(short.slice(1, 11));
   });
 });

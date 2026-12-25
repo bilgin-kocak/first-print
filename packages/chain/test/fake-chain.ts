@@ -10,7 +10,10 @@ import type { ContractCallError } from "../src/tx";
 type Call<T> = () => T;
 
 export class FakeChain {
-  /** Labels of the transactions that went through, in order. A hash is `tx` and its place in this list. */
+  /**
+   * Labels of the transactions that went through, in order. A hash is `tx` and its place in this
+   * list.
+   */
   sent: string[] = [];
   /** The place of a transaction that goes through without anybody hearing of it. */
   losesAnswerTo: number | undefined;
@@ -27,11 +30,27 @@ export class FakeChain {
   private emitted: string[] = [];
 
   /** Adds a market with these stakes. */
-  open(id: number, stakes: Array<{ user: string; yes?: bigint; no?: bigint }>, by = "somebody", terms = {} as Terms): void {
+  open(
+    id: number,
+    stakes: Array<{ user: string; yes?: bigint; no?: bigint }>,
+    by = "somebody",
+    terms = {} as Terms,
+  ): void {
     const sum = (side: "yes" | "no") => stakes.reduce((n, s) => n + (s[side] ?? 0n), 0n);
-    const fresh = { state: { tag: "Open", values: undefined }, answer: { tag: "NotAsked", values: undefined }, settled_at: 0n } as const;
-    this.markets.set(BigInt(id), { ...fresh, creator: by, terms, yes_pool: sum("yes"), no_pool: sum("no") });
-    for (const { user, yes = 0n, no = 0n } of stakes) this.positions.set(`${id} ${user}`, { yes, no, claimed: false });
+    const fresh = {
+      state: { tag: "Open", values: undefined },
+      answer: { tag: "NotAsked", values: undefined },
+      settled_at: 0n,
+    } as const;
+    this.markets.set(BigInt(id), {
+      ...fresh,
+      creator: by,
+      terms,
+      yes_pool: sum("yes"),
+      no_pool: sum("no"),
+    });
+    for (const { user, yes = 0n, no = 0n } of stakes)
+      this.positions.set(`${id} ${user}`, { yes, no, claimed: false });
   }
 
   /** Forgets everything that happened. */
@@ -51,7 +70,9 @@ export class FakeChain {
   }
 
   find(topics: string[]): string | undefined {
-    return this.forgetful ? undefined : this.events.findLast((e) => e.topics === topics.join())?.hash;
+    return this.forgetful
+      ? undefined
+      : this.events.findLast((e) => e.topics === topics.join())?.hash;
   }
 
   /** The functions of packages/chain that reach a network. A refusal is thrown as `CallError`. */
@@ -60,7 +81,8 @@ export class FakeChain {
       throw new CallError(what, error);
     };
     const market = (id: bigint) => this.markets.get(id) ?? refuse("market", "MarketNotFound");
-    const position = (id: bigint, user: string) => this.positions.get(`${id} ${user}`) ?? { yes: 0n, no: 0n, claimed: false };
+    const position = (id: bigint, user: string) =>
+      this.positions.get(`${id} ${user}`) ?? { yes: 0n, no: 0n, claimed: false };
     const period = ({ series, period: p }: { series: string; period: number }) => {
       const key = `${series} ${p}`;
       if (!this.periods.has(key)) this.periods.set(key, { skipped: [], vintages: [] });
@@ -73,49 +95,69 @@ export class FakeChain {
     const bet = ({ id, user }: Who) => topics("bet", id, user);
     const claimed = ({ id, user }: Who) => topics("claimed", id, user);
     const settled = ({ id }: { id: bigint }) => topics("settled", id);
-    const proposed = (k: { series: string; period: number; label: string }) => topics("proposed", k.series, k.period, k.label);
+    const proposed = (k: { series: string; period: number; label: string }) =>
+      topics("proposed", k.series, k.period, k.label);
 
     const marketClient = () => ({
       market_count: () => () => BigInt(this.markets.size),
-      create: ({ creator, terms }: { creator: string; terms: Terms }) => () => {
-        const id = BigInt(this.markets.size);
-        this.open(Number(id), [], creator, terms);
-        emit(created({ id }));
-        return id;
-      },
-      bet: ({ id, user, side, amount }: Who & { side: Side; amount: bigint }) => () => {
-        const m = market(id);
-        const p = position(id, user);
-        const [stake, pool] = side.tag === "Yes" ? (["yes", "yes_pool"] as const) : (["no", "no_pool"] as const);
-        this.positions.set(`${id} ${user}`, { ...p, [stake]: p[stake] + amount });
-        m[pool] += amount;
-        emit(bet({ id, user }));
-      },
-      market: ({ id }: { id: bigint }) => () => {
-        const m = market(id);
-        if (m.state.tag === "Open" || this.behind === 0) return { ...m };
-        this.behind--;
-        return { ...m, state: { tag: "Open" } };
-      },
-      position: ({ id, user }: Who) => () => ({ ...position(id, user) }),
-      settle: ({ id }: { id: bigint }) => () => {
-        const m = market(id);
-        if (m.state.tag !== "Open") refuse("settle", "AlreadySettled");
-        const out = this.outcomes.get(id);
-        if (!out || Date.now() < (out.from ?? 0)) return refuse("settle", "NotReady");
-        m.state = out.state;
-        emit(settled({ id }));
-      },
-      claim: ({ id, user }: Who) => () => {
-        const p = position(id, user);
-        if (p.claimed) refuse("claim", "AlreadyClaimed");
-        this.positions.set(`${id} ${user}`, { ...p, claimed: true });
-        emit(claimed({ id, user }));
-        const m = market(id);
-        const stake = m.state.tag === "Void" ? p.yes + p.no : m.state.tag === "Resolved" && m.state.values[0].tag === "Yes" ? p.yes : p.no;
-        const pool = m.state.tag === "Resolved" && m.state.values[0].tag === "Yes" ? m.yes_pool : m.no_pool;
-        return m.state.tag === "Void" ? stake : (stake * (m.yes_pool + m.no_pool)) / pool;
-      },
+      create:
+        ({ creator, terms }: { creator: string; terms: Terms }) =>
+        () => {
+          const id = BigInt(this.markets.size);
+          this.open(Number(id), [], creator, terms);
+          emit(created({ id }));
+          return id;
+        },
+      bet:
+        ({ id, user, side, amount }: Who & { side: Side; amount: bigint }) =>
+        () => {
+          const m = market(id);
+          const p = position(id, user);
+          const [stake, pool] =
+            side.tag === "Yes" ? (["yes", "yes_pool"] as const) : (["no", "no_pool"] as const);
+          this.positions.set(`${id} ${user}`, { ...p, [stake]: p[stake] + amount });
+          m[pool] += amount;
+          emit(bet({ id, user }));
+        },
+      market:
+        ({ id }: { id: bigint }) =>
+        () => {
+          const m = market(id);
+          if (m.state.tag === "Open" || this.behind === 0) return { ...m };
+          this.behind--;
+          return { ...m, state: { tag: "Open" } };
+        },
+      position:
+        ({ id, user }: Who) =>
+        () => ({ ...position(id, user) }),
+      settle:
+        ({ id }: { id: bigint }) =>
+        () => {
+          const m = market(id);
+          if (m.state.tag !== "Open") refuse("settle", "AlreadySettled");
+          const out = this.outcomes.get(id);
+          if (!out || Date.now() < (out.from ?? 0)) return refuse("settle", "NotReady");
+          m.state = out.state;
+          emit(settled({ id }));
+        },
+      claim:
+        ({ id, user }: Who) =>
+        () => {
+          const p = position(id, user);
+          if (p.claimed) refuse("claim", "AlreadyClaimed");
+          this.positions.set(`${id} ${user}`, { ...p, claimed: true });
+          emit(claimed({ id, user }));
+          const m = market(id);
+          const stake =
+            m.state.tag === "Void"
+              ? p.yes + p.no
+              : m.state.tag === "Resolved" && m.state.values[0].tag === "Yes"
+                ? p.yes
+                : p.no;
+          const pool =
+            m.state.tag === "Resolved" && m.state.values[0].tag === "Yes" ? m.yes_pool : m.no_pool;
+          return m.state.tag === "Void" ? stake : (stake * (m.yes_pool + m.no_pool)) / pool;
+        },
       createdEventFilter: created,
       betEventFilter: bet,
       settledEventFilter: settled,
@@ -123,22 +165,36 @@ export class FakeChain {
     });
     const oracleClient = () => ({
       period: (k: { series: string; period: number }) => () => structuredClone(period(k)),
-      propose: ({ series, period: p, v }: { series: string; period: number; v: VintageInput }) => () => {
-        const held = period({ series, period: p }).vintages;
-        if (held.some((x) => x.input.label === v.label)) refuse("propose", "LabelExists");
-        held.push({ attempt: 0, challenger: null, finalizes_at: 0n, input: v, proposed_at: 0n, status: { tag: "Proposed", values: undefined } });
-        emit(proposed({ series, period: p, label: v.label }));
-      },
+      propose:
+        ({ series, period: p, v }: { series: string; period: number; v: VintageInput }) =>
+        () => {
+          const held = period({ series, period: p }).vintages;
+          if (held.some((x) => x.input.label === v.label)) refuse("propose", "LabelExists");
+          held.push({
+            attempt: 0,
+            challenger: null,
+            finalizes_at: 0n,
+            input: v,
+            proposed_at: 0n,
+            status: { tag: "Proposed", values: undefined },
+          });
+          emit(proposed({ series, period: p, label: v.label }));
+        },
       proposedEventFilter: proposed,
     });
-    const record = (label: string, hash: string) => ({ label, hash, at: "2026-12-28T12:00:00.000Z" });
+    const record = (label: string, hash: string) => ({
+      label,
+      hash,
+      at: "2026-12-28T12:00:00.000Z",
+    });
     return {
       marketClient,
       oracleClient,
       read: async (_what: string, call: Call<unknown>) => call(),
       send: async (_net: unknown, label: string, call: Call<unknown>) => {
         const { hash, result } = this.submit(label, call);
-        // The later a transaction, the later its answer: a caller that doesn't wait for all of them is found out.
+        // The later a transaction, the later its answer: a caller that doesn't wait for all of them
+        // is found out.
         for (let turns = 20 * this.sent.length; turns > 0; turns--) await Promise.resolve();
         return { record: record(label, hash), result };
       },

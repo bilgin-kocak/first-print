@@ -3,7 +3,17 @@
  * still to do. A call can go through although its answer gets lost, so a run
  * that was cut off is just repeated: what it finds done, it only writes down.
  */
-import { ContractCallError, askUntil, eventTx, marketClient, payout, read, send, type MarketRecord, type TxRecord } from "@first-print/chain";
+import {
+  ContractCallError,
+  askUntil,
+  eventTx,
+  marketClient,
+  payout,
+  read,
+  send,
+  type MarketRecord,
+  type TxRecord,
+} from "@first-print/chain";
 import { showJson, txLine, type OpsContext } from "./ops";
 
 const ASK_AGAIN_MS = 10_000;
@@ -14,7 +24,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
  * contract isn't ready, then claims for every winning bet, or for every bet
  * when the market is void.
  */
-export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { waitUntil?: number } = {}): Promise<void> {
+export async function settleAndClaim(
+  ctx: OpsContext,
+  m: MarketRecord,
+  opts: { waitUntil?: number } = {},
+): Promise<void> {
   const { file, net, keys, log } = ctx;
   const contract = file.contract("market").id;
   const id = BigInt(m.id);
@@ -27,7 +41,9 @@ export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { w
     let tx: TxRecord | undefined;
     if (market.state.tag === "Open") {
       try {
-        tx = (await send(net, label, marketClient(net, contract, keys.keypair("admin")).settle({ id }))).record;
+        tx = (
+          await send(net, label, marketClient(net, contract, keys.keypair("admin")).settle({ id }))
+        ).record;
         file.record(tx);
       } catch (e) {
         if (!(e instanceof ContractCallError && e.contractError === "NotReady")) throw e;
@@ -46,13 +62,21 @@ export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { w
       // By an earlier run, or by somebody else: anyone may settle a market.
       tx = await eventTx(net, contract, reader.settledEventFilter({ id }), label);
     }
-    m.settle = { state: showJson(market.state), answer: showJson(market.answer), ...(tx ? { tx: tx.hash } : {}) };
+    m.settle = {
+      state: showJson(market.state),
+      answer: showJson(market.answer),
+      ...(tx ? { tx: tx.hash } : {}),
+    };
     file.save();
-    log(`market #${m.id} settled: ${m.settle.state}, oracle answer ${m.settle.answer}; ${tx ? txLine(tx) : "transaction unknown"}`);
+    log(
+      `market #${m.id} settled: ${m.settle.state}, oracle answer ${m.settle.answer}; ${tx ? txLine(tx) : "transaction unknown"}`,
+    );
   }
 
   const { state } = market;
-  const owed = m.bets.filter((b) => state.tag === "Void" || (state.tag === "Resolved" && state.values[0].tag === b.side));
+  const owed = m.bets.filter(
+    (b) => state.tag === "Void" || (state.tag === "Resolved" && state.values[0].tag === b.side),
+  );
   for (const { role } of owed) {
     if (m.claims.some((c) => c.role === role)) continue;
     const label = `claim market #${m.id} for ${role}`;
@@ -70,15 +94,26 @@ export async function settleAndClaim(ctx: OpsContext, m: MarketRecord, opts: { w
     m.claims.push({ role, amount: amount.toString(), ...(tx ? { tx: tx.hash } : {}) });
     if (tx) file.record(tx);
     else file.save();
-    log(`${role} claimed ${amount} stroops from market #${m.id}; ${tx ? txLine(tx) : "transaction unknown"}`);
+    log(
+      `${role} claimed ${amount} stroops from market #${m.id}; ${tx ? txLine(tx) : "transaction unknown"}`,
+    );
   }
 }
 
-/** Settles each of these markets that its contract lets it settle. One that fails doesn't hold up the others. */
-export async function settleAll(ctx: OpsContext, markets: readonly MarketRecord[], waitUntil?: number): Promise<void> {
+/**
+ * Settles each of these markets that its contract lets it settle. One that fails doesn't hold up
+ * the others.
+ */
+export async function settleAll(
+  ctx: OpsContext,
+  markets: readonly MarketRecord[],
+  waitUntil?: number,
+): Promise<void> {
   const failed: string[] = [];
   for (const m of markets) {
-    await settleAndClaim(ctx, m, { waitUntil }).catch((e: Error) => failed.push(`market #${m.id}: ${e.message}`));
+    await settleAndClaim(ctx, m, { waitUntil }).catch((e: Error) =>
+      failed.push(`market #${m.id}: ${e.message}`),
+    );
   }
   if (failed.length) throw new Error(failed.join("; "));
 }

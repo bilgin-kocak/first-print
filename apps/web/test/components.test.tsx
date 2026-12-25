@@ -19,14 +19,26 @@ const chain = vi.hoisted(() => ({
   readMarket: vi.fn<() => Promise<Market>>(),
   readResolution: vi.fn(async (): Promise<Resolution> => ({ tag: "Pending", values: undefined })),
 }));
-vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<object>()), ...chain }));
+vi.mock("../src/chain", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  ...chain,
+}));
 
 const horizon = vi.hoisted(() => ({ latestPostings: vi.fn(async (): Promise<unknown[]> => []) }));
-vi.mock("../src/horizon", async (importOriginal) => ({ ...(await importOriginal<object>()), ...horizon }));
+vi.mock("../src/horizon", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  ...horizon,
+}));
 
 function attested(label: string, value: bigint): Vintage {
   const v = vintage(label, value, "00".repeat(32), { tag: "Proposed", values: undefined }, 1n);
-  return { ...v, input: { ...v.input, anchor: { ...v.input.anchor, ledger: 0, tier: { tag: "AttestedOnly", values: undefined } } } };
+  return {
+    ...v,
+    input: {
+      ...v.input,
+      anchor: { ...v.input.anchor, ledger: 0, tier: { tag: "AttestedOnly", values: undefined } },
+    },
+  };
 }
 
 const adv = posting("43eb3ff0");
@@ -35,8 +47,30 @@ const second = posting("1380dc13");
 const deployment = deploymentOf({
   contracts: { market: { id: "CMARKET", deploy_tx: "d2" } },
   vintages: [
-    { series: "US_REAL_GDP_SAAR", period: 20263, label: "ADV", attempt: 0, value: "34", released_at: 1793277000, doc_sha256: adv.memo_hex, tier: "GovAnchored", commerce_tx: adv.tx_hash, propose_tx: "a".repeat(64) },
-    { series: "US_REAL_GDP_SAAR", period: 20263, label: "SECOND", attempt: 0, value: "43", released_at: 1795613400, doc_sha256: second.memo_hex, tier: "GovAnchored", commerce_tx: second.tx_hash, propose_tx: "b".repeat(64) },
+    {
+      series: "US_REAL_GDP_SAAR",
+      period: 20263,
+      label: "ADV",
+      attempt: 0,
+      value: "34",
+      released_at: 1793277000,
+      doc_sha256: adv.memo_hex,
+      tier: "GovAnchored",
+      commerce_tx: adv.tx_hash,
+      propose_tx: "a".repeat(64),
+    },
+    {
+      series: "US_REAL_GDP_SAAR",
+      period: 20263,
+      label: "SECOND",
+      attempt: 0,
+      value: "43",
+      released_at: 1795613400,
+      doc_sha256: second.memo_hex,
+      tier: "GovAnchored",
+      commerce_tx: second.tx_hash,
+      propose_tx: "b".repeat(64),
+    },
   ],
   markets: [
     {
@@ -55,11 +89,21 @@ const deployment = deploymentOf({
         { role: "bettor-yes", side: "Yes", amount: "500000000", tx: "d".repeat(64) },
         { role: "bettor-no", side: "No", amount: "500000000", tx: "e".repeat(64) },
       ],
-      settle: { state: '{"tag":"Resolved","values":[{"tag":"No"}]}', answer: "", tx: "f".repeat(64) },
+      settle: {
+        state: '{"tag":"Resolved","values":[{"tag":"No"}]}',
+        answer: "",
+        tx: "f".repeat(64),
+      },
       claims: [{ role: "bettor-no", amount: "1000000000", tx: "9".repeat(64) }],
     },
   ],
-  demo_steps: [{ step: "4b", what: "Re-propose Q3 ADV as 4.1%", outcome: "rejected by the contract: LabelExists" }],
+  demo_steps: [
+    {
+      step: "4b",
+      what: "Re-propose Q3 ADV as 4.1%",
+      outcome: "rejected by the contract: LabelExists",
+    },
+  ],
 });
 
 beforeEach(() => {
@@ -69,7 +113,13 @@ beforeEach(() => {
       args[2] === 20263
         ? [
             vintage("ADV", 34n, adv.tx_hash, { tag: "Proposed", values: undefined }, 1n),
-            vintage("SECOND", 43n, second.tx_hash, { tag: "Proposed", values: undefined }, 10n ** 12n),
+            vintage(
+              "SECOND",
+              43n,
+              second.tx_hash,
+              { tag: "Proposed", values: undefined },
+              10n ** 12n,
+            ),
           ]
         : args[1] === "US_PAYEMS_CHG" && args[2] === 202506
           ? [attested("FIRST", 147n), attested("REV1", 14n)]
@@ -99,7 +149,9 @@ describe("VersionCard", () => {
     render(<VersionCard row={row} now={0n} />);
     expect(screen.getByText("4.3%")).toBeTruthy();
     expect(screen.getByText("BEA 26–50")).toBeTruthy();
-    expect(screen.getByText("PCE prices").nextElementSibling?.textContent).toBe("2.1%, in the same document");
+    expect(screen.getByText("PCE prices").nextElementSibling?.textContent).toBe(
+      "2.1%, in the same document",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
     await screen.findByText("Matches the Commerce Department’s posting");
     expect(screen.getAllByRole("img", { name: "passed" })).toHaveLength(3);
@@ -110,11 +162,15 @@ describe("VersionCard", () => {
   it("doesn't call a check that couldn't finish a mismatch", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const file = "gdp3q26-2nd.pdf";
-    mockFetch((u) => (u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined));
+    mockFetch((u) =>
+      u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined,
+    );
     const { container } = render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
     fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
     await screen.findByText("Not verified: the check couldn’t finish");
-    expect(screen.getByText("Commerce posting").nextElementSibling?.textContent).toBe("couldn’t be read: Horizon has no record of that transaction");
+    expect(screen.getByText("Commerce posting").nextElementSibling?.textContent).toBe(
+      "couldn’t be read: Horizon has no record of that transaction",
+    );
     expect(screen.queryByText(/match/i)).toBeNull();
     expect(container.textContent).not.toMatch(/https?:/);
   });
@@ -123,12 +179,20 @@ describe("VersionCard", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const file = "gdp3q26-2nd.pdf";
     let answers = 0;
-    mockFetch((u) => (u.endsWith(`pdf/${file}`) && ++answers === 1 ? new Response("", { status: 503 }) : undefined), ...postingRoutes(file, fixturePdf(file), second));
+    mockFetch(
+      (u) =>
+        u.endsWith(`pdf/${file}`) && ++answers === 1
+          ? new Response("", { status: 503 })
+          : undefined,
+      ...postingRoutes(file, fixturePdf(file), second),
+    );
     render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
     fireEvent.click(screen.getByRole("button", { name: "Verify in your browser" }));
     await screen.findByText("Not verified: the PDF couldn’t be read. Try again.");
     fireEvent.click(screen.getByRole("button", { name: "Verify again" }));
-    expect(screen.getByRole("button", { name: "Verifying…" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: "Verifying…" }).getAttribute("aria-disabled")).toBe(
+      "true",
+    );
     expect(screen.queryByText(/^Not verified/)).toBeNull();
     await screen.findByText("Matches the Commerce Department’s posting");
   });
@@ -146,7 +210,11 @@ describe("VersionCard", () => {
     render(<VersionCard row={versionRows(20263)[2]!} now={0n} />);
     expect(screen.getByText("Not yet")).toBeTruthy();
     expect(screen.getByText("No Commerce hash yet")).toBeTruthy();
-    expect(screen.getByText(/^BEA published 4\.3% on Dec 23, 2026\. The oracle holds no value until Commerce posts/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^BEA published 4\.3% on Dec 23, 2026\. The oracle holds no value until Commerce posts/,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -159,7 +227,11 @@ describe("VersionCard", () => {
     render(<VersionCard row={versionRows(20252)[0]!} now={0n} />);
     expect(screen.getByText("No record")).toBeTruthy();
     expect(screen.getByText("No Commerce hash")).toBeTruthy();
-    expect(screen.getByText(/^BEA published 3\.0% on Jul 30, 2025, before Commerce began posting hashes\. There is none/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^BEA published 3\.0% on Jul 30, 2025, before Commerce began posting hashes\. There is none/,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/until Commerce posts|yet/i)).toBeNull();
   });
 
@@ -168,14 +240,24 @@ describe("VersionCard", () => {
     const third = versionRows(20263)[2]!;
     const proposed = { tag: "Proposed", values: undefined } as const;
     const card = (row: VersionRow, records: Vintage[] | undefined, why?: string) => {
-      const chain = why ? ({ state: "failed", why } as const) : records ? ({ state: "ok", value: records } as const) : ({ state: "loading" } as const);
-      return render(<VersionCard row={row} deployment={deployment} now={now} chain={chain} />).container;
+      const chain = why
+        ? ({ state: "failed", why } as const)
+        : records
+          ? ({ state: "ok", value: records } as const)
+          : ({ state: "loading" } as const);
+      return render(<VersionCard row={row} deployment={deployment} now={now} chain={chain} />)
+        .container;
     };
 
     it.each([
       ["Proposed", proposed, now + 3_000n, "Open to challenge for another 50 minutes."],
       ["Proposed", proposed, now + 25n, "Open to challenge for another 25 s."],
-      ["Disputed", { tag: "Disputed", values: undefined } as const, now + 3_000n, "Someone challenged it. Until that is decided, it settles nothing."],
+      [
+        "Disputed",
+        { tag: "Disputed", values: undefined } as const,
+        now + 3_000n,
+        "Someone challenged it. Until that is decided, it settles nothing.",
+      ],
       ["On record for good", proposed, now - 1n, undefined],
     ])("shows a version that only the oracle knows: %s", (text, status, finalizesAt, note) => {
       const tx = "ab".repeat(32);
@@ -183,14 +265,21 @@ describe("VersionCard", () => {
       expect(screen.getByText("4.3%")).toBeTruthy();
       expect(screen.getByText(text)).toBeTruthy();
       if (note) expect(screen.getByText(note)).toBeTruthy();
-      expect(screen.getByText("Posted").nextElementSibling?.querySelector("a")?.getAttribute("href")).toContain(tx);
-      expect(screen.getByText(/^This page has no copy of the document\./).textContent).toContain("pnpm fp verify 1970-01-01");
+      expect(
+        screen.getByText("Posted").nextElementSibling?.querySelector("a")?.getAttribute("href"),
+      ).toContain(tx);
+      expect(screen.getByText(/^This page has no copy of the document\./).textContent).toContain(
+        "pnpm fp verify 1970-01-01",
+      );
       expect(el.textContent).not.toMatch(/differs|holds no value|No Commerce/);
       expect(el.querySelector("canvas")).toBeTruthy();
     });
 
     it("doesn't claim to know what an oracle holds that can't be read", () => {
-      for (const [why, text] of [["rpc down", "Oracle unreachable"], [undefined, "Reading the oracle"]] as const) {
+      for (const [why, text] of [
+        ["rpc down", "Oracle unreachable"],
+        [undefined, "Reading the oracle"],
+      ] as const) {
         const el = card(third, undefined, why);
         expect(screen.getByText(text)).toBeTruthy();
         expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
@@ -200,7 +289,9 @@ describe("VersionCard", () => {
     });
 
     it("doesn't wait for a hash that has come, when the record of it was thrown out", () => {
-      const el = card(third, [vintage("THIRD", 99n, "ab".repeat(32), { tag: "Voided", values: undefined })]);
+      const el = card(third, [
+        vintage("THIRD", 99n, "ab".repeat(32), { tag: "Voided", values: undefined }),
+      ]);
       expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
       expect(screen.getByText("The oracle holds no value for this version now.")).toBeTruthy();
       expect(el.textContent).not.toMatch(/until Commerce/);
@@ -208,7 +299,9 @@ describe("VersionCard", () => {
 
     it("shows a version that was recorded after this copy of the page's documents", () => {
       const record = { ...deployment.vintages[0]!, period: 20263, label: "THIRD", value: "43" };
-      card({ ...third, records: [record] }, [vintage("THIRD", 43n, record.commerce_tx!, proposed, 1n)]);
+      card({ ...third, records: [record] }, [
+        vintage("THIRD", 43n, record.commerce_tx!, proposed, 1n),
+      ]);
       expect(screen.getByText("On record for good")).toBeTruthy();
       expect(screen.getByText(/^This page has no copy of the document\./)).toBeTruthy();
     });
@@ -225,7 +318,10 @@ describe("VersionCard", () => {
       cleanup();
 
       // Proposed again, with the right figure this time.
-      card({ ...q2, records: [record] }, [voided, { ...vintage("ADV", 15n, adv.tx_hash, proposed, 1n), attempt: 1 }]);
+      card({ ...q2, records: [record] }, [
+        voided,
+        { ...vintage("ADV", 15n, adv.tx_hash, proposed, 1n), attempt: 1 },
+      ]);
       expect(screen.getByText("On record for good")).toBeTruthy();
       expect(screen.getByText("Attempt 0: 9.9%, voided after a challenge")).toBeTruthy();
     });
@@ -244,16 +340,20 @@ describe("App", () => {
     const secondCard = screen.getByRole("article", { name: "SECOND 20263" });
     await within(advCard).findByText("On record for good");
     await within(secondCard).findByText("Proposed");
-    expect(within(screen.getByRole("article", { name: "THIRD 20263" })).getByText("No Commerce hash yet")).toBeTruthy();
+    expect(
+      within(screen.getByRole("article", { name: "THIRD 20263" })).getByText(
+        "No Commerce hash yet",
+      ),
+    ).toBeTruthy();
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_REAL_GDP_SAAR", 20263);
 
     const market = screen.getByRole("article", { name: "market 0" });
     await within(market).findByText("The oracle answered ADV 3.4%, so NO won.");
     expect(within(market).getByText("NO")).toBeTruthy();
     expect(within(market).getByText("First print")).toBeTruthy();
-    expect(within(market).getByText("bettor-no claimed 100 XLM").closest("a")?.getAttribute("href")).toBe(
-      `https://stellar.expert/explorer/testnet/tx/${"9".repeat(64)}`,
-    );
+    expect(
+      within(market).getByText("bettor-no claimed 100 XLM").closest("a")?.getAttribute("href"),
+    ).toBe(`https://stellar.expert/explorer/testnet/tx/${"9".repeat(64)}`);
     expect(screen.getByText("rejected by the contract: LabelExists")).toBeTruthy();
   });
 
@@ -267,7 +367,11 @@ describe("App", () => {
     ];
     const settled = await chain.readMarket();
     for (const [answer, why] of outcomes) {
-      chain.readMarket.mockResolvedValue({ ...settled, answer, state: { tag: "Void", values: undefined } });
+      chain.readMarket.mockResolvedValue({
+        ...settled,
+        answer,
+        state: { tag: "Void", values: undefined },
+      });
       render(<App deployments={[deployment]} />);
       const market = screen.getByRole("article", { name: "market 0" });
       await within(market).findByText(`${why}, so everyone gets their stake back.`);
@@ -283,8 +387,16 @@ describe("App", () => {
       ["US_PAYEMS_CHG", ["FIRST", 147n], "FIRST +147K"],
     ] as const;
     for (const [series, [label, value], text] of answers) {
-      chain.readMarket.mockResolvedValue({ ...settled, answer: { tag: "Answered", values: [{ tag: "Ready", values: [value, label, 1n] }] } });
-      render(<Markets deployments={[{ ...deployment, markets: [{ ...deployment.markets[0]!, series }] }]} now={0n} />);
+      chain.readMarket.mockResolvedValue({
+        ...settled,
+        answer: { tag: "Answered", values: [{ tag: "Ready", values: [value, label, 1n] }] },
+      });
+      render(
+        <Markets
+          deployments={[{ ...deployment, markets: [{ ...deployment.markets[0]!, series }] }]}
+          now={0n}
+        />,
+      );
       expect(await screen.findByText(`The oracle answered ${text}, so NO won.`)).toBeTruthy();
       cleanup();
     }
@@ -292,7 +404,11 @@ describe("App", () => {
 
   it("says what an open market waits for, also once its deadline has passed", async () => {
     const m = deployment.markets[0]!;
-    chain.readMarket.mockResolvedValue({ ...(await chain.readMarket()), answer: { tag: "NotAsked", values: undefined }, state: { tag: "Open", values: undefined } });
+    chain.readMarket.mockResolvedValue({
+      ...(await chain.readMarket()),
+      answer: { tag: "NotAsked", values: undefined },
+      state: { tag: "Open", values: undefined },
+    });
     const said = async (now: number) => {
       render(<Markets deployments={[deployment]} now={BigInt(now)} />);
       await screen.findByText("OPEN");
@@ -300,36 +416,61 @@ describe("App", () => {
       cleanup();
       return text;
     };
-    expect(await said(m.betting_closes_at - 1)).toContain("Betting closes Dec 20, 2026, 20:53 UTC. If the figure isn’t final by Dec 20, 2026, 21:51 UTC, everyone gets their stake back.");
-    expect(await said(m.betting_closes_at)).toContain("Betting is closed. If the figure isn’t final by");
-    expect(await said(m.resolve_by)).toContain("Its deadline has passed, and anyone can settle it.");
+    expect(await said(m.betting_closes_at - 1)).toContain(
+      "Betting closes Dec 20, 2026, 20:53 UTC. If the figure isn’t final by Dec 20, 2026, 21:51 UTC, everyone gets their stake back.",
+    );
+    expect(await said(m.betting_closes_at)).toContain(
+      "Betting is closed. If the figure isn’t final by",
+    );
+    expect(await said(m.resolve_by)).toContain(
+      "Its deadline has passed, and anyone can settle it.",
+    );
   });
 
   it("keeps the recorded outcome and says so when a market can't be read", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     chain.readMarket.mockRejectedValue(new Error("rpc down"));
     render(<Markets deployments={[deployment]} now={0n} />);
-    expect(await screen.findByText("The market couldn’t be read just now: the network gave no clear answer")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "The market couldn’t be read just now: the network gave no clear answer",
+      ),
+    ).toBeTruthy();
     expect(screen.getByText("As recorded when it settled.")).toBeTruthy();
     expect(screen.queryByText(/rpc down/)).toBeNull();
   });
 
   it("lists the contracts of a run, the swap's too when it has one", () => {
     const { contracts } = deployment;
-    render(<App deployments={[{ ...deployment, contracts: { ...contracts, swap: { id: "CSWAP", deploy_tx: "d3" } } }]} />);
+    render(
+      <App
+        deployments={[
+          { ...deployment, contracts: { ...contracts, swap: { id: "CSWAP", deploy_tx: "d3" } } },
+        ]}
+      />,
+    );
     const list = within(screen.getByRole("region", { name: "Don’t take the page’s word for it" }));
-    expect(["CORACLE", "CMARKET", "CSWAP"].map((id) => list.getByText(id).closest("a")?.getAttribute("href"))).toEqual(
-      ["CORACLE", "CMARKET", "CSWAP"].map((id) => `https://stellar.expert/explorer/testnet/contract/${id}`),
+    expect(
+      ["CORACLE", "CMARKET", "CSWAP"].map((id) =>
+        list.getByText(id).closest("a")?.getAttribute("href"),
+      ),
+    ).toEqual(
+      ["CORACLE", "CMARKET", "CSWAP"].map(
+        (id) => `https://stellar.expert/explorer/testnet/contract/${id}`,
+      ),
     );
   });
 
   it("says how to check that the live contracts run the code on GitHub", () => {
     render(<App deployments={[deployment]} />);
-    const check = screen.getByRole("heading", { name: "Is it the code on GitHub?" }).nextElementSibling as HTMLElement;
-    expect(within(check).getByRole("link", { name: "two commands check it" }).getAttribute("href")).toBe(
-      "https://github.com/bilgin-kocak/first-print#check-that-the-live-oracle-runs-this-code",
+    const check = screen.getByRole("heading", { name: "Is it the code on GitHub?" })
+      .nextElementSibling as HTMLElement;
+    expect(
+      within(check).getByRole("link", { name: "two commands check it" }).getAttribute("href"),
+    ).toBe("https://github.com/bilgin-kocak/first-print#check-that-the-live-oracle-runs-this-code");
+    expect(readFileSync(resolve(__dirname, "../../../README.md"), "utf8")).toContain(
+      "\n### Check that the live oracle runs this code\n",
     );
-    expect(readFileSync(resolve(__dirname, "../../../README.md"), "utf8")).toContain("\n### Check that the live oracle runs this code\n");
   });
 
   it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
@@ -340,22 +481,36 @@ describe("App", () => {
     expect(within(first).getByText("+147K")).toBeTruthy();
     expect(within(first).getByText("attested-only")).toBeTruthy();
     expect(within(first).getByText("none published")).toBeTruthy();
-    expect(within(first).getByText("ALFRED vintage 2025-07-03").closest("a")?.getAttribute("href")).toContain(
-      "alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03",
-    );
+    expect(
+      within(first).getByText("ALFRED vintage 2025-07-03").closest("a")?.getAttribute("href"),
+    ).toContain("alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03");
     const bench = within(section).getByRole("article", { name: "BENCH 202506" });
     expect(within(bench).getByText("−20K")).toBeTruthy();
     expect(within(bench).getByText("Not on this oracle")).toBeTruthy();
     expect(within(section).getAllByText("attested-only")).toHaveLength(4);
-    expect(section.textContent).toContain("Kalshi asked the same thing, and its rule named that month’s own report. It paid YES on 147,000 the same day, after 151,476 contracts.");
-    expect(within(section).getByRole("link", { name: /Kalshi API record/ }).getAttribute("href")).toMatch(/historical\/markets\/KXPAYROLLS-25JUN-T0$/);
+    expect(section.textContent).toContain(
+      "Kalshi asked the same thing, and its rule named that month’s own report. It paid YES on 147,000 the same day, after 151,476 contracts.",
+    );
+    expect(
+      within(section)
+        .getByRole("link", { name: /Kalshi API record/ })
+        .getAttribute("href"),
+    ).toMatch(/historical\/markets\/KXPAYROLLS-25JUN-T0$/);
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_PAYEMS_CHG", 202506);
     // The question box asks the first deployment, and this one has no record of the month.
     expect(within(section).queryByRole("link", { name: "Ask the oracle about it" })).toBeNull();
     cleanup();
-    const record = { ...deployment.vintages[0]!, series: "US_PAYEMS_CHG", period: 202506, label: "FIRST", value: "147" };
+    const record = {
+      ...deployment.vintages[0]!,
+      series: "US_PAYEMS_CHG",
+      period: 202506,
+      label: "FIRST",
+      value: "147",
+    };
     render(<App deployments={[{ ...deployment, vintages: [...deployment.vintages, record] }]} />);
-    const link = within(openFold("Jobs figures flip too")).getByRole("link", { name: "Ask the oracle about it" });
+    const link = within(openFold("Jobs figures flip too")).getByRole("link", {
+      name: "Ask the oracle about it",
+    });
     expect(link.getAttribute("href")).toBe("#ask=US_PAYEMS_CHG/202506");
   });
 
@@ -368,11 +523,21 @@ describe("App", () => {
 
   it("switches quarters, without a frame of the one before", async () => {
     render(<App deployments={[deployment]} />);
-    await within(screen.getByRole("article", { name: "ADV 20263" })).findByText("On record for good");
+    await within(screen.getByRole("article", { name: "ADV 20263" })).findByText(
+      "On record for good",
+    );
     chain.readPeriod.mockReturnValue(new Promise(() => {}));
-    fireEvent.click(within(screen.getByRole("group", { name: "Quarter" })).getByRole("button", { name: "Q1 2026" }));
-    await waitFor(() => expect(chain.readPeriod).toHaveBeenLastCalledWith(deployment, "US_REAL_GDP_SAAR", 20261));
-    expect(within(screen.getByRole("article", { name: "ADV 20261" })).getByText("Reading the oracle")).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Quarter" })).getByRole("button", {
+        name: "Q1 2026",
+      }),
+    );
+    await waitFor(() =>
+      expect(chain.readPeriod).toHaveBeenLastCalledWith(deployment, "US_REAL_GDP_SAAR", 20261),
+    );
+    expect(
+      within(screen.getByRole("article", { name: "ADV 20261" })).getByText("Reading the oracle"),
+    ).toBeTruthy();
     expect(screen.getByText("2.0%")).toBeTruthy();
     expect(screen.getByText("1.6%")).toBeTruthy();
     expect(screen.getByText("2.1%")).toBeTruthy();
@@ -381,7 +546,8 @@ describe("App", () => {
   it("goes to the newest quarter when the picked one isn't on record", () => {
     const later = { ...deployment, vintages: [{ ...deployment.vintages[0]!, period: 20264 }] };
     const { rerender } = render(<Timeline deployment={later} now={0n} />);
-    const quarter = (name: string) => within(screen.getByRole("group", { name: "Quarter" })).queryByRole("button", { name });
+    const quarter = (name: string) =>
+      within(screen.getByRole("group", { name: "Quarter" })).queryByRole("button", { name });
     fireEvent.click(quarter("Q4 2026")!);
     expect(quarter("Q4 2026")!.getAttribute("aria-pressed")).toBe("true");
     rerender(<Timeline deployment={deployment} now={0n} />);
@@ -395,7 +561,6 @@ describe("App", () => {
     expect(screen.getByText("No deployment file in this build.")).toBeTruthy();
     expect(screen.getAllByText("No oracle in this build").length).toBeGreaterThan(0);
   });
-
 });
 
 describe("TamperPanel", () => {
@@ -405,29 +570,45 @@ describe("TamperPanel", () => {
     const original = fixturePdf("gdp3q26-adv.pdf");
     const edited = original.slice();
     edited[100] = edited[100]! ^ 0xff;
-    fireEvent.change(input, { target: { files: [new File([edited], "edited.pdf", { type: "application/pdf" })] } });
+    fireEvent.change(input, {
+      target: { files: [new File([edited], "edited.pdf", { type: "application/pdf" })] },
+    });
     await screen.findByText("No match");
-    fireEvent.change(input, { target: { files: [new File([original], "gdp3q26-adv.pdf", { type: "application/pdf" })] } });
+    fireEvent.change(input, {
+      target: { files: [new File([original], "gdp3q26-adv.pdf", { type: "application/pdf" })] },
+    });
     await screen.findByText("Matches");
     expect(screen.getByText(", BEA’s advance estimate for Q3 2026")).toBeTruthy();
   });
 
   it("refuses the BEA file whose hash Commerce never posted, and shows both hashes", async () => {
     const file = "gdp3q25-updated.pdf";
-    mockFetch((u) => (u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined));
+    mockFetch((u) =>
+      u.endsWith(`pdf/${file}`) ? new Response(fixturePdf(file).slice().buffer) : undefined,
+    );
     render(<TamperPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Check a real mismatch" }));
     await screen.findByText("No match");
     const p = posting("f9e7e6c0");
     expect(screen.getByText(p.memo_hex)).toBeTruthy();
-    expect(screen.getByText("d63fc0840287f50502d90431aceb411a8e197b7c0b2e6d44ea0a165f0a06dd10")).toBeTruthy();
-    expect(screen.getByText("posting").getAttribute("href")).toBe(`https://stellar.expert/explorer/public/tx/${p.tx_hash}`);
-    expect(screen.getByText(/BEA’s server dates this copy Jan 22, 2026, 16:24 UTC, after the posting/)).toBeTruthy();
+    expect(
+      screen.getByText("d63fc0840287f50502d90431aceb411a8e197b7c0b2e6d44ea0a165f0a06dd10"),
+    ).toBeTruthy();
+    expect(screen.getByText("posting").getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/public/tx/${p.tx_hash}`,
+    );
+    expect(
+      screen.getByText(/BEA’s server dates this copy Jan 22, 2026, 16:24 UTC, after the posting/),
+    ).toBeTruthy();
   });
 
   it("says which memos count: the committed ones, and newer ones if Horizon has any", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const says = (text: string) => screen.findByText((_, e) => e?.tagName === "P" && e.textContent.includes(`Commerce memos in this repo, ${text}.`));
+    const says = (text: string) =>
+      screen.findByText(
+        (_, e) =>
+          e?.tagName === "P" && e.textContent.includes(`Commerce memos in this repo, ${text}.`),
+      );
     render(<TamperPanel />);
     expect(await says("and Horizon shows nothing newer right now")).toBeTruthy();
     cleanup();
@@ -435,7 +616,9 @@ describe("TamperPanel", () => {
     render(<TamperPanel />);
     expect(await says("plus 1 newer posting read from Horizon just now")).toBeTruthy();
     cleanup();
-    horizon.latestPostings.mockRejectedValueOnce(new Error("Horizon answered 503 for https://horizon.stellar.org/accounts"));
+    horizon.latestPostings.mockRejectedValueOnce(
+      new Error("Horizon answered 503 for https://horizon.stellar.org/accounts"),
+    );
     render(<TamperPanel />);
     expect(await says("and Horizon can’t be reached, so only those count here")).toBeTruthy();
   });
@@ -443,14 +626,22 @@ describe("TamperPanel", () => {
   it("says so when a file can't be loaded, and lets the visitor try again", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const file = "gdp3q26-2nd.pdf";
-    const answers = [() => Promise.reject(new TypeError("Failed to fetch")), async () => new Response("", { status: 503 }), async () => new Response(fixturePdf(file).slice().buffer)];
-    vi.stubGlobal("fetch", (u: string) => (String(u).endsWith(`pdf/${file}`) ? answers.shift()!() : new Promise(() => {})));
+    const answers = [
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      async () => new Response("", { status: 503 }),
+      async () => new Response(fixturePdf(file).slice().buffer),
+    ];
+    vi.stubGlobal("fetch", (u: string) =>
+      String(u).endsWith(`pdf/${file}`) ? answers.shift()!() : new Promise(() => {}),
+    );
     render(<TamperPanel />);
     const check = screen.getByRole("button", { name: "Check BEA’s PDF" });
     for (let i = 0; i < 2; i++) {
       fireEvent.click(check);
       expect(check.getAttribute("aria-disabled")).toBe("true");
-      expect((await screen.findByRole("alert")).textContent).toBe(`${file} couldn’t be read. Try again.`);
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        `${file} couldn’t be read. Try again.`,
+      );
       await waitFor(() => expect(check.getAttribute("aria-disabled")).toBeNull());
     }
     fireEvent.click(check);

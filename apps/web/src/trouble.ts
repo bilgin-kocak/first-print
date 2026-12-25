@@ -1,4 +1,7 @@
-/** Errors in words a visitor can use. The errors' own texts carry addresses, whole keys and JSON, so those go to the console only. */
+/**
+ * Errors in words a visitor can use. The errors' own texts carry addresses, whole keys and JSON, so
+ * those go to the console only.
+ */
 import { ContractCallError, FriendbotError, TransactionFailedError } from "@first-print/chain/tx";
 import { HorizonNotFound } from "./horizon";
 
@@ -7,12 +10,15 @@ export function trouble(e: unknown): string {
   console.warn(e);
   if (e instanceof FriendbotError) return "friendbot, which makes the test accounts, didn’t answer";
   if (e instanceof ContractCallError) return `the contract answered ${e.contractError}`;
-  if (e instanceof TransactionFailedError && e.status === "FAILED") return "the transaction failed on the ledger";
+  if (e instanceof TransactionFailedError && e.status === "FAILED")
+    return "the transaction failed on the ledger";
   if (e instanceof HorizonNotFound) return "Horizon has no record of that transaction";
   return "the network gave no clear answer";
 }
 
-/** True if a call may have gone through all the same: it was sent, and what became of it is unknown. */
+/**
+ * True if a call may have gone through all the same: it was sent, and what became of it is unknown.
+ */
 export function unclear(e: unknown): boolean {
   if (e instanceof TransactionFailedError) return e.status !== "FAILED";
   return !(e instanceof FriendbotError || e instanceof ContractCallError);

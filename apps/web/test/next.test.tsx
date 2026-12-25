@@ -8,11 +8,29 @@ import { Header } from "../src/components/Header";
 import { Hero } from "../src/components/Hero";
 import { Markets } from "../src/components/Markets";
 import { Next } from "../src/components/Next";
-import { BET, accountLink, betting, chance, fromVisitors, gap, holding, isNext, keepAccount, nextPairs, openAccount, owed, pays, startWith } from "../src/next";
+import {
+  BET,
+  accountLink,
+  betting,
+  chance,
+  fromVisitors,
+  gap,
+  holding,
+  isNext,
+  keepAccount,
+  nextPairs,
+  openAccount,
+  owed,
+  pays,
+  startWith,
+} from "../src/next";
 import type { MarketChain } from "../src/open-market";
 import { live } from "./live";
 
-const [jobs, growth] = nextPairs(live) as [ReturnType<typeof nextPairs>[number], ReturnType<typeof nextPairs>[number]];
+const [jobs, growth] = nextPairs(live) as [
+  ReturnType<typeof nextPairs>[number],
+  ReturnType<typeof nextPairs>[number],
+];
 const START = 500_000_000n;
 const tag = <T extends string>(t: T) => ({ tag: t, values: undefined });
 const resolved = (side: Side["tag"]): State => ({ tag: "Resolved", values: [tag(side)] });
@@ -26,7 +44,8 @@ function fakeChain(over: Partial<MarketChain> = {}) {
   /** What the oracle has for a market once its figure is final. */
   const answers = new Map<bigint, State>();
   const at = (id: bigint) => {
-    if (!markets.has(id)) markets.set(id, { yes_pool: START, no_pool: START, state: tag("Open") } as Market);
+    if (!markets.has(id))
+      markets.set(id, { yes_pool: START, no_pool: START, state: tag("Open") } as Market);
     return markets.get(id)!;
   };
   const chain = {
@@ -67,9 +86,13 @@ const after = BigInt(jobs.closesAt + 60);
 const show = (chain: MarketChain, now = before) => {
   const chainFor = () => chain;
   const view = render(<Next deployment={live} now={now} chainFor={chainFor} />);
-  return { at: (now: bigint) => view.rerender(<Next deployment={live} now={now} chainFor={chainFor} />), ...view };
+  return {
+    at: (now: bigint) => view.rerender(<Next deployment={live} now={now} chainFor={chainFor} />),
+    ...view,
+  };
 };
-const row = (version: string) => within(screen.getByRole("article", { name: new RegExp(`^${version}`) }));
+const row = (version: string) =>
+  within(screen.getByRole("article", { name: new RegExp(`^${version}`) }));
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -91,18 +114,29 @@ describe("the pairs of markets", () => {
     ]);
     for (const p of [jobs, growth]) {
       const [first, later] = p.contests;
-      expect(later.record).toMatchObject({ question: p.question, betting_closes_at: p.closesAt, threshold: first.record.threshold, cmp: first.record.cmp });
+      expect(later.record).toMatchObject({
+        question: p.question,
+        betting_closes_at: p.closesAt,
+        threshold: first.record.threshold,
+        cmp: first.record.cmp,
+      });
       expect(Date.parse(first.releasedAt) / 1000 - p.closesAt).toBe(60);
       expect(Date.parse(later.releasedAt)).toBeGreaterThan(Date.parse(first.releasedAt));
       expect(first.record.policy).toBe("FirstPrint");
     }
-    expect([jobs, growth].map((p) => p.contests[1].version)).toEqual(["First revision", "Second estimate"]);
+    expect([jobs, growth].map((p) => p.contests[1].version)).toEqual([
+      "First revision",
+      "Second estimate",
+    ]);
   });
 
   it("ask what Kalshi's open markets ask, about the first version", () => {
     const above = openQuestions.questions.map((q) => Number(q.above));
     // Jobs are recorded in thousands, growth in tenths of a percent.
-    expect(above).toEqual([Number(jobs.contests[0].record.threshold) * 1000, Number(growth.contests[0].record.threshold) / 10]);
+    expect(above).toEqual([
+      Number(jobs.contests[0].record.threshold) * 1000,
+      Number(growth.contests[0].record.threshold) / 10,
+    ]);
     expect([jobs.kalshi, growth.kalshi]).toEqual(openQuestions.questions.map((q) => q.source_url));
   });
 
@@ -110,12 +144,20 @@ describe("the pairs of markets", () => {
     const one = { ...live, markets: live.markets.filter((m) => m !== jobs.contests[1].record) };
     expect(nextPairs(one).map((p) => p.period)).toEqual([20264]);
     expect(live.markets.filter(isNext)).toHaveLength(4);
-    render(<Markets deployments={[{ ...live, markets: live.markets.filter(isNext) }]} now={before} />);
+    render(
+      <Markets deployments={[{ ...live, markets: live.markets.filter(isNext) }]} now={before} />,
+    );
     expect(screen.queryAllByRole("article")).toHaveLength(0);
   });
 
   it("aren't shown for a deployment without them", () => {
-    const { container } = render(<Next deployment={{ ...live, markets: [] }} now={before} chainFor={() => fakeChain().chain} />);
+    const { container } = render(
+      <Next
+        deployment={{ ...live, markets: [] }}
+        now={before}
+        chainFor={() => fakeChain().chain}
+      />,
+    );
     expect(container.textContent).toBe("");
   });
 
@@ -131,12 +173,12 @@ describe("the pairs of markets", () => {
   });
 
   it("are linked from the top of the page while they take bets, and as markets afterwards", () => {
-    expect([betting(live, before), betting(live, BigInt(growth.closesAt)), betting({ ...live, markets: [] }, before), betting(undefined, before)]).toEqual([
-      "open",
-      "closed",
-      undefined,
-      undefined,
-    ]);
+    expect([
+      betting(live, before),
+      betting(live, BigInt(growth.closesAt)),
+      betting({ ...live, markets: [] }, before),
+      betting(undefined, before),
+    ]).toEqual(["open", "closed", undefined, undefined]);
     const links = (state: ReturnType<typeof betting>) => {
       const { container, unmount } = render(
         <>
@@ -163,7 +205,9 @@ describe("what a bet pays", () => {
     expect(owed(m, { yes: BET, no: 0n, claimed: true })).toBe(0n);
     expect(owed(m, { yes: 0n, no: BET, claimed: false })).toBe(0n);
     expect(owed({ ...m, state: tag("Open") }, { yes: BET, no: 0n, claimed: false })).toBe(0n);
-    expect(owed({ ...m, state: tag("Void") }, { yes: BET, no: BET, claimed: false })).toBe(2n * BET);
+    expect(owed({ ...m, state: tag("Void") }, { yes: BET, no: BET, claimed: false })).toBe(
+      2n * BET,
+    );
   });
 
   it("moves the odds", () => {
@@ -175,7 +219,12 @@ describe("what a bet pays", () => {
     const ours = { yes_pool: START, no_pool: START } as Market;
     expect(fromVisitors(jobs, {})).toBe(0n);
     expect(fromVisitors(jobs, { 13: { market: ours }, 14: {} })).toBe(0n);
-    expect(fromVisitors(jobs, { 13: { market: { ...ours, yes_pool: START + BET } }, 14: { market: { ...ours, no_pool: START + 2n * BET } } })).toBe(3n * BET);
+    expect(
+      fromVisitors(jobs, {
+        13: { market: { ...ours, yes_pool: START + BET } },
+        14: { market: { ...ours, no_pool: START + 2n * BET } },
+      }),
+    ).toBe(3n * BET);
   });
 });
 
@@ -218,7 +267,9 @@ describe("the visitor's account", () => {
     show(f.chain);
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
     const line = await screen.findByText(/This browser won’t store your test account/);
-    expect(line.textContent).toMatch(/Save the link to it \(copy\) before you close this tab, or you can’t collect\./);
+    expect(line.textContent).toMatch(
+      /Save the link to it \(copy\) before you close this tab, or you can’t collect\./,
+    );
     expect(await row("First print").findByText(/You bet 10 XLM on YES/)).toBeTruthy();
     // The link is there to keep even if the browser lets nothing be copied.
     const link = within(line).getByRole("link", { name: "the link to it" }).getAttribute("href")!;
@@ -282,7 +333,9 @@ describe("the visitor's account", () => {
     fireEvent(window, new HashChangeEvent("hashchange"));
     expect(row("First print").queryByText("You have 10 XLM on YES.")).toBeNull();
     expect(await row("First print").findByText("You have 10 XLM on NO.")).toBeTruthy();
-    expect(screen.getByText(/This browser keeps another test account. This one came with your link:/)).toBeTruthy();
+    expect(
+      screen.getByText(/This browser keeps another test account. This one came with your link:/),
+    ).toBeTruthy();
     // A link that holds no account changes nothing.
     window.location.hash = "#account=nonsense";
     fireEvent(window, new HashChangeEvent("hashchange"));
@@ -296,7 +349,9 @@ describe("Next", () => {
     show(f.chain);
     expect(screen.getByText("Did the US add more than 75,000 jobs in December 2026?")).toBeTruthy();
     expect(await row("First print").findByRole("img", { name: "YES 50%, NO 50%" })).toBeTruthy();
-    expect(row("First revision").getByRole("button", { name: /Bet NO/ }).textContent).toContain("10 pays 18.3 XLM");
+    expect(row("First revision").getByRole("button", { name: /Bet NO/ }).textContent).toContain(
+      "10 pays 18.3 XLM",
+    );
     fireEvent.click(screen.getByRole("button", { name: "GDP growth, Jan 28" }));
     expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
     expect(row("Second estimate").getByText(/Out Feb 25, 2027/)).toBeTruthy();
@@ -307,8 +362,12 @@ describe("Next", () => {
   it("shows no odds before the contract has given any", () => {
     const never = new Promise<Market>(() => {});
     const view = show(fakeChain({ market: () => never }).chain);
-    expect(row("First print").getByRole("img", { name: "The odds haven’t been read" }).textContent).toBe("");
-    expect(row("First print").getByRole("button", { name: /Bet YES/ }).textContent).toBe("Bet YES10 XLM");
+    expect(
+      row("First print").getByRole("img", { name: "The odds haven’t been read" }).textContent,
+    ).toBe("");
+    expect(row("First print").getByRole("button", { name: /Bet YES/ }).textContent).toBe(
+      "Bet YES10 XLM",
+    );
     expect(view.container.querySelector(".next-slope")).toBeNull();
     expect(screen.getByText("Reading the odds from the two markets…")).toBeTruthy();
     view.at(after);
@@ -320,21 +379,36 @@ describe("Next", () => {
   it("opens on the pair that still takes bets, and stops inviting to bet once none does", async () => {
     show(fakeChain().chain, BigInt(jobs.closesAt));
     expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Now bet on a number that isn’t out yet" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Now bet on a number that isn’t out yet" }),
+    ).toBeTruthy();
     cleanup();
     show(fakeChain().chain, BigInt(growth.closesAt));
-    expect(screen.getByRole("heading", { name: "One number, a market on each version" })).toBeTruthy();
-    expect(screen.getByText(/Betting has closed\. Once a version is final on the oracle, anyone can settle its market\./)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "One number, a market on each version" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Betting has closed\. Once a version is final on the oracle, anyone can settle its market\./,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/your first bet/)).toBeNull();
     expect(await row("Second estimate").findByText("WAIT")).toBeTruthy();
   });
 
   it("speaks of a forecast, a coming answer and a refund only while there is one to come", async () => {
-    const said = async (f: ReturnType<typeof fakeChain>, now: bigint, figure: string, stamps: readonly [string, string]) => {
+    const said = async (
+      f: ReturnType<typeof fakeChain>,
+      now: bigint,
+      figure: string,
+      stamps: readonly [string, string],
+    ) => {
       const { container } = show(f.chain, now);
       fireEvent.click(screen.getByRole("button", { name: figure }));
       const articles = screen.getAllByRole("article");
-      await waitFor(() => expect(articles.map((a) => a.querySelector(".stamp")?.textContent)).toEqual(stamps));
+      await waitFor(() =>
+        expect(articles.map((a) => a.querySelector(".stamp")?.textContent)).toEqual(stamps),
+      );
       const text = container.textContent;
       cleanup();
       return text;
@@ -347,7 +421,9 @@ describe("Next", () => {
     expect(half).not.toMatch(/forecast/);
     expect(half).toMatch(/Once a version is final on the oracle, anyone can settle its market\./);
 
-    expect(await said(f, late, "GDP growth, Jan 28", ["WAIT", "WAIT"])).toMatch(/These two may refund.*/);
+    expect(await said(f, late, "GDP growth, Jan 28", ["WAIT", "WAIT"])).toMatch(
+      /These two may refund.*/,
+    );
     f.markets.set(15n, { yes_pool: START, no_pool: START, state: resolved("Yes") } as Market);
     f.markets.set(16n, { yes_pool: START, no_pool: START, state: tag("Void") } as Market);
     const over = await said(f, late, "GDP growth, Jan 28", ["YES", "VOID"]);
@@ -367,13 +443,19 @@ describe("Next", () => {
 
   it("reads the pools again while it is on screen, but not while a read is still running", async () => {
     vi.useFakeTimers();
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      bottom: 500,
+    } as DOMRect);
     let asked = 0;
     let answer: () => void = () => {};
     const slow = fakeChain({
       market: () => {
         asked++;
-        return new Promise((r) => (answer = () => r({ yes_pool: START, no_pool: START, state: tag("Open") } as Market)));
+        return new Promise(
+          (r) =>
+            (answer = () => r({ yes_pool: START, no_pool: START, state: tag("Open") } as Market)),
+        );
       },
     });
     show(slow.chain);
@@ -394,12 +476,18 @@ describe("Next", () => {
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
     await row("First print").findByText(/You bet 10 XLM on YES/);
     expect(row("First print").getByRole("link").getAttribute("href")).toContain("t-bet-13");
-    await waitFor(() => expect(row("First print").getByRole("img").getAttribute("aria-label")).toBe("YES 55%, NO 45%"));
+    await waitFor(() =>
+      expect(row("First print").getByRole("img").getAttribute("aria-label")).toBe(
+        "YES 55%, NO 45%",
+      ),
+    );
     fireEvent.click(row("First revision").getByRole("button", { name: /Bet NO/ }));
     await row("First revision").findByText(/You bet 10 XLM on NO/);
     const user = openAccount()!.publicKey();
     expect(f.calls).toEqual([`fund ${user}`, "bet 13 Yes", `fund ${user}`, "bet 14 No"]);
-    expect(await screen.findByText(/YES stands at 55% on the first print and 45% on the first revision/)).toBeTruthy();
+    expect(
+      await screen.findByText(/YES stands at 55% on the first print and 45% on the first revision/),
+    ).toBeTruthy();
     expect(screen.getByText(/Visitors have added 20 XLM/)).toBeTruthy();
     expect(screen.getByText(/This browser keeps your test account/)).toBeTruthy();
   });
@@ -423,7 +511,9 @@ describe("Next", () => {
     expect(row("First print").queryByRole("button", { name: /Bet/ })).toBeNull();
     expect(row("First print").getByText("WAIT")).toBeTruthy();
     fireEvent.click(row("First print").getByRole("button", { name: /Settle/ }));
-    expect(await row("First print").findByText(/The oracle has no final figure for this version/)).toBeTruthy();
+    expect(
+      await row("First print").findByText(/The oracle has no final figure for this version/),
+    ).toBeTruthy();
 
     f.answers.set(13n, resolved("Yes"));
     fireEvent.click(row("First print").getByRole("button", { name: /Settle/ }));
@@ -441,7 +531,10 @@ describe("Next", () => {
 
   it("drops a refusal once someone else has settled the market", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      bottom: 500,
+    } as DOMRect);
     const f = fakeChain();
     const kp = Keypair.random();
     keepAccount(kp);
@@ -482,7 +575,9 @@ describe("Next", () => {
     show(f.chain, after);
     fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
     expect(await row("First print").findByText("You collected 18.3 XLM.")).toBeTruthy();
-    expect(await row("First revision").findByText("You had 10 XLM on YES, and NO won.")).toBeTruthy();
+    expect(
+      await row("First revision").findByText("You had 10 XLM on YES, and NO won."),
+    ).toBeTruthy();
   });
 
   it("gives a stake back when the market is void, and nothing to the losing side", async () => {
@@ -495,7 +590,9 @@ describe("Next", () => {
     f.markets.get(14n)!.state = resolved("No");
     show(f.chain, after);
     fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
-    expect(await row("First print").findByRole("button", { name: /Collect\s*10 XLM/ })).toBeTruthy();
+    expect(
+      await row("First print").findByRole("button", { name: /Collect\s*10 XLM/ }),
+    ).toBeTruthy();
     expect(row("First print").getByText("VOID")).toBeTruthy();
     expect(await row("First revision").findByText("NO")).toBeTruthy();
     expect(row("First revision").queryByRole("button")).toBeNull();
@@ -505,12 +602,17 @@ describe("Next", () => {
     let n = 0;
     const f = fakeChain({
       fund: async () => {
-        if (++n === 1) throw new FriendbotError(`friendbot 429 for ${Keypair.random().publicKey()} (try 4 of 4): {"status": 429}`);
+        if (++n === 1)
+          throw new FriendbotError(
+            `friendbot 429 for ${Keypair.random().publicKey()} (try 4 of 4): {"status": 429}`,
+          );
       },
     });
     show(f.chain);
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
-    await row("First print").findByText("That didn’t go through: friendbot, which makes the test accounts, didn’t answer. You can try again.");
+    await row("First print").findByText(
+      "That didn’t go through: friendbot, which makes the test accounts, didn’t answer. You can try again.",
+    );
     // Nothing was made, so the page shows no account yet.
     expect(screen.queryByText(/test account G/)).toBeNull();
     fireEvent.click(await row("First print").findByRole("button", { name: /Bet YES/ }));
@@ -532,7 +634,10 @@ describe("Next", () => {
 
   it("doesn't call a bet with a lost answer failed, and says so once it lands", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      bottom: 500,
+    } as DOMRect);
     const f = fakeChain();
     const bet = f.chain.bet;
     let land: () => Promise<unknown> = async () => {};
@@ -553,10 +658,18 @@ describe("Next", () => {
 
   it("links a transaction that failed on the ledger", async () => {
     const hash = "ab".repeat(32);
-    show(fakeChain({ bet: async () => Promise.reject(new TransactionFailedError("bet", hash, "FAILED")) }).chain);
+    show(
+      fakeChain({
+        bet: async () => Promise.reject(new TransactionFailedError("bet", hash, "FAILED")),
+      }).chain,
+    );
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
-    await row("First print").findByText("That didn’t go through: the transaction failed on the ledger. You can try again.");
-    expect(row("First print").getByRole("link", { name: "See it on testnet" }).getAttribute("href")).toContain(hash);
+    await row("First print").findByText(
+      "That didn’t go through: the transaction failed on the ledger. You can try again.",
+    );
+    expect(
+      row("First print").getByRole("link", { name: "See it on testnet" }).getAttribute("href"),
+    ).toContain(hash);
   });
 
   it("shows the whole position beside the message about the last bet", async () => {
@@ -567,12 +680,17 @@ describe("Next", () => {
     expect(row("First print").queryByText(/You have/)).toBeNull();
     fireEvent.click(row("First print").getByRole("button", { name: /Bet NO/ }));
     await row("First print").findByText("You bet 10 XLM on NO.");
-    expect(await row("First print").findByText(/You have 10 XLM on YES and 10 XLM on NO\./)).toBeTruthy();
+    expect(
+      await row("First print").findByText(/You have 10 XLM on YES and 10 XLM on NO\./),
+    ).toBeTruthy();
   });
 
   it("adds what became of a bet to the message about it", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 500 } as DOMRect);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      bottom: 500,
+    } as DOMRect);
     const f = fakeChain();
     show(f.chain);
     fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
@@ -580,7 +698,9 @@ describe("Next", () => {
     f.markets.get(13n)!.state = resolved("No");
     await vi.advanceTimersByTimeAsync(12_000);
     await waitFor(() =>
-      expect(row("First print").getByRole("status").textContent).toBe("You bet 10 XLM on YES. See it on testnet You had 10 XLM on YES, and NO won."),
+      expect(row("First print").getByRole("status").textContent).toBe(
+        "You bet 10 XLM on YES. See it on testnet You had 10 XLM on YES, and NO won.",
+      ),
     );
   });
 
@@ -598,18 +718,29 @@ describe("Next", () => {
     show(f.chain, after);
     fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
     fireEvent.click(await row("First print").findByRole("button", { name: /Collect/ }));
-    await waitFor(() => expect(row("First print").getByRole("status").textContent.trim()).toBe("You collected 18.3 XLM."));
+    await waitFor(() =>
+      expect(row("First print").getByRole("status").textContent.trim()).toBe(
+        "You collected 18.3 XLM.",
+      ),
+    );
   });
 
   it("puts a refusal in words", async () => {
-    show(fakeChain({ bet: async () => Promise.reject(new ContractCallError("bet", "BettingClosed")) }).chain);
+    show(
+      fakeChain({ bet: async () => Promise.reject(new ContractCallError("bet", "BettingClosed")) })
+        .chain,
+    );
     fireEvent.click(row("First print").getByRole("button", { name: /Bet NO/ }));
     expect(await row("First print").findByText("Betting on this market is closed.")).toBeTruthy();
   });
 
   it("shows a failed read as one", async () => {
-    const view = show(fakeChain({ market: async () => Promise.reject(new Error("rpc down")) }).chain);
-    expect(await row("First print").findByText(/The contract couldn’t be read just now\./)).toBeTruthy();
+    const view = show(
+      fakeChain({ market: async () => Promise.reject(new Error("rpc down")) }).chain,
+    );
+    expect(
+      await row("First print").findByText(/The contract couldn’t be read just now\./),
+    ).toBeTruthy();
     expect(view.container.textContent).not.toMatch(/rpc down|%/);
     view.at(after);
     expect(row("First print").getByText("?")).toBeTruthy();
@@ -618,7 +749,9 @@ describe("Next", () => {
 
 describe("the words", () => {
   it("measures the gap between the percentages it shows", () => {
-    expect(gap(54.5, 45.4, "First revision")).toMatch(/^YES stands at 55% on the first print and 45% on the first revision\. With real money, that gap of 10 points would/);
+    expect(gap(54.5, 45.4, "First revision")).toMatch(
+      /^YES stands at 55% on the first print and 45% on the first revision\. With real money, that gap of 10 points would/,
+    );
     expect(gap(51, 50, "Second estimate")).toContain("gap of 1 point would");
     expect(gap(50.2, 49.8, "First revision")).toMatch(/^Both versions stand at 50% YES/);
   });
@@ -626,7 +759,9 @@ describe("the words", () => {
   it("lists what the account holds", () => {
     expect(holding(undefined)).toBe("");
     expect(holding(nobody)).toBe("");
-    expect(holding({ yes: BET, no: 3n * BET, claimed: false })).toBe("You have 10 XLM on YES and 30 XLM on NO.");
+    expect(holding({ yes: BET, no: 3n * BET, claimed: false })).toBe(
+      "You have 10 XLM on YES and 30 XLM on NO.",
+    );
   });
 
   it("says what became of it once the market has settled", () => {
@@ -634,7 +769,9 @@ describe("the words", () => {
     const p = { yes: BET, no: 0n, claimed: false };
     expect(holding(p, m(tag("Open")))).toBe("You have 10 XLM on YES.");
     expect(holding(p, m(resolved("No")))).toBe("You had 10 XLM on YES, and NO won.");
-    expect(holding(p, m(tag("Void")))).toBe("You had 10 XLM on YES. Everyone gets their stake back.");
+    expect(holding(p, m(tag("Void")))).toBe(
+      "You had 10 XLM on YES. Everyone gets their stake back.",
+    );
     expect(holding({ ...p, claimed: true }, m(resolved("Yes")))).toBe("You collected 18.3 XLM.");
     expect(holding({ ...p, claimed: true }, m(tag("Void")))).toBe("You collected 10 XLM.");
   });

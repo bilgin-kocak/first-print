@@ -20,7 +20,9 @@ describe("Build", () => {
     render(<Build deployment={live} />);
     expect(NOTE_COUPON).toContain(".resolve(&gdp, &t.period, &t.policy)");
     expect(readFileSync(join(root, "README.md"), "utf8")).toContain(NOTE_COUPON);
-    expect(screen.getByRole("region", { name: "Rust source" }).textContent).toBe(`${NOTE_COUPON}\n`);
+    expect(screen.getByRole("region", { name: "Rust source" }).textContent).toBe(
+      `${NOTE_COUPON}\n`,
+    );
   });
 
   it("gives a command that asks the live oracle without a key, and copies it", async () => {
@@ -32,7 +34,9 @@ describe("Build", () => {
     expect(command).toContain(`--id ${live.contracts.oracle.id}`);
     expect(command).toContain("--period 20263");
     expect(screen.getByLabelText("Ask the live oracle from a terminal").textContent).toBe(command);
-    fireEvent.click(screen.getByRole("button", { name: "Copy command: Ask the live oracle from a terminal" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy command: Ask the live oracle from a terminal" }),
+    );
     await screen.findByRole("button", { name: "Copied: Ask the live oracle from a terminal" });
     expect(writeText).toHaveBeenCalledWith(command);
   });
@@ -50,7 +54,9 @@ describe("Build", () => {
     );
     // The README gives the same command.
     expect(readFileSync(join(root, "README.md"), "utf8")).toContain(command);
-    expect(screen.getByRole("link", { name: "another author’s market" }).getAttribute("href")).toBe("#outside");
+    expect(screen.getByRole("link", { name: "another author’s market" }).getAttribute("href")).toBe(
+      "#outside",
+    );
   });
 
   it("doesn't mention a feed that the deployment hasn't got", () => {
@@ -77,7 +83,9 @@ describe("Build", () => {
 
 describe("?deployment=", () => {
   it("narrows the page to one file and ignores a name it doesn't know", () => {
-    expect(wanted(DEPLOYMENTS, "?deployment=testnet.json").map((d) => d.file)).toEqual(["testnet.json"]);
+    expect(wanted(DEPLOYMENTS, "?deployment=testnet.json").map((d) => d.file)).toEqual([
+      "testnet.json",
+    ]);
     expect(wanted(DEPLOYMENTS, "?deployment=nope.json")).toBe(DEPLOYMENTS);
     expect(wanted(DEPLOYMENTS, "")).toBe(DEPLOYMENTS);
   });

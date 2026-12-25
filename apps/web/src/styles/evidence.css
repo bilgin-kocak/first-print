@@ -1,6 +1,9 @@
 /* The stories told on a dated line: Evidence.tsx, Revision.tsx. */
 
-/* One column per event, as wide as the days until the next, so the yellow stretch is the time without a figure. */
+/*
+ * One column per event, as wide as the days until the next, so the yellow stretch is the time
+ * without a figure.
+ */
 .gap-line {
   --bar: 40px;
   display: grid;

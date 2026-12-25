@@ -15,7 +15,9 @@ function entries(name: ContractName): Buffer[] {
   return [...client.matchAll(/"(AAAA[A-Za-z0-9+/=]+)"/g)].map((m) => Buffer.from(m[1]!, "base64"));
 }
 
-/** A wasm module that is nothing but its interface. `padding` changes the bytes and nothing else. */
+/**
+ * A wasm module that is nothing but its interface. `padding` changes the bytes and nothing else.
+ */
 function wasm(spec: Buffer[], padding = ""): Buffer {
   const leb = (n: number): number[] => (n < 128 ? [n] : [(n & 127) | 128, ...leb(n >> 7)]);
   const section = (name: string, body: Buffer) => {
@@ -29,16 +31,28 @@ function wasm(spec: Buffer[], padding = ""): Buffer {
   ]);
 }
 
-/** A repo with the committed bindings, made from `from(name)`, and a build of the contracts, `built(name)`. */
-function repoWith(from: (name: ContractName) => Buffer, built: (name: ContractName) => Buffer): string {
+/**
+ * A repo with the committed bindings, made from `from(name)`, and a build of the contracts,
+ * `built(name)`.
+ */
+function repoWith(
+  from: (name: ContractName) => Buffer,
+  built: (name: ContractName) => Buffer,
+): string {
   const root = mkdtempSync(join(tmpdir(), "fp-wasm-"));
   roots.push(root);
   mkdirSync(join(root, "target/wasm"), { recursive: true });
   for (const name of CONTRACTS) {
     const dir = join(root, `packages/bindings/src/${name}`);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "index.ts"), `// Generated from the wasm (sha256 ${bytesToHex(sha256(from(name)))}).\n`);
-    writeFileSync(join(dir, "client.ts"), readFileSync(join(repo, `packages/bindings/src/${name}/client.ts`)));
+    writeFileSync(
+      join(dir, "index.ts"),
+      `// Generated from the wasm (sha256 ${bytesToHex(sha256(from(name)))}).\n`,
+    );
+    writeFileSync(
+      join(dir, "client.ts"),
+      readFileSync(join(repo, `packages/bindings/src/${name}/client.ts`)),
+    );
     writeFileSync(join(root, `target/wasm/fp_${name}.wasm`), built(name));
   }
   return root;
@@ -58,15 +72,24 @@ describe("loadBuiltWasm", () => {
 
   it("refuses other bytes unless the caller takes any build with the same interface", () => {
     const root = repoWith(same, (name) => (name === "market" ? otherBytes(name) : same(name)));
-    expect(() => loadBuiltWasm(root)).toThrow(/fp_market\.wasm is [0-9a-f]{64}, the bindings were generated from [0-9a-f]{64}.*Linux/s);
+    expect(() => loadBuiltWasm(root)).toThrow(
+      /fp_market\.wasm is [0-9a-f]{64}, the bindings were generated from [0-9a-f]{64}.*Linux/s,
+    );
     const notes: string[] = [];
-    expect(Buffer.from(loadBuiltWasm(root, (note) => notes.push(note)).market)).toEqual(otherBytes("market"));
+    expect(Buffer.from(loadBuiltWasm(root, (note) => notes.push(note)).market)).toEqual(
+      otherBytes("market"),
+    );
     expect(notes).toEqual([expect.stringMatching(/fp_market\.wasm.*same interface/)]);
   });
 
   it("refuses another interface either way", () => {
-    const root = repoWith(same, (name) => (name === "feed" ? wasm(entries(name).slice(1)) : same(name)));
-    for (const note of [undefined, () => {}]) expect(() => loadBuiltWasm(root, note)).toThrow(/fp_feed\.wasm.*interface.*pnpm gen:bindings/s);
+    const root = repoWith(same, (name) =>
+      name === "feed" ? wasm(entries(name).slice(1)) : same(name),
+    );
+    for (const note of [undefined, () => {}])
+      expect(() => loadBuiltWasm(root, note)).toThrow(
+        /fp_feed\.wasm.*interface.*pnpm gen:bindings/s,
+      );
   });
 
   it("refuses a file that isn't a contract, and bindings without a hash", () => {
@@ -74,6 +97,8 @@ describe("loadBuiltWasm", () => {
     expect(() => loadBuiltWasm(junk, () => {})).toThrow(/fp_note\.wasm/);
     const root = repoWith(same, same);
     writeFileSync(join(root, "packages/bindings/src/swap/index.ts"), "// nothing\n");
-    expect(() => loadBuiltWasm(root, () => {})).toThrow(/swap\/index\.ts has no wasm sha256 header/);
+    expect(() => loadBuiltWasm(root, () => {})).toThrow(
+      /swap\/index\.ts has no wasm sha256 header/,
+    );
   });
 });

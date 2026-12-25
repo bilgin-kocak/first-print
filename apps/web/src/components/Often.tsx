@@ -27,7 +27,12 @@ const JOBS: Kind = {
   step: 100_000,
   axis: (n) => (n === 0 ? "0" : minus(`${n / 1000}K`)),
   figure: (s) => minus(Number(s).toLocaleString("en-US")),
-  period: (p) => new Date(`${p}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+  period: (p) =>
+    new Date(`${p}-01T00:00:00Z`).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
   opens: "2025-06",
 };
 const GROWTH: Kind = {
@@ -74,9 +79,19 @@ function Chart({ kind }: { kind: Kind }) {
           {kind.each} had an answer that changed
         </p>
       </figcaption>
-      <div className="often-plot" onPointerMove={pick} onPointerDown={pick} style={{ "--columns": reports.length } as CSSProperties}>
+      <div
+        className="often-plot"
+        onPointerMove={pick}
+        onPointerDown={pick}
+        style={{ "--columns": reports.length } as CSSProperties}
+      >
         {lines.map((n) => (
-          <span key={n} className={`often-line ${n === 0 ? "often-zero" : ""}`} style={{ bottom: up(n) }} aria-hidden="true">
+          <span
+            key={n}
+            className={`often-line ${n === 0 ? "often-zero" : ""}`}
+            style={{ bottom: up(n) }}
+            aria-hidden="true"
+          >
             <span>{kind.axis(n)}</span>
           </span>
         ))}
@@ -84,8 +99,15 @@ function Chart({ kind }: { kind: Kind }) {
           const [paid, ...later] = figures[i]! as [number, ...number[]];
           const [bottom, top] = [Math.min(...figures[i]!), Math.max(...figures[i]!)];
           return (
-            <span key={r.period} className={`often-column ${r.changed.length ? "is-changed" : ""} ${i === picked ? "is-picked" : ""}`} aria-hidden="true">
-              <i className="often-stem" style={{ bottom: up(bottom), height: `calc(${up(top)} - ${up(bottom)})` }} />
+            <span
+              key={r.period}
+              className={`often-column ${r.changed.length ? "is-changed" : ""} ${i === picked ? "is-picked" : ""}`}
+              aria-hidden="true"
+            >
+              <i
+                className="often-stem"
+                style={{ bottom: up(bottom), height: `calc(${up(top)} - ${up(bottom)})` }}
+              />
               {later.map((n, j) => (
                 <i key={j} className="often-dot" style={{ bottom: up(n) }} />
               ))}
@@ -104,7 +126,11 @@ function Chart({ kind }: { kind: Kind }) {
           aria-valuetext={`${kind.period(report.period)}. ${said} ${answers}`}
         />
       </div>
-      <div className="often-years" aria-hidden="true" style={{ "--columns": reports.length } as CSSProperties}>
+      <div
+        className="often-years"
+        aria-hidden="true"
+        style={{ "--columns": reports.length } as CSSProperties}
+      >
         {reports.map((r, i) =>
           i === 0 || r.period.slice(0, 4) !== reports[i - 1]!.period.slice(0, 4) ? (
             <span key={r.period} style={{ gridColumnStart: i + 1 }}>
@@ -120,7 +146,10 @@ function Chart({ kind }: { kind: Kind }) {
   );
 }
 
-/** How often the version decides: every question Kalshi has settled on US jobs and growth, next to the estimates that followed. */
+/**
+ * How often the version decides: every question Kalshi has settled on US jobs and growth, next to
+ * the estimates that followed.
+ */
 export function Often() {
   const changed = jobs.changed.questions + growth.changed.questions;
   const followed = jobs.followed.questions + growth.followed.questions;
@@ -130,15 +159,18 @@ export function Often() {
       id="often"
       title={
         <>
-          After {jobs.changed.reports} of {jobs.followed.reports} jobs reports, a revision changed an answer that was already paid
+          After {jobs.changed.reports} of {jobs.followed.reports} jobs reports, a revision changed
+          an answer that was already paid
         </>
       }
       say={
         <>
-          Kalshi pays on the first figure, as its rules say. We compared every question it has settled on US jobs and growth with the
-          next two official estimates. For {changed} of the {followed} ({Math.round((100 * changed) / followed)}%), at least one of them gives
-          the other answer. {contracts} contracts were traded on those. A sentence in the rules is enough where people settle a market.
-          A contract that settles by itself needs the version on chain.
+          Kalshi pays on the first figure, as its rules say. We compared every question it has
+          settled on US jobs and growth with the next two official estimates. For {changed} of the{" "}
+          {followed} ({Math.round((100 * changed) / followed)}%), at least one of them gives the
+          other answer. {contracts} contracts were traded on those. A sentence in the rules is
+          enough where people settle a market. A contract that settles by itself needs the version
+          on chain.
         </>
       }
     >
@@ -158,9 +190,13 @@ export function Often() {
         <Chart kind={GROWTH} />
       </div>
       <p className="quiet links often-links">
-        <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>Every question and figure</Ext>
+        <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>
+          Every question and figure
+        </Ext>
         <Ext href={jobs.questions_url}>Kalshi’s API</Ext>
-        <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">Past versions, from the St. Louis Fed</Ext>
+        <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">
+          Past versions, from the St. Louis Fed
+        </Ext>
       </p>
     </Section>
   );

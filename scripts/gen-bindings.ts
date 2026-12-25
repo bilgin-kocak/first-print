@@ -22,17 +22,26 @@ const sdkRequire = createRequire(join(root, "packages/bindings/package.json"));
  * runtime as `type`.
  */
 function markTypeImports(body: string, generatedTypes: string): string {
-  const localValues = new Set([...generatedTypes.matchAll(/^export (?:const|class|enum|function|let) (\w+)/gm)].map((m) => m[1]));
-  return body.replace(/^import \{([^}]*)\} from '([^']+)';$/gm, (_line, names: string, mod: string) => {
-    const isValue = (n: string) =>
-      mod.startsWith("./") ? localValues.has(n) : n in (sdkRequire(mod) as Record<string, unknown>);
-    const items = names
-      .split(",")
-      .map((x) => x.trim())
-      .filter(Boolean)
-      .map((item) => (isValue(item.split(/\s+as\s+/)[0]!) ? item : `type ${item}`));
-    return `import {${items.join(", ")}} from '${mod}';`;
-  });
+  const localValues = new Set(
+    [...generatedTypes.matchAll(/^export (?:const|class|enum|function|let) (\w+)/gm)].map(
+      (m) => m[1],
+    ),
+  );
+  return body.replace(
+    /^import \{([^}]*)\} from '([^']+)';$/gm,
+    (_line, names: string, mod: string) => {
+      const isValue = (n: string) =>
+        mod.startsWith("./")
+          ? localValues.has(n)
+          : n in (sdkRequire(mod) as Record<string, unknown>);
+      const items = names
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((item) => (isValue(item.split(/\s+as\s+/)[0]!) ? item : `type ${item}`));
+      return `import {${items.join(", ")}} from '${mod}';`;
+    },
+  );
 }
 
 const contracts = [
@@ -48,9 +57,22 @@ for (const c of contracts) {
   const wasmHash = sha256Hex(new Uint8Array(readFileSync(wasmPath)));
   const tmp = mkdtempSync(join(tmpdir(), `fp-bindings-${c.name}-`));
   try {
-    execFileSync(bin, ["generate", "--wasm", wasmPath, "--output-dir", tmp, "--contract-name", c.name, "--overwrite"], {
-      stdio: "inherit",
-    });
+    execFileSync(
+      bin,
+      [
+        "generate",
+        "--wasm",
+        wasmPath,
+        "--output-dir",
+        tmp,
+        "--contract-name",
+        c.name,
+        "--overwrite",
+      ],
+      {
+        stdio: "inherit",
+      },
+    );
     const out = join(root, "packages/bindings/src", c.name);
     rmSync(out, { recursive: true, force: true });
     mkdirSync(out, { recursive: true });

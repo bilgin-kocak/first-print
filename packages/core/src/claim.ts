@@ -123,7 +123,8 @@ class Writer {
 }
 
 export function encodeClaim(ctx: ClaimContext, v: VintageInput): Uint8Array {
-  if (!CONTRACT_STRKEY_RE.test(ctx.oracle)) throw new Error(`oracle: not a contract strkey: ${ctx.oracle}`);
+  if (!CONTRACT_STRKEY_RE.test(ctx.oracle))
+    throw new Error(`oracle: not a contract strkey: ${ctx.oracle}`);
   return new Writer()
     .raw(utf8(CLAIM_TAG), 20, "tag")
     .raw(ctx.networkId, 32, "network id")
@@ -157,6 +158,10 @@ export function signMessage(seed: Uint8Array, message: Uint8Array): Uint8Array {
   return ed25519.sign(message, seed);
 }
 
-export function verifyMessage(publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array): boolean {
+export function verifyMessage(
+  publicKey: Uint8Array,
+  message: Uint8Array,
+  signature: Uint8Array,
+): boolean {
   return ed25519.verify(signature, message, publicKey);
 }

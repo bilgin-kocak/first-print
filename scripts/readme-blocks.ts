@@ -1,6 +1,7 @@
 /**
- * The generated parts of README.md: the problem and the cases (docs/overview.ts), then what is deployed, what has
- * settled on it, and how to ask it. The longer tables are in the documents next to this file, in docs/.
+ * The generated parts of README.md: the problem and the cases (docs/overview.ts), then what is
+ * deployed, what has settled on it, and how to ask it. The longer tables are in the documents next
+ * to this file, in docs/.
  */
 import type { Deployment, VintageRecord } from "@first-print/chain";
 import { nextPeriod } from "@first-print/core";
@@ -23,7 +24,15 @@ import {
   xlm,
 } from "./docs/format";
 import type { Inputs } from "./docs/inputs";
-import { ASKED, casesBlock, couponsBlock, oftenBlock, policiesBlock, problemBlock, stellarBlock } from "./docs/overview";
+import {
+  ASKED,
+  casesBlock,
+  couponsBlock,
+  oftenBlock,
+  policiesBlock,
+  problemBlock,
+  stellarBlock,
+} from "./docs/overview";
 
 const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 
@@ -41,22 +50,31 @@ function periodList(ascending: readonly number[]): string {
     if (run && nextPeriod(run.at(-1)!) === p) run.push(p);
     else runs.push([p]);
   }
-  return runs.map((run) => [...new Set([run[0]!, run.at(-1)!])].map(formatPeriod).join(" to ")).join(", ");
+  return runs
+    .map((run) => [...new Set([run[0]!, run.at(-1)!])].map(formatPeriod).join(" to "))
+    .join(", ");
 }
 
-/** What a contract can ask the live oracle: every series, how to write a period and read an answer, and what is on record. */
+/**
+ * What a contract can ask the live oracle: every series, how to write a period and read an answer,
+ * and what is on record.
+ */
 export function seriesBlock(i: Inputs): string {
   const d = i.live;
   if (!d?.series) return "No live oracle yet.";
-  const attested = (series: string) => d.vintages.some((v) => v.series === series && v.tier === "AttestedOnly");
+  const attested = (series: string) =>
+    d.vintages.some((v) => v.series === series && v.tier === "AttestedOnly");
   // The ones with a government hash first.
   const listed = d.series.toSorted((a, b) => Number(attested(a.id)) - Number(attested(b.id)));
   const rows = listed.map((s) => {
     const records = d.vintages.filter((v) => v.series === s.id);
     const periods = [...new Set(records.map((v) => v.period))].sort((a, b) => a - b);
     const last = periods.at(-1);
-    const [example] = records.filter((v) => v.period === last).sort((a, b) => s.labels.indexOf(a.label) - s.labels.indexOf(b.label));
-    if (last === undefined || !example) throw new Error(`the live oracle holds no figure of ${s.id}`);
+    const [example] = records
+      .filter((v) => v.period === last)
+      .sort((a, b) => s.labels.indexOf(a.label) - s.labels.indexOf(b.label));
+    if (last === undefined || !example)
+      throw new Error(`the live oracle holds no figure of ${s.id}`);
     const storm = i.storms.find((x) => x.series === s.id && x.period === last);
     const hurricane = storm && `Hurricane ${storm.name[0]}${storm.name.slice(1).toLowerCase()}`;
     const held = hurricane ?? periodList(periods);
@@ -66,11 +84,23 @@ export function seriesBlock(i: Inputs): string {
       `\`${last}\` is ${formatPeriod(last)}${hurricane ? `, ${hurricane}` : ""}`,
       s.labels.map((l) => `\`${l}\``).join(", "),
       held,
-      attested(s.id) ? `${ATTESTED_SOURCES[s.id] ?? "Documents without a hash"}. **Attested-only**` : "BEA's report, whose hash Commerce posted",
+      attested(s.id)
+        ? `${ATTESTED_SOURCES[s.id] ?? "Documents without a hash"}. **Attested-only**`
+        : "BEA's report, whose hash Commerce posted",
     ];
   });
   return [
-    table(["Series", "What it is, and how to read a value", "Period", "Estimates, in order", "On record", "Behind each figure"], rows),
+    table(
+      [
+        "Series",
+        "What it is, and how to read a value",
+        "Period",
+        "Estimates, in order",
+        "On record",
+        "Behind each figure",
+      ],
+      rows,
+    ),
     `That is **${d.vintages.length} versions**. Any other period answers \`Pending\`.`,
   ].join("\n\n");
 }
@@ -79,7 +109,11 @@ export function seriesBlock(i: Inputs): string {
 export function contractsBlock(i: Inputs): string {
   const { live, demo } = i;
   if (!live) return `\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run.`;
-  const row = (d: Deployment | undefined, key: "oracle" | "market" | "feed" | "swap", name: string) => {
+  const row = (
+    d: Deployment | undefined,
+    key: "oracle" | "market" | "feed" | "swap",
+    name: string,
+  ) => {
     const c = d?.contracts?.[key];
     return d && c ? [[name, contract(d, c.id), writeTx(d, c.deploy_tx)]] : [];
   };
@@ -102,29 +136,61 @@ export function settledBlock(i: Inputs): string {
   const d = i.demo;
   if (!d) return `\`${DEMO_PATH}\` doesn't exist yet: run \`pnpm demo\`.`;
   const rows: string[][] = [];
-  const add = (what: string, version: string, came: string, tx: string | undefined) => rows.push([what, version, came, writeTx(d, tx)]);
-  const on = (series: string, a: { label: string; value: string }) => `${a.label} ${formatValue(series, a.value)}`;
+  const add = (what: string, version: string, came: string, tx: string | undefined) =>
+    rows.push([what, version, came, writeTx(d, tx)]);
+  const on = (series: string, a: { label: string; value: string }) =>
+    `${a.label} ${formatValue(series, a.value)}`;
   for (const m of d.markets.filter((x) => x.settle)) {
     // The run itself says why a market refunded everyone.
     const said = d.demo_steps?.find((s) => s.tx === m.settle!.tx)?.outcome.replace(/^VOID: /, "");
-    add(`Market: ${m.question}`, `\`${policy(m.policy)}\``, outcome(m) === "VOID" ? `**VOID**, everyone refunded${said ? `: ${said}` : ""}` : `**${outcome(m)}** on ${answer(m)}`, m.settle!.tx);
+    add(
+      `Market: ${m.question}`,
+      `\`${policy(m.policy)}\``,
+      outcome(m) === "VOID"
+        ? `**VOID**, everyone refunded${said ? `: ${said}` : ""}`
+        : `**${outcome(m)}** on ${answer(m)}`,
+      m.settle!.tx,
+    );
   }
   for (const n of d.notes ?? []) {
-    if (n.pay) add(`GDP-linked note on ${xlm(n.principal)} XLM`, `\`${policy(n.policy)}\``, `**${xlm(n.pay.amount)} XLM** on ${on(n.series, n.pay.answer)}`, n.pay.tx);
+    if (n.pay)
+      add(
+        `GDP-linked note on ${xlm(n.principal)} XLM`,
+        `\`${policy(n.policy)}\``,
+        `**${xlm(n.pay.amount)} XLM** on ${on(n.series, n.pay.answer)}`,
+        n.pay.tx,
+      );
   }
   for (const s of d.swaps ?? []) {
-    if (s.settle) add("Swap on the revision between the two notes", `\`${policy(s.from)}\`, \`${policy(s.to)}\``, `**${xlm(s.settle.amount)} XLM** on ${on(s.series, s.settle.from)} and ${on(s.series, s.settle.to)}`, s.settle.tx);
+    if (s.settle)
+      add(
+        "Swap on the revision between the two notes",
+        `\`${policy(s.from)}\`, \`${policy(s.to)}\``,
+        `**${xlm(s.settle.amount)} XLM** on ${on(s.series, s.settle.from)} and ${on(s.series, s.settle.to)}`,
+        s.settle.tx,
+      );
   }
   for (const m of d.hedge?.markets ?? []) {
-    if (m.resolve) add(`Our copy of [Stellar Hedge](${HEDGE}), another author's market, its code unchanged`, `\`${m.asset}\``, `${HEDGE_OUTCOMES[m.resolve.status] ?? m.resolve.status} on ${feedFigure(m.resolve.price)}`, m.resolve.tx);
+    if (m.resolve)
+      add(
+        `Our copy of [Stellar Hedge](${HEDGE}), another author's market, its code unchanged`,
+        `\`${m.asset}\``,
+        `${HEDGE_OUTCOMES[m.resolve.status] ?? m.resolve.status} on ${feedFigure(m.resolve.price)}`,
+        m.resolve.tx,
+      );
   }
   return [
-    table(["Settled in the last `pnpm demo` run", "On which version", "Outcome", "Transaction"], rows),
+    table(
+      ["Settled in the last `pnpm demo` run", "On which version", "Outcome", "Transaction"],
+      rows,
+    ),
     `That run was on ${isoUtc(d.created_at)}, with ${d.txs.length} transactions.`,
   ].join("\n\n");
 }
 
-/** What the last demo run tried and the contracts refused, each a failed transaction on the ledger. */
+/**
+ * What the last demo run tried and the contracts refused, each a failed transaction on the ledger.
+ */
 export function refusedBlock(i: Inputs): string {
   const d = i.demo;
   if (!d) return `\`${DEMO_PATH}\` doesn't exist yet: run \`pnpm demo\`.`;
@@ -133,7 +199,9 @@ export function refusedBlock(i: Inputs): string {
     const error = s.tx && why.get(s.tx);
     return error ? [[s.what, `\`${error}\``, writeTx(d, s.tx)]] : [];
   });
-  return rows.length ? table(["Tried in that run", "The contract's answer", "Failed transaction"], rows) : "That run sent no call to be refused.";
+  return rows.length
+    ? table(["Tried in that run", "The contract's answer", "Failed transaction"], rows)
+    : "That run sent no call to be refused.";
 }
 
 /** The live markets. Anyone can bet on one until its betting closes. */
@@ -141,32 +209,58 @@ export function openBlock(i: Inputs): string {
   const d = i.live;
   if (!d?.markets.length) return "No live markets yet.";
   return table(
-    ["#", "Live market", "On which version", "Betting closes", "Without a figure, refunds from", "Outcome"],
+    [
+      "#",
+      "Live market",
+      "On which version",
+      "Betting closes",
+      "Without a figure, refunds from",
+      "Outcome",
+    ],
     d.markets.map((m) => [
       String(m.id),
       m.question,
       `\`${policy(m.policy)}\``,
       unixUtc(m.betting_closes_at),
       unixUtc(m.resolve_by),
-      m.settle ? `**${outcome(m)}** in ${m.settle.tx ? writeTx(d, m.settle.tx) : "a transaction that wasn't recorded"}` : outcome(m),
+      m.settle
+        ? `**${outcome(m)}** in ${m.settle.tx ? writeTx(d, m.settle.tx) : "a transaction that wasn't recorded"}`
+        : outcome(m),
     ]),
   );
 }
 
-/** One question to the live oracle from a terminal, and the versions it holds in the form the Stellar CLI prints. */
+/**
+ * One question to the live oracle from a terminal, and the versions it holds in the form the
+ * Stellar CLI prints.
+ */
 export function askBlock(i: Inputs): string {
   const oracle = i.live?.contracts?.oracle?.id;
   // The last record of a label is the one that counts: a voided version is proposed again.
   const [adv, second] = ["ADV", "SECOND"].map((label) =>
-    i.live?.vintages.filter((v) => v.series === ASKED.series && v.period === ASKED.period && v.label === label).at(-1),
+    i.live?.vintages
+      .filter((v) => v.series === ASKED.series && v.period === ASKED.period && v.label === label)
+      .at(-1),
   );
-  if (!i.live || !oracle || !adv || !second) return "The live oracle doesn't hold both estimates yet.";
-  const reply = (v: VintageRecord) => `\`{"Ready":["${v.value}","${v.label}",${v.released_at}]}\` (${formatValue(v.series, v.value)})`;
+  if (!i.live || !oracle || !adv || !second)
+    return "The live oracle doesn't hold both estimates yet.";
+  const reply = (v: VintageRecord) =>
+    `\`{"Ready":["${v.value}","${v.label}",${v.released_at}]}\` (${formatValue(v.series, v.value)})`;
   const source = i.live.accounts.admin;
   const invoke = (id: string, call: string) =>
-    ["```bash", "stellar contract invoke --network testnet --send=no \\", `  --id ${id} \\`, `  --source-account ${source} \\`, `  -- ${call}`, "```"].join("\n");
+    [
+      "```bash",
+      "stellar contract invoke --network testnet --send=no \\",
+      `  --id ${id} \\`,
+      `  --source-account ${source} \\`,
+      `  -- ${call}`,
+      "```",
+    ].join("\n");
   const parts = [
-    invoke(oracle, `resolve --series ${ASKED.series} --period ${ASKED.period} --policy '"FirstPrint"'`),
+    invoke(
+      oracle,
+      `resolve --series ${ASKED.series} --period ${ASKED.period} --policy '"FirstPrint"'`,
+    ),
     `It answers ${reply(adv)}. With \`--policy '{"Label":"SECOND"}'\` the same question answers ${reply(second)}.`,
   ];
   const feed = i.live.contracts?.feed?.id;
@@ -186,16 +280,28 @@ export function codeBlock(i: Inputs): string {
   const hash = i.live?.wasm?.oracle?.sha256;
   if (!oracle || !hash) return "No live oracle yet.";
   return [
-    ["```bash", `stellar contract fetch --network testnet --id ${oracle} --out-file oracle.wasm`, "```"].join("\n"),
-    ["```bash", "gh attestation verify oracle.wasm --repo bilgin-kocak/first-print", "```"].join("\n"),
+    [
+      "```bash",
+      `stellar contract fetch --network testnet --id ${oracle} --out-file oracle.wasm`,
+      "```",
+    ].join("\n"),
+    ["```bash", "gh attestation verify oracle.wasm --repo bilgin-kocak/first-print", "```"].join(
+      "\n",
+    ),
     `The live oracle's code is \`${hash}\`, and the second command prints \`✓ Verification succeeded!\` for it.`,
   ].join("\n\n");
 }
 
-/** What the oracle's two sides cost in network fees: writing a figure down, and settling on it. In XLM, rounded up. */
+/**
+ * What the oracle's two sides cost in network fees: writing a figure down, and settling on it. In
+ * XLM, rounded up.
+ */
 export function feesBlock(i: Inputs): string {
   const most = (operation: string) => {
-    const fees = i.costs?.transactions.filter((t) => t.operation === operation).map((t) => Number(t.fee_charged_stroops)) ?? [];
+    const fees =
+      i.costs?.transactions
+        .filter((t) => t.operation === operation)
+        .map((t) => Number(t.fee_charged_stroops)) ?? [];
     if (fees.length === 0) throw new Error(`docs/costs.json has no “${operation}”`);
     return (Math.ceil(Math.max(...fees) / 1e5) / 100).toFixed(2);
   };

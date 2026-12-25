@@ -5,8 +5,19 @@
  * (core `classifyTransaction`) decides whether it is an official posting.
  */
 import { gunzipSync } from "node:zlib";
-import { bytesToHex, isoSeconds, type HorizonOperation, type HorizonTransaction } from "@first-print/core";
-import { FeeBumpTransaction, Networks, TransactionBuilder, xdr, type Transaction } from "@stellar/stellar-sdk";
+import {
+  bytesToHex,
+  isoSeconds,
+  type HorizonOperation,
+  type HorizonTransaction,
+} from "@first-print/core";
+import {
+  FeeBumpTransaction,
+  Networks,
+  TransactionBuilder,
+  xdr,
+  type Transaction,
+} from "@stellar/stellar-sdk";
 import { fetchWithRetry, HttpError } from "./http";
 
 export const SDF_ARCHIVE = "https://history.stellar.org/prd/core-live/core_live_001";
@@ -40,7 +51,11 @@ export function* xdrRecords(buf: Uint8Array): Generator<Uint8Array> {
   }
 }
 
-async function fetchArchiveFile(archive: string, kind: ArchiveKind, checkpoint: string): Promise<Uint8Array> {
+async function fetchArchiveFile(
+  archive: string,
+  kind: ArchiveKind,
+  checkpoint: string,
+): Promise<Uint8Array> {
   const url = `${archive}/${archivePath(kind, checkpoint)}`;
   const res = await fetchWithRetry(url, { timeoutMs: 120_000 });
   if (!res.ok) throw new HttpError(url, res.status, await res.text());
@@ -54,7 +69,8 @@ function envelopes(entry: xdr.TransactionHistoryEntry): xdr.TransactionEnvelope[
       if (phase.type === "v0Components") {
         for (const c of phase.v0Components) out.push(...c.txsMaybeDiscountedFee.txs);
       } else {
-        for (const stage of phase.parallelTxsComponent.executionStages) for (const cluster of stage) out.push(...cluster);
+        for (const stage of phase.parallelTxsComponent.executionStages)
+          for (const cluster of stage) out.push(...cluster);
       }
     }
   }
@@ -80,9 +96,12 @@ export async function archiveTransaction(
   const archive = opts.archive ?? SDF_ARCHIVE;
   const passphrase = opts.passphrase ?? Networks.PUBLIC;
   const want = txHash.toLowerCase();
-  const files = (["transactions", "results", "ledger"] as const).map((k) => `${archive}/${archivePath(k, opts.checkpoint)}`);
+  const files = (["transactions", "results", "ledger"] as const).map(
+    (k) => `${archive}/${archivePath(k, opts.checkpoint)}`,
+  );
 
-  let found: { ledger: number; tx: Transaction; outer: Transaction | FeeBumpTransaction } | undefined;
+  let found:
+    { ledger: number; tx: Transaction; outer: Transaction | FeeBumpTransaction } | undefined;
   for (const rec of xdrRecords(await fetchArchiveFile(archive, "transactions", opts.checkpoint))) {
     const entry = xdr.TransactionHistoryEntry.fromXdr(rec);
     for (const env of envelopes(entry)) {
@@ -99,10 +118,16 @@ export async function archiveTransaction(
   for (const rec of xdrRecords(await fetchArchiveFile(archive, "results", opts.checkpoint))) {
     const entry = xdr.TransactionHistoryResultEntry.fromXdr(rec);
     if (entry.ledgerSeq !== found.ledger) continue;
-    const pair = entry.txResultSet.results.find((r) => bytesToHex(r.transactionHash.value) === want);
-    if (pair) successful = pair.result.result.type === "txSuccess" || pair.result.result.type === "txFeeBumpInnerSuccess";
+    const pair = entry.txResultSet.results.find(
+      (r) => bytesToHex(r.transactionHash.value) === want,
+    );
+    if (pair)
+      successful =
+        pair.result.result.type === "txSuccess" ||
+        pair.result.result.type === "txFeeBumpInnerSuccess";
   }
-  if (successful === undefined) throw new Error(`no result for ${want} in checkpoint ${opts.checkpoint}`);
+  if (successful === undefined)
+    throw new Error(`no result for ${want} in checkpoint ${opts.checkpoint}`);
 
   let closeTime: bigint | undefined;
   for (const rec of xdrRecords(await fetchArchiveFile(archive, "ledger", opts.checkpoint))) {
@@ -120,13 +145,21 @@ export async function archiveTransaction(
     source_account: t.source,
     source_account_sequence: t.sequence,
     memo_type: memo.type,
-    memo: memo.type === "hash" && memo.value ? Buffer.from(memo.value as Uint8Array).toString("base64") : memo.value?.toString(),
+    memo:
+      memo.type === "hash" && memo.value
+        ? Buffer.from(memo.value as Uint8Array).toString("base64")
+        : memo.value?.toString(),
     successful,
     operation_count: t.operations.length,
     paging_token: "",
   };
   const ops: HorizonOperation[] = t.operations.map((op, i) => {
-    const base: HorizonOperation = { id: `${want}-${i}`, type: op.type, transaction_hash: want, source_account: op.source ?? t.source };
+    const base: HorizonOperation = {
+      id: `${want}-${i}`,
+      type: op.type,
+      transaction_hash: want,
+      source_account: op.source ?? t.source,
+    };
     if (op.type !== "payment") return base;
     const native = op.asset.isNative();
     return {

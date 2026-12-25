@@ -44,8 +44,7 @@ export interface OfficialPosting {
 }
 
 export type Classification =
-  | { official: true; posting: OfficialPosting }
-  | { official: false; reason: string };
+  { official: true; posting: OfficialPosting } | { official: false; reason: string };
 
 export function memoHashToHex(memoBase64: string): string {
   const bytes = base64ToBytes(memoBase64);
@@ -78,11 +77,15 @@ export function classifyTransaction(
   if (!tx.memo) return { official: false, reason: "missing memo" };
   const own = ops.filter((op) => op.transaction_hash === tx.hash);
   if (own.length === 0 || own.length !== tx.operation_count) {
-    return { official: false, reason: `operations incomplete (${own.length} of ${tx.operation_count})` };
+    return {
+      official: false,
+      reason: `operations incomplete (${own.length} of ${tx.operation_count})`,
+    };
   }
   for (const op of own) {
     if (op.type !== "payment") return { official: false, reason: `operation type ${op.type}` };
-    if (op.from !== account || op.to !== account) return { official: false, reason: "payment is not to itself" };
+    if (op.from !== account || op.to !== account)
+      return { official: false, reason: "payment is not to itself" };
     if (op.source_account !== undefined && op.source_account !== account) {
       return { official: false, reason: "operation source is another account" };
     }
@@ -109,7 +112,10 @@ export function classifyTransaction(
   };
 }
 
-/** Sequence numbers of transactions sent by one account must be contiguous; gaps mean missed transactions. */
+/**
+ * Sequence numbers of transactions sent by one account must be contiguous; gaps mean missed
+ * transactions.
+ */
 export function sequenceGaps(sequences: readonly bigint[]): Array<[bigint, bigint]> {
   const sorted = [...sequences].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const gaps: Array<[bigint, bigint]> = [];

@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { alfredPayemsUrl, blsReleaseTime, checkPayemsLabel, extractPayemsChange, formatPeriod, nextPeriod } from "../src";
+import {
+  alfredPayemsUrl,
+  blsReleaseTime,
+  checkPayemsLabel,
+  extractPayemsChange,
+  formatPeriod,
+  nextPeriod,
+} from "../src";
 
 const dir = join(__dirname, "../../../fixtures/labor");
 const csv = (vintage: string) => readFileSync(join(dir, `payems-${vintage}.csv`), "utf8");
@@ -21,7 +28,8 @@ describe("extractPayemsChange on the committed ALFRED vintages", () => {
 });
 
 describe("extractPayemsChange refuses", () => {
-  const good = "observation_date,PAYEMS_20250801\n2025-05-01,159452\n2025-06-01,159466\n2025-07-01,159539\n";
+  const good =
+    "observation_date,PAYEMS_20250801\n2025-05-01,159452\n2025-06-01,159466\n2025-07-01,159539\n";
   it.each([
     ["another series", good.replace("PAYEMS_", "PAYNSA_"), /unexpected header/],
     ["Windows line endings", good.replace(/\n/g, "\r\n"), /carriage returns/],
@@ -36,9 +44,18 @@ describe("extractPayemsChange refuses", () => {
   });
 
   it("a month that isn't there, or has no month before it", () => {
-    expect(extractPayemsChange(good, 202508)).toMatchObject({ ok: false, reason: expect.stringMatching(/not in this vintage/) });
-    expect(extractPayemsChange(good, 202505)).toMatchObject({ ok: false, reason: expect.stringMatching(/month before/) });
-    expect(extractPayemsChange(good, 202513)).toMatchObject({ ok: false, reason: expect.stringMatching(/bad period/) });
+    expect(extractPayemsChange(good, 202508)).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/not in this vintage/),
+    });
+    expect(extractPayemsChange(good, 202505)).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/month before/),
+    });
+    expect(extractPayemsChange(good, 202513)).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/bad period/),
+    });
   });
 
   it("a label that doesn't fit the vintage", () => {
@@ -60,7 +77,9 @@ describe("blsReleaseTime", () => {
   });
 
   it("builds the ALFRED URL the fixtures came from", () => {
-    const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) as { entries: Array<{ url: string; vintage: string }> };
+    const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) as {
+      entries: Array<{ url: string; vintage: string }>;
+    };
     for (const e of index.entries) expect(e.url).toBe(alfredPayemsUrl(e.vintage, "2025-05-01"));
   });
 });
@@ -80,6 +99,7 @@ describe("formatPeriod", () => {
   });
 
   it("refuses a period that is neither encoding", () => {
-    for (const p of [202500, 202513, 20265, 20260, 2026, 2026030]) expect(() => formatPeriod(p)).toThrow();
+    for (const p of [202500, 202513, 20265, 20260, 2026, 2026030])
+      expect(() => formatPeriod(p)).toThrow();
   });
 });

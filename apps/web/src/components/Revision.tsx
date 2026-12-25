@@ -1,15 +1,33 @@
 import type { CSSProperties } from "react";
-import { after, base, bea, before, first, needless, proposal, runs, target, worth, wrong } from "../ampleforth";
+import {
+  after,
+  base,
+  bea,
+  before,
+  first,
+  needless,
+  proposal,
+  runs,
+  target,
+  worth,
+  wrong,
+} from "../ampleforth";
 import { day } from "../format";
 import { Ext, Fold } from "./ui";
 
 const etherscan = (hash: string) => `https://etherscan.io/tx/${hash}`;
 
-/** Daily runs of a live contract, drawn to scale: a column per pair of figures it divided, as wide as the days it did so. */
+/**
+ * Daily runs of a live contract, drawn to scale: a column per pair of figures it divided, as wide
+ * as the days it did so.
+ */
 function Targets() {
   const counts = [runs.indexOf(first), wrong.runs, runs.length - runs.indexOf(after)];
   return (
-    <ol className="gap-line targets" style={{ "--columns": counts.map((n) => `minmax(0, ${n}fr)`).join(" ") } as CSSProperties}>
+    <ol
+      className="gap-line targets"
+      style={{ "--columns": counts.map((n) => `minmax(0, ${n}fr)`).join(" ") } as CSSProperties}
+    >
       <li>
         <span className="gap-bar">Old index, old base</span>
         <p className="gap-day">Until {day(before.at)}</p>
@@ -32,9 +50,10 @@ function Targets() {
           {wrong.index} ÷ {base.before}
         </p>
         <p>
-          The index had moved to BEA’s 2017 scale. The constant hadn’t. The target was wrong for {wrong.runs} daily runs. In{" "}
-          {needless.runs} of them the contract added {Number(needless.ampl).toLocaleString("en-US")} tokens to holders’ balances, although
-          the price was already within {needless.percent}% of the right target.
+          The index had moved to BEA’s 2017 scale. The constant hadn’t. The target was wrong for{" "}
+          {wrong.runs} daily runs. In {needless.runs} of them the contract added{" "}
+          {Number(needless.ampl).toLocaleString("en-US")} tokens to holders’ balances, although the
+          price was already within {needless.percent}% of the right target.
         </p>
         <p className="quiet">
           <Ext href={etherscan(first.tx)}>The first wrong run</Ext>
@@ -60,17 +79,26 @@ function Targets() {
 /** What a revision does to a contract that keeps one official figure as a constant. */
 export function Revision() {
   return (
-    <Fold id="revision" title="In 2023 a revision threw off a live contract" say={`Ampleforth’s target, wrong for ${wrong.runs} days`}>
+    <Fold
+      id="revision"
+      title="In 2023 a revision threw off a live contract"
+      say={`Ampleforth’s target, wrong for ${wrong.runs} days`}
+    >
       <p className="fold-say">
-        Ampleforth’s token on Ethereum, then worth about {worth}, follows a dollar target. Once a day its contract divided BEA’s price
-        index by the index of July 2019, a constant in the contract. Then BEA revised the index and{" "}
-        <Ext href={bea.url}>moved its base year</Ext> from 2012 to 2017.
+        Ampleforth’s token on Ethereum, then worth about {worth}, follows a dollar target. Once a
+        day its contract divided BEA’s price index by the index of July 2019, a constant in the
+        contract. Then BEA revised the index and <Ext href={bea.url}>moved its base year</Ext> from
+        2012 to 2017.
       </p>
       <Targets />
       <p className="fold-end">
-        The proposal’s last point was to look for “alternative data sources which do not revise past data”. First Print keeps every
-        version instead. A contract asks for both months <code>AsOf</code> the same day and gets two figures on one scale.{" "}
-        <span className="quiet">Ampleforth doesn’t use First Print, and the live oracle carries this index’s quarterly change, not its level.</span>
+        The proposal’s last point was to look for “alternative data sources which do not revise past
+        data”. First Print keeps every version instead. A contract asks for both months{" "}
+        <code>AsOf</code> the same day and gets two figures on one scale.{" "}
+        <span className="quiet">
+          Ampleforth doesn’t use First Print, and the live oracle carries this index’s quarterly
+          change, not its level.
+        </span>
       </p>
     </Fold>
   );

@@ -28,9 +28,10 @@ function plate(hash: string, colour: string, px: number, line: number): HTMLCanv
 }
 
 /**
- * The rosette of a document's hash. `memo` is the hash Commerce posted (blue plate) and `file` the hash of the bytes
- * at hand (red plate). When `file` arrives it slides over the memo: equal hashes line up into one ink print, different
- * ones stay two colours. The text next to it always says the same thing.
+ * The rosette of a document's hash. `memo` is the hash Commerce posted (blue plate) and `file` the
+ * hash of the bytes at hand (red plate). When `file` arrives it slides over the memo: equal hashes
+ * line up into one ink print, different ones stay two colours. The text next to it always says the
+ * same thing.
  */
 export function HashPrint({ memo, file, size }: { memo?: string; file?: string; size: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -87,6 +88,16 @@ export function HashPrint({ memo, file, size }: { memo?: string; file?: string; 
     return () => cancelAnimationFrame(frame);
   }, [memo, file, size]);
 
-  if (!memo && !file) return <span className="hash-print none" style={{ width: size }} aria-hidden="true" />;
-  return <canvas ref={ref} className="hash-print" style={{ width: size }} width={size} height={size} aria-hidden="true" />;
+  if (!memo && !file)
+    return <span className="hash-print none" style={{ width: size }} aria-hidden="true" />;
+  return (
+    <canvas
+      ref={ref}
+      className="hash-print"
+      style={{ width: size }}
+      width={size}
+      height={size}
+      aria-hidden="true"
+    />
+  );
 }

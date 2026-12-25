@@ -1,4 +1,7 @@
-/** The versions of one figure: what this build's files have of each, and how each one stands on the oracle. */
+/**
+ * The versions of one figure: what this build's files have of each, and how each one stands on the
+ * oracle.
+ */
 import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
 import { bytesToHex, type Status } from "@first-print/core";
 import { chainStatus } from "./chain";
@@ -21,10 +24,20 @@ import type { Reading } from "./readings";
 import { published } from "./revised-answers";
 
 /** Every record that was proposed for one version, oldest first, voided ones too. */
-const recordsIn = (d: Deployment | undefined, series: string, period: number, label: string): VintageRecord[] =>
-  (d?.vintages ?? []).filter((v) => v.series === series && v.period === period && v.label === label);
+const recordsIn = (
+  d: Deployment | undefined,
+  series: string,
+  period: number,
+  label: string,
+): VintageRecord[] =>
+  (d?.vintages ?? []).filter(
+    (v) => v.series === series && v.period === period && v.label === label,
+  );
 
-/** One estimate of one quarter's growth: BEA's document, with its Commerce posting, and what was recorded. */
+/**
+ * One estimate of one quarter's growth: BEA's document, with its Commerce posting, and what was
+ * recorded.
+ */
 export interface VersionRow {
   period: number;
   label: string;
@@ -36,7 +49,12 @@ export interface VersionRow {
 export function gdpPeriods(deployment?: Deployment): number[] {
   const periods = new Set<number>();
   for (const f of FIXTURES) {
-    if (f.extraction.ok && f.extraction.period && f.extraction.label && (GDP.labels as readonly string[]).includes(f.extraction.label)) {
+    if (
+      f.extraction.ok &&
+      f.extraction.period &&
+      f.extraction.label &&
+      (GDP.labels as readonly string[]).includes(f.extraction.label)
+    ) {
       periods.add(f.extraction.period);
     }
   }
@@ -45,7 +63,12 @@ export function gdpPeriods(deployment?: Deployment): number[] {
 }
 
 export const versionRows = (period: number, deployment?: Deployment): VersionRow[] =>
-  GDP.labels.map((label) => ({ period, label, fixture: release(period, label), records: recordsIn(deployment, GDP.id, period, label) }));
+  GDP.labels.map((label) => ({
+    period,
+    label,
+    fixture: release(period, label),
+    records: recordsIn(deployment, GDP.id, period, label),
+  }));
 
 /** One version of a month's jobs figure: its ALFRED vintage and what was recorded. */
 export interface PayrollRow {
@@ -65,11 +88,26 @@ export const payrollRows = (deployment?: Deployment, period = PAYEMS_PERIOD): Pa
 export type Records = Reading<readonly Vintage[]>;
 
 export const recordsOf = (period: Reading<PeriodState>, label: string): Records =>
-  period.state === "ok" ? { state: "ok", value: period.value.vintages.filter((v) => v.input.label === label) } : period;
+  period.state === "ok"
+    ? { state: "ok", value: period.value.vintages.filter((v) => v.input.label === label) }
+    : period;
 
-const STATUS_TONE: Record<Status, Tone> = { Final: "good", Proposed: "info", Disputed: "warn", Voided: "bad" };
-/** "Final" beside a figure that BEA has since revised reads like a mistake. It is the record that can't change any more. */
-const STATUS_TEXT: Record<Status, string> = { Final: "On record for good", Proposed: "Proposed", Disputed: "Disputed", Voided: "Voided after a challenge" };
+const STATUS_TONE: Record<Status, Tone> = {
+  Final: "good",
+  Proposed: "info",
+  Disputed: "warn",
+  Voided: "bad",
+};
+/**
+ * "Final" beside a figure that BEA has since revised reads like a mistake. It is the record that
+ * can't change any more.
+ */
+const STATUS_TEXT: Record<Status, string> = {
+  Final: "On record for good",
+  Proposed: "Proposed",
+  Disputed: "Disputed",
+  Voided: "Voided after a challenge",
+};
 const STATUS_NOTE: Partial<Record<Status, string>> = {
   Disputed: "Someone challenged it. Until that is decided, it settles nothing.",
   Voided: "The oracle holds no value for this version now.",
@@ -105,27 +143,48 @@ export function standing(o: {
   const live = records.filter((v) => v.status.tag !== "Voided").at(-1);
   const voided = records.filter((v) => v.status.tag === "Voided");
   const thrownOut = !live && voided.length > 0;
-  const value = live?.input.value ?? (thrownOut ? undefined : o.record?.value) ?? o.doc?.extraction.value;
-  const say = (text: string, tone: Tone = "neutral", note?: string): Standing => ({ live, voided, thrownOut, value, text, tone, note });
+  const value =
+    live?.input.value ?? (thrownOut ? undefined : o.record?.value) ?? o.doc?.extraction.value;
+  const say = (text: string, tone: Tone = "neutral", note?: string): Standing => ({
+    live,
+    voided,
+    thrownOut,
+    value,
+    text,
+    tone,
+    note,
+  });
   const stored = live ?? voided.at(-1);
   if (stored) {
     const s = chainStatus(stored, o.now);
     const left = Number(stored.finalizes_at - o.now);
-    const open = s === "Proposed" ? `Open to challenge for another ${left > 120 ? until(left) : `${left} s`}.` : undefined;
+    const open =
+      s === "Proposed"
+        ? `Open to challenge for another ${left > 120 ? until(left) : `${left} s`}.`
+        : undefined;
     return say(STATUS_TEXT[s], STATUS_TONE[s], open ?? STATUS_NOTE[s]);
   }
   if (o.chain?.state === "loading") return say("Reading the oracle");
-  if (o.chain?.state === "failed") return say(o.record ? "Recorded, oracle unreachable" : "Oracle unreachable", "warn");
-  if (o.doc || o.record) return say(o.deployment ? "Not on this oracle" : "No oracle in this build");
+  if (o.chain?.state === "failed")
+    return say(o.record ? "Recorded, oracle unreachable" : "Oracle unreachable", "warn");
+  if (o.doc || o.record)
+    return say(o.deployment ? "Not on this oracle" : "No oracle in this build");
   if (o.early) return say("No Commerce hash");
-  return say("No Commerce hash yet", "neutral", "No Commerce posting has been matched to this estimate, so the oracle holds no value for it.");
+  return say(
+    "No Commerce hash yet",
+    "neutral",
+    "No Commerce posting has been matched to this estimate, so the oracle holds no value for it.",
+  );
 }
 
 /**
- * What there is to say about one estimate of growth. The oracle can have one that came after this build. Then all that
- * the page knows about it is what the oracle stores.
+ * What there is to say about one estimate of growth. The oracle can have one that came after this
+ * build. Then all that the page knows about it is what the oracle stores.
  */
-export function versionFacts(row: VersionRow, at: { deployment?: Deployment; chain?: Records; now: bigint }) {
+export function versionFacts(
+  row: VersionRow,
+  at: { deployment?: Deployment; chain?: Records; now: bigint },
+) {
   const { fixture } = row;
   const record = row.records.at(-1);
   /** BEA's figure, if it is out and this build has neither its document nor a record of it. */
@@ -136,9 +195,11 @@ export function versionFacts(row: VersionRow, at: { deployment?: Deployment; cha
   const stored = live?.input;
   /** The posting that the oracle stored with the value. */
   const anchor = stored?.anchor.tier.tag === "GovAnchored" ? stored.anchor : undefined;
-  const docHash = fixture?.sha256 ?? record?.doc_sha256 ?? (stored && bytesToHex(stored.doc_sha256));
+  const docHash =
+    fixture?.sha256 ?? record?.doc_sha256 ?? (stored && bytesToHex(stored.doc_sha256));
   /** The transaction of Commerce's posting. */
-  const postingTx = fixture?.posting?.tx_hash ?? record?.commerce_tx ?? (anchor && bytesToHex(anchor.tx_hash));
+  const postingTx =
+    fixture?.posting?.tx_hash ?? record?.commerce_tx ?? (anchor && bytesToHex(anchor.tx_hash));
   const read = at.chain === undefined || at.chain.state === "ok";
   return {
     status,
@@ -152,10 +213,14 @@ export function versionFacts(row: VersionRow, at: { deployment?: Deployment; cha
     docHash,
     postingTx,
     anchor,
-    /** The memo Commerce posted. For an estimate that came after this build, the oracle's anchor vouches for it. */
+    /**
+     * The memo Commerce posted. For an estimate that came after this build, the oracle's anchor
+     * vouches for it.
+     */
     memo: fixture ? fixture.posting?.memo_hex : anchor && docHash,
     postedAt: fixture?.posting?.posted_at ?? anchor?.posted_at,
     /** The oracle stored another posting than the one this build knows. */
-    otherAnchor: anchor && bytesToHex(anchor.tx_hash) !== postingTx ? bytesToHex(anchor.tx_hash) : undefined,
+    otherAnchor:
+      anchor && bytesToHex(anchor.tx_hash) !== postingTx ? bytesToHex(anchor.tx_hash) : undefined,
   };
 }

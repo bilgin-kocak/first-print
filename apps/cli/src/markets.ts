@@ -6,7 +6,12 @@
  */
 import type { Market } from "@first-print/bindings/market";
 import type { PeriodState, Policy, Resolution } from "@first-print/bindings/oracle";
-import { resolvePolicy, xlm, type Policy as MirrorPolicy, type Resolution as MirrorResolution } from "@first-print/core";
+import {
+  resolvePolicy,
+  xlm,
+  type Policy as MirrorPolicy,
+  type Resolution as MirrorResolution,
+} from "@first-print/core";
 import { parsePolicy, type MarketRecord } from "@first-print/chain/records";
 
 /** A contract enum as text: {tag: "Resolved", values: [{tag: "No"}]} → "Resolved(No)". */
@@ -29,12 +34,20 @@ export interface OracleReads {
 }
 
 const mirrorPolicy = (p: Policy): MirrorPolicy =>
-  p.tag === "FirstPrint" ? { kind: "FirstPrint" } : p.tag === "Label" ? { kind: "Label", label: p.values[0] } : { kind: "AsOf", t: p.values[0] };
+  p.tag === "FirstPrint"
+    ? { kind: "FirstPrint" }
+    : p.tag === "Label"
+      ? { kind: "Label", label: p.values[0] }
+      : { kind: "AsOf", t: p.values[0] };
 
-const mirrorText = (r: MirrorResolution) => (r.kind === "Ready" ? `Ready(${r.value}, ${r.label}, ${r.releasedAt})` : r.kind);
+const mirrorText = (r: MirrorResolution) =>
+  r.kind === "Ready" ? `Ready(${r.value}, ${r.label}, ${r.releasedAt})` : r.kind;
 
 /** The oracle's answer to a market's question, and the one that follows from its records. */
-export async function answers(oracle: OracleReads, m: Pick<MarketRecord, "series" | "period" | "policy">): Promise<{ oracle: string; records: string }> {
+export async function answers(
+  oracle: OracleReads,
+  m: Pick<MarketRecord, "series" | "period" | "policy">,
+): Promise<{ oracle: string; records: string }> {
   const policy = parsePolicy(m.policy);
   const ask = async () => {
     const [answer, state, labels, grace, now] = await Promise.all([
@@ -51,21 +64,32 @@ export async function answers(oracle: OracleReads, m: Pick<MarketRecord, "series
       finalizesAt: v.finalizes_at,
       status: v.status.tag,
     }));
-    const own = resolvePolicy({ labels, skipped: state.skipped, vintages }, mirrorPolicy(policy), now, grace);
+    const own = resolvePolicy(
+      { labels, skipped: state.skipped, vintages },
+      mirrorPolicy(policy),
+      now,
+      grace,
+    );
     return { oracle: enumText(answer), records: mirrorText(own) };
   };
   const first = await ask();
-  // A ledger may close between two of these reads, and make a figure final. Then the next try agrees.
+  // A ledger may close between two of these reads, and make a figure final. Then the next try
+  // agrees.
   return first.oracle === first.records ? first : ask();
 }
 
 const time = (unix: number) => new Date(unix * 1000).toISOString();
 
 /** The lines for one market, and whether the oracle's answer is the one that its records give. */
-export async function describeMarket(m: MarketRecord, onChain: Pick<Market, "state" | "answer" | "yes_pool" | "no_pool">, oracle: OracleReads): Promise<{ lines: string[]; ok: boolean }> {
+export async function describeMarket(
+  m: MarketRecord,
+  onChain: Pick<Market, "state" | "answer" | "yes_pool" | "no_pool">,
+  oracle: OracleReads,
+): Promise<{ lines: string[]; ok: boolean }> {
   const now = await answers(oracle, m);
   const ok = now.oracle === now.records;
-  const settled = onChain.answer.tag === "Answered" ? `, settled on ${enumText(onChain.answer.values[0])}` : "";
+  const settled =
+    onChain.answer.tag === "Answered" ? `, settled on ${enumText(onChain.answer.values[0])}` : "";
   return {
     ok,
     lines: [

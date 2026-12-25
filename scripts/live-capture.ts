@@ -31,7 +31,10 @@ export interface Run {
   lastLine?: string;
 }
 
-/** Every run on the live deployment, oldest first. Probes only check the connections and are left out. */
+/**
+ * Every run on the live deployment, oldest first. Probes only check the connections and are left
+ * out.
+ */
 export function runs(logs: LogFile[]): Array<Run & { lines: Array<[string, string]> }> {
   return logs
     .map((l) => ({ l, m: NAME.exec(l.name) }))
@@ -56,7 +59,10 @@ export function runs(logs: LogFile[]): Array<Run & { lines: Array<[string, strin
     });
 }
 
-/** Consecutive lines with the same message (the watcher's heartbeats) become one line that counts them. */
+/**
+ * Consecutive lines with the same message (the watcher's heartbeats) become one line that counts
+ * them.
+ */
 export function fold(lines: ReadonlyArray<readonly [string, string]>): Array<[string, string]> {
   const out: Array<{ first: string; last: string; msg: string; more: number }> = [];
   for (const [t, msg] of lines) {
@@ -68,7 +74,10 @@ export function fold(lines: ReadonlyArray<readonly [string, string]>): Array<[st
       out.push({ first: t, last: t, msg, more: 0 });
     }
   }
-  return out.map((l) => [l.first, l.more === 0 ? l.msg : `${l.msg} (and ${l.more} more until ${l.last})`]);
+  return out.map((l) => [
+    l.first,
+    l.more === 0 ? l.msg : `${l.msg} (and ${l.more} more until ${l.last})`,
+  ]);
 }
 
 export function renderLiveCapture(live: Deployment | undefined, logs: LogFile[]): string {
@@ -84,7 +93,9 @@ export function renderLiveCapture(live: Deployment | undefined, logs: LogFile[])
   ];
 
   if (!live) {
-    out.push(`\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run, so nothing has been captured.`);
+    out.push(
+      `\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run, so nothing has been captured.`,
+    );
   } else {
     const third = live.vintages.filter((v) => v.period === 20263 && v.label === "THIRD");
     const markets = live.markets.filter((m) => m.policy === "Label(THIRD)");
@@ -113,16 +124,29 @@ export function renderLiveCapture(live: Deployment | undefined, logs: LogFile[])
   if (rs.length === 0) {
     out.push("No bootstrap, watch or settle run has committed a log yet.");
   } else {
-    out.push("| Log | Action | First line (UTC) | Last line (UTC) | Last message |", "|---|---|---|---|---|");
+    out.push(
+      "| Log | Action | First line (UTC) | Last line (UTC) | Last message |",
+      "|---|---|---|---|---|",
+    );
     for (const r of rs) {
       const msg = (r.lastLine ?? "—").replace(/\|/g, "\\|");
-      out.push(`| [\`${r.file}\`](../ops/live/logs/${r.file}) | ${r.action}${r.shift ? ` shift ${r.shift}` : ""} | ${r.first ?? "—"} | ${r.last ?? "—"} | ${msg} |`);
+      out.push(
+        `| [\`${r.file}\`](../ops/live/logs/${r.file}) | ${r.action}${r.shift ? ` shift ${r.shift}` : ""} | ${r.first ?? "—"} | ${r.last ?? "—"} | ${msg} |`,
+      );
     }
     const lines = rs.flatMap((r) => fold(r.lines));
-    out.push("", "## Timeline", "", "The timestamped lines of those runs, in order (UTC). A message that a run repeats without a break is shown once, with a count.", "", "```");
+    out.push(
+      "",
+      "## Timeline",
+      "",
+      "The timestamped lines of those runs, in order (UTC). A message that a run repeats without a break is shown once, with a count.",
+      "",
+      "```",
+    );
     for (const [t, m] of lines.slice(0, MAX_TIMELINE)) out.push(`${t}  ${m}`);
     out.push("```");
-    if (lines.length > MAX_TIMELINE) out.push("", `${lines.length - MAX_TIMELINE} later lines are in the log files above.`);
+    if (lines.length > MAX_TIMELINE)
+      out.push("", `${lines.length - MAX_TIMELINE} later lines are in the log files above.`);
   }
   return out.join("\n") + "\n";
 }

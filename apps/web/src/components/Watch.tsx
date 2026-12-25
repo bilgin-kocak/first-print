@@ -15,7 +15,13 @@ function Player({ onClose }: { onClose: () => void }) {
   const close = () => dialog.current?.close();
   return (
     // A click beside the player lands on the dialog itself.
-    <dialog ref={dialog} className="film" aria-label="Demo video" onClose={onClose} onClick={(e) => e.target === e.currentTarget && close()}>
+    <dialog
+      ref={dialog}
+      className="film"
+      aria-label="Demo video"
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
       <button type="button" className="button button-small film-close" onClick={close}>
         Close
       </button>
@@ -45,7 +51,12 @@ export function Watch() {
   }
   return (
     <>
-      <a className="button button-line watch" href={VIDEO_URL} aria-haspopup="dialog" onClick={play}>
+      <a
+        className="button button-line watch"
+        href={VIDEO_URL}
+        aria-haspopup="dialog"
+        onClick={play}
+      >
         <svg viewBox="0 0 12 14" aria-hidden="true">
           <path d="M0 0v14l12-7z" />
         </svg>

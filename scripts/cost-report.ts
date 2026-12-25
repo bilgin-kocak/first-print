@@ -30,11 +30,15 @@ interface TxCost {
   rent_fee_stroops: string;
 }
 
-/** "propose US_REAL_GDP_SAAR 20263 ADV" → "propose"; "deploy oracle" and "upload oracle wasm" stay whole, and so do calls to Stellar Hedge: "hedge resolve". */
+/**
+ * "propose US_REAL_GDP_SAAR 20263 ADV" → "propose"; "deploy oracle" and "upload oracle wasm" stay
+ * whole, and so do calls to Stellar Hedge: "hedge resolve".
+ */
 function operation(label: string): string {
   const words = label.split(" ");
   if (words[0] === "upload") return label;
-  if (words[0] === "deploy" || words[0] === "hedge" || words[1] === "note" || words[1] === "swap") return words.slice(0, 2).join(" ");
+  if (words[0] === "deploy" || words[0] === "hedge" || words[1] === "note" || words[1] === "swap")
+    return words.slice(0, 2).join(" ");
   if (label.startsWith("create market")) return "create market";
   if (label.startsWith("resolve dispute")) return "resolve dispute";
   if (words[0] === "register") return "register series";
@@ -43,14 +47,17 @@ function operation(label: string): string {
 
 async function cost(label: string, hash: string): Promise<TxCost> {
   const r = await server.getTransaction(hash);
-  if (r.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`${label} ${hash}: ${r.status} (older than RPC's retention window?)`);
+  if (r.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+    throw new Error(`${label} ${hash}: ${r.status} (older than RPC's retention window?)`);
   const env = r.envelopeXdr;
   const tx = env.type === "envelopeTypeTxFeeBump" ? env.value.tx.innerTx.value.tx : env.value.tx;
   const data = tx.ext?.type === "sorobanData" ? tx.ext.value : undefined;
   const meta = r.resultMetaXdr.value;
   const paid = "sorobanMeta" in meta ? meta.sorobanMeta?.ext : undefined;
   const v1 = paid?.type === "v1" ? paid.value : undefined;
-  const resourceFee = v1 ? BigInt(v1.totalNonRefundableResourceFeeCharged) + BigInt(v1.totalRefundableResourceFeeCharged) : 0n;
+  const resourceFee = v1
+    ? BigInt(v1.totalNonRefundableResourceFeeCharged) + BigInt(v1.totalRefundableResourceFeeCharged)
+    : 0n;
   return {
     label,
     operation: operation(label),
@@ -79,7 +86,8 @@ async function main() {
   const groups = new Map<string, TxCost[]>();
   for (const c of costs) groups.set(c.operation, [...(groups.get(c.operation) ?? []), c]);
   const max = (xs: TxCost[], f: (c: TxCost) => number) => Math.max(...xs.map(f));
-  const maxBig = (xs: TxCost[], f: (c: TxCost) => string) => xs.map((c) => BigInt(f(c))).reduce((a, b) => (b > a ? b : a), 0n);
+  const maxBig = (xs: TxCost[], f: (c: TxCost) => string) =>
+    xs.map((c) => BigInt(f(c))).reduce((a, b) => (b > a ? b : a), 0n);
 
   const src = relative(root, path);
   const rows = [...groups.entries()].map(
@@ -104,7 +112,10 @@ Notes:
 - Per-transaction numbers are in [\`costs.json\`](costs.json).
 `;
   writeFileSync(join(root, "docs/COSTS.md"), md);
-  writeFileSync(join(root, "docs/costs.json"), `${JSON.stringify({ source: src, network: d.network, transactions: costs }, null, 2)}\n`);
+  writeFileSync(
+    join(root, "docs/costs.json"),
+    `${JSON.stringify({ source: src, network: d.network, transactions: costs }, null, 2)}\n`,
+  );
   console.log(md);
 }
 

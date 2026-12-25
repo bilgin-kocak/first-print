@@ -11,6 +11,7 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint . && tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "format": "prettier --write .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "verify:fixtures": "tsx scripts/verify-fixtures.ts",
     "fetch:fixtures": "tsx scripts/fetch-fixtures.ts",
@@ -51,6 +52,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
+    "prettier": "3.10.3",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",

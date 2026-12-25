@@ -56,7 +56,8 @@ describe("the page's clock", () => {
     });
     const again = Object.keys(first).filter((name) => parts.renders[name] !== first[name]);
     expect(again).toEqual(expect.arrayContaining(["Next", "Timeline", "Markets", "Payrolls"]));
-    for (const long of ["Hero", "Often", "Cases", "Feed", "OnChain"]) expect(again).not.toContain(long);
+    for (const long of ["Hero", "Often", "Cases", "Feed", "OnChain"])
+      expect(again).not.toContain(long);
   });
 });
 
@@ -80,8 +81,21 @@ describe("a part that can't be rendered", () => {
     expect(within(document.getElementById(id)!).getByRole("alert").textContent).toBe(sentence);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     // All of the records are one part of the page.
-    const gone = id === "records" ? ["Markets", "Outside", "Feed", "Payrolls", "OnChain", "Limits"] : [name];
-    for (const other of ["Hero", "TryIt", "Often", "Cases", "Next", "Notes", "Timeline", "Attack", "Build", "Markets", "Feed"]) {
+    const gone =
+      id === "records" ? ["Markets", "Outside", "Feed", "Payrolls", "OnChain", "Limits"] : [name];
+    for (const other of [
+      "Hero",
+      "TryIt",
+      "Often",
+      "Cases",
+      "Next",
+      "Notes",
+      "Timeline",
+      "Attack",
+      "Build",
+      "Markets",
+      "Feed",
+    ]) {
       expect(screen.queryByTestId(other) === null, other).toBe(gone.includes(other));
     }
     expect(document.body.textContent).not.toContain("is broken");

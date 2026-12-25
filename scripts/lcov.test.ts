@@ -27,7 +27,10 @@ describe("the lcov report", () => {
   });
 
   it("leaves out the attributes that the SDK turns into code", () => {
-    const lines = ownLines(readLcov(report, "/repo").get("examples/first_print.rs")!, "#[contracttype]\n\nfn a() {}\nfn b() {}\n");
+    const lines = ownLines(
+      readLcov(report, "/repo").get("examples/first_print.rs")!,
+      "#[contracttype]\n\nfn a() {}\nfn b() {}\n",
+    );
     expect([...lines.keys()]).toEqual([3, 4]);
   });
 

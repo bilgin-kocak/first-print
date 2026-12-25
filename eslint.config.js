@@ -5,17 +5,31 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "target/**", "artifacts/**", "packages/bindings/**", ".keys/**", ".claude/**"],
+    ignores: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "target/**",
+      "artifacts/**",
+      "packages/bindings/**",
+      ".keys/**",
+      ".claude/**",
+    ],
   },
   js.configs.recommended,
   { languageOptions: { globals: { ...globals.node } } },
   {
-    // The rules that know the types: a promise nobody waits for is an error, and so is an `any` that spreads.
+    // The rules that know the types: a promise nobody waits for is an error, and so is an `any`
+    // that spreads.
     files: ["**/*.{ts,tsx}"],
     extends: [tseslint.configs.recommendedTypeChecked],
-    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
     rules: {
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
     },
   },
   {

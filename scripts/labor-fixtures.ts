@@ -26,7 +26,14 @@ export interface LaborIndexEntry {
   released_at_unix: number;
   expected: string;
   extraction:
-    | { ok: true; extractor: string; value: string; level: string; previous: string; months_after: number }
+    | {
+        ok: true;
+        extractor: string;
+        value: string;
+        level: string;
+        previous: string;
+        months_after: number;
+      }
     | { ok: false; reason: string };
 }
 
@@ -38,5 +45,7 @@ export interface LaborIndexFile {
 }
 
 export function loadLaborIndex(root: string): LaborIndexFile {
-  return JSON.parse(readFileSync(join(root, "fixtures/labor/index.json"), "utf8")) as LaborIndexFile;
+  return JSON.parse(
+    readFileSync(join(root, "fixtures/labor/index.json"), "utf8"),
+  ) as LaborIndexFile;
 }

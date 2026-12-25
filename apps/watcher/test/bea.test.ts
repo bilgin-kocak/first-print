@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sha256Hex } from "@first-print/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BEA_GDP_ARCHIVE, BEA_GDP_PAGE, discoverGdpPdfs, matchMemo, repoRoot, triedLines } from "../src/index";
+import {
+  BEA_GDP_ARCHIVE,
+  BEA_GDP_PAGE,
+  discoverGdpPdfs,
+  matchMemo,
+  repoRoot,
+  triedLines,
+} from "../src/index";
 
 const root = repoRoot();
 const BEA = "https://www.bea.gov";
@@ -20,7 +27,8 @@ type Site = Record<string, string | Uint8Array<ArrayBuffer> | number>;
 /** Its GDP page links to the newest release, and its archive to the two before it. */
 const SITE: Site = {
   [BEA_GDP_PAGE]: link(NEWEST),
-  [BEA_GDP_ARCHIVE(1)]: `${link(release(1))}${link(`${BEA}/news/2026/personal-income-october-2026`)}`,
+  [BEA_GDP_ARCHIVE(1)]:
+    `${link(release(1))}${link(`${BEA}/news/2026/personal-income-october-2026`)}`,
   [BEA_GDP_ARCHIVE(2)]: link(release(2)),
   [release(1)]: `${link(OLDER)}${link(OLDER)}`,
   [release(2)]: link(OLDEST),
@@ -34,7 +42,9 @@ function serve(site: Site): string[] {
   vi.stubGlobal("fetch", async (url: string, init?: { method?: string }) => {
     if (init?.method !== "HEAD") asked.push(url);
     const found = site[url] ?? 404;
-    return typeof found === "number" ? new Response("no", { status: found }) : new Response(init?.method === "HEAD" ? null : found);
+    return typeof found === "number"
+      ? new Response("no", { status: found })
+      : new Response(init?.method === "HEAD" ? null : found);
   });
   return asked;
 }
@@ -47,7 +57,10 @@ describe("discoverGdpPdfs", () => {
     const asked = serve(SITE);
     expect(await discoverGdpPdfs()).toEqual({ urls: [NEWEST], unread: [] });
     expect(asked).toEqual([BEA_GDP_PAGE]);
-    expect(await discoverGdpPdfs({ includeArchive: true })).toEqual({ urls: [NEWEST, OLDER, OLDEST], unread: [] });
+    expect(await discoverGdpPdfs({ includeArchive: true })).toEqual({
+      urls: [NEWEST, OLDER, OLDEST],
+      unread: [],
+    });
   });
 
   it("names each page that it couldn't read, and goes on with the others", async () => {
@@ -73,7 +86,11 @@ describe("matchMemo", () => {
   it("takes a committed document without asking bea.gov", async () => {
     const asked = serve(SITE);
     const m = await matchMemo(known.toUpperCase(), { online: true, root });
-    expect(m).toMatchObject({ matched: true, source: "fixture", entry: { file: "gdp3q26-2nd.pdf" } });
+    expect(m).toMatchObject({
+      matched: true,
+      source: "fixture",
+      entry: { file: "gdp3q26-2nd.pdf" },
+    });
     expect(asked).toEqual([]);
   });
 
@@ -85,24 +102,40 @@ describe("matchMemo", () => {
     const pdf = readFileSync(join(root, "fixtures/bea/gdp3q26-2nd.pdf"));
     pdf[1000]! ^= 1;
     writeFileSync(join(bea, "gdp3q26-2nd.pdf"), pdf);
-    expect(await matchMemo(known, { root: temp })).toMatchObject({ matched: false, reason: `fixture gdp3q26-2nd.pdf is corrupted (sha256 ${sha256Hex(pdf)})` });
+    expect(await matchMemo(known, { root: temp })).toMatchObject({
+      matched: false,
+      reason: `fixture gdp3q26-2nd.pdf is corrupted (sha256 ${sha256Hex(pdf)})`,
+    });
   });
 
   it("searches bea.gov for any other memo, past a document that it can't get", async () => {
     serve({ ...SITE, [NEWEST]: 403 });
-    expect(await matchMemo(memoOf(OLDEST), { online: true, root })).toMatchObject({ matched: true, source: "bea", pdf: { url: OLDEST } });
-    expect(await matchMemo(memoOf(OLDEST), { root })).toMatchObject({ matched: false, reason: "no committed PDF has this hash, and bea.gov wasn't searched" });
+    expect(await matchMemo(memoOf(OLDEST), { online: true, root })).toMatchObject({
+      matched: true,
+      source: "bea",
+      pdf: { url: OLDEST },
+    });
+    expect(await matchMemo(memoOf(OLDEST), { root })).toMatchObject({
+      matched: false,
+      reason: "no committed PDF has this hash, and bea.gov wasn't searched",
+    });
   });
 
   it("says how much of the search failed when nothing matches", async () => {
     serve(SITE);
     const memo = "00".repeat(32);
-    expect(await matchMemo(memo, { online: true, root })).toMatchObject({ reason: "bea.gov serves no GDP PDF with this hash (3 read)" });
+    expect(await matchMemo(memo, { online: true, root })).toMatchObject({
+      reason: "bea.gov serves no GDP PDF with this hash (3 read)",
+    });
 
     serve({ ...SITE, [NEWEST]: 403, [release(1)]: 404 });
     const m = await matchMemo(memo, { online: true, root });
     if (m.matched) throw new Error("matched a hash of zeros");
-    expect(m.reason).toBe("no GDP PDF that could be read from bea.gov has this hash (1 read, 2 failed)");
-    expect(triedLines(m.tried)).toBe(`\n    ${release(1)}: HTTP 404\n    ${NEWEST}: HTTP 403\n    ${OLDEST}: sha256 ${memoOf(OLDEST)}`);
+    expect(m.reason).toBe(
+      "no GDP PDF that could be read from bea.gov has this hash (1 read, 2 failed)",
+    );
+    expect(triedLines(m.tried)).toBe(
+      `\n    ${release(1)}: HTTP 404\n    ${NEWEST}: HTTP 403\n    ${OLDEST}: sha256 ${memoOf(OLDEST)}`,
+    );
   });
 });

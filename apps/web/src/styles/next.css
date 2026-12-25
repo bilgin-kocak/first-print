@@ -11,7 +11,10 @@
   margin-bottom: 8px;
 }
 
-/* A bar between its two buttons. The line below the first bar leads to the same point of the second one. */
+/*
+ * A bar between its two buttons. The line below the first bar leads to the same point of the second
+ * one.
+ */
 .next-row {
   display: grid;
   grid-template-columns: minmax(170px, 216px) 162px minmax(0, 1fr) 162px;

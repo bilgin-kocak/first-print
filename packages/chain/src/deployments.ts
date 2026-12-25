@@ -22,9 +22,19 @@ export class DeploymentFile {
     return new DeploymentFile(path, JSON.parse(readFileSync(path, "utf8")) as Deployment);
   }
 
-  static create(path: string, init: Omit<Deployment, "created_at" | "updated_at" | "vintages" | "markets" | "txs">): DeploymentFile {
+  static create(
+    path: string,
+    init: Omit<Deployment, "created_at" | "updated_at" | "vintages" | "markets" | "txs">,
+  ): DeploymentFile {
     const now = new Date().toISOString();
-    const f = new DeploymentFile(path, { ...init, created_at: now, updated_at: now, vintages: [], markets: [], txs: [] });
+    const f = new DeploymentFile(path, {
+      ...init,
+      created_at: now,
+      updated_at: now,
+      vintages: [],
+      markets: [],
+      txs: [],
+    });
     f.save();
     return f;
   }

@@ -22,7 +22,8 @@ export interface PeriodView {
   vintages: readonly PolicyVintage[];
 }
 
-export type Policy = { kind: "FirstPrint" } | { kind: "Label"; label: string } | { kind: "AsOf"; t: bigint };
+export type Policy =
+  { kind: "FirstPrint" } | { kind: "Label"; label: string } | { kind: "AsOf"; t: bigint };
 
 export type Resolution =
   | { kind: "Ready"; value: bigint; label: string; releasedAt: bigint }
@@ -53,7 +54,12 @@ function resolveLabel(view: PeriodView, label: string, now: bigint): Resolution 
   return v && effectiveStatus(v, now) === "Final" ? ready(v) : PENDING;
 }
 
-export function resolvePolicy(view: PeriodView, policy: Policy, now: bigint, asOfGrace: bigint): Resolution {
+export function resolvePolicy(
+  view: PeriodView,
+  policy: Policy,
+  now: bigint,
+  asOfGrace: bigint,
+): Resolution {
   switch (policy.kind) {
     case "Label":
       return resolveLabel(view, policy.label, now);

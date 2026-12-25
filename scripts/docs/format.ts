@@ -1,6 +1,23 @@
 /** How the generated documents write values, times, links and outcomes. */
-import { parsePolicy, settledAnswer, settledOutcome, type Deployment, type MarketRecord } from "@first-print/chain";
-import { EXPLORER, SERIES, billions, formatPeriod, millions, percent, scaled, trillions, xlm, type SeriesDefinition } from "@first-print/core";
+import {
+  parsePolicy,
+  settledAnswer,
+  settledOutcome,
+  type Deployment,
+  type MarketRecord,
+} from "@first-print/chain";
+import {
+  EXPLORER,
+  SERIES,
+  billions,
+  formatPeriod,
+  millions,
+  percent,
+  scaled,
+  trillions,
+  xlm,
+  type SeriesDefinition,
+} from "@first-print/core";
 
 export { billions, formatPeriod, millions, percent, scaled, trillions, xlm };
 
@@ -41,7 +58,8 @@ function definition(series: string): SeriesDefinition {
 export const seriesName = (series: string): string => definition(series).name;
 
 /** What a series measures, without its remark on trust. */
-export const seriesMeaning = (series: string): string => definition(series).description.split(";")[0]!;
+export const seriesMeaning = (series: string): string =>
+  definition(series).description.split(";")[0]!;
 
 export function formatValue(series: string, value: string): string {
   const { scale, unit } = definition(series);
@@ -54,7 +72,10 @@ export const link = (text: string, url: string) => `[${text}](${url})`;
 
 export const mainnetTx = (hash: string) => link(`\`${short(hash)}\``, EXPLORER.pubnetTx(hash));
 
-/** A testnet transaction link, on its short hash unless it gets other words; other networks (local) have no explorer. */
+/**
+ * A testnet transaction link, on its short hash unless it gets other words; other networks (local)
+ * have no explorer.
+ */
 export function writeTx(d: Deployment, hash: string | undefined, shown?: string): string {
   if (!hash) return "—";
   const text = shown ?? `\`${short(hash)}\``;
@@ -65,7 +86,8 @@ export function contract(d: Deployment, id: string, shown = id): string {
   return d.network === "testnet" ? link(`\`${shown}\``, EXPLORER.testnetContract(id)) : `\`${id}\``;
 }
 
-export const shortContract = (d: Deployment, id: string) => contract(d, id, `${id.slice(0, 6)}…${id.slice(-4)}`);
+export const shortContract = (d: Deployment, id: string) =>
+  contract(d, id, `${id.slice(0, 6)}…${id.slice(-4)}`);
 
 /** "YES", "NO", "VOID" or "not settled". */
 export const outcome = (m: MarketRecord): string => settledOutcome(m) ?? "not settled";

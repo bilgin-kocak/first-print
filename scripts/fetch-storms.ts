@@ -1,7 +1,7 @@
 /**
- * Download the two documents in which the US National Hurricane Center gave Hurricane Patricia's pressure at landfall,
- * hash and extract them, and write fixtures/storms/index.json. Needs network access. Documents already there are kept
- * unless --refresh is given.
+ * Download the two documents in which the US National Hurricane Center gave Hurricane Patricia's
+ * pressure at landfall, hash and extract them, and write fixtures/storms/index.json. Needs network
+ * access. Documents already there are kept unless --refresh is given.
  *
  *   pnpm fetch:storms [--refresh]
  */
@@ -14,8 +14,16 @@ import { download, keepOrFetch, recordedDownload } from "./download";
 import { type StormIndexEntry, type StormIndexFile, loadStormIndex } from "./storm-fixtures";
 
 const SOURCES = [
-  { url: "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt", label: "UPDATE", expected: 920n },
-  { url: "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf", label: "REPORT", expected: 932n },
+  {
+    url: "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt",
+    label: "UPDATE",
+    expected: 920n,
+  },
+  {
+    url: "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
+    label: "REPORT",
+    expected: 932n,
+  },
 ];
 
 const root = repoRoot();
@@ -30,7 +38,8 @@ for (const { url, label, expected } of SOURCES) {
   const { bytes, meta } = await keepOrFetch(join(dir, file), old, () => download(url));
   const x = await extractLandfall(bytes);
   if (!x.ok) throw new Error(`refusing ${url}: ${x.reason}`);
-  if (x.label !== label || x.value !== expected) throw new Error(`${url} reads ${x.label} ${x.value}, expected ${label} ${expected}`);
+  if (x.label !== label || x.value !== expected)
+    throw new Error(`${url} reads ${x.label} ${x.value}, expected ${label} ${expected}`);
   entries.push({
     file,
     url,

@@ -1,14 +1,38 @@
-/** docs/EVIDENCE.md: who already pays on a version of an official figure, and what happened when the version changed. */
+/**
+ * docs/EVIDENCE.md: who already pays on a version of an official figure, and what happened when the
+ * version changed.
+ */
 import { EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { FeedRound } from "../feed-history";
 import type { SeriesAnswers, Tally } from "../revised-answers";
 import type { Counts } from "../revision-rules";
-import { ESTIMATES, answer, billions, fetched, isoUtc, link, mainnetTx, millions, outcome, percent, policy, scaled, table, thousands, trillions, writeTx } from "./format";
+import {
+  ESTIMATES,
+  answer,
+  billions,
+  fetched,
+  isoUtc,
+  link,
+  mainnetTx,
+  millions,
+  outcome,
+  percent,
+  policy,
+  scaled,
+  table,
+  thousands,
+  trillions,
+  writeTx,
+} from "./format";
 import type { Inputs, JudgmentFigure } from "./inputs";
 
-export const of = ({ changed, followed }: SeriesAnswers, what: "reports" | "questions") => `${changed[what]} of ${followed[what]}`;
+export const of = ({ changed, followed }: SeriesAnswers, what: "reports" | "questions") =>
+  `${changed[what]} of ${followed[what]}`;
 
-/** Every question Kalshi has settled on US jobs and growth, against the two estimates that followed the figure it paid on. */
+/**
+ * Every question Kalshi has settled on US jobs and growth, against the two estimates that followed
+ * the figure it paid on.
+ */
 export function answersBlock(i: Inputs): string {
   const { jobs, growth, retrieved_at } = i.answers;
   const name = (period: string) => formatPeriod(Number(period.replace(/-Q?/, "")));
@@ -24,8 +48,16 @@ export function answersBlock(i: Inputs): string {
   };
   return [
     table(
-      ["Kalshi's settled questions on", "Where a later estimate changed an answer", "Answers that changed", "Contracts traded on those"],
-      [row("Jobs added in a month", "reports", jobs), row("Real GDP growth in a quarter", "quarters", growth)],
+      [
+        "Kalshi's settled questions on",
+        "Where a later estimate changed an answer",
+        "Answers that changed",
+        "Contracts traded on those",
+      ],
+      [
+        row("Jobs added in a month", "reports", jobs),
+        row("Real GDP growth in a quarter", "quarters", growth),
+      ],
     ),
     `_${fetched(retrieved_at, ["fixtures/markets/revised-answers.json"])} The file holds every question with what Kalshi paid, and the figures from ALFRED, the St. Louis Fed's archive of past versions. A report counts once a later estimate has followed it._`,
   ].join("\n\n");
@@ -38,11 +70,15 @@ const SAME_AS: Record<Counts, string> = {
   "what stands when the market is settled": "`AsOf(t)`, with `t` at the settlement",
 };
 
-/** What the terms on two prediction markets say about a result that is revised later, and how much is traded under them. */
+/**
+ * What the terms on two prediction markets say about a result that is revised later, and how much
+ * is traded under them.
+ */
 export function termsBlock(i: Inputs): string {
   const { kalshi: k, polymarket: p, retrieved_at } = i.terms;
   const { leave_out, read, missing } = k;
-  if (read.without.length > 0 || p.unsorted.length > 0) throw new Error("terms that say something else need words of their own here");
+  if (read.without.length > 0 || p.unsorted.length > 0)
+    throw new Error("terms that say something else need words of their own here");
   const large = k.categories.filter(([, contracts]) => contracts >= 1e9);
   const total = (of: "events" | "volume_usd") => p.rules.reduce((t, r) => t + r[of], 0);
   const usd = (n: number) => `$${n >= 1e9 ? billions(n) : millions(n)}`;
@@ -50,8 +86,16 @@ export function termsBlock(i: Inputs): string {
     `Kalshi's API lists ${thousands(String(k.series))} series, with ${billions(k.contracts)} contracts traded. We read the terms behind most of that trading, ${leave_out.terms + missing.length} documents. At ${missing.length} of their addresses there is nothing to read. **The other ${leave_out.terms} all leave out later revisions, and ${percent(leave_out.contracts, k.contracts)} of everything traded on Kalshi is under them.** Of these, ${read.with_it.length} use the same sentence:`,
     `> “${read.sentence}”`,
     table(
-      ["Kalshi's category", "Contracts traded", "Of those, under terms that leave out later revisions"],
-      large.map(([category, contracts, covered]) => [category, billions(contracts), percent(covered, contracts)]),
+      [
+        "Kalshi's category",
+        "Contracts traded",
+        "Of those, under terms that leave out later revisions",
+      ],
+      large.map(([category, contracts, covered]) => [
+        category,
+        billions(contracts),
+        percent(covered, contracts),
+      ]),
     ),
     `The rest of each category is under terms we didn't read. The other ${k.categories.length - large.length} categories are smaller. On First Print this sentence is \`AsOf(t)\`, with \`t\` at the contract's end.`,
     `Polymarket's rules choose more than one version. Of its ${p.events} most traded events that ended in the past year, ${total("events")} have a sentence on later corrections, with ${usd(total("volume_usd"))} traded:`,
@@ -69,7 +113,10 @@ export function termsBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
-/** One error in a price index and what its government did about it: the bonds kept to the first figures, the pensions were made up. */
+/**
+ * One error in a price index and what its government did about it: the bonds kept to the first
+ * figures, the pensions were made up.
+ */
 export function correctionBlock(i: Inputs): string {
   const { index, error, bonds, pensions, retrieved_at } = i.correction;
   const { increase, law, payment } = pensions;
@@ -100,7 +147,8 @@ export function correctionBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
-const feedLink = (i: Inputs) => link("Chainlink's US GDP feed", `https://etherscan.io/address/${i.feed.proxy}`);
+const feedLink = (i: Inputs) =>
+  link("Chainlink's US GDP feed", `https://etherscan.io/address/${i.feed.proxy}`);
 
 const CANCELLED_QUARTER = 20253;
 
@@ -113,14 +161,29 @@ export function cancelledBlock(i: Inputs): string {
   const before = i.fixtures.filter((f) => f.expected.period === CANCELLED_QUARTER - 1).at(-1);
   // The feed's first round after the hour the estimate was due.
   const stale = i.feed.rounds.find((r) => Date.parse(r.updated_at) > Date.parse(k.closed_at));
-  if (!first?.posting || !first.extraction.released_at || !before || !stale) throw new Error("the Q3 2025 case is incomplete");
-  if (stale.change || stale.answer !== k.settled_on || scaled(before.expected.value, 1) !== k.settled_on) {
+  if (!first?.posting || !first.extraction.released_at || !before || !stale)
+    throw new Error("the Q3 2025 case is incomplete");
+  if (
+    stale.change ||
+    stale.answer !== k.settled_on ||
+    scaled(before.expected.value, 1) !== k.settled_on
+  ) {
     throw new Error(`${k.settled_on}% isn't what BEA had published for the quarter before`);
   }
   const figure = scaled(first.expected.value, 1);
   const rows = [
-    [`${feedLink(i)}, round ${stale.round}`, `updated ${isoUtc(stale.updated_at)}`, `${stale.answer}%`, says(stale.answer)],
-    [`Kalshi [\`${flipped.ticker}\`](${flipped.source_url})`, `settled ${isoUtc(k.settled_at)}`, `${k.settled_on}%`, `**${flipped.result.toUpperCase()}**`],
+    [
+      `${feedLink(i)}, round ${stale.round}`,
+      `updated ${isoUtc(stale.updated_at)}`,
+      `${stale.answer}%`,
+      says(stale.answer),
+    ],
+    [
+      `Kalshi [\`${flipped.ticker}\`](${flipped.source_url})`,
+      `settled ${isoUtc(k.settled_at)}`,
+      `${k.settled_on}%`,
+      `**${flipped.result.toUpperCase()}**`,
+    ],
     [
       `BEA's first figure for the quarter (${mainnetTx(first.posting.tx_hash)}: its hash, on Stellar)`,
       `released ${isoUtc(first.extraction.released_at)}`,
@@ -145,22 +208,42 @@ export function cancelledBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
-const STORM_DOCUMENTS: Record<string, string> = { UPDATE: "The bulletin that evening", REPORT: "The center's final report" };
+const STORM_DOCUMENTS: Record<string, string> = {
+  UPDATE: "The bulletin that evening",
+  REPORT: "The center's final report",
+};
 
-/** A bond that paid by a hurricane's pressure: the two figures it could have paid on, and the one its terms named. */
+/**
+ * A bond that paid by a hurricane's pressure: the two figures it could have paid on, and the one
+ * its terms named.
+ */
 export function stormBlock(i: Inputs): string {
   const { bond, storms } = i;
-  const owed = (mb: number) => (mb <= bond.all_up_to_mb ? bond.usd_millions : mb <= bond.half_up_to_mb ? bond.usd_millions / 2 : 0);
+  const owed = (mb: number) =>
+    mb <= bond.all_up_to_mb
+      ? bond.usd_millions
+      : mb <= bond.half_up_to_mb
+        ? bond.usd_millions / 2
+        : 0;
   const last = storms.at(-1);
-  if (!last || owed(Number(last.value)) !== bond.usd_millions_paid) throw new Error("the bond didn't pay by the center's last figure");
+  if (!last || owed(Number(last.value)) !== bond.usd_millions_paid)
+    throw new Error("the bond didn't pay by the center's last figure");
   const onChain = (s: Inputs["storms"][number]) => {
-    const v = i.live?.vintages.filter((x) => x.series === s.series && x.period === s.period && x.label === s.label).at(-1);
+    const v = i.live?.vintages
+      .filter((x) => x.series === s.series && x.period === s.period && x.label === s.label)
+      .at(-1);
     return i.live && v ? `\`${s.label}\` in ${writeTx(i.live, v.propose_tx)}` : "—";
   };
   const { all, half, version, fallback } = bond.terms;
   return [
     table(
-      ["Document", "Date", "Pressure at landfall", "What the bond would pay Mexico by it", "On the live oracle, attested-only"],
+      [
+        "Document",
+        "Date",
+        "Pressure at landfall",
+        "What the bond would pay Mexico by it",
+        "On the live oracle, attested-only",
+      ],
       storms.map((s) => [
         link(STORM_DOCUMENTS[s.label] ?? s.label, s.url),
         s.released_at.slice(0, 10),
@@ -179,23 +262,52 @@ export function stormBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
-/** The live contract that BEA's new base year threw off: what it divided, the target it got, and what that led to. */
+/**
+ * The live contract that BEA's new base year threw off: what it divided, the target it got, and
+ * what that led to.
+ */
 export function revisionBlock(i: Inputs): string {
-  const { base, needless, policy: contract, proposal, runs, wrong, bea, source, retrieved_at } = i.revision;
+  const {
+    base,
+    needless,
+    policy: contract,
+    proposal,
+    runs,
+    wrong,
+    bea,
+    source,
+    retrieved_at,
+  } = i.revision;
   const run = (text: string, tx: string) => `[${text}](https://etherscan.io/tx/${tx})`;
   const date = (at: string) => at.slice(0, 10);
   const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
   const first = runs.find((r) => r.at === wrong.from);
   const before = runs[runs.findIndex((r) => r === first) - 1];
   const after = runs.find((r) => !r.index);
-  if (!first || !before || !after) throw new Error("the runs don't show the days around BEA's change");
+  if (!first || !before || !after)
+    throw new Error("the runs don't show the days around BEA's change");
   return [
     table(
       ["Daily runs", "BEA's index ÷ July 2019", "Dollar target", "Scale"],
       [
-        [`until ${run(date(before.at), before.tx)}`, `${wrong.index_before} ÷ ${base.before}`, target(before.target), "both 2012"],
-        [`**${wrong.runs} runs** from ${run(date(first.at), first.tx)}`, `${wrong.index} ÷ ${base.before}`, `**${target(wrong.target)}**`, "**2017 over 2012**"],
-        [`from ${run(date(after.at), after.tx)}`, `${wrong.index} ÷ ${base.after}`, target(after.target), "both 2017"],
+        [
+          `until ${run(date(before.at), before.tx)}`,
+          `${wrong.index_before} ÷ ${base.before}`,
+          target(before.target),
+          "both 2012",
+        ],
+        [
+          `**${wrong.runs} runs** from ${run(date(first.at), first.tx)}`,
+          `${wrong.index} ÷ ${base.before}`,
+          `**${target(wrong.target)}**`,
+          "**2017 over 2012**",
+        ],
+        [
+          `from ${run(date(after.at), after.tx)}`,
+          `${wrong.index} ÷ ${base.after}`,
+          target(after.target),
+          "both 2017",
+        ],
       ],
     ),
     `In ${needless.runs} of the ${wrong.runs} runs the price was already within ${needless.percent}% of the right target, and the contract still added ${thousands(needless.ampl)} AMPL to holders' balances. It took a token vote, ${run(`proposal ${proposal.id}`, proposal.created_tx)}, and ${run("a new version of the contract", proposal.executed_tx)}.`,
@@ -214,7 +326,12 @@ export function courtBlock(i: Inputs): string {
       ["Reading of the clause", "2013 growth had to beat", "Official 2013 growth", "Owed for 2013"],
       [
         ["Argentina: adjust the target once", cite(f.target_argentina), cite(f.growth), "nothing"],
-        ["The courts: adjust it for every year", cite(f.target_courts), cite(f.growth), `about ${cite(f.payment)}, plus interest`],
+        [
+          "The courts: adjust it for every year",
+          cite(f.target_courts),
+          cite(f.growth),
+          `about ${cite(f.payment)}, plus interest`,
+        ],
       ],
     ),
     `Palladian Partners v Argentina, [${trial.citation}](${trial.url}), upheld on appeal in [${appeal.citation}](${appeal.url}). The official ${f.growth.value} was itself revised to ${cite(f.growth_revised)} in 2016. Each figure links to its paragraph, and [\`${file}\`](${file}) quotes the sentences, read on ${isoUtc(retrieved_at)}.`,
@@ -227,7 +344,10 @@ export function part(sentence: string, words: string): string {
   return `“${words}”`;
 }
 
-/** Rules that money already follows, in their own words, and the policy that says the same on First Print. */
+/**
+ * Rules that money already follows, in their own words, and the policy that says the same on First
+ * Print.
+ */
 export function rulesBlock(i: Inputs): string {
   const { guide } = i;
   const { kalshi: k, polymarket: p } = i.markets;
@@ -254,14 +374,26 @@ export function rulesBlock(i: Inputs): string {
           `“${r.revised}”`,
           "`FirstPrint`",
         ],
-        ["The same bonds, when a figure is missing", `“${r.missing}” “${r.kept}”`, "A fallback fixed at issue, like `fallback_at` in [the note](docs/EXAMPLES.md#a-gdp-linked-note)"],
+        [
+          "The same bonds, when a figure is missing",
+          `“${r.missing}” “${r.kept}”`,
+          "A fallback fixed at issue, like `fallback_at` in [the note](docs/EXAMPLES.md#a-gdp-linked-note)",
+        ],
         [
           `Inflation swaps: ${list.name_a_version} of the ${list.indices} index names in [FpML's list](${list.source_url}) say which figure they follow`,
           `${index(euro.non_revised)} is one index, ${index(euro.revised)} is another`,
           "`FirstPrint` for one, a later estimate for the other",
         ],
-        [`Kalshi, on ${advance.markets} US GDP markets with ${thousands(advance.volume_contracts)} contracts, such as [\`${k.ticker}\`](${k.source_url})`, `“${k.rule}”`, "`Label(ADV)`"],
-        [`Kalshi, on ${jobs.markets} US jobs markets with ${thousands(jobs.volume_contracts)} contracts, such as [\`${june.ticker}\`](${june.source_url})`, `“${june.rule}”`, "`FirstPrint`"],
+        [
+          `Kalshi, on ${advance.markets} US GDP markets with ${thousands(advance.volume_contracts)} contracts, such as [\`${k.ticker}\`](${k.source_url})`,
+          `“${k.rule}”`,
+          "`Label(ADV)`",
+        ],
+        [
+          `Kalshi, on ${jobs.markets} US jobs markets with ${thousands(jobs.volume_contracts)} contracts, such as [\`${june.ticker}\`](${june.source_url})`,
+          `“${june.rule}”`,
+          "`FirstPrint`",
+        ],
         [
           `Polymarket, on ${onChain.events} events on US growth with $${thousands(onChain.volume_usd)} traded, such as [Q3 2026](${p.page_url}). They pay out on chain, and every rule leaves out later revisions`,
           `“${p.fallback_rule}”`,
@@ -274,7 +406,9 @@ export function rulesBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
-/** How often a feed's answer changed: for a new quarter, and for a quarter it had already answered. */
+/**
+ * How often a feed's answer changed: for a new quarter, and for a quarter it had already answered.
+ */
 function feedChanges(rounds: readonly FeedRound[]): { quarters: number; revisions: number } {
   const count = (change: FeedRound["change"]) => rounds.filter((r) => r.change === change).length;
   return { quarters: count("new quarter"), revisions: count("revision") };
@@ -290,7 +424,13 @@ export function feedBlock(i: Inputs): string {
     `${feedLink(i)} on Ethereum has changed its answer **${quarters + revisions} times** since ${rounds[0]!.updated_at.slice(0, 10)}. ${quarters} times BEA had published a new quarter. **${revisions} times it had revised a quarter the feed had already answered**, as in November:`,
     table(
       ["Round", "Answer", "Updated", "“More than 4.0%?”", "What it was (not in the feed)"],
-      q3.map((r) => [String(r.round), `${r.answer}%`, isoUtc(r.updated_at), `**${Number(r.answer) > 4 ? "YES" : "NO"}**`, `${formatQuarterPeriod(r.period!)}, ${(ESTIMATES[r.label!] ?? r.label!).toLowerCase()} estimate`]),
+      q3.map((r) => [
+        String(r.round),
+        `${r.answer}%`,
+        isoUtc(r.updated_at),
+        `**${Number(r.answer) > 4 ? "YES" : "NO"}**`,
+        `${formatQuarterPeriod(r.period!)}, ${(ESTIMATES[r.label!] ?? r.label!).toLowerCase()} estimate`,
+      ]),
     ),
     `_${fetched(retrieved_at, ["fixtures/feeds/chainlink-us-gdp.json"])} Every round was read at Ethereum block ${read_at_block} and matched to BEA's documents by figure and time._`,
   ].join("\n\n");

@@ -16,7 +16,10 @@ import { Records } from "./components/Records";
 import { Timeline } from "./components/Timeline";
 import { TryIt } from "./components/TryIt";
 
-/** The clock renders the page again every five seconds. These parts are long and don't show the time, so they sit it out. */
+/**
+ * The clock renders the page again every five seconds. These parts are long and don't show the
+ * time, so they sit it out.
+ */
 const Still = { Hero: memo(Hero), Often: memo(Often), Cases: memo(Cases) };
 
 function useNow(): bigint {
@@ -28,7 +31,10 @@ function useNow(): bigint {
   return now;
 }
 
-/** `?deployment=testnet.json` narrows the page to one deployment file, for example your own `pnpm demo` run. */
+/**
+ * `?deployment=testnet.json` narrows the page to one deployment file, for example your own `pnpm
+ * demo` run.
+ */
 export function wanted(all: readonly Deployment[], search: string): readonly Deployment[] {
   const file = new URLSearchParams(search).get("deployment");
   const one = all.filter((d) => d.file === file);

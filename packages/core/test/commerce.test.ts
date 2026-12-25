@@ -14,18 +14,25 @@ import {
 } from "../src";
 
 const root = join(__dirname, "../../..");
-const sample = JSON.parse(readFileSync(join(root, "fixtures/commerce/horizon-sample.json"), "utf8")) as {
+const sample = JSON.parse(
+  readFileSync(join(root, "fixtures/commerce/horizon-sample.json"), "utf8"),
+) as {
   transactions: HorizonTransaction[];
   operations: HorizonOperation[];
 };
-const postings = JSON.parse(readFileSync(join(root, "fixtures/commerce/postings.json"), "utf8")) as {
+const postings = JSON.parse(
+  readFileSync(join(root, "fixtures/commerce/postings.json"), "utf8"),
+) as {
   postings: Array<{ tx_hash: string; memo_hex: string }>;
 };
 
 const official = sample.transactions.filter((t) => t.source_account === COMMERCE_ACCOUNT);
 const spam = sample.transactions.filter((t) => t.source_account !== COMMERCE_ACCOUNT);
 
-function selfPayment(over: Partial<HorizonTransaction> = {}, opOver: Partial<HorizonOperation> = {}) {
+function selfPayment(
+  over: Partial<HorizonTransaction> = {},
+  opOver: Partial<HorizonOperation> = {},
+) {
   const tx: HorizonTransaction = {
     hash: "aa".repeat(32),
     ledger: 1,
@@ -99,18 +106,30 @@ describe("classifyTransaction rules", () => {
   it("rejects a payment to another account (the real 2025-09-25 outgoing payment)", () => {
     const { tx, ops } = selfPayment({ memo_type: "none", memo: undefined });
     expect(classifyTransaction(tx, ops).official).toBe(false);
-    const withHash = selfPayment({}, { to: "GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM" });
-    expect(classifyTransaction(withHash.tx, withHash.ops)).toEqual({ official: false, reason: "payment is not to itself" });
+    const withHash = selfPayment(
+      {},
+      { to: "GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM" },
+    );
+    expect(classifyTransaction(withHash.tx, withHash.ops)).toEqual({
+      official: false,
+      reason: "payment is not to itself",
+    });
   });
 
   it("rejects any non-payment operation", () => {
     const { tx, ops } = selfPayment({}, { type: "create_claimable_balance" });
-    expect(classifyTransaction(tx, ops)).toEqual({ official: false, reason: "operation type create_claimable_balance" });
+    expect(classifyTransaction(tx, ops)).toEqual({
+      official: false,
+      reason: "operation type create_claimable_balance",
+    });
   });
 
   it("rejects when not every operation was seen", () => {
     const { tx, ops } = selfPayment({ operation_count: 2 });
-    expect(classifyTransaction(tx, ops)).toEqual({ official: false, reason: "operations incomplete (1 of 2)" });
+    expect(classifyTransaction(tx, ops)).toEqual({
+      official: false,
+      reason: "operations incomplete (1 of 2)",
+    });
   });
 
   it("rejects an operation sourced by another account inside the account's transaction", () => {
@@ -120,7 +139,10 @@ describe("classifyTransaction rules", () => {
 
   it("rejects a hash memo that is not 32 bytes", () => {
     const { tx, ops } = selfPayment({ memo: Buffer.alloc(31).toString("base64") });
-    expect(classifyTransaction(tx, ops)).toEqual({ official: false, reason: "MEMO_HASH must be 32 bytes, got 31" });
+    expect(classifyTransaction(tx, ops)).toEqual({
+      official: false,
+      reason: "MEMO_HASH must be 32 bytes, got 31",
+    });
   });
 });
 
@@ -131,7 +153,9 @@ describe("helpers", () => {
   });
 
   it("hashes like the reference SHA-256", () => {
-    expect(sha256Hex(utf8("abc"))).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    expect(sha256Hex(utf8("abc"))).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
     expect(bytesToHex(new Uint8Array([0, 255, 16]))).toBe("00ff10");
   });
 });

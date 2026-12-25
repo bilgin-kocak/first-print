@@ -1,16 +1,17 @@
 /**
- * Reads two figures from BEA's GDP release: real GDP growth ("bea-gdp-headline/1") and the change in the PCE price
- * index ("bea-pce-prices/1"). Each becomes a claim of its own, backed by the hash of the same document.
+ * Reads two figures from BEA's GDP release: real GDP growth ("bea-gdp-headline/1") and the change
+ * in the PCE price index ("bea-pce-prices/1"). Each becomes a claim of its own, backed by the hash
+ * of the same document.
  *
- * Deterministic and fail-closed: any ambiguity (no headline, several headlines, no or several title labels,
- * title quarter != headline quarter, missing or inconsistent embargo line) is a refusal, never a guess. A release
- * whose growth figure is refused gives no price figure either.
+ * Deterministic and fail-closed: any ambiguity (no headline, several headlines, no or several title
+ * labels, title quarter != headline quarter, missing or inconsistent embargo line) is a refusal,
+ * never a guess. A release whose growth figure is refused gives no price figure either.
  *
  * Known traps, all covered by tests:
- *  - pdfjs splits "(GDP" and ") increased" into separate text items, so items are joined with "" and
- *    whitespace just inside parentheses is removed;
- *  - every release also names the *next* release ("Next release: ... GDP (Third Estimate)"), so the label is read
- *    only from the page-1 title block that precedes the headline;
+ *  - pdfjs splits "(GDP" and ") increased" into separate text items, so items are joined with ""
+ *    and whitespace just inside parentheses is removed;
+ *  - every release also names the *next* release ("Next release: ... GDP (Third Estimate)"), so the
+ *    label is read only from the page-1 title block that precedes the headline;
  *  - pdfjs-dist 6 detaches the buffer it is given, so it always receives a copy.
  */
 import { MONTHS, WEEKDAYS, easternOffsetHours, isoSeconds, utcDay } from "./calendar";
@@ -28,7 +29,11 @@ import { quarterPeriod } from "./periods";
 
 /** One figure from a GDP release. */
 export interface GdpExtraction {
-  extractor: typeof BEA_GDP_EXTRACTOR_ID | typeof BEA_PCE_EXTRACTOR_ID | typeof BEA_GDP_HTML_EXTRACTOR_ID | typeof BEA_PCE_HTML_EXTRACTOR_ID;
+  extractor:
+    | typeof BEA_GDP_EXTRACTOR_ID
+    | typeof BEA_PCE_EXTRACTOR_ID
+    | typeof BEA_GDP_HTML_EXTRACTOR_ID
+    | typeof BEA_PCE_HTML_EXTRACTOR_ID;
   series: ReturnType<typeof gdpSeries> | typeof SERIES.US_PCE_PRICES_SAAR.id;
   /** Oracle label: ADV | SECOND | THIRD | INITIAL | UPDATED */
   label: string;
@@ -89,9 +94,12 @@ export function normalizeText(raw: string): string {
 }
 
 /** Parse the embargo line into a unix timestamp; refuses on anything inconsistent. */
-export function parseEmbargo(page1: string): { ok: true; releasedAt: number } | { ok: false; reason: string } {
+export function parseEmbargo(
+  page1: string,
+): { ok: true; releasedAt: number } | { ok: false; reason: string } {
   const matches = [...page1.matchAll(EMBARGO_RE)];
-  if (matches.length !== 1) return { ok: false, reason: `expected one embargo line on page 1, found ${matches.length}` };
+  if (matches.length !== 1)
+    return { ok: false, reason: `expected one embargo line on page 1, found ${matches.length}` };
   const m = matches[0]!;
   let hour = Number(m[1]);
   const minute = Number(m[2]);
@@ -106,9 +114,11 @@ export function parseEmbargo(page1: string): { ok: true; releasedAt: number } | 
   if (ampm === "a" && hour === 12) hour = 0;
   const midnight = utcDay(year, month, day);
   if (midnight === undefined) return { ok: false, reason: "invalid embargo date" };
-  if (WEEKDAYS[new Date(midnight).getUTCDay()] !== weekday) return { ok: false, reason: "embargo weekday does not match its date" };
+  if (WEEKDAYS[new Date(midnight).getUTCDay()] !== weekday)
+    return { ok: false, reason: "embargo weekday does not match its date" };
   const behind = easternOffsetHours(year, month, day);
-  if (zone !== (behind === 4 ? "EDT" : "EST")) return { ok: false, reason: `embargo zone ${zone} is wrong for that date` };
+  if (zone !== (behind === 4 ? "EDT" : "EST"))
+    return { ok: false, reason: `embargo zone ${zone} is wrong for that date` };
   return { ok: true, releasedAt: midnight / 1000 + (hour + behind) * 3600 + minute * 60 };
 }
 
@@ -128,27 +138,37 @@ export function extractGdpFromPages(pages: readonly string[]): ExtractResult {
   const all = normalizeText(pages.join("\n"));
 
   const headlines = [...all.matchAll(HEADLINE_RE)];
-  if (headlines.length !== 1) return { ok: false, reason: `expected one headline sentence, found ${headlines.length}` };
+  if (headlines.length !== 1)
+    return { ok: false, reason: `expected one headline sentence, found ${headlines.length}` };
   const page1Headlines = [...page1.matchAll(HEADLINE_RE)];
-  if (page1Headlines.length !== 1) return { ok: false, reason: "headline sentence is not on page 1" };
+  if (page1Headlines.length !== 1)
+    return { ok: false, reason: "headline sentence is not on page 1" };
   const h = page1Headlines[0]!;
   const prefix = page1.slice(0, h.index);
 
   const labels = [...prefix.matchAll(TITLE_LABEL_RE)];
-  if (labels.length !== 1) return { ok: false, reason: `expected one estimate label in the title, found ${labels.length}` };
+  if (labels.length !== 1)
+    return {
+      ok: false,
+      reason: `expected one estimate label in the title, found ${labels.length}`,
+    };
   const titleWord = labels[0]![1]!;
   const label = BEA_TITLE_LABELS[titleWord];
   if (!label) return { ok: false, reason: `unknown title label ${titleWord}` };
 
   const quarters = [...prefix.matchAll(TITLE_QUARTER_RE)].map((m) => `${m[1]}/${m[2]}`);
   if (quarters.length === 0) return { ok: false, reason: "no quarter in the title" };
-  if (new Set(quarters).size !== 1) return { ok: false, reason: `title names several quarters (${quarters.join(", ")})` };
+  if (new Set(quarters).size !== 1)
+    return { ok: false, reason: `title names several quarters (${quarters.join(", ")})` };
   const [titleQuarter, titleYear] = quarters[0]!.split("/").map(Number) as [number, number];
 
   const quarter = QUARTER_WORDS[h[3]!]!;
   const year = Number(h[4]);
   if (quarter !== titleQuarter || year !== titleYear) {
-    return { ok: false, reason: `headline quarter Q${quarter} ${year} != title quarter Q${titleQuarter} ${titleYear}` };
+    return {
+      ok: false,
+      reason: `headline quarter Q${quarter} ${year} != title quarter Q${titleQuarter} ${titleYear}`,
+    };
   }
 
   const embargo = parseEmbargo(page1);
@@ -156,11 +176,14 @@ export function extractGdpFromPages(pages: readonly string[]): ExtractResult {
 
   const negative = h[1] === "decreased";
   const value = scaleOneDecimal(h[2]!, negative);
-  if (SERIES.US_REAL_GDP_SAAR.scale !== 1) throw new Error("series scale changed; update the extractor");
+  if (SERIES.US_REAL_GDP_SAAR.scale !== 1)
+    throw new Error("series scale changed; update the extractor");
 
   const rel = page1.match(BEA_RELEASE_RE);
   const contactEnd = prefix.lastIndexOf("@bea.gov");
-  const title = (contactEnd >= 0 ? prefix.slice(contactEnd + "@bea.gov".length) : prefix.slice(-200)).trim();
+  const title = (
+    contactEnd >= 0 ? prefix.slice(contactEnd + "@bea.gov".length) : prefix.slice(-200)
+  ).trim();
 
   return {
     ok: true,
@@ -186,22 +209,33 @@ export function extractGdpFromPages(pages: readonly string[]): ExtractResult {
 /** Both figures from already-joined page texts. */
 export function extractReleaseFromPages(pages: readonly string[]): ReleaseFigures {
   const growth = extractGdpFromPages(pages);
-  return { growth, prices: growth.ok ? readPrices(growth.extraction, normalizeText(pages.join("\n"))) : growth };
+  return {
+    growth,
+    prices: growth.ok ? readPrices(growth.extraction, normalizeText(pages.join("\n"))) : growth,
+  };
 }
 
-/** Estimate, quarter and release time come from the same title and embargo line as the growth figure. */
+/**
+ * Estimate, quarter and release time come from the same title and embargo line as the growth
+ * figure.
+ */
 function readPrices(release: GdpExtraction, text: string): ExtractResult {
   const { id, labels, scale } = SERIES.US_PCE_PRICES_SAAR;
   if (scale !== 1) throw new Error("series scale changed; update the extractor");
-  if (!(labels as readonly string[]).includes(release.label)) return { ok: false, reason: `${id} has no ${release.label} estimate` };
+  if (!(labels as readonly string[]).includes(release.label))
+    return { ok: false, reason: `${id} has no ${release.label} estimate` };
   const named = text.match(PRICES_NAME_RE)?.length ?? 0;
   const found = [...text.matchAll(PRICES_RE)];
   if (named !== 1 || found.length !== 1) {
-    return { ok: false, reason: `expected one sentence on PCE prices, found ${named} with ${found.length} in the known form` };
+    return {
+      ok: false,
+      reason: `expected one sentence on PCE prices, found ${named} with ${found.length} in the known form`,
+    };
   }
   const m = found[0]!;
   const quarter = QUARTER_WORDS[m[1]!]!;
-  if (quarter !== release.quarter) return { ok: false, reason: `prices are for Q${quarter}, the title says Q${release.quarter}` };
+  if (quarter !== release.quarter)
+    return { ok: false, reason: `prices are for Q${quarter}, the title says Q${release.quarter}` };
   const value = scaleOneDecimal(m[3]!, m[2] === "decreased");
   return {
     ok: true,
@@ -232,7 +266,9 @@ export function joinTextItems(items: readonly TextItemLike[]): string {
   return out;
 }
 
-/** Text of every page, using the pinned pdfjs-dist legacy build. The input buffer is never modified. */
+/**
+ * Text of every page, using the pinned pdfjs-dist legacy build. The input buffer is never modified.
+ */
 export async function pdfToPages(bytes: Uint8Array): Promise<string[]> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({
@@ -261,16 +297,22 @@ export async function extractReleaseFromPdf(bytes: Uint8Array): Promise<ReleaseF
   try {
     pages = await pdfToPages(bytes);
   } catch (e) {
-    const unreadable: ExtractResult = { ok: false, reason: `not a readable PDF: ${(e as Error).message}` };
+    const unreadable: ExtractResult = {
+      ok: false,
+      reason: `not a readable PDF: ${(e as Error).message}`,
+    };
     return { growth: unreadable, prices: unreadable };
   }
   return extractReleaseFromPages(pages);
 }
 
-export const extractGdpFromPdf = async (bytes: Uint8Array): Promise<ExtractResult> => (await extractReleaseFromPdf(bytes)).growth;
+export const extractGdpFromPdf = async (bytes: Uint8Array): Promise<ExtractResult> =>
+  (await extractReleaseFromPdf(bytes)).growth;
 
 /** A storm document as downloaded: the report is a PDF, the bulletin plain text. */
 export async function extractLandfall(file: Uint8Array): Promise<LandfallExtraction> {
   const isPdf = new TextDecoder("latin1").decode(file.subarray(0, 5)) === "%PDF-";
-  return isPdf ? extractLandfallReport(await pdfToPages(file)) : extractLandfallUpdate(new TextDecoder().decode(file));
+  return isPdf
+    ? extractLandfallReport(await pdfToPages(file))
+    : extractLandfallUpdate(new TextDecoder().decode(file));
 }

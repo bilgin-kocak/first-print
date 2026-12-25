@@ -78,7 +78,10 @@
   color: var(--ink);
 }
 
-/* What the swap paid stands where the first coupon falls short, with an outline, as it isn't part of the note. */
+/*
+ * What the swap paid stands where the first coupon falls short, with an outline, as it isn't part
+ * of the note.
+ */
 .coupon-swap {
   flex: 1;
   align-self: stretch;
@@ -148,7 +151,10 @@
   margin-top: 8px;
 }
 
-/* The three payouts as one sum. Each figure stands over the transaction that paid it, in its bar's colour. */
+/*
+ * The three payouts as one sum. Each figure stands over the transaction that paid it, in its bar's
+ * colour.
+ */
 .payouts {
   display: flex;
   align-items: baseline;

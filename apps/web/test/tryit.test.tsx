@@ -5,29 +5,60 @@ import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { settledOutcome } from "@first-print/chain/records";
 import { Hero } from "../src/components/Hero";
 import { TryIt, flags } from "../src/components/TryIt";
-import { DEPLOYMENTS, FIXTURES, GDP, PAYEMS, PRICES, STORMS, type VintageRecord } from "../src/data";
+import {
+  DEPLOYMENTS,
+  FIXTURES,
+  GDP,
+  PAYEMS,
+  PRICES,
+  STORMS,
+  type VintageRecord,
+} from "../src/data";
 import { JOBS, STORM } from "../src/figures";
 import { Stamp } from "../src/components/ui";
-import { askablePeriods, endOfDay, headline, holds, knownValues, opening, settledOn, verdict, verdictOf } from "../src/question";
+import {
+  askablePeriods,
+  endOfDay,
+  headline,
+  holds,
+  knownValues,
+  opening,
+  settledOn,
+  verdict,
+  verdictOf,
+} from "../src/question";
 import { live } from "./live";
 
 const chain = vi.hoisted(() => ({
-  readResolution: vi.fn<(d: unknown, series: string, period: number, policy: Policy) => Promise<Resolution>>(),
+  readResolution:
+    vi.fn<(d: unknown, series: string, period: number, policy: Policy) => Promise<Resolution>>(),
 }));
-vi.mock("../src/chain", async (importOriginal) => ({ ...(await importOriginal<object>()), ...chain }));
+vi.mock("../src/chain", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  ...chain,
+}));
 
-const ready = (value: bigint, label: string): Resolution => ({ tag: "Ready", values: [value, label, 1793277000n] });
+const ready = (value: bigint, label: string): Resolution => ({
+  tag: "Ready",
+  values: [value, label, 1793277000n],
+});
 const PENDING: Resolution = { tag: "Pending", values: undefined };
 
-const rule = (name: string) => within(screen.getByRole("group", { name: "Settlement rule" })).getByRole("button", { name: new RegExp(`^${name}`) });
-const figure = (name: string) => within(screen.getByRole("group", { name: "Figure" })).getByRole("button", { name });
-const period = (name: string) => within(screen.getByRole("group", { name: "Period" })).getByRole("button", { name });
+const rule = (name: string) =>
+  within(screen.getByRole("group", { name: "Settlement rule" })).getByRole("button", {
+    name: new RegExp(`^${name}`),
+  });
+const figure = (name: string) =>
+  within(screen.getByRole("group", { name: "Figure" })).getByRole("button", { name });
+const period = (name: string) =>
+  within(screen.getByRole("group", { name: "Period" })).getByRole("button", { name });
 
 beforeEach(() => {
   chain.readResolution.mockReset();
   chain.readResolution.mockImplementation(async (_d, _s, period, policy) => {
     if (policy.tag !== "Label") return period === 20263 ? ready(34n, "ADV") : ready(20n, "ADV");
-    if (policy.values[0] === "SECOND") return period === 20263 ? ready(43n, "SECOND") : ready(16n, "SECOND");
+    if (policy.values[0] === "SECOND")
+      return period === 20263 ? ready(43n, "SECOND") : ready(16n, "SECOND");
     return period === 20263 ? PENDING : ready(21n, "THIRD");
   });
 });
@@ -51,18 +82,29 @@ describe("question", () => {
 
   it("reads how a market stands from its contract, like the scripts that wrote the deployment files", () => {
     const state = (tag: "Open" | "Void") => ({ tag, values: undefined }) as State;
-    const resolved = (side: Side["tag"]) => ({ tag: "Resolved", values: [{ tag: side, values: undefined }] }) as State;
-    expect([state("Open"), state("Void"), resolved("Yes"), resolved("No")].map((s) => verdictOf({ state: s }))).toEqual(["WAIT", "VOID", "YES", "NO"]);
+    const resolved = (side: Side["tag"]) =>
+      ({ tag: "Resolved", values: [{ tag: side, values: undefined }] }) as State;
+    expect(
+      [state("Open"), state("Void"), resolved("Yes"), resolved("No")].map((s) =>
+        verdictOf({ state: s }),
+      ),
+    ).toEqual(["WAIT", "VOID", "YES", "NO"]);
     const settled = DEPLOYMENTS.flatMap((d) => d.markets.filter((m) => m.settle));
     expect(settled.length).toBeGreaterThan(0);
-    for (const m of settled) expect(verdictOf({ state: JSON.parse(m.settle!.state) as State })).toBe(settledOutcome(m));
+    for (const m of settled)
+      expect(verdictOf({ state: JSON.parse(m.settle!.state) as State })).toBe(settledOutcome(m));
   });
 
   it("finds the figure a market settled on, and none where the oracle gave none", () => {
     const answered = (r: Resolution) => ({ tag: "Answered", values: [r] }) as OracleAnswer;
-    expect(settledOn({ answer: answered(ready(43n, "SECOND")) })).toEqual([43n, "SECOND", 1793277000n]);
+    expect(settledOn({ answer: answered(ready(43n, "SECOND")) })).toEqual([
+      43n,
+      "SECOND",
+      1793277000n,
+    ]);
     expect(settledOn({ answer: answered(PENDING) })).toBeUndefined();
-    for (const tag of ["NotAsked", "Failed"] as const) expect(settledOn({ answer: { tag, values: undefined } })).toBeUndefined();
+    for (const tag of ["NotAsked", "Failed"] as const)
+      expect(settledOn({ answer: { tag, values: undefined } })).toBeUndefined();
   });
 
   it("stamps an outcome with its own word and colour, or says that there is none yet", () => {
@@ -93,8 +135,19 @@ describe("question", () => {
       ...live,
       vintages: live.vintages.map((v) => (match(v) ? { ...v, voided_tx: "f".repeat(64) } : v)),
     });
-    expect(knownValues(thrownOut((v) => v.label === "ADV"), GDP, 20261).map((k) => k.value)).toEqual([16, 21]);
-    expect(askablePeriods(thrownOut((v) => v.period === 20263), GDP)[0]).toBe(20262);
+    expect(
+      knownValues(
+        thrownOut((v) => v.label === "ADV"),
+        GDP,
+        20261,
+      ).map((k) => k.value),
+    ).toEqual([16, 21]);
+    expect(
+      askablePeriods(
+        thrownOut((v) => v.period === 20263),
+        GDP,
+      )[0],
+    ).toBe(20262);
   });
 
   it("opens on the roundest threshold between the versions, compared so that the answer changes most often", () => {
@@ -126,15 +179,24 @@ describe("Hero", () => {
     expect(within(fork).getByText("3.4%").nextElementSibling?.textContent).toBe("NO");
     expect(within(fork).getByText("4.3%").nextElementSibling?.textContent).toBe("YES");
     const demo = DEPLOYMENTS.find((d) => d.kind === "demo")!;
-    for (const side of headline()) expect(demo.markets.map((m) => m.settle?.tx)).toContain(side.settleTx);
+    for (const side of headline())
+      expect(demo.markets.map((m) => m.settle?.tx)).toContain(side.settleTx);
   });
 
   it("stands the lower figure left of the question's threshold and the higher one right of it", () => {
     const { container } = render(<Hero deployments={DEPLOYMENTS} />);
-    expect(container.querySelector(".fork-question")!.textContent).toBe("Was Q3 2026 real GDP growth above 4.0%?");
+    expect(container.querySelector(".fork-question")!.textContent).toBe(
+      "Was Q3 2026 real GDP growth above 4.0%?",
+    );
     expect(container.querySelector(".prints-line")!.textContent).toBe("4.0%");
-    expect([...container.querySelectorAll(".print")].map((p) => p.className)).toEqual(["print print-no", "print print-yes"]);
-    expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual(["3.4%", "4.3%"]);
+    expect([...container.querySelectorAll(".print")].map((p) => p.className)).toEqual([
+      "print print-no",
+      "print print-yes",
+    ]);
+    expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual([
+      "3.4%",
+      "4.3%",
+    ]);
   });
 
   it("says how often the version decides and how much already names one, each with a link to its story", () => {
@@ -145,13 +207,19 @@ describe("Hero", () => {
       "$3.8 billion was traded on Polymarket events of the past year whose rules say if a later correction counts. They pay out on chain.",
       "$2.19 trillion of US inflation-protected bonds say which version they pay on, in a sentence of their terms.",
     ]);
-    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual(["#often", "#rules", "#rules"]);
+    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual([
+      "#often",
+      "#rules",
+      "#rules",
+    ]);
   });
 
   it("says on the first screen that this is a testnet, and that its two markets are our own tests", () => {
     render(<Hero deployments={DEPLOYMENTS} />);
     expect(screen.getByText(/Runs on Stellar testnet/)).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /market settled/i }).map((a) => a.textContent)).toEqual(["Test market settled NO", "Test market settled YES"]);
+    expect(
+      screen.getAllByRole("link", { name: /market settled/i }).map((a) => a.textContent),
+    ).toEqual(["Test market settled NO", "Test market settled YES"]);
   });
 
   it("answers why a price feed won't do, and gives the command that checks a figure from public data", () => {
@@ -161,7 +229,11 @@ describe("Hero", () => {
     expect(within(feed).getByRole("link").getAttribute("href")).toBe("#feed");
     const check = screen.getByText("Check it yourself,").parentElement!;
     expect(within(check).getByText("pnpm fp verify 2026-11-25")).toBeTruthy();
-    expect(within(check).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+    expect(
+      within(check)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([
       "#timeline",
       "https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml",
     ]);
@@ -170,11 +242,17 @@ describe("Hero", () => {
   it("names what else settled, with the amounts the run recorded, and says whose copy of the other contract that was", () => {
     render(<Hero deployments={DEPLOYMENTS} />);
     const also = screen.getByText("Also settled on testnet:").parentElement!;
-    const [first, second] = DEPLOYMENTS.find((d) => d.kind === "demo")!.notes!.map((n) => Number(n.pay!.amount) / 1e7);
+    const [first, second] = DEPLOYMENTS.find((d) => d.kind === "demo")!.notes!.map(
+      (n) => Number(n.pay!.amount) / 1e7,
+    );
     expect(also.textContent).toContain(`paid ${first} and ${second} XLM`);
     expect(also.textContent).toContain(`the ${second! - first!} XLM between them`);
     expect(also.textContent).toContain("our own copy of another author’s market");
-    expect(within(also).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#note", "#swap", "#outside"]);
+    expect(
+      within(also)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["#note", "#swap", "#outside"]);
   });
 
   it("leaves that out when one of them didn't settle", () => {
@@ -207,16 +285,25 @@ describe("TryIt", () => {
     expect(rule("Third estimate").textContent).toContain("WAIT");
     expect(screen.getByRole("status").textContent).toMatch(/opposite outcomes/);
     expect(chain.readResolution).toHaveBeenCalledTimes(4);
-    expect(chain.readResolution).toHaveBeenCalledWith(live, "US_REAL_GDP_SAAR", 20263, { tag: "Label", values: ["SECOND"] });
-    expect(screen.getByText(/resolve\(US_REAL_GDP_SAAR, 20263, FirstPrint\)/).textContent).toContain("Ready(34, ADV, 1793277000)");
+    expect(chain.readResolution).toHaveBeenCalledWith(live, "US_REAL_GDP_SAAR", 20263, {
+      tag: "Label",
+      values: ["SECOND"],
+    });
+    expect(
+      screen.getByText(/resolve\(US_REAL_GDP_SAAR, 20263, FirstPrint\)/).textContent,
+    ).toContain("Ready(34, ADV, 1793277000)");
   });
 
   it("recomputes the outcome when the threshold moves, without asking again", async () => {
     render(<TryIt deployment={live} />);
     await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
-    fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), { target: { value: "33" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), {
+      target: { value: "33" },
+    });
     expect(rule("First print").textContent).toContain("YES");
-    expect(screen.getByTestId("question").textContent).toBe("Was Q3 2026 real GDP growth above 3.3%?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Q3 2026 real GDP growth above 3.3%?",
+    );
     expect(screen.getByRole("status").textContent).toMatch(/same outcome at this threshold/);
     expect(chain.readResolution).toHaveBeenCalledTimes(4);
   });
@@ -224,7 +311,9 @@ describe("TryIt", () => {
   it("asks Q1 2026 at the threshold that flips the answer twice", async () => {
     render(<TryIt deployment={live} />);
     fireEvent.click(period("Q1 2026"));
-    expect(screen.getByTestId("question").textContent).toBe("Was Q1 2026 real GDP growth at least 2.0%?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Q1 2026 real GDP growth at least 2.0%?",
+    );
     await waitFor(() => expect(rule("Third estimate").textContent).toContain("YES"));
     expect(rule("First print").textContent).toContain("YES");
     expect(rule("Second estimate").textContent).toContain("NO");
@@ -234,36 +323,63 @@ describe("TryIt", () => {
     const values: Record<string, bigint> = { REV1: 14n, REV2: -13n, BENCH: -20n };
     chain.readResolution.mockImplementation(async (_d, series, _p, policy) => {
       if (series !== "US_PAYEMS_CHG") return PENDING;
-      return policy.tag === "Label" ? ready(values[policy.values[0]]!, policy.values[0]) : ready(147n, "FIRST");
+      return policy.tag === "Label"
+        ? ready(values[policy.values[0]]!, policy.values[0])
+        : ready(147n, "FIRST");
     });
     render(<TryIt deployment={live} />);
     fireEvent.click(figure("Jobs"));
-    expect(screen.getByTestId("question").textContent).toBe("Was US job growth in June 2025 above 0?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was US job growth in June 2025 above 0?",
+    );
     expect(screen.queryByRole("group", { name: "Period" })).toBeNull();
     await waitFor(() => expect(rule("First print").textContent).toContain("YES"));
     expect(rule("First print").textContent).toContain("+147K");
     expect(rule("First revision").textContent).toContain("YES");
     expect(rule("Second revision").textContent).toContain("NO");
     expect(rule("Benchmark revision").textContent).toContain("NO");
-    expect(chain.readResolution).toHaveBeenCalledWith(live, "US_PAYEMS_CHG", 202506, { tag: "Label", values: ["BENCH"] });
-    expect(screen.getByText(/BLS posts no hash/).textContent).toContain("Jobs figures are attested-only.");
+    expect(chain.readResolution).toHaveBeenCalledWith(live, "US_PAYEMS_CHG", 202506, {
+      tag: "Label",
+      values: ["BENCH"],
+    });
+    expect(screen.getByText(/BLS posts no hash/).textContent).toContain(
+      "Jobs figures are attested-only.",
+    );
     expect(screen.getByText(/147 means \+147K/).textContent).toContain("BLS released it");
     expect(screen.getByText(/“Was US job growth in June 2025 above 0\?”/)).toBeTruthy();
   });
 
   it("asks about inflation from the same documents: the third estimate takes the YES back", async () => {
     const prices = FIXTURES.filter((f) => f.prices?.ok && f.extraction.period! >= 20254).map(
-      (f) => ({ series: PRICES.id, period: f.extraction.period!, label: f.extraction.label!, value: f.prices!.value!, released_at: 1 }) as VintageRecord,
+      (f) =>
+        ({
+          series: PRICES.id,
+          period: f.extraction.period!,
+          label: f.extraction.label!,
+          value: f.prices!.value!,
+          released_at: 1,
+        }) as VintageRecord,
     );
     chain.readResolution.mockImplementation(async (_d, series, quarter, policy) => {
       const label = policy.tag === "Label" ? policy.values[0] : "ADV";
-      const v = prices.find((x) => series === x.series && quarter === x.period && label === x.label);
+      const v = prices.find(
+        (x) => series === x.series && quarter === x.period && label === x.label,
+      );
       return v ? ready(BigInt(v.value), label) : PENDING;
     });
-    render(<TryIt deployment={{ ...live, vintages: [...live.vintages.filter((v) => v.series !== PRICES.id), ...prices] }} />);
+    render(
+      <TryIt
+        deployment={{
+          ...live,
+          vintages: [...live.vintages.filter((v) => v.series !== PRICES.id), ...prices],
+        }}
+      />,
+    );
     // Its newest quarter whose versions differ: the two estimates for Q3 2026 agree.
     fireEvent.click(figure("Inflation"));
-    expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 PCE inflation above 5.0%?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Q2 2026 PCE inflation above 5.0%?",
+    );
     expect(period("Q2 2026").getAttribute("aria-pressed")).toBe("true");
     await waitFor(() => expect(rule("First print").textContent).toContain("YES"));
     expect(rule("First print").textContent).toContain("5.1%");
@@ -279,14 +395,21 @@ describe("TryIt", () => {
     });
     render(<TryIt deployment={live} />);
     fireEvent.click(figure("Hurricanes"));
-    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Hurricane Patricia’s pressure at landfall above 920 mb?",
+    );
     await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
     expect(rule("First print").textContent).toContain("Landfall bulletin, 920\u00a0mb");
     expect(rule("Final report").textContent).toContain("YES");
-    expect(chain.readResolution).toHaveBeenCalledWith(live, "NHC_LANDFALL_MB", 2015220, { tag: "Label", values: ["REPORT"] });
+    expect(chain.readResolution).toHaveBeenCalledWith(live, "NHC_LANDFALL_MB", 2015220, {
+      tag: "Label",
+      values: ["REPORT"],
+    });
     expect(screen.getByText(/The center posts no hash/).textContent).toContain("attested-only");
     // Its report gives a date without an hour (PLAN C34).
-    expect(screen.getByText(/920 means 920 mb/).textContent).toBe("920 means 920 mb. The US National Hurricane Center released it on Oct 29, 2026.");
+    expect(screen.getByText(/920 means 920 mb/).textContent).toBe(
+      "920 means 920 mb. The US National Hurricane Center released it on Oct 29, 2026.",
+    );
   });
 
   it("goes back to a GDP question from a jobs one, and drops the attested-only note", async () => {
@@ -294,39 +417,57 @@ describe("TryIt", () => {
     fireEvent.click(figure("Jobs"));
     expect(screen.getByText(/BLS posts no hash/)).toBeTruthy();
     fireEvent.click(figure("GDP growth"));
-    expect(screen.getByTestId("question").textContent).toBe("Was Q3 2026 real GDP growth above 4.0%?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Q3 2026 real GDP growth above 4.0%?",
+    );
     expect(screen.queryByText(/BLS posts no hash/)).toBeNull();
     await waitFor(() => expect(rule("First print").textContent).toContain("NO"));
   });
 
   it("starts every period on its own question, whatever the visitor changed in the last one", () => {
     render(<TryIt deployment={live} />);
-    fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), { target: { value: "33" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), {
+      target: { value: "33" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "above" }));
-    expect(screen.getByTestId("question").textContent).toBe("Was Q3 2026 real GDP growth at least 3.3%?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Q3 2026 real GDP growth at least 3.3%?",
+    );
     fireEvent.click(period("Q2 2026"));
-    expect(screen.getByTestId("question").textContent).toBe("Was Q2 2026 real GDP growth above 2.0%?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Q2 2026 real GDP growth above 2.0%?",
+    );
   });
 
   it("asks what a link on the page names", () => {
     const { rerender } = render(<TryIt deployment={live} />);
     rerender(<TryIt deployment={live} asked={{ figure: STORM, period: 2015220 }} />);
     expect(figure("Hurricanes").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Hurricane Patricia’s pressure at landfall above 920 mb?",
+    );
   });
 
   it("starts the question over when the same link is clicked again", () => {
     const click = () => <TryIt deployment={live} asked={{ figure: STORM, period: 2015220 }} />;
     const { rerender } = render(click());
     fireEvent.click(screen.getByRole("button", { name: "above" }));
-    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall at least 920 mb?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Hurricane Patricia’s pressure at landfall at least 920 mb?",
+    );
     rerender(click());
-    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
+    expect(screen.getByTestId("question").textContent).toBe(
+      "Was Hurricane Patricia’s pressure at landfall above 920 mb?",
+    );
   });
 
   describe("as of a date", () => {
-    const type = (value: string) => fireEvent.change(screen.getByLabelText(/As of the end of/), { target: { value } });
-    const asked = () => chain.readResolution.mock.calls.filter(([, , , p]) => p.tag === "AsOf").map(([, , , p]) => p.values![0]);
+    const type = (value: string) =>
+      fireEvent.change(screen.getByLabelText(/As of the end of/), { target: { value } });
+    const asked = () =>
+      chain.readResolution.mock.calls
+        .filter(([, , , p]) => p.tag === "AsOf")
+        .map(([, , , p]) => p.values![0]);
 
     it("asks for the dated rule alone when the date changes, and not for a year that is half typed", async () => {
       render(<TryIt deployment={live} />);
@@ -342,8 +483,14 @@ describe("TryIt", () => {
       render(<TryIt deployment={live} />);
       fireEvent.click(rule("As of a date"));
       type("2026-12-23");
-      expect(within(rule("As of a date")).getByText("The latest version on the oracle that was out by Dec 23, 2026")).toBeTruthy();
-      expect(screen.getByText(/^The oracle gives this answer 2 days later, after Dec 25, 2026, so that/)).toBeTruthy();
+      expect(
+        within(rule("As of a date")).getByText(
+          "The latest version on the oracle that was out by Dec 23, 2026",
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(/^The oracle gives this answer 2 days later, after Dec 25, 2026, so that/),
+      ).toBeTruthy();
     });
 
     it("shows the date it asked for again when the visitor leaves one that has no answer", () => {
@@ -361,7 +508,9 @@ describe("TryIt", () => {
     it("doesn't call it a missing version while that rule waits", async () => {
       chain.readResolution.mockResolvedValue(PENDING);
       render(<TryIt deployment={live} />);
-      await waitFor(() => expect(within(rule("As of a date")).getByText("No answer yet")).toBeTruthy());
+      await waitFor(() =>
+        expect(within(rule("As of a date")).getByText("No answer yet")).toBeTruthy(),
+      );
       expect(within(rule("First print")).getByText("No final version yet")).toBeTruthy();
       expect(screen.getByRole("status").textContent).toBe("Nothing is final for this period yet.");
     });
@@ -370,17 +519,32 @@ describe("TryIt", () => {
   it("gives no slider advice when no threshold can split the versions", async () => {
     const answers = (second: Resolution) =>
       chain.readResolution.mockImplementation(async (_d, _s, _p, policy) =>
-        policy.tag !== "Label" ? ready(34n, "ADV") : policy.values[0] === "SECOND" ? second : PENDING,
+        policy.tag !== "Label"
+          ? ready(34n, "ADV")
+          : policy.values[0] === "SECOND"
+            ? second
+            : PENDING,
       );
     const cases = [
-      [ready(43n, "SECOND"), "Every final version gives the same outcome at this threshold. Move the slider between two of them to split it."],
-      [ready(34n, "SECOND"), "The final versions all give the same figure, so no threshold splits them."],
-      [PENDING, "Only one version is final so far, so every rule that has an answer gives the same outcome."],
+      [
+        ready(43n, "SECOND"),
+        "Every final version gives the same outcome at this threshold. Move the slider between two of them to split it.",
+      ],
+      [
+        ready(34n, "SECOND"),
+        "The final versions all give the same figure, so no threshold splits them.",
+      ],
+      [
+        PENDING,
+        "Only one version is final so far, so every rule that has an answer gives the same outcome.",
+      ],
     ] as const;
     for (const [second, text] of cases) {
       answers(second);
       render(<TryIt deployment={live} />);
-      fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), { target: { value: "50" } });
+      fireEvent.change(screen.getByRole("slider", { name: "Threshold" }), {
+        target: { value: "50" },
+      });
       await waitFor(() => expect(screen.getByRole("status").textContent).toBe(text));
       cleanup();
     }
@@ -388,7 +552,9 @@ describe("TryIt", () => {
 
   it("gives a cancelled version no outcome", async () => {
     chain.readResolution.mockImplementation(async (_d, _s, _p, policy) =>
-      policy.tag === "Label" && policy.values[0] === "SECOND" ? { tag: "Unavailable", values: undefined } : ready(34n, "ADV"),
+      policy.tag === "Label" && policy.values[0] === "SECOND"
+        ? { tag: "Unavailable", values: undefined }
+        : ready(34n, "ADV"),
     );
     render(<TryIt deployment={live} />);
     await waitFor(() => expect(rule("Second estimate").textContent).toContain("VOID"));
@@ -399,7 +565,9 @@ describe("TryIt", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     chain.readResolution.mockRejectedValue(new Error("rpc down"));
     render(<TryIt deployment={live} />);
-    await waitFor(() => expect(rule("First print").textContent).toContain("Couldn’t be read just now"));
+    await waitFor(() =>
+      expect(rule("First print").textContent).toContain("Couldn’t be read just now"),
+    );
     expect(rule("First print").textContent).not.toMatch(/YES|NO\b/);
     expect(screen.getByText("Couldn’t be read: the network gave no clear answer")).toBeTruthy();
     expect(screen.queryByText(/rpc down/)).toBeNull();

@@ -8,7 +8,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, SERIES, alfredPayemsUrl, isoSeconds, sha256Hex, unixSeconds, type OfficialPosting } from "@first-print/core";
+import {
+  DEFAULT_HORIZON,
+  SERIES,
+  alfredPayemsUrl,
+  isoSeconds,
+  sha256Hex,
+  unixSeconds,
+  type OfficialPosting,
+} from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   DeploymentFile,
@@ -105,9 +113,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
  * The watch window. Commerce has posted 0.5–28.5 h after a release (SPEC §3.3), but US federal
  * offices closed on Dec 24, 2026 and reopen on Monday, Dec 28 (PLAN C23).
  */
-const WATCH = { since: "2026-12-23T00:00:00Z", from: "2026-12-23T13:25:00Z", until: "2026-12-29T18:30:00Z" };
+const WATCH = {
+  since: "2026-12-23T00:00:00Z",
+  from: "2026-12-23T13:25:00Z",
+  until: "2026-12-29T18:30:00Z",
+};
 
-/** What every command works with. Refuses a deployment file that belongs to another network or to other keys. */
+/**
+ * What every command works with. Refuses a deployment file that belongs to another network or to
+ * other keys.
+ */
 function open(o: Opts, create = false): OpsContext & { root: string } {
   const net = writeNetwork();
   const keys = Keys.fromEnv({ requireMaster: !o.allowFileKeys, root });
@@ -115,9 +130,12 @@ function open(o: Opts, create = false): OpsContext & { root: string } {
   const rest = { net, keys, horizon: o.horizon, root, log };
   if (DeploymentFile.exists(path)) {
     const file = DeploymentFile.load(path);
-    if (file.data.network_passphrase !== net.passphrase) throw new Error(`${path} belongs to another network`);
-    if (file.data.key_source !== keys.source) throw new Error(`${path} used ${file.data.key_source} keys, this run has ${keys.source}`);
-    if (file.data.accounts.admin !== keys.publicKey("admin")) throw new Error(`${path} has another admin; wrong key source`);
+    if (file.data.network_passphrase !== net.passphrase)
+      throw new Error(`${path} belongs to another network`);
+    if (file.data.key_source !== keys.source)
+      throw new Error(`${path} used ${file.data.key_source} keys, this run has ${keys.source}`);
+    if (file.data.accounts.admin !== keys.publicKey("admin"))
+      throw new Error(`${path} has another admin; wrong key source`);
     return { ...rest, file };
   }
   if (!create) throw new Error(`${path} does not exist; run accounts or deploy first`);
@@ -144,7 +162,12 @@ async function cmdAccounts(o: Opts) {
 async function cmdDeploy(o: Opts) {
   const ctx = open(o, true);
   await fundAccounts(ctx.net, ctx.keys, ["admin"], log);
-  await deployStack({ ...ctx, wasm: loadBuiltWasm(root), params: LIVE_PARAMS, series: [SERIES.US_REAL_GDP_SAAR, SERIES.US_PAYEMS_CHG] });
+  await deployStack({
+    ...ctx,
+    wasm: loadBuiltWasm(root),
+    params: LIVE_PARAMS,
+    series: [SERIES.US_REAL_GDP_SAAR, SERIES.US_PAYEMS_CHG],
+  });
 }
 
 /**
@@ -157,44 +180,80 @@ async function cmdFeed(o: Opts) {
   const ctx = open(o);
   const { file, net, keys } = ctx;
   const series = SERIES.US_REAL_GDP_SAAR.id;
-  const firstPeriod = Math.min(...file.data.vintages.filter((v) => v.series === series).map((v) => v.period));
+  const firstPeriod = Math.min(
+    ...file.data.vintages.filter((v) => v.series === series).map((v) => v.period),
+  );
   const feed = await deployFeed({ ...ctx, wasm: loadBuiltWasm(root).feed, series, firstPeriod });
-  const { record } = await send(net, "renew feed", feedClient(net, feed.id, keys.keypair("admin")).config());
+  const { record } = await send(
+    net,
+    "renew feed",
+    feedClient(net, feed.id, keys.keypair("admin")).config(),
+  );
   file.record(record);
   log(`feed ${feed.id}: renewed in ${record.hash}`);
 }
 
 async function cmdPropose(o: Opts, pdfs: string[], figure?: ReleaseFigure) {
   const ctx = open(o);
-  for (const p of pdfs) await proposeDocument(ctx, new Uint8Array(readFileSync(resolve(root, p))), { name: basename(p), figure });
+  for (const p of pdfs)
+    await proposeDocument(ctx, new Uint8Array(readFileSync(resolve(root, p))), {
+      name: basename(p),
+      figure,
+    });
 }
 
 /** The PCE price index from the same documents: a second series behind the same hashes. */
 async function cmdPrices(o: Opts) {
   const ctx = open(o);
-  await registerSeries({ ...ctx, admin: ctx.keys.keypair("admin"), series: [SERIES.US_PCE_PRICES_SAAR] });
+  await registerSeries({
+    ...ctx,
+    admin: ctx.keys.keypair("admin"),
+    series: [SERIES.US_PCE_PRICES_SAAR],
+  });
   await cmdPropose(o, LIVE_PDFS, "prices");
 }
 
-/** The four versions of June 2025's jobs figure. Attested-only: BLS posts no hash that could back them. */
+/**
+ * The four versions of June 2025's jobs figure. Attested-only: BLS posts no hash that could back
+ * them.
+ */
 async function cmdLabor(o: Opts) {
   const ctx = open(o);
   for (const e of loadLaborIndex(root).entries) {
     const csv = readFileSync(join(root, "fixtures/labor", e.file), "utf8");
-    await proposePayems(ctx, { label: e.label, period: e.period, csv, releasedAt: e.released_at_unix, sourceUrl: e.url });
+    await proposePayems(ctx, {
+      label: e.label,
+      period: e.period,
+      csv,
+      releasedAt: e.released_at_unix,
+      sourceUrl: e.url,
+    });
   }
 }
 
-/** Hurricane Patricia's pressure at landfall, as given that evening and in the final report. Attested-only: NHC posts no hash either. */
+/**
+ * Hurricane Patricia's pressure at landfall, as given that evening and in the final report.
+ * Attested-only: NHC posts no hash either.
+ */
 async function cmdStorm(o: Opts) {
   const ctx = open(o);
-  await registerSeries({ ...ctx, admin: ctx.keys.keypair("admin"), series: [SERIES.NHC_LANDFALL_MB] });
-  for (const e of loadStormIndex(root).entries) await proposeLandfall(ctx, readFileSync(join(root, "fixtures/storms", e.file)), e.url);
+  await registerSeries({
+    ...ctx,
+    admin: ctx.keys.keypair("admin"),
+    series: [SERIES.NHC_LANDFALL_MB],
+  });
+  for (const e of loadStormIndex(root).entries)
+    await proposeLandfall(ctx, readFileSync(join(root, "fixtures/storms", e.file)), e.url);
 }
 
 async function cmdOpenMarket(o: Opts) {
   const ctx = open(o);
-  await fundAccounts(ctx.net, ctx.keys, THIRD_MARKET.bets.map((b) => b.role), log);
+  await fundAccounts(
+    ctx.net,
+    ctx.keys,
+    THIRD_MARKET.bets.map((b) => b.role),
+    log,
+  );
   await openMarket({ ...ctx, spec: THIRD_MARKET });
 }
 
@@ -202,7 +261,12 @@ async function cmdOpenMarket(o: Opts) {
 async function cmdNext(o: Opts, schedule: string) {
   const ctx = open(o);
   const specs = nextMarkets(loadSchedule(root, schedule));
-  await fundAccounts(ctx.net, ctx.keys, [...new Set(specs.flatMap((s) => s.bets.map((b) => b.role)))], log);
+  await fundAccounts(
+    ctx.net,
+    ctx.keys,
+    [...new Set(specs.flatMap((s) => s.bets.map((b) => b.role)))],
+    log,
+  );
   for (const spec of specs) await openMarket({ ...ctx, spec });
 }
 
@@ -219,7 +283,11 @@ async function cmdSkip(o: Opts, series: string, period: number, label: string) {
     log(`${series} ${period} ${label}: already skipped`);
     return;
   }
-  const { record } = await send(net, `skip ${series} ${period} ${label}`, oracle.skip_label({ series, period, label }));
+  const { record } = await send(
+    net,
+    `skip ${series} ${period} ${label}`,
+    oracle.skip_label({ series, period, label }),
+  );
   file.record(record);
   log(`${series} ${period} ${label}: skipped in ${record.hash}`);
 }
@@ -232,12 +300,19 @@ async function cmdStatus(o: Opts) {
   }
   const { file, net } = open(o);
   const c = file.require("contracts");
-  console.log(JSON.stringify({ oracle: c.oracle?.id, market: c.market?.id, network: net.name }, null, 2));
+  console.log(
+    JSON.stringify({ oracle: c.oracle?.id, market: c.market?.id, network: net.name }, null, 2),
+  );
   if (!c.oracle) return;
   const oracle = oracleClient(net, c.oracle.id);
-  const state = await read("period", oracle.period({ series: THIRD_MARKET.series, period: THIRD_MARKET.period }));
+  const state = await read(
+    "period",
+    oracle.period({ series: THIRD_MARKET.series, period: THIRD_MARKET.period }),
+  );
   for (const v of state.vintages) {
-    console.log(`  ${v.input.label} attempt ${v.attempt}: value ${v.input.value} status ${v.status.tag} finalizes_at ${v.finalizes_at}`);
+    console.log(
+      `  ${v.input.label} attempt ${v.attempt}: value ${v.input.value} status ${v.status.tag} finalizes_at ${v.finalizes_at}`,
+    );
   }
   if (!c.market) return;
   const market = marketClient(net, c.market.id);
@@ -249,7 +324,13 @@ async function cmdStatus(o: Opts) {
 
 /** The awaited record, if it is on chain and not voided. */
 async function thirdOnChain({ net, file }: OpsContext) {
-  const state = await read("period", oracleClient(net, file.contract("oracle").id).period({ series: AWAITED.series, period: AWAITED.period }));
+  const state = await read(
+    "period",
+    oracleClient(net, file.contract("oracle").id).period({
+      series: AWAITED.series,
+      period: AWAITED.period,
+    }),
+  );
   return state.vintages.find((v) => v.status.tag !== "Voided" && v.input.label === AWAITED.label);
 }
 
@@ -277,30 +358,57 @@ function keep(name: string, bytes: Uint8Array, meta: object): string {
 
 /** Keeps a PDF that Commerce's hash matches, then puts its figures on the oracle. */
 async function captureRelease(ctx: OpsContext, posting: OfficialPosting, pdf: DownloadedPdf) {
-  const meta = { url: pdf.url, sha256: pdf.sha256, size: pdf.bytes.length, retrieved_at: pdf.retrieved_at, http: pdf.http, posting };
+  const meta = {
+    url: pdf.url,
+    sha256: pdf.sha256,
+    size: pdf.bytes.length,
+    retrieved_at: pdf.retrieved_at,
+    http: pdf.http,
+    posting,
+  };
   log(`captured ${keep(basename(new URL(pdf.url).pathname), pdf.bytes, meta)}`);
   await proposeRelease(ctx, posting, pdf);
 }
 
-/** A GDP figure needs Commerce's hash and a BEA file that has it. Without both there is no record, and the market refunds. */
+/**
+ * A GDP figure needs Commerce's hash and a BEA file that has it. Without both there is no record,
+ * and the market refunds.
+ */
 async function recordGrowth(ctx: OpsContext, r: Release) {
   const { postings } = await officialPostingsSince(ctx.horizon, r.released_at);
   const matcher = new PdfMatcher();
-  const urls = (p: OfficialPosting) => expectedGdpPdfUrls(r.period, r.label, [new Date(r.released_at), new Date(p.posted_at)]);
-  const { posting, pdf } = await matchRelease(r, postings, (p) => matcher.match(p.memo_hex, urls(p)), log);
+  const urls = (p: OfficialPosting) =>
+    expectedGdpPdfUrls(r.period, r.label, [new Date(r.released_at), new Date(p.posted_at)]);
+  const { posting, pdf } = await matchRelease(
+    r,
+    postings,
+    (p) => matcher.match(p.memo_hex, urls(p)),
+    log,
+  );
   await captureRelease(ctx, posting, pdf);
 }
 
-/** The jobs figure as the St. Louis Fed's archive holds it for the release day, attested-only. Before the archive is updated the extractor refuses. */
+/**
+ * The jobs figure as the St. Louis Fed's archive holds it for the release day, attested-only.
+ * Before the archive is updated the extractor refuses.
+ */
 async function recordJobs(ctx: OpsContext, r: Release) {
   const vintage = r.released_at.slice(0, 10);
   const [year, month] = [Math.floor(r.period / 100), r.period % 100];
   const from = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
   const url = alfredPayemsUrl(vintage, from);
   const { bytes, meta } = download(url);
-  log(`kept ${keep(`payems-${vintage}.csv`, bytes, { url, sha256: sha256Hex(bytes), size: bytes.length, ...meta })}`);
+  log(
+    `kept ${keep(`payems-${vintage}.csv`, bytes, { url, sha256: sha256Hex(bytes), size: bytes.length, ...meta })}`,
+  );
   const releasedAt = unixSeconds(r.released_at);
-  await proposePayems(ctx, { label: r.label, period: r.period, csv: new TextDecoder().decode(bytes), releasedAt, sourceUrl: url });
+  await proposePayems(ctx, {
+    label: r.label,
+    period: r.period,
+    csv: new TextDecoder().decode(bytes),
+    releasedAt,
+    sourceUrl: url,
+  });
 }
 
 /** One pass for .github/workflows/due.yml. */
@@ -340,7 +448,9 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
     stop: w.deadline ? Date.parse(w.deadline) : Infinity,
     intervalMs: Number(w.interval) * 1000,
   };
-  log(`watch: since ${w.since}, polling from ${w.from} to ${w.until}, this run stops by ${isoSeconds(Math.min(window.until, window.stop))}`);
+  log(
+    `watch: since ${w.since}, polling from ${w.from} to ${w.until}, this run stops by ${isoSeconds(Math.min(window.until, window.stop))}`,
+  );
   await watchLoop(window, {
     record: async () => {
       const third = await thirdOnChain(ctx);
@@ -350,9 +460,15 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
       return { summary, finalAt, saved: isRecorded(data, AWAITED) };
     },
     postings: async () => (await officialPostingsSince(o.horizon, w.since)).postings,
-    match: (p) => matcher.match(p.memo_hex, expectedGdpPdfUrls(AWAITED.period, AWAITED.label, [new Date(p.posted_at), new Date()])),
+    match: (p) =>
+      matcher.match(
+        p.memo_hex,
+        expectedGdpPdfUrls(AWAITED.period, AWAITED.label, [new Date(p.posted_at), new Date()]),
+      ),
     propose: (p, pdf) => captureRelease(ctx, p, pdf),
-    settle: w.settle ? (waitUntil) => settleAll(ctx, watchedMarkets(data, window.until), waitUntil) : undefined,
+    settle: w.settle
+      ? (waitUntil) => settleAll(ctx, watchedMarkets(data, window.until), waitUntil)
+      : undefined,
     deadlines: () => openDeadlines(data, window.until),
     now: Date.now,
     sleep,
@@ -362,33 +478,72 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
 
 const program = new Command("live")
   .description("Deploy and operate the live First Print stack on testnet")
-  .option("--deployment <path>", "deployment file", process.env.FP_DEPLOYMENT ?? "deployments/testnet-live.json")
+  .option(
+    "--deployment <path>",
+    "deployment file",
+    process.env.FP_DEPLOYMENT ?? "deployments/testnet-live.json",
+  )
   .option("--allow-file-keys", "use FP_KEYS_DIR keys instead of FP_MASTER_SEED (rehearsals only)")
-  .option("--horizon <url>", "mainnet Horizon, for checking Commerce postings", process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet);
+  .option(
+    "--horizon <url>",
+    "mainnet Horizon, for checking Commerce postings",
+    process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet,
+  );
 
 const run = (fn: (o: Opts) => Promise<void>) => async () => fn(program.opts<Opts>());
 
-program.command("accounts").description("create and fund the role accounts").action(run(cmdAccounts));
-program.command("deploy").description("upload wasm, deploy oracle and market, register series").action(run(cmdDeploy));
+program
+  .command("accounts")
+  .description("create and fund the role accounts")
+  .action(run(cmdAccounts));
+program
+  .command("deploy")
+  .description("upload wasm, deploy oracle and market, register series")
+  .action(run(cmdDeploy));
 program
   .command("propose")
   .description("hash, match, verify on Horizon, extract, attest and propose BEA PDFs")
   .argument("[pdfs...]", "PDF paths", LIVE_PDFS)
   .action(async (pdfs: string[]) => cmdPropose(program.opts<Opts>(), pdfs));
-program.command("feed").description("deploy the price feed that shows the oracle's GDP series").action(run(cmdFeed));
-program.command("prices").description("register the PCE price series and propose it from the same BEA PDFs; safe to rerun").action(run(cmdPrices));
-program.command("labor").description("propose the committed versions of June 2025's jobs figure, attested-only; safe to rerun").action(run(cmdLabor));
-program.command("storm").description("register the hurricane series and propose the committed versions, attested-only; safe to rerun").action(run(cmdStorm));
-program.command("open-market").description("create the THIRD market and place the two bets").action(run(cmdOpenMarket));
-const scheduled = (fn: (o: Opts, schedule: string) => Promise<void>) => async (c: { schedule: string }) => fn(program.opts<Opts>(), c.schedule);
+program
+  .command("feed")
+  .description("deploy the price feed that shows the oracle's GDP series")
+  .action(run(cmdFeed));
+program
+  .command("prices")
+  .description("register the PCE price series and propose it from the same BEA PDFs; safe to rerun")
+  .action(run(cmdPrices));
+program
+  .command("labor")
+  .description(
+    "propose the committed versions of June 2025's jobs figure, attested-only; safe to rerun",
+  )
+  .action(run(cmdLabor));
+program
+  .command("storm")
+  .description(
+    "register the hurricane series and propose the committed versions, attested-only; safe to rerun",
+  )
+  .action(run(cmdStorm));
+program
+  .command("open-market")
+  .description("create the THIRD market and place the two bets")
+  .action(run(cmdOpenMarket));
+const scheduled =
+  (fn: (o: Opts, schedule: string) => Promise<void>) => async (c: { schedule: string }) =>
+    fn(program.opts<Opts>(), c.schedule);
 program
   .command("next")
-  .description("open the markets on the next official figures, with equal starting stakes; safe to rerun")
+  .description(
+    "open the markets on the next official figures, with equal starting stakes; safe to rerun",
+  )
   .option("--schedule <path>", "release times of the figures", SCHEDULE_PATH)
   .action(scheduled(cmdNext));
 program
   .command("due")
-  .description("record the scheduled figures that are out, then settle what can be settled; one pass, safe to rerun")
+  .description(
+    "record the scheduled figures that are out, then settle what can be settled; one pass, safe to rerun",
+  )
   .option("--schedule <path>", "release times of the figures", SCHEDULE_PATH)
   .action(scheduled(cmdDue));
 program
@@ -405,17 +560,26 @@ program
   );
 program
   .command("skip")
-  .description("tell the oracle that an official version will never come, for example US_REAL_GDP_SAAR 20264 ADV; safe to rerun")
+  .description(
+    "tell the oracle that an official version will never come, for example US_REAL_GDP_SAAR 20264 ADV; safe to rerun",
+  )
   .argument("<series>")
   .argument("<period>")
   .argument("<label>")
-  .action(async (series: string, period: string, label: string) => cmdSkip(program.opts<Opts>(), series, Number(period), label));
-program.command("status").description("read contracts, Q3 2026 vintages and markets").action(run(cmdStatus));
+  .action(async (series: string, period: string, label: string) =>
+    cmdSkip(program.opts<Opts>(), series, Number(period), label),
+  );
+program
+  .command("status")
+  .description("read contracts, Q3 2026 vintages and markets")
+  .action(run(cmdStatus));
 program
   .command("settle")
   .description("settle the recorded markets once final and claim for the winners")
   .option("--wait-until <iso>", "keep retrying NotReady until this time")
-  .action(async (c: { waitUntil?: string }) => cmdSettle(program.opts<Opts>(), c.waitUntil ? Date.parse(c.waitUntil) : undefined));
+  .action(async (c: { waitUntil?: string }) =>
+    cmdSettle(program.opts<Opts>(), c.waitUntil ? Date.parse(c.waitUntil) : undefined),
+  );
 program
   .command("watch")
   .description("poll Commerce postings and propose matching BEA GDP releases (SPEC §6.2)")
@@ -424,7 +588,10 @@ program
   .option("--until <iso>", "end of the watch window", WATCH.until)
   .option("--deadline <iso>", "stop this process by (one Actions job)")
   .option("--interval <seconds>", "polling interval", "60")
-  .option("--settle", "settle the market and claim, once the THIRD record is final or the market's deadline passes")
+  .option(
+    "--settle",
+    "settle the market and claim, once the THIRD record is final or the market's deadline passes",
+  )
   .action(async (w: WatchOpts) => cmdWatch(program.opts<Opts>(), w));
 program
   .command("done")

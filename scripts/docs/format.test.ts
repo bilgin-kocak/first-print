@@ -36,7 +36,10 @@ describe("formatting", () => {
   });
 
   it("reads the settle record the watcher stores", () => {
-    const no = market('{"tag":"Resolved","values":[{"tag":"No"}]}', '{"tag":"Answered","values":[{"tag":"Ready","values":["34","ADV","1793277000"]}]}');
+    const no = market(
+      '{"tag":"Resolved","values":[{"tag":"No"}]}',
+      '{"tag":"Answered","values":[{"tag":"Ready","values":["34","ADV","1793277000"]}]}',
+    );
     expect(outcome(no)).toBe("NO");
     expect(answer(no)).toBe("ADV 3.4%");
     const voided = market('{"tag":"Void"}', '{"tag":"Answered","values":[{"tag":"Pending"}]}');

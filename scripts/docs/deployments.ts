@@ -1,4 +1,7 @@
-/** docs/DEPLOYMENTS.md: every contract, version, market and document on record, with its transactions. */
+/**
+ * docs/DEPLOYMENTS.md: every contract, version, market and document on record, with its
+ * transactions.
+ */
 import type { Deployment, MarketRecord, TxRecord, VintageRecord } from "@first-print/chain";
 import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { LaborIndexEntry } from "../labor-fixtures";
@@ -33,30 +36,56 @@ function contractsTable(d: Deployment): string {
   const rows: string[][] = [];
   const o = d.contracts?.oracle;
   const m = d.contracts?.market;
-  if (o) rows.push(["Oracle contract", `${contract(d, o.id)}, deployed in ${writeTx(d, o.deploy_tx)}`]);
-  if (m) rows.push(["Market contract", `${contract(d, m.id)}, deployed in ${writeTx(d, m.deploy_tx)}`]);
+  if (o)
+    rows.push(["Oracle contract", `${contract(d, o.id)}, deployed in ${writeTx(d, o.deploy_tx)}`]);
+  if (m)
+    rows.push(["Market contract", `${contract(d, m.id)}, deployed in ${writeTx(d, m.deploy_tx)}`]);
   const { feed, swap } = d.contracts ?? {};
-  if (feed) rows.push([`Price feed (SEP-40) of ${feed.series}`, `${contract(d, feed.id)}, deployed in ${writeTx(d, feed.deploy_tx)}`]);
-  if (swap) rows.push(["Swap contract", `${contract(d, swap.id)}, deployed in ${writeTx(d, swap.deploy_tx)}`]);
+  if (feed)
+    rows.push([
+      `Price feed (SEP-40) of ${feed.series}`,
+      `${contract(d, feed.id)}, deployed in ${writeTx(d, feed.deploy_tx)}`,
+    ]);
+  if (swap)
+    rows.push([
+      "Swap contract",
+      `${contract(d, swap.id)}, deployed in ${writeTx(d, swap.deploy_tx)}`,
+    ]);
   for (const [name, w] of Object.entries(d.wasm ?? {})) {
     rows.push([`${name} wasm sha256`, `\`${w.sha256}\`, uploaded in ${writeTx(d, w.upload_tx)}`]);
   }
   if (d.native_sac) rows.push(["Stake token (native XLM contract)", contract(d, d.native_sac)]);
-  if (d.attestors) rows.push(["Attestor signatures required", `${d.attestors.threshold} of ${d.attestors.public_keys_hex.length}`]);
+  if (d.attestors)
+    rows.push([
+      "Attestor signatures required",
+      `${d.attestors.threshold} of ${d.attestors.public_keys_hex.length}`,
+    ]);
   if (o) {
     rows.push(["Challenge window", duration(o.challenge_window)]);
     rows.push(["Challenge bond", `${xlm(o.bond_amount)} XLM`]);
     rows.push(["AsOf grace period", duration(o.as_of_grace)]);
   }
   for (const s of d.series ?? []) {
-    rows.push([`Series ${s.id}`, `${s.unit}, scale ${s.scale}, labels ${s.labels.join(" → ")}; registered in ${writeTx(d, s.tx)}`]);
+    rows.push([
+      `Series ${s.id}`,
+      `${s.unit}, scale ${s.scale}, labels ${s.labels.join(" → ")}; registered in ${writeTx(d, s.tx)}`,
+    ]);
   }
   return table(["", ""], rows);
 }
 
 function vintagesTable(d: Deployment, vintages: VintageRecord[]): string {
   return table(
-    ["Figure", "Period", "Version", "Value", "Released", "Tier", "Commerce posting (mainnet)", "Proposed in"],
+    [
+      "Figure",
+      "Period",
+      "Version",
+      "Value",
+      "Released",
+      "Tier",
+      "Commerce posting (mainnet)",
+      "Proposed in",
+    ],
     vintages.map((v) => [
       seriesName(v.series),
       formatPeriod(v.period),
@@ -73,12 +102,25 @@ function vintagesTable(d: Deployment, vintages: VintageRecord[]): string {
 /** The recorded bets, all ours. A pool can hold more: anyone may bet. */
 const stakes = (m: MarketRecord) =>
   (["Yes", "No"] as const)
-    .map((side) => `${side.toUpperCase()} ${xlm(m.bets.filter((b) => b.side === side).reduce((t, b) => t + BigInt(b.amount), 0n))}`)
+    .map(
+      (side) =>
+        `${side.toUpperCase()} ${xlm(m.bets.filter((b) => b.side === side).reduce((t, b) => t + BigInt(b.amount), 0n))}`,
+    )
     .join(" / ");
 
 function marketsTable(d: Deployment, markets: MarketRecord[]): string {
   return table(
-    ["#", "Question", "Policy", "Rule", "Our stakes (XLM)", "Betting closes", "Oracle answer", "Outcome", "Settled in"],
+    [
+      "#",
+      "Question",
+      "Policy",
+      "Rule",
+      "Our stakes (XLM)",
+      "Betting closes",
+      "Oracle answer",
+      "Outcome",
+      "Settled in",
+    ],
     markets.map((m) => [
       String(m.id),
       m.question,
@@ -99,8 +141,10 @@ export function liveBlock(i: Inputs): string {
     return `\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run. This section fills in from that file when it does.`;
   }
   const parts = [sourceLine("the live deployment", LIVE_PATH, d), "", contractsTable(d)];
-  if (d.vintages.length) parts.push("", "Versions on the live oracle:", "", vintagesTable(d, d.vintages));
-  if (d.markets.length) parts.push("", "Markets on the live oracle:", "", marketsTable(d, d.markets));
+  if (d.vintages.length)
+    parts.push("", "Versions on the live oracle:", "", vintagesTable(d, d.vintages));
+  if (d.markets.length)
+    parts.push("", "Markets on the live oracle:", "", marketsTable(d, d.markets));
   return parts.join("\n");
 }
 
@@ -118,7 +162,12 @@ export function demoBlock(i: Inputs): string {
     "",
     table(
       ["Step", "What", "Outcome", "Transaction"],
-      steps.map((s) => [s.step, s.what.trim(), s.outcome, `${writeTx(d, s.tx)}${s.tx && refused.has(s.tx) ? " (failed)" : ""}`]),
+      steps.map((s) => [
+        s.step,
+        s.what.trim(),
+        s.outcome,
+        `${writeTx(d, s.tx)}${s.tx && refused.has(s.tx) ? " (failed)" : ""}`,
+      ]),
     ),
     "",
     `Every transaction the run submitted (${d.txs.length}) is listed in \`${DEMO_PATH}\` under \`txs\`.${refused.size ? ` ${refused.size} of them were sent to be refused: the network ran the call, the contract said no, and the failed transaction stays on the ledger.` : ""}`,
@@ -133,15 +182,27 @@ function lag(releasedAt: string, postedAt: string): string {
 /** Every BEA document in fixtures/ and whether its hash is the memo Commerce posted. */
 export function documentsBlock(i: Inputs): string {
   const match = (f: FixtureEntry) =>
-    f.memo_match === true ? "✅ match" : f.memo_match === false ? "❌ no match: refused" : "no posting";
+    f.memo_match === true
+      ? "✅ match"
+      : f.memo_match === false
+        ? "❌ no match: refused"
+        : "no posting";
   const rows = i.fixtures.map((f) => [
     link(`\`${f.file}\``, f.url),
     formatQuarterPeriod(f.expected.period),
     ESTIMATES[f.expected.label] ?? f.expected.label,
-    f.extraction.ok && f.extraction.value !== undefined ? formatValue("US_REAL_GDP_SAAR", f.extraction.value) : `refused: ${f.extraction.reason ?? "?"}`,
-    f.prices.ok && f.prices.value !== undefined ? formatValue("US_PCE_PRICES_SAAR", f.prices.value) : "—",
-    f.posting ? `${mainnetTx(f.posting.tx_hash)}, ${isoUtc(f.posting.posted_at).slice(0, 10)}` : "—",
-    f.posting && f.extraction.released_at ? lag(f.extraction.released_at, f.posting.posted_at) : "—",
+    f.extraction.ok && f.extraction.value !== undefined
+      ? formatValue("US_REAL_GDP_SAAR", f.extraction.value)
+      : `refused: ${f.extraction.reason ?? "?"}`,
+    f.prices.ok && f.prices.value !== undefined
+      ? formatValue("US_PCE_PRICES_SAAR", f.prices.value)
+      : "—",
+    f.posting
+      ? `${mainnetTx(f.posting.tx_hash)}, ${isoUtc(f.posting.posted_at).slice(0, 10)}`
+      : "—",
+    f.posting && f.extraction.released_at
+      ? lag(f.extraction.released_at, f.posting.posted_at)
+      : "—",
     match(f),
   ]);
   const notes = i.fixtures.filter((f) => f.note).map((f) => `- \`${f.file}\`: ${f.note}`);
@@ -149,7 +210,19 @@ export function documentsBlock(i: Inputs): string {
   return [
     `${matched} of the ${i.fixtures.filter((f) => f.posting).length} BEA PDFs that correspond to a posting on ${link("the Commerce account", EXPLORER.pubnetAccount(COMMERCE_ACCOUNT))} hash to exactly the memo it posted.`,
     "",
-    table(["BEA document", "Quarter", "Estimate", "GDP growth", "PCE prices", "Commerce posting", "Posted after release", "SHA-256 = memo"], rows),
+    table(
+      [
+        "BEA document",
+        "Quarter",
+        "Estimate",
+        "GDP growth",
+        "PCE prices",
+        "Commerce posting",
+        "Posted after release",
+        "SHA-256 = memo",
+      ],
+      rows,
+    ),
     ...(notes.length ? ["", ...notes] : []),
     "",
     "_Generated by `pnpm readme` from `fixtures/bea/index.json`. `pnpm verify:fixtures` rechecks every row offline._",
@@ -165,10 +238,13 @@ function signedJobs(value: string): string {
 export function laborBlock(i: Inputs): string {
   if (i.labor.length === 0) return "No payroll fixtures: run `pnpm fetch:labor`.";
   const proposed = (d: Deployment | undefined, e: LaborIndexEntry) => {
-    const v = d?.vintages.filter((v) => v.series === e.series && v.period === e.period && v.label === e.label).at(-1);
+    const v = d?.vintages
+      .filter((v) => v.series === e.series && v.period === e.period && v.label === e.label)
+      .at(-1);
     return d && v ? writeTx(d, v.propose_tx) : "—";
   };
-  const change = (e: LaborIndexEntry) => (e.extraction.ok ? signedJobs(e.extraction.value) : `refused: ${e.extraction.reason}`);
+  const change = (e: LaborIndexEntry) =>
+    e.extraction.ok ? signedJobs(e.extraction.value) : `refused: ${e.extraction.reason}`;
   const rows = i.labor.map((e) => [
     e.label,
     link(`ALFRED ${e.vintage}`, e.url),
@@ -182,14 +258,27 @@ export function laborBlock(i: Inputs): string {
   ]);
   const { growth, settled_on, settled_at } = i.jobs;
   const first = i.labor[0]!;
-  if (!first.extraction.ok || Number(settled_on.replaceAll(",", "")) !== Number(first.extraction.value) * 1000) {
+  if (
+    !first.extraction.ok ||
+    Number(settled_on.replaceAll(",", "")) !== Number(first.extraction.value) * 1000
+  ) {
     throw new Error(`Kalshi settled on ${settled_on}, which isn't the first version`);
   }
   return [
     `Kalshi asked the same question, “${growth.question}” Its rule named that month's own report, so [it paid ${growth.result.toUpperCase()}](${growth.source_url}) on ${settled_on}, on ${settled_at.slice(0, 10)}, after ${thousands(growth.volume_contracts)} contracts. The latest official figure is **${change(i.labor.at(-1)!)}**, which is a NO.`,
     "",
     table(
-      ["Version", "Document", "BLS release", "Released", "Payroll change", "Document SHA-256", "Tier", "Proposed in (last demo run)", "On the live oracle"],
+      [
+        "Version",
+        "Document",
+        "BLS release",
+        "Released",
+        "Payroll change",
+        "Document SHA-256",
+        "Tier",
+        "Proposed in (last demo run)",
+        "On the live oracle",
+      ],
       rows,
     ),
     "",
@@ -200,7 +289,8 @@ export function laborBlock(i: Inputs): string {
 /** Per-operation maximums from docs/costs.json, if it belongs to the current demo run. */
 export function costsBlock(i: Inputs): { text: string; stale: boolean } {
   const c = i.costs;
-  if (!c || c.transactions.length === 0) return { text: "No cost report yet: run `pnpm cost-report`.", stale: false };
+  if (!c || c.transactions.length === 0)
+    return { text: "No cost report yet: run `pnpm cost-report`.", stale: false };
   const demoHashes = new Set(i.demo?.txs.map((t: TxRecord) => t.hash) ?? []);
   const stale = !c.transactions.every((t) => demoHashes.has(t.hash));
   const groups = new Map<string, TxCost[]>();
@@ -209,7 +299,12 @@ export function costsBlock(i: Inputs): { text: string; stale: boolean } {
     op,
     String(ts.length),
     Math.max(...ts.map((t) => t.instructions)).toLocaleString("en-US"),
-    xlm(ts.reduce((m, t) => (BigInt(t.fee_charged_stroops) > m ? BigInt(t.fee_charged_stroops) : m), 0n)),
+    xlm(
+      ts.reduce(
+        (m, t) => (BigInt(t.fee_charged_stroops) > m ? BigInt(t.fee_charged_stroops) : m),
+        0n,
+      ),
+    ),
   ]);
   const total = c.transactions.reduce((t, x) => t + BigInt(x.fee_charged_stroops), 0n);
   const issues = (groups.get("issue note") ?? []).map((t) => BigInt(t.fee_charged_stroops));
@@ -220,7 +315,10 @@ export function costsBlock(i: Inputs): { text: string; stale: boolean } {
       table(["Operation", "Transactions", "Max CPU instructions", "Max fee (XLM)"], rows),
       "",
       ...(paidForCode
-        ? [`The first \`issue note\` also paid 120 days of rent for the note contract's new code, once for every later note. The second cost ${xlm(issues.at(-1)!)} XLM.`, ""]
+        ? [
+            `The first \`issue note\` also paid 120 days of rent for the note contract's new code, once for every later note. The second cost ${xlm(issues.at(-1)!)} XLM.`,
+            "",
+          ]
         : []),
       `${c.transactions.length} transactions that went through, ${xlm(total)} XLM in fees. ${stale ? "These are from an earlier demo run than the one above." : `Same run as the table above.`} Per-transaction detail: [docs/COSTS.md](docs/COSTS.md).`,
       "",

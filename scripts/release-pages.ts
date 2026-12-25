@@ -9,14 +9,27 @@ import { readJson } from "@first-print/watcher";
 export interface ReleasePagesFile {
   description: string;
   generated_by: string;
-  entries: Array<{ file: string; pdf: string; url: string; retrieved_at: string; size: number; sha256: string }>;
+  entries: Array<{
+    file: string;
+    pdf: string;
+    url: string;
+    retrieved_at: string;
+    size: number;
+    sha256: string;
+  }>;
 }
 
-/** What a claim takes from the document, plus BEA's release number. The two titles may be worded differently. */
+/**
+ * What a claim takes from the document, plus BEA's release number. The two titles may be worded
+ * differently.
+ */
 const FIELDS = ["label", "period", "value", "releasedAt", "beaRelease", "headline"] as const;
 
 /** One line per problem; empty when every page is intact and agrees with its PDF. */
-export function checkReleasePages(root: string, pdfs: ReadonlyMap<string, ReleaseFigures>): { pages: number; problems: string[] } {
+export function checkReleasePages(
+  root: string,
+  pdfs: ReadonlyMap<string, ReleaseFigures>,
+): { pages: number; problems: string[] } {
   const dir = join(root, "fixtures/bea-html");
   const { entries } = readJson<ReleasePagesFile>(join(dir, "index.json"));
   const problems: string[] = [];
@@ -34,11 +47,17 @@ export function checkReleasePages(root: string, pdfs: ReadonlyMap<string, Releas
       const [web, doc] = [page[figure], pdf[figure]];
       if (!web.ok || !doc.ok) {
         // A figure that the PDF doesn't give either is no disagreement.
-        if (web.ok !== doc.ok || figure === "growth") problems.push(`${e.file}: ${figure} refused, ${web.ok ? "but only in the PDF" : web.reason}`);
+        if (web.ok !== doc.ok || figure === "growth")
+          problems.push(
+            `${e.file}: ${figure} refused, ${web.ok ? "but only in the PDF" : web.reason}`,
+          );
         continue;
       }
       for (const k of FIELDS) {
-        if (web.extraction[k] !== doc.extraction[k]) problems.push(`${e.file}: ${figure} ${k} ${web.extraction[k]} != ${doc.extraction[k]} in ${e.pdf}`);
+        if (web.extraction[k] !== doc.extraction[k])
+          problems.push(
+            `${e.file}: ${figure} ${k} ${web.extraction[k]} != ${doc.extraction[k]} in ${e.pdf}`,
+          );
       }
     }
   }

@@ -2,13 +2,22 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMMERCE_ACCOUNT, sha256Hex, type HorizonTransaction } from "@first-print/core";
-import { PdfMatcher, expectedGdpPdfUrls, officialPostingsSince, paginate, repoRoot } from "../src/index";
+import {
+  PdfMatcher,
+  expectedGdpPdfUrls,
+  officialPostingsSince,
+  paginate,
+  repoRoot,
+} from "../src/index";
 import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
 
 const OTHER = "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH";
 const HASH = (letter: string) => letter.repeat(64);
 
-/** A posting of the account's, unless `change` makes it something else. Its memo is the same as its hash. */
+/**
+ * A posting of the account's, unless `change` makes it something else. Its memo is the same as its
+ * hash.
+ */
 const sent = (letter: string, posted_at: string, change: Partial<HorizonTransaction> = {}) =>
   postingRecord({ tx_hash: HASH(letter), posted_at, memo_hex: HASH(letter) }, { tx: change });
 
@@ -26,18 +35,25 @@ describe("officialPostingsSince", () => {
     ]);
     vi.stubGlobal("fetch", horizon.fetch());
     const { postings, rejected } = await officialPostingsSince(HORIZON, "2026-12-23T00:00:00Z");
-    expect(postings.map((p) => [p.tx_hash, p.memo_hex])).toEqual([[HASH("b"), HASH("b")], [HASH("c"), HASH("c")]]);
+    expect(postings.map((p) => [p.tx_hash, p.memo_hex])).toEqual([
+      [HASH("b"), HASH("b")],
+      [HASH("c"), HASH("c")],
+    ]);
     expect(rejected).toEqual([{ tx_hash: HASH("d"), reason: "operations incomplete (1 of 2)" }]);
     const looked = (letter: string) => horizon.asked.some((u) => u.includes(HASH(letter)));
     expect(["c", "1", "2", "b", "d", "a"].filter(looked)).toEqual(["c", "b", "d"]);
   });
 
   it("fails when there is more spam than it can look behind", async () => {
-    const spam = Array.from({ length: 9 }, (_, i) => sent(String(i), "2026-12-23T17:00:00Z", { source_account: OTHER }));
+    const spam = Array.from({ length: 9 }, (_, i) =>
+      sent(String(i), "2026-12-23T17:00:00Z", { source_account: OTHER }),
+    );
     const horizon = new FakeHorizon(spam);
     vi.stubGlobal("fetch", horizon.fetch());
     const search = officialPostingsSince(HORIZON, "2026-12-23T00:00:00Z", { maxPages: 3 });
-    await expect(search).rejects.toThrow(`more than 600 transactions on ${COMMERCE_ACCOUNT} since 2026-12-23T00:00:00Z`);
+    await expect(search).rejects.toThrow(
+      `more than 600 transactions on ${COMMERCE_ACCOUNT} since 2026-12-23T00:00:00Z`,
+    );
     expect(horizon.asked).toHaveLength(3);
     const url = `${HORIZON}/accounts/${COMMERCE_ACCOUNT}/transactions`;
     await expect(paginate(url, 2)).rejects.toThrow(`more than 2 pages at ${url}`);
@@ -53,12 +69,19 @@ describe("expectedGdpPdfUrls", () => {
 
   it("agrees with every ADV, SECOND and THIRD fixture BEA actually served", () => {
     const index = JSON.parse(readFileSync(join(repoRoot(), "fixtures/bea/index.json"), "utf8")) as {
-      entries: Array<{ url: string; extraction: { ok: boolean; label?: string; period?: number; released_at?: string } }>;
+      entries: Array<{
+        url: string;
+        extraction: { ok: boolean; label?: string; period?: number; released_at?: string };
+      }>;
     };
-    const checked = index.entries.filter((e) => e.extraction.ok && ["ADV", "SECOND", "THIRD"].includes(e.extraction.label!));
+    const checked = index.entries.filter(
+      (e) => e.extraction.ok && ["ADV", "SECOND", "THIRD"].includes(e.extraction.label!),
+    );
     expect(checked.length).toBeGreaterThanOrEqual(10);
     for (const e of checked) {
-      const urls = expectedGdpPdfUrls(e.extraction.period!, e.extraction.label!, [new Date(e.extraction.released_at!)]);
+      const urls = expectedGdpPdfUrls(e.extraction.period!, e.extraction.label!, [
+        new Date(e.extraction.released_at!),
+      ]);
       expect(urls).toContain(e.url);
     }
   });
@@ -80,7 +103,11 @@ describe("PdfMatcher", () => {
       const url = String(input);
       if (url === guessed) return new Response("not found", { status: 404 });
       if (url !== listed) return new Response("?", { status: 500 });
-      const headers = { etag: etag(), "last-modified": "Wed, 25 Nov 2026 13:29:00 GMT", "content-length": String(pdf.length) };
+      const headers = {
+        etag: etag(),
+        "last-modified": "Wed, 25 Nov 2026 13:29:00 GMT",
+        "content-length": String(pdf.length),
+      };
       if (init?.method === "HEAD") return new Response(null, { status: 200, headers });
       gets.push(url);
       return new Response(pdf, { status: 200, headers });
@@ -112,9 +139,14 @@ describe("PdfMatcher", () => {
 
   it("tries the expected addresses when the GDP page can't be read, and says that it couldn't", async () => {
     serve(() => '"v1"');
-    const unread = [{ url: "https://www.bea.gov/data/gdp/gross-domestic-product", error: "HTTP 403" }];
+    const unread = [
+      { url: "https://www.bea.gov/data/gdp/gross-domestic-product", error: "HTTP 403" },
+    ];
     const m = new PdfMatcher(async () => ({ urls: [], unread }));
     expect((await m.match(memo, [listed])).matched).toBe(true);
-    expect(await m.match("00".repeat(32), [listed])).toEqual({ matched: false, tried: [...unread, { url: listed, sha256: memo }] });
+    expect(await m.match("00".repeat(32), [listed])).toEqual({
+      matched: false,
+      tried: [...unread, { url: listed, sha256: memo }],
+    });
   });
 });

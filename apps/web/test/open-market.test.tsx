@@ -19,7 +19,10 @@ const ask: om.MarketAsk = {
   side: "Yes",
 };
 const tag = <T extends string>(t: T) => ({ tag: t, values: undefined });
-const ready = (value: bigint, label: string): OracleAnswer => ({ tag: "Answered", values: [{ tag: "Ready", values: [value, label, 1n] }] });
+const ready = (value: bigint, label: string): OracleAnswer => ({
+  tag: "Answered",
+  values: [{ tag: "Ready", values: [value, label, 1n] }],
+});
 const PENDING: OracleAnswer = { tag: "Answered", values: [tag("Pending")] };
 
 /** A market contract in memory, with a clock that moves only when the run sleeps. */
@@ -47,7 +50,8 @@ function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
     settle: async () => {
       if (now < Number(terms!.betting_closes_at)) throw new ContractCallError("settle", "NotReady");
       const r = answer.tag === "Answered" ? answer.values[0] : undefined;
-      if (r?.tag === "Ready") state = { tag: "Resolved", values: [tag(r.values[0] > terms!.threshold ? "Yes" : "No")] };
+      if (r?.tag === "Ready")
+        state = { tag: "Resolved", values: [tag(r.values[0] > terms!.threshold ? "Yes" : "No")] };
       else if (now < Number(terms!.resolve_by)) throw new ContractCallError("settle", "NotReady");
       else state = tag("Void");
       calls.push(`settle at ${now}`);
@@ -55,7 +59,8 @@ function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
     },
     claim: async (kp) => {
       const side = bets.get(kp.publicKey())!;
-      if (state.tag === "Resolved" && state.values[0].tag !== side) throw new ContractCallError("claim", "NothingToClaim");
+      if (state.tag === "Resolved" && state.values[0].tag !== side)
+        throw new ContractCallError("claim", "NothingToClaim");
       calls.push(`claim ${side}`);
       return { amount: state.tag === "Void" ? om.STAKE : 2n * om.STAKE, tx: `t-claim-${side}` };
     },
@@ -81,39 +86,85 @@ describe("runMarket", () => {
     const run = await om.runMarket(f.chain, ask, (r) => reports.push(r));
     expect(run.error).toBeUndefined();
     expect(run.steps.map((s) => s.state)).toEqual(["done", "done", "done", "done", "done"]);
-    expect(f.terms()).toMatchObject({ series: "US_REAL_GDP_SAAR", period: 20263, threshold: 40n, scale: 1, policy: ask.policy, cmp: { tag: "Gt" } });
+    expect(f.terms()).toMatchObject({
+      series: "US_REAL_GDP_SAAR",
+      period: 20263,
+      threshold: 40n,
+      scale: 1,
+      policy: ask.policy,
+      cmp: { tag: "Gt" },
+    });
     expect(f.terms().question).toBe("Was Q3 2026 real GDP growth above 4.0%?");
     expect(f.calls.indexOf("create")).toBeLessThan(f.calls.findIndex((c) => c.startsWith("bet")));
-    expect(f.calls.filter((c) => c.startsWith("bet")).sort()).toEqual([`bet 7 No ${om.STAKE}`, `bet 7 Yes ${om.STAKE}`]);
-    const settledAt = Number(f.calls.find((c) => c.startsWith("settle"))!.split(" ").at(-1));
+    expect(f.calls.filter((c) => c.startsWith("bet")).sort()).toEqual([
+      `bet 7 No ${om.STAKE}`,
+      `bet 7 Yes ${om.STAKE}`,
+    ]);
+    const settledAt = Number(
+      f.calls
+        .find((c) => c.startsWith("settle"))!
+        .split(" ")
+        .at(-1),
+    );
     expect(settledAt).toBeGreaterThanOrEqual(Number(f.terms().betting_closes_at));
     expect(f.calls.filter((c) => c.startsWith("claim"))).toEqual(["claim Yes"]);
     expect(run.paid).toEqual({ you: 2n * om.STAKE, other: 0n });
-    expect(resultText(run)).toMatchObject({ is: "YES", text: expect.stringMatching(/answered SECOND 4\.3%\. You won: you staked 100 XLM and the contract paid you 200\./) });
+    expect(resultText(run)).toMatchObject({
+      is: "YES",
+      text: expect.stringMatching(
+        /answered SECOND 4\.3%\. You won: you staked 100 XLM and the contract paid you 200\./,
+      ),
+    });
     expect(reports[0]!.steps[0]!.state).toBe("doing");
   });
 
   it("opens a jobs market on the jobs series, at its scale", async () => {
     const f = fakeChain(ready(-20n, "BENCH"));
     const policy = { tag: "Label" as const, values: ["BENCH"] as const };
-    const run = await om.runMarket(f.chain, { ...ask, figure: JOBS, period: 202506, threshold: 0n, policy }, () => {});
-    expect(f.terms()).toMatchObject({ series: "US_PAYEMS_CHG", period: 202506, threshold: 0n, scale: 0, policy });
+    const run = await om.runMarket(
+      f.chain,
+      { ...ask, figure: JOBS, period: 202506, threshold: 0n, policy },
+      () => {},
+    );
+    expect(f.terms()).toMatchObject({
+      series: "US_PAYEMS_CHG",
+      period: 202506,
+      threshold: 0n,
+      scale: 0,
+      policy,
+    });
     expect(f.terms().question).toBe("Was US job growth in June 2025 above 0?");
-    expect(resultText(run)).toMatchObject({ is: "NO", text: expect.stringMatching(/answered BENCH −20K\. You lost/) });
+    expect(resultText(run)).toMatchObject({
+      is: "NO",
+      text: expect.stringMatching(/answered BENCH −20K\. You lost/),
+    });
   });
 
   it("says so when the visitor picked the losing side", async () => {
     const run = await om.runMarket(fakeChain(ready(34n, "ADV")).chain, ask, () => {});
     expect(run.paid).toEqual({ you: 0n, other: 2n * om.STAKE });
-    expect(resultText(run)).toMatchObject({ is: "NO", text: expect.stringMatching(/You lost your 100 XLM: the contract paid the other side 200/) });
+    expect(resultText(run)).toMatchObject({
+      is: "NO",
+      text: expect.stringMatching(/You lost your 100 XLM: the contract paid the other side 200/),
+    });
   });
 
   it("waits for the deadline and refunds both sides when the rule has no final value", async () => {
     const f = fakeChain(PENDING);
     const run = await om.runMarket(f.chain, ask, () => {});
-    expect(Number(f.calls.find((c) => c.startsWith("settle"))!.split(" ").at(-1))).toBeGreaterThanOrEqual(Number(f.terms().resolve_by));
+    expect(
+      Number(
+        f.calls
+          .find((c) => c.startsWith("settle"))!
+          .split(" ")
+          .at(-1),
+      ),
+    ).toBeGreaterThanOrEqual(Number(f.terms().resolve_by));
     expect(run.paid).toEqual({ you: om.STAKE, other: om.STAKE });
-    expect(resultText(run)).toMatchObject({ is: "VOID", text: expect.stringMatching(/nobody lost/) });
+    expect(resultText(run)).toMatchObject({
+      is: "VOID",
+      text: expect.stringMatching(/nobody lost/),
+    });
   });
 
   it("tries again when another visitor took the market number", async () => {
@@ -136,7 +187,10 @@ describe("runMarket", () => {
   it("stops creating after a few losses, and at once on a contract error", async () => {
     let n = 0;
     const lost = await om.runMarket(
-      fakeChain(PENDING, { create: async () => Promise.reject(new TransactionFailedError("create", `h${++n}`, "FAILED")) }).chain,
+      fakeChain(PENDING, {
+        create: async () =>
+          Promise.reject(new TransactionFailedError("create", `h${++n}`, "FAILED")),
+      }).chain,
       ask,
       () => {},
     );
@@ -144,7 +198,9 @@ describe("runMarket", () => {
     expect(lost.error).toBe("the transaction failed on the ledger");
     expect(om.finished(lost)).toBe(true);
     const refused = await om.runMarket(
-      fakeChain(PENDING, { create: async () => Promise.reject(new ContractCallError("create", "InvalidTerms")) }).chain,
+      fakeChain(PENDING, {
+        create: async () => Promise.reject(new ContractCallError("create", "InvalidTerms")),
+      }).chain,
       ask,
       () => {},
     );
@@ -167,7 +223,9 @@ describe("runMarket", () => {
   });
 
   it("gives up instead of waiting for ever", async () => {
-    const f = fakeChain(PENDING, { settle: async () => Promise.reject(new ContractCallError("settle", "NotReady")) });
+    const f = fakeChain(PENDING, {
+      settle: async () => Promise.reject(new ContractCallError("settle", "NotReady")),
+    });
     const run = await om.runMarket(f.chain, ask, () => {});
     expect(run.error).toBe("the contract answered NotReady");
   });
@@ -195,8 +253,15 @@ describe("runMarket", () => {
 describe("marketChain", () => {
   it("refuses mainnet and a deployment on another network", () => {
     expect(() => om.marketChain({ ...live, network: "pubnet" })).toThrow(/testnet or local/);
-    expect(() => om.marketChain({ ...live, network_passphrase: "Public Global Stellar Network ; September 2015" })).toThrow(/not on testnet/);
-    expect(() => om.marketChain({ ...live, contracts: { oracle: live.contracts.oracle } })).toThrow(/no market contract/);
+    expect(() =>
+      om.marketChain({
+        ...live,
+        network_passphrase: "Public Global Stellar Network ; September 2015",
+      }),
+    ).toThrow(/not on testnet/);
+    expect(() => om.marketChain({ ...live, contracts: { oracle: live.contracts.oracle } })).toThrow(
+      /no market contract/,
+    );
     expect(om.marketChain(live).oracle).toBe(live.contracts.oracle.id);
   });
 });
@@ -211,7 +276,9 @@ describe("OpenMarket", () => {
     const card = await screen.findByRole("article", { name: "your market 7" });
     await waitFor(() => expect(within(card).getByText("Settled YES")).toBeTruthy());
     expect(within(card).getByText(/You lost your 100 XLM/)).toBeTruthy();
-    expect(within(card).getByText("settled").closest("a")?.getAttribute("href")).toBe("https://stellar.expert/explorer/testnet/tx/t-settle");
+    expect(within(card).getByText("settled").closest("a")?.getAttribute("href")).toBe(
+      "https://stellar.expert/explorer/testnet/tx/t-settle",
+    );
     expect(within(card).getByText("other account: YES")).toBeTruthy();
     expect(within(card).queryByText(/A try can fail/)).toBeNull();
     expect(screen.getByRole("button", { name: "Open another market" })).toBeTruthy();
@@ -228,15 +295,24 @@ describe("OpenMarket", () => {
     render(<OpenMarket deployment={live} ask={ask} chainFor={() => f.chain} />);
     fireEvent.click(screen.getByRole("button", { name: "Open the market" }));
     const card = await screen.findByRole("article", { name: "your market 7" });
-    expect(within(card).getByText("try 1 failed").closest("a")?.getAttribute("href")).toContain("lost-1");
-    expect(within(card).getByText("A try can fail when two markets open at the same moment, so it tries again.")).toBeTruthy();
+    expect(within(card).getByText("try 1 failed").closest("a")?.getAttribute("href")).toContain(
+      "lost-1",
+    );
+    expect(
+      within(card).getByText(
+        "A try can fail when two markets open at the same moment, so it tries again.",
+      ),
+    ).toBeTruthy();
   });
 
   it("keeps each run in its own card when a stopped one still reports something", async () => {
     let late: (tx: string) => void = () => {};
     const stopped = fakeChain(PENDING, {
       create: async () => ({ id: 6n, tx: "t-create-6" }),
-      bet: (_kp, _id, side) => (side.tag === "Yes" ? Promise.reject(new Error("socket closed")) : new Promise((r) => (late = r))),
+      bet: (_kp, _id, side) =>
+        side.tag === "Yes"
+          ? Promise.reject(new Error("socket closed"))
+          : new Promise((r) => (late = r)),
     });
     const next = fakeChain(PENDING, { create: () => new Promise(() => {}) });
     const chains = [stopped.chain, next.chain];
@@ -249,7 +325,10 @@ describe("OpenMarket", () => {
     late("t-late-bet");
     const first = await screen.findByRole("article", { name: "your market 6" });
     await waitFor(() => expect(within(first).getByText("other account: NO")).toBeTruthy());
-    expect(screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual(["new market", "your market 6"]);
+    expect(screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual([
+      "new market",
+      "your market 6",
+    ]);
   });
 
   it("warns before opening a market that can only void", () => {

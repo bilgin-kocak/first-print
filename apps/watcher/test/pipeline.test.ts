@@ -2,7 +2,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bytesToHex, hexToBytes, sha256Hex, type OfficialPosting } from "@first-print/core";
-import { RefusedError, attest, gdpVintage, paths, prepareGdp, readJson, repoRoot, toContractInput, type PostingsFile } from "../src/index";
+import {
+  RefusedError,
+  attest,
+  gdpVintage,
+  paths,
+  prepareGdp,
+  readJson,
+  repoRoot,
+  toContractInput,
+  type PostingsFile,
+} from "../src/index";
 import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
 
 interface ClaimCase {
@@ -42,7 +52,9 @@ const postingOf = (file: string): OfficialPosting => {
 };
 const where = { horizon: HORIZON, root };
 
-beforeEach(() => vi.stubGlobal("fetch", new FakeHorizon(postings.map((p) => postingRecord(p))).fetch()));
+beforeEach(() =>
+  vi.stubGlobal("fetch", new FakeHorizon(postings.map((p) => postingRecord(p))).fetch()),
+);
 afterEach(() => vi.unstubAllGlobals());
 
 describe("PDF to signed claim", () => {
@@ -71,16 +83,25 @@ describe("PDF to signed claim", () => {
       const out = attest(seeds, ctx, v);
       expect(bytesToHex(out.claim)).toBe(c.claim_hex);
       expect(bytesToHex(out.message)).toBe(c.message_hex);
-      expect(out.sigs.map((s) => ({ index: s.index, sig_hex: bytesToHex(s.sig) }))).toEqual(c.signatures);
+      expect(out.sigs.map((s) => ({ index: s.index, sig_hex: bytesToHex(s.sig) }))).toEqual(
+        c.signatures,
+      );
     });
   }
 
   it("makes a second claim from the same document: another series and extractor, the same anchor", async () => {
     const pdf = pdfOf("gdp2q26-2nd.pdf");
-    const [growth, prices] = await Promise.all((["growth", "prices"] as const).map((figure) => prepareGdp(pdf, { ...where, figure })));
+    const [growth, prices] = await Promise.all(
+      (["growth", "prices"] as const).map((figure) => prepareGdp(pdf, { ...where, figure })),
+    );
     expect(prices!.posting).toEqual(growth!.posting);
     expect(prices!.docSha256).toBe(growth!.docSha256);
-    expect(prices!.extraction).toMatchObject({ series: "US_PCE_PRICES_SAAR", label: "SECOND", period: 20262, value: 53n });
+    expect(prices!.extraction).toMatchObject({
+      series: "US_PCE_PRICES_SAAR",
+      label: "SECOND",
+      period: 20262,
+      value: 53n,
+    });
     const [a, b] = [growth!, prices!].map((x) => gdpVintage(x.extraction, x.docSha256, x.posting));
     expect(b!.anchor).toEqual(a!.anchor);
     expect(bytesToHex(b!.extractor)).toBe(sha256Hex(new TextEncoder().encode("bea-pce-prices/1")));
@@ -90,12 +111,20 @@ describe("PDF to signed claim", () => {
   it("signs what Horizon says about the posting, not what our list says", async () => {
     const real = postingOf("gdp3q26-adv.pdf");
     const stale: OfficialPosting = { ...real, ledger: 1, posted_at: "2026-10-30T00:00:00Z" };
-    expect((await prepareGdp(pdfOf("gdp3q26-adv.pdf"), { ...where, postings: [stale] })).posting).toEqual(real);
+    expect(
+      (await prepareGdp(pdfOf("gdp3q26-adv.pdf"), { ...where, postings: [stale] })).posting,
+    ).toEqual(real);
   });
 
   it("maps a vintage onto the generated client's field names", () => {
     const v = gdpVintage(
-      { label: "ADV", period: 20263, value: 34n, releasedAt: 1793277000, extractor: "bea-gdp-headline/1" } as never,
+      {
+        label: "ADV",
+        period: 20263,
+        value: 34n,
+        releasedAt: 1793277000,
+        extractor: "bea-gdp-headline/1",
+      } as never,
       "11".repeat(32),
       { tx_hash: "22".repeat(32), ledger: 7, posted_at: "2026-10-29T12:31:00Z" },
     );
@@ -118,7 +147,8 @@ describe("what is refused", () => {
     if (!(e instanceof RefusedError)) throw new Error("not refused", { cause: e });
     return e.reason;
   };
-  const horizonSays = (change: Parameters<typeof postingRecord>[1], p = posting) => vi.stubGlobal("fetch", new FakeHorizon([postingRecord(p, change)]).fetch());
+  const horizonSays = (change: Parameters<typeof postingRecord>[1], p = posting) =>
+    vi.stubGlobal("fetch", new FakeHorizon([postingRecord(p, change)]).fetch());
 
   it("a document that no official posting carries", async () => {
     const pdf = pdfOf(file);
@@ -129,18 +159,24 @@ describe("what is refused", () => {
   it("a posting that Horizon no longer has, because its record can't be read again", async () => {
     const old = postingOf("gdp2q25-2nd.pdf");
     expect(old.data_source).toBe("history-archive");
-    expect(await refusal(pdfOf("gdp2q25-2nd.pdf"))).toBe(`posting ${old.tx_hash} predates Horizon's history; check it with fp verify`);
+    expect(await refusal(pdfOf("gdp2q25-2nd.pdf"))).toBe(
+      `posting ${old.tx_hash} predates Horizon's history; check it with fp verify`,
+    );
   });
 
   it("a listed posting that Horizon shows to be something else", async () => {
     horizonSays({ op: { to: "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH" } });
-    expect(await refusal(pdfOf(file))).toBe(`${posting.tx_hash} is not an official posting (payment is not to itself)`);
+    expect(await refusal(pdfOf(file))).toBe(
+      `${posting.tx_hash} is not an official posting (payment is not to itself)`,
+    );
     horizonSays({ tx: { memo: Buffer.alloc(32, 7).toString("base64") } });
     expect(await refusal(pdfOf(file))).toBe("memo on Horizon differs from the document hash");
   });
 
   it("a document that its extractor can't read", async () => {
-    expect(await refusal(pdfOf("gdp3q25-ini.pdf"), { figure: "prices" })).toBe("extraction failed (US_PCE_PRICES_SAAR has no INITIAL estimate)");
+    expect(await refusal(pdfOf("gdp3q25-ini.pdf"), { figure: "prices" })).toBe(
+      "extraction failed (US_PCE_PRICES_SAAR has no INITIAL estimate)",
+    );
     const notes = new TextEncoder().encode("not a release");
     const p = { ...posting, memo_hex: sha256Hex(notes) };
     horizonSays({}, p);
@@ -149,7 +185,9 @@ describe("what is refused", () => {
 
   it("a posting from before the release", async () => {
     horizonSays({ tx: { created_at: "2026-10-29T12:29:59Z" } });
-    expect(await refusal(pdfOf(file))).toBe("the posting is older than the release time that the document states");
+    expect(await refusal(pdfOf(file))).toBe(
+      "the posting is older than the release time that the document states",
+    );
     horizonSays({ tx: { created_at: "2026-10-29T12:30:00Z" } });
     expect((await prepareGdp(pdfOf(file), where)).extraction.valueText).toBe("3.4");
   });

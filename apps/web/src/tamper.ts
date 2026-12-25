@@ -15,7 +15,9 @@ export interface TamperResult {
 }
 
 /** BEA files in fixtures/ that don't hash to the memo Commerce posted for the same release. */
-export const REFUSED: readonly FixtureDoc[] = FIXTURES.filter((f) => f.posting && f.memo_match === false);
+export const REFUSED: readonly FixtureDoc[] = FIXTURES.filter(
+  (f) => f.posting && f.memo_match === false,
+);
 
 export async function checkDocument(
   name: string,
@@ -23,7 +25,12 @@ export async function checkDocument(
   latest: readonly OfficialPosting[] = [],
 ): Promise<TamperResult> {
   const sha256 = await sha256Hex(bytes);
-  const memos = new Map([...latest, ...POSTINGS].map((p) => [p.memo_hex, { tx_hash: p.tx_hash, posted_at: p.posted_at }]));
+  const memos = new Map(
+    [...latest, ...POSTINGS].map((p) => [
+      p.memo_hex,
+      { tx_hash: p.tx_hash, posted_at: p.posted_at },
+    ]),
+  );
   const hit = memos.get(sha256);
   const refused = REFUSED.find((f) => f.sha256 === sha256);
   return {
@@ -32,7 +39,14 @@ export async function checkDocument(
     compared: memos.size,
     ...(hit ? { match: { ...hit, doc: fixtureForMemo(sha256) } } : {}),
     ...(!hit && refused?.posting
-      ? { mismatch: { doc: refused, memo_hex: refused.posting.memo_hex, tx_hash: refused.posting.tx_hash, posted_at: refused.posting.posted_at } }
+      ? {
+          mismatch: {
+            doc: refused,
+            memo_hex: refused.posting.memo_hex,
+            tx_hash: refused.posting.tx_hash,
+            posted_at: refused.posting.posted_at,
+          },
+        }
       : {}),
   };
 }

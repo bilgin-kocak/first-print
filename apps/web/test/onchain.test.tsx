@@ -12,10 +12,14 @@ describe("OnChain", () => {
     render(<OnChain deployments={DEPLOYMENTS} />);
     const steps = within(screen.getByRole("region", { name: "Demo run steps", hidden: true }));
     const hashes = (name: string) =>
-      steps.getAllByRole("link", { name, hidden: true }).map((a) => a.getAttribute("href")!.split("/").pop());
+      steps
+        .getAllByRole("link", { name, hidden: true })
+        .map((a) => a.getAttribute("href")!.split("/").pop());
     const refused = demo.txs!.filter((t) => t.refused).map((t) => t.hash);
     expect(refused).toHaveLength(4);
     expect(hashes("Failed transaction")).toEqual(refused);
-    expect(hashes("Transaction")).toEqual(demo.demo_steps!.flatMap((s) => (s.tx && !refused.includes(s.tx) ? [s.tx] : [])));
+    expect(hashes("Transaction")).toEqual(
+      demo.demo_steps!.flatMap((s) => (s.tx && !refused.includes(s.tx) ? [s.tx] : [])),
+    );
   });
 });

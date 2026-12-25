@@ -1,7 +1,10 @@
 /* The opening, and the demo video that plays over the page: Hero.tsx, Watch.tsx. */
 
 .hero {
-  /* The two opening figures. "3.4%" is 2.4em wide, and everything on the right starts where its figure starts. */
+  /*
+   * The two opening figures. "3.4%" is 2.4em wide, and everything on the right starts where its
+   * figure starts.
+   */
   --figure: clamp(48px, 15vw, 216px);
   --right: max(290px, 2.4 * var(--figure));
   padding-block: clamp(20px, 3.4vh, 48px) clamp(48px, 5vw, 76px);
@@ -191,8 +194,8 @@ h1 {
 }
 
 /*
- * A figure left of the line answers NO and one right of it YES. The rows are the names, the figures and the answers,
- * so the threshold stands level with the figures.
+ * A figure left of the line answers NO and one right of it YES. The rows are the names, the figures
+ * and the answers, so the threshold stands level with the figures.
  */
 .prints {
   display: grid;

@@ -28,7 +28,9 @@ describe("verifyInBrowser", () => {
       ["Commerce posting", true],
       ["Hash = memo", true],
     ]);
-    expect(r.checks[0]?.detail).toContain("b7531a27785dab20a2632d1a029e25dc9b75c5e0ea5472ee16fa52a22ce9c4bf");
+    expect(r.checks[0]?.detail).toContain(
+      "b7531a27785dab20a2632d1a029e25dc9b75c5e0ea5472ee16fa52a22ce9c4bf",
+    );
   });
 
   it("fails when one byte of the PDF changed", async () => {
@@ -47,13 +49,19 @@ describe("verifyInBrowser", () => {
 
   it("fails without a memo when Horizon doesn't have a Horizon-era posting or doesn't answer", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const pdf = (u: string) => (u.endsWith(`pdf/${second.file}`) ? new Response(fixturePdf(second.file).slice().buffer) : undefined);
+    const pdf = (u: string) =>
+      u.endsWith(`pdf/${second.file}`)
+        ? new Response(fixturePdf(second.file).slice().buffer)
+        : undefined;
     const offline = () => {
       throw new TypeError("Failed to fetch");
     };
     const answers = [
       [() => undefined, "couldn’t be read: Horizon has no record of that transaction"],
-      [() => new Response("", { status: 503 }), "couldn’t be read: the network gave no clear answer"],
+      [
+        () => new Response("", { status: 503 }),
+        "couldn’t be read: the network gave no clear answer",
+      ],
       [offline, "couldn’t be read: the network gave no clear answer"],
     ] as const;
     for (const [horizon, detail] of answers) {
@@ -78,7 +86,9 @@ describe("verifyInBrowser", () => {
 
   it("falls back to the committed memo for a posting older than Horizon's history", async () => {
     const old = doc("gdp2q25-2nd.pdf");
-    mockFetch((u) => (u.endsWith(`pdf/${old.file}`) ? new Response(fixturePdf(old.file).slice().buffer) : undefined));
+    mockFetch((u) =>
+      u.endsWith(`pdf/${old.file}`) ? new Response(fixturePdf(old.file).slice().buffer) : undefined,
+    );
     const r = await verifyInBrowser(old, "https://horizon.test");
     expect(r.ok).toBe(true);
     expect(r.checks[1]).toMatchObject({ check: "Commerce posting", ok: null });
@@ -110,8 +120,21 @@ describe("checkDocument (tamper panel)", () => {
 
   it("also compares with postings newer than the committed list", async () => {
     const data = new TextEncoder().encode("a document posted after the fixtures were committed");
-    const memo = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const latest = [{ tx_hash: "f".repeat(64), ledger: 1, posted_at: "2026-12-23T20:00:00Z", memo_hex: memo, amount: "0", asset: "native", source_sequence: "17", data_source: "horizon" as const }];
+    const memo = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const latest = [
+      {
+        tx_hash: "f".repeat(64),
+        ledger: 1,
+        posted_at: "2026-12-23T20:00:00Z",
+        memo_hex: memo,
+        amount: "0",
+        asset: "native",
+        source_sequence: "17",
+        data_source: "horizon" as const,
+      },
+    ];
     const r = await checkDocument("new.pdf", data, latest);
     expect(r.compared).toBe(16);
     expect(r.match).toMatchObject({ tx_hash: "f".repeat(64) });

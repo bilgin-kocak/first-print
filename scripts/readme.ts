@@ -24,11 +24,15 @@ const logs: LogFile[] = existsSync(logDir)
   : [];
 
 const outputs: Array<{ path: string; render: (before: string) => string }> = [
-  ...Object.keys(DOCUMENTS).map((path) => ({ path, render: (before: string) => renderDocument(path, before, inputs) })),
+  ...Object.keys(DOCUMENTS).map((path) => ({
+    path,
+    render: (before: string) => renderDocument(path, before, inputs),
+  })),
   { path: "docs/LIVE_CAPTURE.md", render: () => renderLiveCapture(inputs.live, logs) },
 ];
 
-if (costsBlock(inputs).stale) console.warn("⚠️  docs/costs.json is from an earlier demo run: run `pnpm cost-report`.");
+if (costsBlock(inputs).stale)
+  console.warn("⚠️  docs/costs.json is from an earlier demo run: run `pnpm cost-report`.");
 
 const check = process.argv.includes("--check");
 let stale = 0;

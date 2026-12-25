@@ -14,7 +14,10 @@ export function bindingsWasmHash(root: string, name: ContractName): string {
   return hash;
 }
 
-/** The interface in the committed bindings: base64 XDR of every function, type and error, in alphabetical order. */
+/**
+ * The interface in the committed bindings: base64 XDR of every function, type and error, in
+ * alphabetical order.
+ */
 function bindingsInterface(root: string, name: ContractName): string[] {
   const client = readFileSync(join(root, `packages/bindings/src/${name}/client.ts`), "utf8");
   const list = /new Spec\(\[([^\]]*)\]/.exec(client)?.[1] ?? "";
@@ -24,9 +27,14 @@ function bindingsInterface(root: string, name: ContractName): string[] {
 /** The same list, read from a built contract. */
 function wasmInterface(path: string, wasm: Uint8Array): string[] {
   try {
-    return contract.Spec.fromWasm(wasm).entries.map((e) => e.toXDR("base64")).sort();
+    return contract.Spec.fromWasm(wasm)
+      .entries.map((e) => e.toXDR("base64"))
+      .sort();
   } catch (e) {
-    throw new Error(`${path} has no contract interface: ${(e as Error).message}. Run pnpm build:contracts`, { cause: e });
+    throw new Error(
+      `${path} has no contract interface: ${(e as Error).message}. Run pnpm build:contracts`,
+      { cause: e },
+    );
   }
 }
 
@@ -39,7 +47,10 @@ function wasmInterface(path: string, wasm: Uint8Array): string[] {
  * The live deployment and `pnpm check:wasm` refuse those. A caller that only
  * needs its bindings to fit, like the demo, passes `otherBuild` and is told.
  */
-export function loadBuiltWasm(root: string, otherBuild?: (note: string) => void): Record<ContractName, Uint8Array> {
+export function loadBuiltWasm(
+  root: string,
+  otherBuild?: (note: string) => void,
+): Record<ContractName, Uint8Array> {
   const out = {} as Record<ContractName, Uint8Array>;
   for (const name of CONTRACTS) {
     const path = `target/wasm/fp_${name}.wasm`;
@@ -48,7 +59,9 @@ export function loadBuiltWasm(root: string, otherBuild?: (note: string) => void)
     const actual = bytesToHex(sha256(wasm));
     if (expected !== actual) {
       if (wasmInterface(path, wasm).join() !== bindingsInterface(root, name).join()) {
-        throw new Error(`${path} has another interface than packages/bindings/src/${name}. Run pnpm gen:bindings if you changed the contract`);
+        throw new Error(
+          `${path} has another interface than packages/bindings/src/${name}. Run pnpm gen:bindings if you changed the contract`,
+        );
       }
       if (!otherBuild) {
         throw new Error(

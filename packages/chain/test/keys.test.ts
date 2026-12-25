@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bytesToHex, ed25519PublicKey } from "@first-print/core";
@@ -14,7 +22,8 @@ beforeEach(() => {
 afterEach(() => rmSync(join(dir, ".."), { recursive: true, force: true }));
 
 describe("keys from the master seed", () => {
-  // Calculated once with Python's hmac. Another result would mean other accounts and attestors than the live ones.
+  // Calculated once with Python's hmac. Another result would mean other accounts and attestors than
+  // the live ones.
   it.each([
     ["admin", "b5b868171e61830307c25c34e145559e62dee191b40311bb2d2748f9870748c8"],
     ["attestor-0", "d6739dbad7589ec59b82873b9c27676a7b511174180a72cde82cc30a6f07e9df"],
@@ -24,7 +33,10 @@ describe("keys from the master seed", () => {
   });
 
   it("writes nothing down", () => {
-    const keys = Keys.fromEnv({ requireMaster: true }, { FP_MASTER_SEED: MASTER, FP_KEYS_DIR: dir });
+    const keys = Keys.fromEnv(
+      { requireMaster: true },
+      { FP_MASTER_SEED: MASTER, FP_KEYS_DIR: dir },
+    );
     expect(keys.source).toBe("master-seed");
     expect(keys.existing("anybody")?.publicKey()).toBe(keys.publicKey("anybody"));
     expect(existsSync(dir)).toBe(false);
@@ -39,7 +51,9 @@ describe("keys from the master seed", () => {
 
   it("never falls back to files where the live keys are needed", () => {
     for (const unset of [{}, { FP_MASTER_SEED: "" }, { FP_MASTER_SEED: " " }]) {
-      expect(() => Keys.fromEnv({ requireMaster: true }, { ...unset, FP_KEYS_DIR: dir })).toThrow("FP_MASTER_SEED is not set");
+      expect(() => Keys.fromEnv({ requireMaster: true }, { ...unset, FP_KEYS_DIR: dir })).toThrow(
+        "FP_MASTER_SEED is not set",
+      );
     }
   });
 });
@@ -52,7 +66,10 @@ describe("keys in files", () => {
     expect(fromFiles().publicKey("admin")).toBe(made);
     expect(fromFiles().publicKey("bettor-yes")).not.toBe(made);
     expect(statSync(join(dir, "admin.json")).mode & 0o777).toBe(0o600);
-    expect(JSON.parse(readFileSync(join(dir, "admin.json"), "utf8"))).toMatchObject({ role: "admin", public_key: made });
+    expect(JSON.parse(readFileSync(join(dir, "admin.json"), "utf8"))).toMatchObject({
+      role: "admin",
+      public_key: made,
+    });
   });
 
   it("looks for a key without making one", () => {
@@ -67,7 +84,11 @@ describe("keys in files", () => {
     const attestors = keys.attestorPublicKeys().map(bytesToHex);
     expect(new Set(attestors).size).toBe(3);
     expect(attestors[2]).toBe(bytesToHex(ed25519PublicKey(keys.seed(attestorRole(2)))));
-    expect(readdirSync(dir).sort()).toEqual(["attestor-0.json", "attestor-1.json", "attestor-2.json"]);
+    expect(readdirSync(dir).sort()).toEqual([
+      "attestor-0.json",
+      "attestor-1.json",
+      "attestor-2.json",
+    ]);
   });
 
   it("stops at a damaged key file instead of replacing it", () => {

@@ -1,4 +1,7 @@
-/** Links into the page: "#rules" names a part of it, "#ask=NHC_LANDFALL_MB/2015220" a question for the oracle, "#account=…" a test account. */
+/**
+ * Links into the page: "#rules" names a part of it, "#ask=NHC_LANDFALL_MB/2015220" a question for
+ * the oracle, "#account=…" a test account.
+ */
 import { useEffect, useState } from "react";
 import { FIGURES, type Figure } from "./figures";
 import { linksAccount } from "./next";
@@ -16,14 +19,20 @@ export function askedIn(hash: string): Asked | undefined {
   return figure && { figure, period: Number(period) };
 }
 
-/** Goes to a part of the page, for the keyboard as well. The browser does this itself for a link to an id that is there. */
+/**
+ * Goes to a part of the page, for the keyboard as well. The browser does this itself for a link to
+ * an id that is there.
+ */
 function goTo(target: HTMLElement) {
   target.scrollIntoView();
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
 }
 
-/** Shows what the address or a clicked link names, opening the folds around it. Returns the last question asked that way. */
+/**
+ * Shows what the address or a clicked link names, opening the folds around it. Returns the last
+ * question asked that way.
+ */
 export function useLinks(): Asked | undefined {
   const [asked, setAsked] = useState<Asked>();
   useEffect(() => {
@@ -33,15 +42,18 @@ export function useLinks(): Asked | undefined {
       const account = linksAccount(hash);
       const target = document.getElementById(question ? "try" : account ? "next" : hash.slice(1));
       if (!target) return;
-      for (let e: HTMLElement | null = target; e; e = e.parentElement) if (e instanceof HTMLDetailsElement) e.open = true;
+      for (let e: HTMLElement | null = target; e; e = e.parentElement)
+        if (e instanceof HTMLDetailsElement) e.open = true;
       if (question || account || scroll) goTo(target);
     }
     const onHash = () => follow(window.location.hash, false);
-    // A second click on a link doesn't change the address, but the visitor may have closed what it opened.
+    // A second click on a link doesn't change the address, but the visitor may have closed what it
+    // opened.
     const onClick = (e: MouseEvent) => {
       // With one of these keys the browser opens the link elsewhere.
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-      const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+      const link =
+        e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
       if (link) follow(link.hash, false);
     };
     // The browser looks for the section before React has rendered it.

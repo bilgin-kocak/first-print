@@ -7,11 +7,35 @@
  * deployments/<network>.json as it goes.
  */
 import { askAboutGrowth, askAboutJobs, summary, verify } from "./demo/answers";
-import { betLate, editDocument, overwriteFigure, signWithOneKey, voidFinalFigure } from "./demo/attempts";
-import { commerceAccount, deploy, issueNotesAndSwap, openCancelledQuestion, openMarkets, openStellarHedge } from "./demo/bets";
+import {
+  betLate,
+  editDocument,
+  overwriteFigure,
+  signWithOneKey,
+  voidFinalFigure,
+} from "./demo/attempts";
+import {
+  commerceAccount,
+  deploy,
+  issueNotesAndSwap,
+  openCancelledQuestion,
+  openMarkets,
+  openStellarHedge,
+} from "./demo/bets";
 import { startDemo } from "./demo/context";
-import { proposeAndChallenge, proposeEstimates, proposePayrolls, proposeReplacement } from "./demo/figures";
-import { payNotesAndSwap, refundCancelled, refundChallenged, settleMarkets, settleStellarHedge } from "./demo/payouts";
+import {
+  proposeAndChallenge,
+  proposeEstimates,
+  proposePayrolls,
+  proposeReplacement,
+} from "./demo/figures";
+import {
+  payNotesAndSwap,
+  refundCancelled,
+  refundChallenged,
+  settleMarkets,
+  settleStellarHedge,
+} from "./demo/payouts";
 
 const d = startDemo();
 

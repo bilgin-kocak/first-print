@@ -5,12 +5,20 @@ import { extractReleaseFromHtml, htmlToText } from "../src/extract-html";
 
 const root = join(__dirname, "../../..");
 const json = <T>(rel: string) => JSON.parse(readFileSync(join(root, rel), "utf8")) as T;
-const pages = json<{ entries: Array<{ file: string; pdf: string }> }>("fixtures/bea-html/index.json").entries;
+const pages = json<{ entries: Array<{ file: string; pdf: string }> }>(
+  "fixtures/bea-html/index.json",
+).entries;
 const pdfs = json<{
-  entries: Array<{ file: string; expected: { label: string; period: number; value: string; prices?: string }; extraction: { released_at: string } }>;
+  entries: Array<{
+    file: string;
+    expected: { label: string; period: number; value: string; prices?: string };
+    extraction: { released_at: string };
+  }>;
 }>("fixtures/bea/index.json").entries;
 
-const page = (parts: Partial<Record<"embargo" | "title" | "body" | "after", string>> = {}) => `<!DOCTYPE html>
+const page = (
+  parts: Partial<Record<"embargo" | "title" | "body" | "after", string>> = {},
+) => `<!DOCTYPE html>
 <html><body><h1>News Release</h1>
 <div class="row release-embargo"><div>${parts.embargo ?? "EMBARGOED UNTIL RELEASE AT 8:30 a.m. EST, Wednesday, November 25, 2026"}</div>
 <div class="col-md-2">BEA 26&mdash;50</div></div>
@@ -23,10 +31,16 @@ const growthIn = (html: string) => extractReleaseFromHtml(html).growth;
 
 describe("BEA's web pages", () => {
   it.each(pages.map((p) => [p.file, p] as const))("%s gives the PDF's figures", (_file, p) => {
-    const { growth: r, prices } = extractReleaseFromHtml(readFileSync(join(root, "fixtures/bea-html", p.file), "utf8"));
+    const { growth: r, prices } = extractReleaseFromHtml(
+      readFileSync(join(root, "fixtures/bea-html", p.file), "utf8"),
+    );
     const pdf = pdfs.find((e) => e.file === p.pdf)!;
     expect(prices.ok).toBe(pdf.expected.prices !== undefined);
-    if (prices.ok) expect(prices.extraction).toMatchObject({ extractor: "bea-pce-prices-html/1", value: BigInt(pdf.expected.prices!) });
+    if (prices.ok)
+      expect(prices.extraction).toMatchObject({
+        extractor: "bea-pce-prices-html/1",
+        value: BigInt(pdf.expected.prices!),
+      });
     expect(r.ok && r.extraction).toMatchObject({
       extractor: "bea-gdp-headline-html/1",
       label: pdf.expected.label,
@@ -48,21 +62,40 @@ describe("BEA's web pages", () => {
 });
 
 describe("refusals (fail closed)", () => {
-  const headline = "<p>Real gross domestic product (GDP) increased at an annual rate of 3.4 percent in the third quarter of 2026.</p>";
+  const headline =
+    "<p>Real gross domestic product (GDP) increased at an annual rate of 3.4 percent in the third quarter of 2026.</p>";
 
   it("refuses a page with no release, or with two", () => {
-    expect(growthIn("<html><h1>Page not found</h1></html>")).toEqual({ ok: false, reason: "expected one release on the page, found 0" });
-    expect(growthIn(page() + page())).toEqual({ ok: false, reason: "expected one release on the page, found 2" });
+    expect(growthIn("<html><h1>Page not found</h1></html>")).toEqual({
+      ok: false,
+      reason: "expected one release on the page, found 0",
+    });
+    expect(growthIn(page() + page())).toEqual({
+      ok: false,
+      reason: "expected one release on the page, found 2",
+    });
   });
 
   it("refuses a page whose release has no end, or more than one", () => {
-    expect(growthIn(page().replace('id="menu1"', ""))).toEqual({ ok: false, reason: "expected one end of the release, found 0" });
-    expect(growthIn(page({ after: '<div id="menu1">' }))).toEqual({ ok: false, reason: "expected one end of the release, found 2" });
+    expect(growthIn(page().replace('id="menu1"', ""))).toEqual({
+      ok: false,
+      reason: "expected one end of the release, found 0",
+    });
+    expect(growthIn(page({ after: '<div id="menu1">' }))).toEqual({
+      ok: false,
+      reason: "expected one end of the release, found 2",
+    });
   });
 
   it("refuses a second title or a second headline", () => {
-    expect(growthIn(page({ body: "<h1>GDP (Third Estimate), 3rd Quarter 2026</h1>" }))).toEqual({ ok: false, reason: "expected one title, found 2" });
-    expect(growthIn(page({ body: headline }))).toEqual({ ok: false, reason: "expected one headline sentence, found 2" });
+    expect(growthIn(page({ body: "<h1>GDP (Third Estimate), 3rd Quarter 2026</h1>" }))).toEqual({
+      ok: false,
+      reason: "expected one title, found 2",
+    });
+    expect(growthIn(page({ body: headline }))).toEqual({
+      ok: false,
+      reason: "expected one headline sentence, found 2",
+    });
   });
 
   it("applies the PDF's rules to the title and the embargo line", () => {
@@ -70,7 +103,10 @@ describe("refusals (fail closed)", () => {
       ok: false,
       reason: "headline quarter Q3 2026 != title quarter Q2 2026",
     });
-    expect(growthIn(page({ embargo: "" }))).toEqual({ ok: false, reason: "expected one embargo line on page 1, found 0" });
+    expect(growthIn(page({ embargo: "" }))).toEqual({
+      ok: false,
+      reason: "expected one embargo line on page 1, found 0",
+    });
   });
 
   it("ignores text outside the release and in scripts, styles and comments", () => {
@@ -80,6 +116,8 @@ describe("refusals (fail closed)", () => {
   });
 
   it("decodes the entities it knows and leaves the rest alone", () => {
-    expect(htmlToText("a&amp;b &#8212; &#x2014; &rsquo; &madeup; &#99999999;<br>c")).toBe("a&b \u2014 \u2014 \u2019 &madeup; &#99999999;\nc");
+    expect(htmlToText("a&amp;b &#8212; &#x2014; &rsquo; &madeup; &#99999999;<br>c")).toBe(
+      "a&b \u2014 \u2014 \u2019 &madeup; &#99999999;\nc",
+    );
   });
 });

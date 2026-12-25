@@ -1,4 +1,14 @@
-import { Asset, Contract, Operation, SorobanDataBuilder, TransactionBuilder, contract, rpc, xdr, type Keypair } from "@stellar/stellar-sdk";
+import {
+  Asset,
+  Contract,
+  Operation,
+  SorobanDataBuilder,
+  TransactionBuilder,
+  contract,
+  rpc,
+  xdr,
+  type Keypair,
+} from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
 import { rpcServer } from "./rpc";
@@ -21,7 +31,10 @@ export interface TxRecord {
  */
 const INCLUSION_FEE = "10000";
 
-/** How long a transaction may still get into a ledger, in seconds. Polling once a second, we wait for it as long. */
+/**
+ * How long a transaction may still get into a ledger, in seconds. Polling once a second, we wait
+ * for it as long.
+ */
 const VALID_S = 120;
 
 /** The native asset's Stellar Asset Contract id on `net`. */
@@ -45,7 +58,11 @@ export interface FundOptions {
  * alone. Friendbot answers 502 for a while after a local network reports
  * healthy, and testnet's rate-limits now and then, so those are retried.
  */
-export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Promise<"funded" | "exists"> {
+export async function fund(
+  net: Net,
+  publicKey: string,
+  o: FundOptions = {},
+): Promise<"funded" | "exists"> {
   try {
     await rpcServer(net, { sleep: o.sleep }).getAccount(publicKey);
     return "exists";
@@ -59,7 +76,9 @@ export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Pr
     let status = 0;
     let body: string;
     try {
-      const res = await get(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`, { signal: AbortSignal.timeout(30_000) });
+      const res = await get(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`, {
+        signal: AbortSignal.timeout(30_000),
+      });
       if (res.ok) return "funded";
       status = res.status;
       body = await res.text();
@@ -69,7 +88,9 @@ export async function fund(net: Net, publicKey: string, o: FundOptions = {}): Pr
     if (body.includes("createAccountAlreadyExist")) return "exists";
     const transient = status === 0 || status === 429 || status >= 500;
     if (!transient || i >= attempts) {
-      throw new FriendbotError(`friendbot ${status || "unreachable"} for ${publicKey} (try ${i} of ${attempts}): ${body.slice(0, 300)}`);
+      throw new FriendbotError(
+        `friendbot ${status || "unreachable"} for ${publicKey} (try ${i} of ${attempts}): ${body.slice(0, 300)}`,
+      );
     }
     await sleep((o.delayMs ?? 5_000) * i);
   }
@@ -137,12 +158,19 @@ export class TransactionFailedError extends Error {
   }
 }
 
-/** A call of a contract function that gives a `T`. The SDK wraps it in a Result when the function can fail. */
+/**
+ * A call of a contract function that gives a `T`. The SDK wraps it in a Result when the function
+ * can fail.
+ */
 type Call<T> = Promise<contract.AssembledTransaction<T | contract.Result<T>>>;
 
 /** The function's own value, without the SDK's wrapper. */
 function unwrapped<T>(what: string, value: T | contract.Result<T>): T {
-  const wrapped = typeof value === "object" && value !== null && "isErr" in value && typeof value.isErr === "function";
+  const wrapped =
+    typeof value === "object" &&
+    value !== null &&
+    "isErr" in value &&
+    typeof value.isErr === "function";
   if (!wrapped) return value as T;
   if (value.isErr()) throw new ContractCallError(what, "unrecognised contract error");
   return value.unwrap();
@@ -160,11 +188,15 @@ export async function read<T>(what: string, call: Call<T>): Promise<T> {
  * Asks until the answer shows what our last transaction changed. A node that
  * is a ledger behind still answers from before it.
  */
-export async function askUntil<T>(ask: () => Promise<T>, shows: (answer: T) => boolean): Promise<T> {
+export async function askUntil<T>(
+  ask: () => Promise<T>,
+  shows: (answer: T) => boolean,
+): Promise<T> {
   for (let i = 1; ; i++) {
     const answer = await ask();
     if (shows(answer)) return answer;
-    if (i === 10) throw new Error("our transaction went through, but the network still answers from before it");
+    if (i === 10)
+      throw new Error("our transaction went through, but the network still answers from before it");
     await new Promise((r) => setTimeout(r, 2_000));
   }
 }
@@ -183,14 +215,18 @@ export async function send<T>(
   const t = await call;
   await read(label, call);
   for (const kp of cosigners) {
-    await t.signAuthEntries({ address: kp.publicKey(), signAuthEntry: contract.basicNodeSigner(kp, net.passphrase).signAuthEntry });
+    await t.signAuthEntries({
+      address: kp.publicKey(),
+      signAuthEntry: contract.basicNodeSigner(kp, net.passphrase).signAuthEntry,
+    });
   }
   // Sent even when it only reads: a read that is sent renews the contract's storage.
   const sent = await t.signAndSend({ force: true });
   const hash = sent.sendTransactionResponse?.hash;
   if (!hash) throw new Error(`${label}: no transaction hash returned`);
   const got = sent.getTransactionResponse;
-  if (got && got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new TransactionFailedError(label, hash, got.status);
+  if (got && got.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+    throw new TransactionFailedError(label, hash, got.status);
   const ledger = got && "ledger" in got ? got.ledger : undefined;
   return {
     record: { label, hash, ledger, at: new Date().toISOString(), explorer: net.explorerTx(hash) },
@@ -198,7 +234,10 @@ export async function send<T>(
   };
 }
 
-/** Sends a contract's deployment, which the clients' `deploy` functions assemble, and returns the new contract's id. */
+/**
+ * Sends a contract's deployment, which the clients' `deploy` functions assemble, and returns the
+ * new contract's id.
+ */
 export async function deployContract(
   net: Net,
   label: string,
@@ -208,14 +247,21 @@ export async function deployContract(
   return { id: result.options.contractId, record };
 }
 
-/** How a call failed, as the host writes it: `Error(Contract, #4)`, `Error(Crypto, InvalidInput)`. */
+/**
+ * How a call failed, as the host writes it: `Error(Contract, #4)`, `Error(Crypto, InvalidInput)`.
+ */
 const hostError = (text: string) => /Error\(\w+, #?\w+\)/.exec(text)?.[0];
 
 /** The same, from the event that the host adds to a transaction it stopped. */
 function failure(events: readonly xdr.DiagnosticEvent[] = []): string | undefined {
   for (const { event } of events) {
     const [what, why] = event.body.v0.topics;
-    if (what?.type !== "scvSymbol" || what.value.toString() !== "host_fn_failed" || why?.type !== "scvError") continue;
+    if (
+      what?.type !== "scvSymbol" ||
+      what.value.toString() !== "host_fn_failed" ||
+      why?.type !== "scvError"
+    )
+      continue;
     const { value: err } = why;
     if (err.type === "sceContract") return `Error(Contract, #${err.contractCode})`;
     return `Error(${err.type.replace(/^sce/, "")}, ${err.code.name.replace(/^scec/, "")})`;
@@ -249,18 +295,26 @@ export async function sendRefused(
     if (!why) throw e;
   }
   const op = t.built?.operations[0];
-  if (!why || op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") {
+  if (
+    !why ||
+    op?.type !== "invokeHostFunction" ||
+    op.func.type !== "hostFunctionTypeInvokeContract"
+  ) {
     throw new Error(`${label}: the contract would accept this call, so it wasn't sent`);
   }
   // The sender stands behind the call, for the functions that ask who is calling.
   const auth = new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
     rootInvocation: new xdr.SorobanAuthorizedInvocation({
-      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(op.func.invokeContract),
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        op.func.invokeContract,
+      ),
       subInvocations: [],
     }),
   });
-  const { readOnly, readWrite } = new SorobanDataBuilder(reads.simulationData.transactionData).getFootprint();
+  const { readOnly, readWrite } = new SorobanDataBuilder(
+    reads.simulationData.transactionData,
+  ).getFootprint();
   const data = new SorobanDataBuilder()
     .setReadOnly([...readOnly, ...readWrite])
     .setResources(REFUSAL.instructions, REFUSAL.diskReadBytes, 0)
@@ -268,18 +322,26 @@ export async function sendRefused(
     .build();
   const server = rpcServer(net);
   const fee = String(Number(INCLUSION_FEE) + REFUSAL.resourceFee);
-  const tx = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee, networkPassphrase: net.passphrase })
+  const tx = new TransactionBuilder(await server.getAccount(kp.publicKey()), {
+    fee,
+    networkPassphrase: net.passphrase,
+  })
     .addOperation(Operation.invokeHostFunction({ func: op.func, auth: [auth] }))
     .setSorobanData(data)
     .setTimeout(VALID_S)
     .build();
   tx.sign(kp);
   const sent = await server.sendTransaction(tx);
-  if (sent.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(sent.errorResult ?? sent.status)}`);
+  if (sent.status !== "PENDING")
+    throw new Error(`${label}: send failed ${JSON.stringify(sent.errorResult ?? sent.status)}`);
   const final = await server.pollTransaction(sent.hash, { attempts: VALID_S });
-  if (final.status !== rpc.Api.GetTransactionStatus.FAILED) throw new TransactionFailedError(label, sent.hash, final.status);
+  if (final.status !== rpc.Api.GetTransactionStatus.FAILED)
+    throw new TransactionFailedError(label, sent.hash, final.status);
   const said = failure(final.diagnosticEventsXdr);
-  if (said !== why) throw new Error(`${label}: transaction ${sent.hash} failed with ${said ?? "no reason given"}, the simulation with ${why}`);
+  if (said !== why)
+    throw new Error(
+      `${label}: transaction ${sent.hash} failed with ${said ?? "no reason given"}, the simulation with ${why}`,
+    );
   const code = /^Error\(Contract, #(\d+)\)$/.exec(why)?.[1];
   return {
     label,
@@ -298,7 +360,12 @@ export async function uploadWasm(
   wasm: Uint8Array,
   label: string,
 ): Promise<{ wasmHash: string; record: TxRecord }> {
-  const record = await submitOperation(net, kp, Operation.uploadContractWasm({ wasm: Buffer.from(wasm) }), label);
+  const record = await submitOperation(
+    net,
+    kp,
+    Operation.uploadContractWasm({ wasm: Buffer.from(wasm) }),
+    label,
+  );
   return { wasmHash: bytesToHex(sha256(wasm)), record };
 }
 
@@ -306,7 +373,10 @@ export async function uploadWasm(
  * Deploys the native asset's contract when the network doesn't have it yet.
  * Testnet and mainnet already do; a fresh local network does not.
  */
-export async function ensureNativeSac(net: Net, kp: Keypair): Promise<{ id: string; record?: TxRecord }> {
+export async function ensureNativeSac(
+  net: Net,
+  kp: Keypair,
+): Promise<{ id: string; record?: TxRecord }> {
   const id = nativeSac(net);
   const { entries } = await rpcServer(net).getLedgerEntries(new Contract(id).getFootprint());
   if (entries.length > 0) return { id };
@@ -315,19 +385,38 @@ export async function ensureNativeSac(net: Net, kp: Keypair): Promise<{ id: stri
   return { id, record };
 }
 
-/** Prepares, signs, sends and waits for a one-operation transaction that isn't a contract-client call. */
-async function submitOperation(net: Net, kp: Keypair, op: xdr.Operation, label: string): Promise<TxRecord> {
+/**
+ * Prepares, signs, sends and waits for a one-operation transaction that isn't a contract-client
+ * call.
+ */
+async function submitOperation(
+  net: Net,
+  kp: Keypair,
+  op: xdr.Operation,
+  label: string,
+): Promise<TxRecord> {
   const server = rpcServer(net);
   const account = await server.getAccount(kp.publicKey());
-  const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: net.passphrase })
+  const tx = new TransactionBuilder(account, {
+    fee: INCLUSION_FEE,
+    networkPassphrase: net.passphrase,
+  })
     .addOperation(op)
     .setTimeout(VALID_S)
     .build();
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(kp);
   const res = await server.sendTransaction(prepared);
-  if (res.status !== "PENDING") throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult ?? res.status)}`);
+  if (res.status !== "PENDING")
+    throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult ?? res.status)}`);
   const final = await server.pollTransaction(res.hash, { attempts: VALID_S });
-  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new TransactionFailedError(label, res.hash, final.status);
-  return { label, hash: res.hash, ledger: final.ledger, at: new Date().toISOString(), explorer: net.explorerTx(res.hash) };
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+    throw new TransactionFailedError(label, res.hash, final.status);
+  return {
+    label,
+    hash: res.hash,
+    ledger: final.ledger,
+    at: new Date().toISOString(),
+    explorer: net.explorerTx(res.hash),
+  };
 }

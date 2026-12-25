@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { Deployment } from "@first-print/chain";
 import { MAX_TIMELINE, fold, renderLiveCapture, runs } from "./live-capture";
 
-const demo = JSON.parse(readFileSync(resolve(__dirname, "../deployments/testnet.json"), "utf8")) as Deployment;
+const demo = JSON.parse(
+  readFileSync(resolve(__dirname, "../deployments/testnet.json"), "utf8"),
+) as Deployment;
 
 const watchLog = [
   "[2026-12-23T13:25:01.120Z] watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-24T20:30:00Z",
@@ -26,12 +28,19 @@ describe("live capture", () => {
       { name: "20261222T100000Z-bootstrap-5.log", text: "[2026-12-22T10:00:00Z] deploy" },
     ]);
     expect(rs.map((r) => r.action)).toEqual(["bootstrap", "watch"]);
-    expect(rs[1]).toMatchObject({ shift: "1", first: "2026-12-23T13:25:01", last: "2026-12-23T16:40:12" });
+    expect(rs[1]).toMatchObject({
+      shift: "1",
+      first: "2026-12-23T13:25:01",
+      last: "2026-12-23T16:40:12",
+    });
     expect(rs[1]!.lines).toHaveLength(2);
   });
 
   it("escapes table cells and caps the timeline with a count", () => {
-    const many = Array.from({ length: MAX_TIMELINE + 5 }, (_, i) => `[2026-12-23T13:${String(i % 60).padStart(2, "0")}:00Z] line ${i}`).join("\n");
+    const many = Array.from(
+      { length: MAX_TIMELINE + 5 },
+      (_, i) => `[2026-12-23T13:${String(i % 60).padStart(2, "0")}:00Z] line ${i}`,
+    ).join("\n");
     const md = renderLiveCapture(undefined, [
       { name: "20261223T132500Z-watch-9-shift-1.log", text: watchLog },
       { name: "20261223T192500Z-watch-9-shift-2.log", text: many },
@@ -75,6 +84,8 @@ describe("live capture", () => {
   });
 
   it("says when the deployment has no THIRD record", () => {
-    expect(renderLiveCapture({ ...demo, kind: "live", vintages: [], markets: [] }, [])).toContain("No Q3 2026 THIRD record");
+    expect(renderLiveCapture({ ...demo, kind: "live", vintages: [], markets: [] }, [])).toContain(
+      "No Q3 2026 THIRD record",
+    );
   });
 });

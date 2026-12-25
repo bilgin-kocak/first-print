@@ -28,11 +28,28 @@ export interface PostingsFile {
   rule: string;
   generated_by: string;
   scanned_at: string;
-  horizon: { url: string; horizon_version: string; core_version: string; protocol: number; history_elder_ledger: number };
+  horizon: {
+    url: string;
+    horizon_version: string;
+    core_version: string;
+    protocol: number;
+    history_elder_ledger: number;
+  };
   account_sequence: string;
-  sequence_check: { first_seen: string | null; last_seen: string | null; gaps: Array<[string, string]>; last_equals_account_sequence: boolean };
+  sequence_check: {
+    first_seen: string | null;
+    last_seen: string | null;
+    gaps: Array<[string, string]>;
+    last_equals_account_sequence: boolean;
+  };
   postings: Array<OfficialPosting & { archive?: ArchiveRef }>;
-  account_sourced_non_official: Array<{ tx_hash: string; ledger: number; created_at: string; reason: string; data_source?: string }>;
+  account_sourced_non_official: Array<{
+    tx_hash: string;
+    ledger: number;
+    created_at: string;
+    reason: string;
+    data_source?: string;
+  }>;
   rejected: Record<string, number>;
 }
 
@@ -46,13 +63,22 @@ export interface ArchiveRef {
 export interface ArchivePostingsFile {
   description: string;
   postings: Array<OfficialPosting & { archive: ArchiveRef }>;
-  non_official: Array<{ tx_hash: string; ledger: number; created_at: string; reason: string; archive: ArchiveRef }>;
+  non_official: Array<{
+    tx_hash: string;
+    ledger: number;
+    created_at: string;
+    reason: string;
+    archive: ArchiveRef;
+  }>;
 }
 
 export interface BeaSource {
   file: string;
   url: string;
-  /** `prices` is the PCE price index. Q3 2025's two estimates have none: its series has no labels for them. */
+  /**
+   * `prices` is the PCE price index. Q3 2025's two estimates have none: its series has no labels
+   * for them.
+   */
   expected: { label: string; period: number; value: string; prices?: string };
   /** For a posting whose memo is known NOT to match BEA's current file. */
   expected_posting_tx?: string;
@@ -63,7 +89,12 @@ export interface BeaIndexEntry {
   file: string;
   url: string;
   retrieved_at: string;
-  http: { status: number; content_length: number | null; last_modified: string | null; etag: string | null };
+  http: {
+    status: number;
+    content_length: number | null;
+    last_modified: string | null;
+    etag: string | null;
+  };
   size: number;
   sha256: string;
   expected: BeaSource["expected"];
@@ -82,9 +113,14 @@ export interface BeaIndexEntry {
       }
     | { ok: false; reason: string };
   /** The PCE price index from the same document. */
-  prices: { ok: true; extractor: string; value: string; headline: string } | { ok: false; reason: string };
+  prices:
+    | { ok: true; extractor: string; value: string; headline: string }
+    | { ok: false; reason: string };
   posting: { tx_hash: string; posted_at: string; ledger: number; memo_hex: string } | null;
-  /** true: memo == sha256; false: a posting exists for this release but its memo differs; null: no posting */
+  /**
+   * true: memo == sha256; false: a posting exists for this release but its memo differs; null: no
+   * posting
+   */
   memo_match: boolean | null;
   note?: string;
 }

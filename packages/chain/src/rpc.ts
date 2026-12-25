@@ -21,8 +21,12 @@ const BUSY = /queue (is )?full|retry later|processing limit|too many requests/i;
 
 /** An answer that came with HTTP 200 but only says that the node is overloaded. */
 function saysBusy(data: unknown): boolean {
-  const { error, result } = (data ?? {}) as { error?: { message?: unknown }; result?: { error?: unknown } | null };
-  // Some nodes report it as the outcome of a simulation. A contract's own error starts with "HostError".
+  const { error, result } = (data ?? {}) as {
+    error?: { message?: unknown };
+    result?: { error?: unknown } | null;
+  };
+  // Some nodes report it as the outcome of a simulation. A contract's own error starts with
+  // "HostError".
   const said = error?.message ?? result?.error;
   return typeof said === "string" && !said.startsWith("HostError") && BUSY.test(said);
 }
@@ -63,11 +67,17 @@ class PatientServer extends rpc.Server {
    * its sequence number used. So before that counts as a refusal, the
    * transaction is looked up.
    */
-  override async sendTransaction(tx: Parameters<rpc.Server["sendTransaction"]>[0]): Promise<rpc.Api.SendTransactionResponse> {
+  override async sendTransaction(
+    tx: Parameters<rpc.Server["sendTransaction"]>[0],
+  ): Promise<rpc.Api.SendTransactionResponse> {
     for (let i = 1; ; i++) {
       const r = await super.sendTransaction(tx);
       if (r.status === "PENDING") return r;
-      if (r.status === "DUPLICATE" || (await this._getTransaction(r.hash)).status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return { ...r, status: "PENDING" };
+      if (
+        r.status === "DUPLICATE" ||
+        (await this._getTransaction(r.hash)).status !== rpc.Api.GetTransactionStatus.NOT_FOUND
+      )
+        return { ...r, status: "PENDING" };
       if (r.status === "ERROR" || i >= this.attempts) return r;
       await this.pause(i);
     }

@@ -94,7 +94,9 @@ function Answer({ is }: { is: State | undefined }) {
   );
 }
 
-/** What the answer means. A refusal for a reason that this page didn't foresee has only its code. */
+/**
+ * What the answer means. A refusal for a reason that this page didn't foresee has only its code.
+ */
 function why(is: State | undefined, w: Words): string {
   if (is?.state === "refused" && is.code === w.code) return w.why;
   if (is?.state === "accepted") return "The contract would take this call.";
@@ -106,8 +108,21 @@ const noResult = (error: string) => `No result: ${error}.`;
 
 type Sent = Outcome | { state: "sending" };
 
-/** A refused call, sent for real: the visitor's own, or for the admin's key the one that `pnpm demo` sent. */
-function OnLedger({ is, tx, name, send }: { is: Sent | undefined; tx: (hash: string) => string | undefined; name: string; send: () => void }) {
+/**
+ * A refused call, sent for real: the visitor's own, or for the admin's key the one that `pnpm demo`
+ * sent.
+ */
+function OnLedger({
+  is,
+  tx,
+  name,
+  send,
+}: {
+  is: Sent | undefined;
+  tx: (hash: string) => string | undefined;
+  name: string;
+  send: () => void;
+}) {
   if (is?.state === "sending") return <p className="quiet">Sending it from a new test account…</p>;
   if (is?.state === "refused" && is.tx) {
     return (
@@ -120,7 +135,12 @@ function OnLedger({ is, tx, name, send }: { is: Sent | undefined; tx: (hash: str
     <p>
       {is?.state === "unread" && noResult(is.error)}{" "}
       {is?.state === "unread" && is.tx && <Ext href={tx(is.tx)}>See if it landed</Ext>}{" "}
-      <button type="button" className="attack-send" aria-label={`Send it anyway: ${name}`} onClick={send}>
+      <button
+        type="button"
+        className="attack-send"
+        aria-label={`Send it anyway: ${name}`}
+        onClick={send}
+      >
         Send it anyway
       </button>
     </p>
@@ -128,7 +148,19 @@ function OnLedger({ is, tx, name, send }: { is: Sent | undefined; tx: (hash: str
 }
 
 /** One way to cheat: what it does, the button that tries it and what the contract said. */
-function AttackRow({ w, is, off, onTry, children }: { w: Words; is: State | undefined; off: boolean; onTry: () => void; children: ReactNode }) {
+function AttackRow({
+  w,
+  is,
+  off,
+  onTry,
+  children,
+}: {
+  w: Words;
+  is: State | undefined;
+  off: boolean;
+  onTry: () => void;
+  children: ReactNode;
+}) {
   const { around, to } = useHandover<HTMLDivElement>();
   return (
     <li aria-label={w.title} {...around}>
@@ -137,7 +169,12 @@ function AttackRow({ w, is, off, onTry, children }: { w: Words; is: State | unde
         <p>{w.say}</p>
       </div>
       <div className="attack-do">
-        <Button className="button button-line" aria-label={`Try it: ${w.title}`} off={off} onClick={onTry}>
+        <Button
+          className="button button-line"
+          aria-label={`Try it: ${w.title}`}
+          off={off}
+          onClick={onTry}
+        >
           Try it
         </Button>
         <Answer is={is} />
@@ -158,7 +195,9 @@ interface Try {
 
 const START = "5.0";
 
-/** The visitor tries to cheat the deployed contracts. Every answer on the page is the contract's. */
+/**
+ * The visitor tries to cheat the deployed contracts. Every answer on the page is the contract's.
+ */
 export function Attack({
   deployment,
   demo,
@@ -199,7 +238,9 @@ export function Attack({
 
   const send = ({ id, key }: Try) => {
     setSent((old) => ({ ...old, [key]: { state: "sending" } }));
-    void sendFor(deployment, target, id, value).then((o) => setSent((old) => ({ ...old, [key]: o })));
+    void sendFor(deployment, target, id, value).then((o) =>
+      setSent((old) => ({ ...old, [key]: o })),
+    );
   };
 
   const byAdmin = demo?.txs?.find((t) => t.refused === "NotDisputed")?.hash;
@@ -210,25 +251,41 @@ export function Attack({
       title="Now try to cheat the contract"
       say={
         <>
-          Pick a figure you’d rather see on record and try to get it in. A try simulates the call on the live contracts. Send it anyway,
-          no wallet needed, and {deployment.network}’s ledger keeps the failed transaction.
+          Pick a figure you’d rather see on record and try to get it in. A try simulates the call on
+          the live contracts. Send it anyway, no wallet needed, and {deployment.network}’s ledger
+          keeps the failed transaction.
         </>
       }
     >
       <p className="attack-limit">
-        <strong>What would work today is the author’s own keys.</strong> One person holds all of them in this version:{" "}
-        {target.attestors.threshold} of the {target.attestors.count} attestor keys can publish a false new figure, and the admin’s key can
-        name new attestors. No key changes a figure that is already final, and anyone can check a new one against what Commerce
+        <strong>What would work today is the author’s own keys.</strong> One person holds all of
+        them in this version: {target.attestors.threshold} of the {target.attestors.count} attestor
+        keys can publish a false new figure, and the admin’s key can name new attestors. No key
+        changes a figure that is already final, and anyone can check a new one against what Commerce
         posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
-        <Ext href={explorer(deployment).contract(deployment.contracts.oracle.id)}>Oracle contract</Ext>
+        <Ext href={explorer(deployment).contract(deployment.contracts.oracle.id)}>
+          Oracle contract
+        </Ext>
       </p>
 
       <div className="attack-bar">
         <label>
           The figure you want{" "}
-          <input type="number" step="0.1" min="-99.9" max="99.9" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /> %
+          <input
+            type="number"
+            step="0.1"
+            min="-99.9"
+            max="99.9"
+            inputMode="decimal"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />{" "}
+          %
         </label>
-        <Button off={!valid || tries.some((t) => t.is?.state === "asking")} onClick={() => go(tries)}>
+        <Button
+          off={!valid || tries.some((t) => t.is?.state === "asking")}
+          onClick={() => go(tries)}
+        >
           Try all {tries.length}
         </Button>
         <p role="status">
@@ -244,13 +301,25 @@ export function Attack({
 
       <ul className="attacks">
         {tries.map((t) => (
-          <AttackRow key={t.id} w={t.w} is={t.is} off={!valid || t.is?.state === "asking"} onTry={() => go([t])}>
+          <AttackRow
+            key={t.id}
+            w={t.w}
+            is={t.is}
+            off={!valid || t.is?.state === "asking"}
+            onTry={() => go([t])}
+          >
             {t.id !== "admin" ? (
-              <OnLedger is={sent[t.key]} tx={explorer(deployment).tx} name={t.w.title} send={() => send(t)} />
+              <OnLedger
+                is={sent[t.key]}
+                tx={explorer(deployment).tx}
+                name={t.w.title}
+                send={() => send(t)}
+              />
             ) : (
               byAdmin && (
                 <p>
-                  Sent by the demo’s own admin: <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
+                  Sent by the demo’s own admin:{" "}
+                  <Ext href={explorer(demo).tx(byAdmin)}>a failed transaction</Ext>
                 </p>
               )
             )}

@@ -76,13 +76,21 @@ export function mockFetch(...routes: Route[]) {
 }
 
 export const json = (body: unknown) =>
-  new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
 
 export const bytes = (b: Uint8Array) =>
   new Response(b.slice().buffer, { status: 200, headers: { "content-type": "application/pdf" } });
 
 /** Routes for a PDF and its posting on Horizon. */
-export function postingRoutes(file: string, pdf: Uint8Array, p: Posting, overrides?: { source?: string; to?: string }): Route[] {
+export function postingRoutes(
+  file: string,
+  pdf: Uint8Array,
+  p: Posting,
+  overrides?: { source?: string; to?: string },
+): Route[] {
   const { tx, ops } = horizonRecords(p, overrides);
   return [
     (u) => (u.endsWith(`pdf/${file}`) ? bytes(pdf) : undefined),

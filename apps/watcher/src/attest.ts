@@ -25,7 +25,11 @@ export interface AnchorSource {
 }
 
 /** A government-anchored GDP vintage from an extraction and the Commerce posting of its hash. */
-export function gdpVintage(ex: GdpExtraction, docSha256Hex: string, posting: AnchorSource): VintageInput {
+export function gdpVintage(
+  ex: GdpExtraction,
+  docSha256Hex: string,
+  posting: AnchorSource,
+): VintageInput {
   return {
     label: ex.label,
     value: ex.value,

@@ -1,0 +1,8 @@
+# Written by programs
+packages/bindings/
+fixtures/
+deployments/
+ops/
+pnpm-lock.yaml
+# Written by hand, one paragraph per line
+*.md

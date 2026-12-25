@@ -1,7 +1,8 @@
 /**
- * A picture of a SHA-256: an engraved rosette, like the ones on banknotes, whose curves are set by the hash's 32 bytes.
- * One file always gives the same rosette, and a file with one byte changed gives a different one, because its hash
- * shares nothing with the first. It helps the eye. The checks themselves compare the hashes.
+ * A picture of a SHA-256: an engraved rosette, like the ones on banknotes, whose curves are set by
+ * the hash's 32 bytes. One file always gives the same rosette, and a file with one byte changed
+ * gives a different one, because its hash shares nothing with the first. It helps the eye. The
+ * checks themselves compare the hashes.
  */
 
 /** x0, y0, x1, y1, … of one closed line, in a circle of radius 1. */
@@ -49,7 +50,11 @@ export function hashPrint(hash: string): Line[] {
       lines.push(
         closed((t) => {
           const size = 0.72 * (1 + swell * Math.sin(swells * t + swellAt));
-          return radius + height * size * Math.sin(waves * t + shift) + bend * Math.cos(swells * t + bendAt);
+          return (
+            radius +
+            height * size * Math.sin(waves * t + shift) +
+            bend * Math.cos(swells * t + bendAt)
+          );
         }),
       );
     }
@@ -60,7 +65,9 @@ export function hashPrint(hash: string): Line[] {
   const rings = 4 + (byte(29) % 3);
   for (let i = 0; i < rings; i++) {
     const shift = ((i / rings) * TURN) / petals + part(30) * TURN + part(31);
-    lines.push(closed((t) => (reach / 2) * (1 + Math.abs(Math.sin((petals * t) / 2 + shift))), 160));
+    lines.push(
+      closed((t) => (reach / 2) * (1 + Math.abs(Math.sin((petals * t) / 2 + shift))), 160),
+    );
   }
   return lines;
 }

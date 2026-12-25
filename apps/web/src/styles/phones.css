@@ -130,7 +130,11 @@
   }
 
   .rule {
-    grid-template: "dot name stamp" auto "dot why stamp" auto "dot hint stamp" auto / 32px minmax(0, 1fr) 82px;
+    grid-template-areas:
+      "dot name stamp"
+      "dot why stamp"
+      "dot hint stamp";
+    grid-template-columns: 32px minmax(0, 1fr) 82px;
   }
 
   .rule-why,

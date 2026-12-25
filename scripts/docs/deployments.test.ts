@@ -9,18 +9,27 @@ const { demo, jobs } = inputs;
 describe("docs/DEPLOYMENTS.md", () => {
   it("shows June 2025 payrolls as attested-only, with their ALFRED sources", () => {
     const block = laborBlock(inputs);
-    for (const change of ["+147K", "+14K", "-13K", "-20K"]) expect(block).toContain(`**${change}**`);
+    for (const change of ["+147K", "+14K", "-13K", "-20K"])
+      expect(block).toContain(`**${change}**`);
     expect(block.match(/attested-only, no government hash/g)).toHaveLength(4);
-    expect(block).toContain("https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03");
+    expect(block).toContain(
+      "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03",
+    );
     expect(laborBlock({ ...inputs, labor: [] })).toMatch(/pnpm fetch:labor/);
   });
 
   it("puts what Kalshi paid on the first jobs report next to the latest figure", () => {
     const block = laborBlock(inputs);
-    expect(block).toMatch(/^Kalshi asked the same question, “Will above 0 jobs be added in June 2025\?”/);
-    expect(block).toContain(`[it paid YES](${jobs.growth.source_url}) on 147,000, on 2025-07-03, after 151,476 contracts.`);
+    expect(block).toMatch(
+      /^Kalshi asked the same question, “Will above 0 jobs be added in June 2025\?”/,
+    );
+    expect(block).toContain(
+      `[it paid YES](${jobs.growth.source_url}) on 147,000, on 2025-07-03, after 151,476 contracts.`,
+    );
     expect(block).toContain("The latest official figure is **-20K**, which is a NO.");
-    expect(() => laborBlock({ ...inputs, jobs: { ...jobs, settled_on: "14,000" } })).toThrow(/isn't the first version/);
+    expect(() => laborBlock({ ...inputs, jobs: { ...jobs, settled_on: "14,000" } })).toThrow(
+      /isn't the first version/,
+    );
   });
 
   it("marks the BEA file that doesn't match its posting as refused", () => {
@@ -35,9 +44,14 @@ describe("docs/DEPLOYMENTS.md", () => {
     const refused = demo!.txs.filter((t) => t.refused);
     const block = demoBlock(inputs);
     const failed = block.split("\n").filter((row) => row.endsWith("(failed) |"));
-    expect(failed.map((row) => refused.filter((t) => row.includes(`/tx/${t.hash})`)).length)).toEqual(refused.map(() => 1));
+    expect(
+      failed.map((row) => refused.filter((t) => row.includes(`/tx/${t.hash})`)).length),
+    ).toEqual(refused.map(() => 1));
     expect(block).toContain(`${refused.length} of them were sent to be refused`);
-    const none = demoBlock({ ...inputs, demo: { ...demo!, txs: demo!.txs.filter((t) => !t.refused) } });
+    const none = demoBlock({
+      ...inputs,
+      demo: { ...demo!, txs: demo!.txs.filter((t) => !t.refused) },
+    });
     expect(none).not.toMatch(/\(failed\)|sent to be refused/);
   });
 

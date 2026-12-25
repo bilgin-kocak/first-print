@@ -1,9 +1,15 @@
-/** The daily runs of Ampleforth's contract around BEA's revision of 2023, from fixtures/feeds/ (`pnpm fetch:evidence feeds`). */
+/**
+ * The daily runs of Ampleforth's contract around BEA's revision of 2023, from fixtures/feeds/
+ * (`pnpm fetch:evidence feeds`).
+ */
 import found from "../../../fixtures/feeds/ampleforth-bea-revision.json";
 
 export const { base, bea, needless, proposal, runs, wrong } = found;
 
-/** The first run that divided figures of two scales, the last one before it and the first after the fix. */
+/**
+ * The first run that divided figures of two scales, the last one before it and the first after the
+ * fix.
+ */
 export const first = runs.find((r) => r.at === wrong.from)!;
 export const before = runs[runs.indexOf(first) - 1]!;
 export const after = runs.find((r) => !r.index)!;

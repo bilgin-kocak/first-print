@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { day, jobs, monthDay, monthName, oneLine, periodName, ruleName, scaled, until, utc, xlm } from "../src/format";
+import {
+  day,
+  jobs,
+  monthDay,
+  monthName,
+  oneLine,
+  periodName,
+  ruleName,
+  scaled,
+  until,
+  utc,
+  xlm,
+} from "../src/format";
 
 describe("format", () => {
   it("writes times in UTC, from an ISO time or from the ledger's unix seconds", () => {

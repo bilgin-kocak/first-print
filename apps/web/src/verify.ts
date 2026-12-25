@@ -25,13 +25,16 @@ export interface VerifyResult {
 }
 
 /** A posting's memo and where it was read. Without a memo the check has failed. */
-type Memo = { ok: true | null; memo: string; detail: string } | { ok: false; memo?: undefined; detail: string };
+type Memo =
+  | { ok: true | null; memo: string; detail: string }
+  | { ok: false; memo?: undefined; detail: string };
 
 async function readMemo(txHash: string | undefined, horizon?: string): Promise<Memo> {
   if (!txHash) return { ok: false, detail: "no Commerce posting carries this document’s hash" };
   try {
     const c = await fetchPosting(txHash, horizon);
-    if (!c.official) return { ok: false, detail: `transaction ${txHash} is not an official posting: ${c.reason}` };
+    if (!c.official)
+      return { ok: false, detail: `transaction ${txHash} is not an official posting: ${c.reason}` };
     return {
       ok: true,
       memo: c.posting.memo_hex,
@@ -57,7 +60,11 @@ export async function verifyInBrowser(doc: FixtureDoc, horizon?: string): Promis
   const fileHash = await sha256Hex(await loadPdf(doc.file));
   const { memo, ...posting } = await readMemo(doc.posting?.tx_hash, horizon);
   const checks: Check[] = [
-    { ok: true, check: "Document hash", detail: `sha256(${doc.file}) = ${fileHash}, computed by your browser` },
+    {
+      ok: true,
+      check: "Document hash",
+      detail: `sha256(${doc.file}) = ${fileHash}, computed by your browser`,
+    },
     { check: "Commerce posting", ...posting },
   ];
   if (memo !== undefined) {

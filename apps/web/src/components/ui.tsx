@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from "react";
 import type { Verdict } from "../question";
 import type { Check } from "../verify";
 
@@ -43,15 +51,19 @@ export function Ext({ href, children }: { href: string | undefined; children: Re
 /** A hash shown short, with the full value on hover and selectable. */
 export function Hash({ value, chars = 10 }: { value: string; chars?: number }) {
   const short = value.length > chars * 2 ? `${value.slice(0, chars)}…${value.slice(-4)}` : value;
-  return (
-    <code title={value}>
-      {short}
-    </code>
-  );
+  return <code title={value}>{short}</code>;
 }
 
 /** One line in a list of facts (`dl`). Without a value there is no line. */
-export function Fact({ name, bad, children }: { name: string; bad?: boolean; children: ReactNode }) {
+export function Fact({
+  name,
+  bad,
+  children,
+}: {
+  name: string;
+  bad?: boolean;
+  children: ReactNode;
+}) {
   if (!children) return null;
   return (
     <>
@@ -61,9 +73,25 @@ export function Fact({ name, bad, children }: { name: string; bad?: boolean; chi
   );
 }
 
-/** A button that keeps the keyboard's focus while it can't be pressed. One with `disabled` would lose it. */
-export function Button({ off, onClick, className = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean }) {
-  return <button {...rest} type="button" className={className} aria-disabled={off || undefined} onClick={off ? undefined : onClick} />;
+/**
+ * A button that keeps the keyboard's focus while it can't be pressed. One with `disabled` would
+ * lose it.
+ */
+export function Button({
+  off,
+  onClick,
+  className = "button",
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean }) {
+  return (
+    <button
+      {...rest}
+      type="button"
+      className={className}
+      aria-disabled={off || undefined}
+      onClick={off ? undefined : onClick}
+    />
+  );
 }
 
 /** Buttons in a row, one of which is chosen. */
@@ -92,8 +120,9 @@ export function Segments<T>({
 }
 
 /**
- * Hands the keyboard's focus on when the button that has it is replaced by text. Otherwise the next Tab starts at the
- * top of the page. `around` goes on the element that holds both, `to` on the text.
+ * Hands the keyboard's focus on when the button that has it is replaced by text. Otherwise the next
+ * Tab starts at the top of the page. `around` goes on the element that holds both, `to` on the
+ * text.
  */
 export function useHandover<T extends HTMLElement>() {
   const target = useRef<T>(null);
@@ -104,7 +133,10 @@ export function useHandover<T extends HTMLElement>() {
     target.current?.focus();
   });
   return {
-    around: { onFocus: () => void (inside.current = true), onBlur: () => void (inside.current = false) },
+    around: {
+      onFocus: () => void (inside.current = true),
+      onBlur: () => void (inside.current = false),
+    },
     to: { ref: target, tabIndex: -1 },
   };
 }
@@ -128,15 +160,36 @@ export function Unread({ what, why }: { what: string; why: string }) {
 }
 
 /**
- * The outcome of a question. The colour always means the same thing: red is NO, blue is YES, yellow has no value yet.
- * Without an outcome it shows that one is on its way, or that it couldn't be read.
+ * The outcome of a question. The colour always means the same thing: red is NO, blue is YES, yellow
+ * has no value yet. Without an outcome it shows that one is on its way, or that it couldn't be
+ * read.
  */
-export function Stamp({ is, failed, children = is ?? (failed ? "?" : "…") }: { is?: Verdict; failed?: boolean; children?: ReactNode }) {
+export function Stamp({
+  is,
+  failed,
+  children = is ?? (failed ? "?" : "…"),
+}: {
+  is?: Verdict;
+  failed?: boolean;
+  children?: ReactNode;
+}) {
   return <span className={`stamp ${is ? `stamp-${is.toLowerCase()}` : ""}`}>{children}</span>;
 }
 
-/** A long story or a record, closed until someone wants it. A link to its id opens it (links.ts). */
-export function Fold({ id, title, say, children }: { id: string; title: string; say: ReactNode; children: ReactNode }) {
+/**
+ * A long story or a record, closed until someone wants it. A link to its id opens it (links.ts).
+ */
+export function Fold({
+  id,
+  title,
+  say,
+  children,
+}: {
+  id: string;
+  title: string;
+  say: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <details id={id} className="fold">
       <summary>
@@ -173,7 +226,9 @@ export function Checks({ checks }: { checks: readonly Check[] }) {
           <span>
             <strong>{c.check}</strong>{" "}
             <span className="detail">
-              {c.detail.split(/\b([0-9a-f]{64})\b/).map((part, j) => (j % 2 ? <code key={j}>{part}</code> : part))}
+              {c.detail
+                .split(/\b([0-9a-f]{64})\b/)
+                .map((part, j) => (j % 2 ? <code key={j}>{part}</code> : part))}
             </span>
           </span>
         </li>
@@ -202,7 +257,12 @@ export function Copy({ text, label, of }: { text: string; label: string; of?: st
     timer.current = setTimeout(() => setSaid(undefined), 2000);
   }
   return (
-    <button type="button" className="copy" aria-label={of && `${said ?? label}: ${of}`} onClick={() => void copy()}>
+    <button
+      type="button"
+      className="copy"
+      aria-label={of && `${said ?? label}: ${of}`}
+      onClick={() => void copy()}
+    >
       {said ?? label}
     </button>
   );

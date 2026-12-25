@@ -1,5 +1,13 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["packages/*/src", "packages/*/test", "apps/watcher", "apps/cli", "scripts", "vitest.config.ts", "eslint.config.js"],
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "apps/watcher",
+    "apps/cli",
+    "scripts",
+    "vitest.config.ts",
+    "eslint.config.js"
+  ],
   "exclude": ["**/node_modules", "**/dist"]
 }

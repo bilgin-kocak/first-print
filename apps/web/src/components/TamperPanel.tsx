@@ -48,7 +48,8 @@ function Verdict({ r }: { r: TamperResult }) {
         <Ext href={commerceTx(r.match.tx_hash)}>{utc(r.match.posted_at)}</Ext>
         {r.match.doc?.extraction.label && r.match.doc.extraction.period && (
           <span>
-            , BEA’s {LABEL_NAMES[r.match.doc.extraction.label]?.toLowerCase()} for {periodName(r.match.doc.extraction.period)}
+            , BEA’s {LABEL_NAMES[r.match.doc.extraction.label]?.toLowerCase()} for{" "}
+            {periodName(r.match.doc.extraction.period)}
           </span>
         )}
       </p>
@@ -56,8 +57,8 @@ function Verdict({ r }: { r: TamperResult }) {
   }
   return (
     <p>
-      <Status tone="bad">No match</Status> among {r.compared} Commerce memos, so First Print’s pipeline refuses to attest this
-      file
+      <Status tone="bad">No match</Status> among {r.compared} Commerce memos, so First Print’s
+      pipeline refuses to attest this file
     </p>
   );
 }
@@ -66,9 +67,11 @@ function Mismatch({ m }: { m: NonNullable<TamperResult["mismatch"]> }) {
   const later = replacedAfter(m);
   return (
     <p>
-      Nobody edited this one here. It is the file <Ext href={m.doc.url}>bea.gov served</Ext> on {day(m.doc.retrieved_at)} for its{" "}
-      {m.doc.extraction.label?.toLowerCase()} estimate of {m.doc.extraction.period && periodName(m.doc.extraction.period)}. Commerce
-      posted a different hash for that release on {utc(m.posted_at)}.{later && ` BEA’s server dates this copy ${later}, after the posting.`}
+      Nobody edited this one here. It is the file <Ext href={m.doc.url}>bea.gov served</Ext> on{" "}
+      {day(m.doc.retrieved_at)} for its {m.doc.extraction.label?.toLowerCase()} estimate of{" "}
+      {m.doc.extraction.period && periodName(m.doc.extraction.period)}. Commerce posted a different
+      hash for that release on {utc(m.posted_at)}.
+      {later && ` BEA’s server dates this copy ${later}, after the posting.`}
     </p>
   );
 }
@@ -81,7 +84,11 @@ export function TamperPanel() {
 
   const check = (name: string, load: () => Promise<ArrayBuffer | Uint8Array>, expected?: string) =>
     run(async () => {
-      const result = await checkDocument(name, await load(), latest.state === "ok" ? latest.value : []);
+      const result = await checkDocument(
+        name,
+        await load(),
+        latest.state === "ok" ? latest.value : [],
+      );
       setTries((old) => [{ result, expected }, ...old].slice(0, 5));
     }, `${name} couldn’t be read. Try again.`);
 
@@ -90,7 +97,12 @@ export function TamperPanel() {
   }
 
   const sample = (file: string) => check(file, () => loadPdf(file), POSTED?.memo_hex);
-  const edited = (file: string) => check(`${file}, one byte changed`, async () => flipOneByte(await loadPdf(file)), POSTED?.memo_hex);
+  const edited = (file: string) =>
+    check(
+      `${file}, one byte changed`,
+      async () => flipOneByte(await loadPdf(file)),
+      POSTED?.memo_hex,
+    );
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
@@ -100,26 +112,42 @@ export function TamperPanel() {
 
   const [last, ...older] = tries;
   const r = last?.result;
-  const memo = r ? (r.match ? r.sha256 : (r.mismatch?.memo_hex ?? last.expected)) : POSTED?.memo_hex;
+  const memo = r
+    ? r.match
+      ? r.sha256
+      : (r.mismatch?.memo_hex ?? last.expected)
+    : POSTED?.memo_hex;
 
   return (
     <article id="tamper" className="tamper" aria-labelledby="tamper-h">
       <div className="tamper-do">
         <h3 id="tamper-h">Change one byte and nothing lines up</h3>
         <p>
-          Your browser hashes the file and looks for the hash among the {POSTINGS.length} Commerce memos in this repo, {andNewer(latest)}. The
-          file never leaves your machine.
+          Your browser hashes the file and looks for the hash among the {POSTINGS.length} Commerce
+          memos in this repo, {andNewer(latest)}. The file never leaves your machine.
         </p>
         {SAMPLE && (
           <div className="samples">
-            <Button className="button button-line" off={busy} onClick={() => void sample(SAMPLE.file)}>
+            <Button
+              className="button button-line"
+              off={busy}
+              onClick={() => void sample(SAMPLE.file)}
+            >
               Check BEA’s PDF
             </Button>
-            <Button className="button button-line" off={busy} onClick={() => void edited(SAMPLE.file)}>
+            <Button
+              className="button button-line"
+              off={busy}
+              onClick={() => void edited(SAMPLE.file)}
+            >
               Change one byte
             </Button>
             {MISMATCH && (
-              <Button className="button button-line" off={busy} onClick={() => void sample(MISMATCH.file)}>
+              <Button
+                className="button button-line"
+                off={busy}
+                onClick={() => void sample(MISMATCH.file)}
+              >
                 Check a real mismatch
               </Button>
             )}
@@ -134,7 +162,12 @@ export function TamperPanel() {
           onDragLeave={() => setOver(false)}
           onDrop={onDrop}
         >
-          <input type="file" accept="application/pdf,.pdf" multiple onChange={(e) => void onFiles(e.target.files)} />
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            multiple
+            onChange={(e) => void onFiles(e.target.files)}
+          />
           <span>{busy ? "Hashing…" : "Or drop any PDF here, or click to choose one"}</span>
         </label>
         {failed && (
@@ -179,8 +212,10 @@ export function TamperPanel() {
               <>
                 <h4>What Commerce posted on {day(POSTED.posted_at)}</h4>
                 <p>
-                  This pattern is the hash of {SAMPLE.file}, BEA’s {SAMPLE.extraction.label?.toLowerCase()} estimate for{" "}
-                  {SAMPLE.extraction.period && periodName(SAMPLE.extraction.period)}. Try a file against it.
+                  This pattern is the hash of {SAMPLE.file}, BEA’s{" "}
+                  {SAMPLE.extraction.label?.toLowerCase()} estimate for{" "}
+                  {SAMPLE.extraction.period && periodName(SAMPLE.extraction.period)}. Try a file
+                  against it.
                 </p>
               </>
             )
@@ -192,7 +227,9 @@ export function TamperPanel() {
           {older.map((o, i) => (
             <li key={`${o.result.sha256}-${i}`}>
               <strong>{o.result.name}</strong>
-              <Status tone={o.result.match ? "good" : "bad"}>{o.result.match ? "Matched" : "Refused"}</Status>
+              <Status tone={o.result.match ? "good" : "bad"}>
+                {o.result.match ? "Matched" : "Refused"}
+              </Status>
               <Hash value={o.result.sha256} chars={16} />
             </li>
           ))}

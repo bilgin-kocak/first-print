@@ -36,8 +36,9 @@ export interface MarketRecord {
   create_tx: string;
   bets: Array<{ role: string; side: "Yes" | "No"; amount: string; tx: string }>;
   /**
-   * The contract's own state and answer as JSON: `settledOutcome` and `settledAnswer` read them. `tx` is absent when
-   * the network had forgotten the transaction before a run of ours looked: anyone may settle a market.
+   * The contract's own state and answer as JSON: `settledOutcome` and `settledAnswer` read them.
+   * `tx` is absent when the network had forgotten the transaction before a run of ours looked:
+   * anyone may settle a market.
    */
   settle?: { state: string; answer: string; tx?: string };
   /** `tx` is absent when its answer got lost and the network had forgotten it by the next try. */
@@ -57,7 +58,12 @@ export interface NoteRecord {
   fallback_at: number;
   issue_tx: string;
   /** The oracle's answer, the coupon it gave and what the holder received. */
-  pay?: { answer: { label: string; value: string }; coupon_bps: number; amount: string; tx: string };
+  pay?: {
+    answer: { label: string; value: string };
+    coupon_bps: number;
+    amount: string;
+    tx: string;
+  };
 }
 
 /** A swap on a revision (examples/swap): funded by both sides, settled once. */
@@ -86,7 +92,10 @@ export interface SwapRecord {
   };
 }
 
-/** Markets in another author's contracts (fixtures/third-party/stellar-hedge), which read GDP from the feed. */
+/**
+ * Markets in another author's contracts (fixtures/third-party/stellar-hedge), which read GDP from
+ * the feed.
+ */
 export interface HedgeRecord {
   guard: { id: string; wasm_sha256: string; deploy_tx: string };
   market: { id: string; wasm_sha256: string; deploy_tx: string };
@@ -107,7 +116,13 @@ export interface HedgeRecord {
 }
 
 export interface Contracts {
-  oracle?: { id: string; deploy_tx: string; challenge_window: number; bond_amount: string; as_of_grace: number };
+  oracle?: {
+    id: string;
+    deploy_tx: string;
+    challenge_window: number;
+    bond_amount: string;
+    as_of_grace: number;
+  };
   market?: { id: string; deploy_tx: string };
   /** One series of the oracle as a SEP-40 price feed. */
   feed?: { id: string; deploy_tx: string; series: string; first_period: number };
@@ -152,7 +167,10 @@ export type Outcome = "YES" | "NO" | "VOID";
 /** How a market settled, or nothing while it hasn't. */
 export function settledOutcome(m: Pick<MarketRecord, "settle">): Outcome | undefined {
   if (!m.settle) return undefined;
-  const { tag, values } = JSON.parse(m.settle.state) as { tag: string; values?: Array<{ tag: string }> };
+  const { tag, values } = JSON.parse(m.settle.state) as {
+    tag: string;
+    values?: Array<{ tag: string }>;
+  };
   const side = tag === "Resolved" ? values?.[0]?.tag : undefined;
   if (tag === "Open") return undefined;
   if (tag === "Void") return "VOID";
@@ -162,15 +180,20 @@ export function settledOutcome(m: Pick<MarketRecord, "settle">): Outcome | undef
 }
 
 /** What the oracle told a market when it settled: a version, or why there was none. */
-export type SettledAnswer = { tag: "Ready"; value: string; label: string } | { tag: "Pending" | "Unavailable" | "NotAsked" };
+export type SettledAnswer =
+  { tag: "Ready"; value: string; label: string } | { tag: "Pending" | "Unavailable" | "NotAsked" };
 
 export function settledAnswer(m: Pick<MarketRecord, "settle">): SettledAnswer | undefined {
   if (!m.settle) return undefined;
-  const stored = JSON.parse(m.settle.answer) as { tag: string; values?: Array<{ tag: string; values?: string[] }> };
+  const stored = JSON.parse(m.settle.answer) as {
+    tag: string;
+    values?: Array<{ tag: string; values?: string[] }>;
+  };
   const { tag, values } = stored.tag === "Answered" ? stored.values![0]! : { tag: stored.tag };
   if (tag === "Pending" || tag === "Unavailable" || tag === "NotAsked") return { tag };
   const [value, label] = values ?? [];
-  if (tag !== "Ready" || value === undefined || label === undefined) throw new Error(`can't read the oracle's answer ${m.settle.answer}`);
+  if (tag !== "Ready" || value === undefined || label === undefined)
+    throw new Error(`can't read the oracle's answer ${m.settle.answer}`);
   return { tag, value, label };
 }
 

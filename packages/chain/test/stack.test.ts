@@ -41,7 +41,11 @@ const spec: MarketSpec = {
     { role: "bettor-no", side: "No", amount: 80n * XLM },
   ],
 };
-const EVERY = ["create market growth", "bet bettor-yes Yes on growth", "bet bettor-no No on growth"];
+const EVERY = [
+  "create market growth",
+  "bet bettor-yes Yes on growth",
+  "bet bettor-no No on growth",
+];
 
 let dir: string;
 let lines: string[];
@@ -64,12 +68,24 @@ const run = (over: Partial<MarketSpec> = {}) => {
       key_source: "master-seed",
       accounts: {},
       contracts: {
-        oracle: { id: "CORACLE", deploy_tx: "o", challenge_window: 30, bond_amount: "0", as_of_grace: 0 },
+        oracle: {
+          id: "CORACLE",
+          deploy_tx: "o",
+          challenge_window: 30,
+          bond_amount: "0",
+          as_of_grace: 0,
+        },
         market: { id: "CMARKET", deploy_tx: "m" },
       },
     });
   }
-  return openMarket({ net, keys, file: DeploymentFile.load(path), spec: { ...spec, ...over }, log: (l) => lines.push(l) });
+  return openMarket({
+    net,
+    keys,
+    file: DeploymentFile.load(path),
+    spec: { ...spec, ...over },
+    log: (l) => lines.push(l),
+  });
 };
 const saved = () => DeploymentFile.load(join(dir, "demo.json")).data;
 const label = (hash: string) => held.chain.sent[Number(hash.slice(2))];
@@ -89,26 +105,36 @@ describe("opening a market", () => {
     expect(held.chain.sent).toHaveLength(3);
   });
 
-  it.each(EVERY.map((step, place) => ({ step, place })))("sends nothing twice after the answer to '$step' got lost", async ({ place }) => {
-    held.chain.losesAnswerTo = place;
-    await expect(run()).rejects.toThrow("socket hang up");
-    held.chain.losesAnswerTo = undefined;
-    // The bet beside a lost one is on file, not only on chain.
-    expect(saved().markets[0]?.bets.map((b) => label(b.tx))).toEqual(place === 0 ? undefined : [EVERY[3 - place]]);
+  it.each(EVERY.map((step, place) => ({ step, place })))(
+    "sends nothing twice after the answer to '$step' got lost",
+    async ({ place }) => {
+      held.chain.losesAnswerTo = place;
+      await expect(run()).rejects.toThrow("socket hang up");
+      held.chain.losesAnswerTo = undefined;
+      // The bet beside a lost one is on file, not only on chain.
+      expect(saved().markets[0]?.bets.map((b) => label(b.tx))).toEqual(
+        place === 0 ? undefined : [EVERY[3 - place]],
+      );
 
-    const m = await run();
-    expect([...held.chain.sent].sort()).toEqual([...EVERY].sort());
-    expect([m.create_tx, ...m.bets.map((b) => b.tx)].map(label)).toEqual(EVERY);
-    expect(held.chain.markets.get(0n)).toMatchObject({ yes_pool: 120n * XLM, no_pool: 80n * XLM });
-    expect(saved().markets).toEqual([m]);
-    expect(new Set(saved().txs.map((t) => t.hash)).size).toBe(3);
-  });
+      const m = await run();
+      expect([...held.chain.sent].sort()).toEqual([...EVERY].sort());
+      expect([m.create_tx, ...m.bets.map((b) => b.tx)].map(label)).toEqual(EVERY);
+      expect(held.chain.markets.get(0n)).toMatchObject({
+        yes_pool: 120n * XLM,
+        no_pool: 80n * XLM,
+      });
+      expect(saved().markets).toEqual([m]);
+      expect(new Set(saved().txs.map((t) => t.hash)).size).toBe(3);
+    },
+  );
 
   it("stops when the network has forgotten the transaction, instead of sending it again", async () => {
     held.chain.losesAnswerTo = 1;
     await expect(run()).rejects.toThrow("socket hang up");
     held.chain.forgetful = true;
-    await expect(run()).rejects.toThrow("bet bettor-yes Yes on growth: it's on chain already, but the network has forgotten the transaction");
+    await expect(run()).rejects.toThrow(
+      "bet bettor-yes Yes on growth: it's on chain already, but the network has forgotten the transaction",
+    );
     expect(held.chain.sent).toHaveLength(3);
   });
 
@@ -124,8 +150,14 @@ describe("opening a market", () => {
 
   it("refuses to add to a stake it doesn't know", async () => {
     const m = await run({ bets: [] });
-    held.chain.positions.set(`${m.id} ${keys.publicKey("bettor-yes")}`, { yes: 0n, no: 5n * XLM, claimed: false });
-    await expect(run()).rejects.toThrow("bet bettor-yes Yes on growth: bettor-yes has another stake there already");
+    held.chain.positions.set(`${m.id} ${keys.publicKey("bettor-yes")}`, {
+      yes: 0n,
+      no: 5n * XLM,
+      claimed: false,
+    });
+    await expect(run()).rejects.toThrow(
+      "bet bettor-yes Yes on growth: bettor-yes has another stake there already",
+    );
     // The other bet has nothing to do with that.
     expect(saved().markets[0]!.bets.map((b) => b.role)).toEqual(["bettor-no"]);
   });

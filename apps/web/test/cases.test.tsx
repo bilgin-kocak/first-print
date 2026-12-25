@@ -10,17 +10,36 @@ import { DEPLOYMENTS, STORM_DOCS } from "../src/data";
 afterEach(cleanup);
 
 const card = (who: string) => screen.getByRole("listitem", { name: who });
-const WHO = ["Pensions and savings bonds", "Prediction markets", "Contracts that follow an index", "Storm insurance", "Bonds linked to growth or inflation"];
+const WHO = [
+  "Pensions and savings bonds",
+  "Prediction markets",
+  "Contracts that follow an index",
+  "Storm insurance",
+  "Bonds linked to growth or inflation",
+];
 
 describe("Cases", () => {
   it("shows one real case for each kind of contract: two figures, and what each meant for the money", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
-    expect(WHO.map((who) => [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent))).toEqual([
-      ["Price index as published2.4%Paid first", "Corrected, Dec\u00a021,\u00a020002.5%Paid after a law"],
+    expect(
+      WHO.map((who) =>
+        [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent),
+      ),
+    ).toEqual([
+      [
+        "Price index as published2.4%Paid first",
+        "Corrected, Dec\u00a021,\u00a020002.5%Paid after a law",
+      ],
       ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
       ["New index, old base$1.104Wrong for 11 days", "Both on one scale$1.166Fixed by a vote"],
-      ["Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million", "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million"],
-      ["Target as Argentina read it3.22%Nothing owed", "Target as the courts read it1.26%€1.33 billion owed"],
+      [
+        "Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million",
+        "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million",
+      ],
+      [
+        "Target as Argentina read it3.22%Nothing owed",
+        "Target as the courts read it1.26%€1.33 billion owed",
+      ],
     ]);
     expect(screen.getByText(/None of them used First Print\./)).toBeTruthy();
   });
@@ -35,13 +54,24 @@ describe("Cases", () => {
 
   it("links every case to its story, and the storm to the oracle", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
-    const links = (who: string) => within(card(who)).getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(links("Pensions and savings bonds")).toEqual(["#swap", `${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`]);
+    const links = (who: string) =>
+      within(card(who))
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href"));
+    expect(links("Pensions and savings bonds")).toEqual([
+      "#swap",
+      `${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`,
+    ]);
     expect(links("Prediction markets")).toEqual(["#evidence"]);
     expect(links("Bonds linked to growth or inflation")).toEqual(["#note", "#court", "#rules"]);
-    expect(links("Storm insurance")).toEqual(["#ask=NHC_LANDFALL_MB/2015220", bond.terms.version.source_url, bond.paid.confirmed.source_url]);
+    expect(links("Storm insurance")).toEqual([
+      "#ask=NHC_LANDFALL_MB/2015220",
+      bond.terms.version.source_url,
+      bond.paid.confirmed.source_url,
+    ]);
     expect(links("Contracts that follow an index")).toEqual(["#revision"]);
-    for (const id of ["by-hand", "evidence", "court", "rules", "revision"]) expect(document.getElementById(id)).toBeTruthy();
+    for (const id of ["by-hand", "evidence", "court", "rules", "revision"])
+      expect(document.getElementById(id)).toBeTruthy();
   });
 
   it("puts each of the three rules next to who writes it by hand, and how much depends on it", () => {
@@ -61,10 +91,15 @@ describe("Cases", () => {
     const text = group.textContent;
     const quoted = [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]!);
     expect(quoted).toHaveLength(2);
-    for (const words of quoted) expect(`${demand.postings.uses} ${demand.postings.also}`).toContain(words);
+    for (const words of quoted)
+      expect(`${demand.postings.uses} ${demand.postings.also}`).toContain(words);
     expect(text).toContain("$1.4 billionof government debt had tokens there at the end of Q3 2026");
     expect(text).toContain("285accounts are approved to hold the WisdomTree TIPS Digital Fund");
-    expect(within(group).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+    expect(
+      within(group)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([
       demand.postings.source_url,
       demand.debt.source_url,
       `https://stellar.expert/explorer/public/asset/TIPS-${tips.on_stellar.asset_issuer}`,
@@ -73,15 +108,21 @@ describe("Cases", () => {
 
   it("doesn't send anyone to an oracle that never heard of the storm", () => {
     render(<Cases deployments={DEPLOYMENTS.filter((d) => d.kind === "demo")} />);
-    expect(within(card("Storm insurance")).queryByRole("link", { name: "Ask the oracle" })).toBeNull();
+    expect(
+      within(card("Storm insurance")).queryByRole("link", { name: "Ask the oracle" }),
+    ).toBeNull();
   });
 
   it("says what our own notes paid only when they did", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
-    expect(card("Bonds linked to growth or inflation").textContent).toContain("two notes with the same terms paid 44 and 53 XLM");
+    expect(card("Bonds linked to growth or inflation").textContent).toContain(
+      "two notes with the same terms paid 44 and 53 XLM",
+    );
     cleanup();
     render(<Cases deployments={[]} />);
-    expect(card("Bonds linked to growth or inflation").textContent).toContain("On First Print: paying on the first print is the rule the US Treasury wrote");
+    expect(card("Bonds linked to growth or inflation").textContent).toContain(
+      "On First Print: paying on the first print is the rule the US Treasury wrote",
+    );
     expect(card("Bonds linked to growth or inflation").textContent).not.toContain("XLM");
   });
 });

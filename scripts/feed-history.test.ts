@@ -7,7 +7,11 @@ const reply = (round: bigint, answer: bigint, updated: bigint, phase = 1n) =>
 
 describe("reading the feed", () => {
   it("decodes a round, also a negative one", () => {
-    expect(decodeRound(reply(20n, 43n, 1795613543n))).toEqual({ round: 20, answer: "4.3", updated_at: "2026-11-25T13:32:23Z" });
+    expect(decodeRound(reply(20n, 43n, 1795613543n))).toEqual({
+      round: 20,
+      answer: "4.3",
+      updated_at: "2026-11-25T13:32:23Z",
+    });
     expect(decodeRound(reply(1n, -3n, 1795613543n)).answer).toBe("-0.3");
   });
 
@@ -19,12 +23,21 @@ describe("reading the feed", () => {
 
   it("decodes an ABI string", () => {
     const text = Buffer.from("Real GDP — %", "utf8");
-    expect(abiString(`0x${word(32n)}${word(BigInt(text.length))}${text.toString("hex").padEnd(64, "0")}`)).toBe("Real GDP — %");
+    expect(
+      abiString(
+        `0x${word(32n)}${word(BigInt(text.length))}${text.toString("hex").padEnd(64, "0")}`,
+      ),
+    ).toBe("Real GDP — %");
   });
 });
 
 describe("matchRounds", () => {
-  const release = (label: string, period: number, figure: string, released_at: string): Release => ({ file: `${label}.pdf`, label, period, figure, released_at });
+  const release = (
+    label: string,
+    period: number,
+    figure: string,
+    released_at: string,
+  ): Release => ({ file: `${label}.pdf`, label, period, figure, released_at });
   const releases = [
     release("THIRD", 20262, "2.2", "2026-09-30T12:30:00Z"),
     release("ADV", 20263, "3.4", "2026-10-29T12:30:00Z"),
@@ -46,9 +59,14 @@ describe("matchRounds", () => {
   });
 
   it("refuses a change that no BEA release explains", () => {
-    const wrong = (i: number, more: object) => rounds.map((r, j) => (i === j ? { ...r, ...more } : r));
-    expect(() => matchRounds(wrong(1, { answer: "3.5" }), releases)).toThrow(/round 2 answered 3.5/);
-    expect(() => matchRounds(wrong(1, { updated_at: "2026-10-29T14:00:00Z" }), releases)).toThrow(/no BEA release within the hour/);
+    const wrong = (i: number, more: object) =>
+      rounds.map((r, j) => (i === j ? { ...r, ...more } : r));
+    expect(() => matchRounds(wrong(1, { answer: "3.5" }), releases)).toThrow(
+      /round 2 answered 3.5/,
+    );
+    expect(() => matchRounds(wrong(1, { updated_at: "2026-10-29T14:00:00Z" }), releases)).toThrow(
+      /no BEA release within the hour/,
+    );
     expect(() => matchRounds(rounds.slice(1), releases)).toThrow(/expected round 1/);
   });
 });

@@ -7,4 +7,7 @@ const file = DEPLOYMENTS.find((d) => d.kind === "live")!;
  * file grows by itself when the next ones come (.github/workflows/due.yml), and
  * that must not change what a test expects.
  */
-export const live: Deployment = { ...file, vintages: file.vintages.filter((v) => v.released_at < Date.UTC(2026, 11, 1) / 1000) };
+export const live: Deployment = {
+  ...file,
+  vintages: file.vintages.filter((v) => v.released_at < Date.UTC(2026, 11, 1) / 1000),
+};

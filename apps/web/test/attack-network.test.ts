@@ -8,7 +8,10 @@ import { live } from "./live";
 
 const target = targetOf(live)!;
 
-/** Testnet as it answered when a refusal was put on its ledger. The sender exists once friendbot has made it. */
+/**
+ * Testnet as it answered when a refusal was put on its ledger. The sender exists once friendbot has
+ * made it.
+ */
 function testnet(over: { refused?: object; friendbot?: number; final?: object } = {}) {
   const { simulate_refused, simulate_read, ...others } = recorded.answers;
   const asked: string[] = [];
@@ -18,7 +21,10 @@ function testnet(over: { refused?: object; friendbot?: number; final?: object } 
       made = true;
       return new Response("{}", { status: over.friendbot ?? 200 });
     }
-    const { method, params } = JSON.parse(init.body) as { method: string; params: { transaction?: string } };
+    const { method, params } = JSON.parse(init.body) as {
+      method: string;
+      params: { transaction?: string };
+    };
     asked.push(method);
     const proposes = atob(params.transaction ?? "").includes("propose");
     const answers: Record<string, unknown> = {
@@ -41,27 +47,44 @@ afterEach(() => {
 describe("a try on testnet", () => {
   it("only simulates the call, and takes the contract's error from the answer", async () => {
     const asked = testnet();
-    expect(await attack(attackChain(live), target, "overwrite", 50n)).toEqual({ state: "refused", code: "LabelExists" });
+    expect(await attack(attackChain(live), target, "overwrite", 50n)).toEqual({
+      state: "refused",
+      code: "LabelExists",
+    });
     expect(new Set(asked)).toEqual(new Set(["simulateTransaction"]));
   });
 
   it("says that a signature failed, which stops the host before the contract can name an error", async () => {
     testnet({ refused: { error: "HostError: Error(Crypto, InvalidInput)", latestLedger: 1 } });
-    expect(await attack(attackChain(live), target, "forge", 50n)).toEqual({ state: "refused", code: BAD_SIGNATURE });
+    expect(await attack(attackChain(live), target, "forge", 50n)).toEqual({
+      state: "refused",
+      code: BAD_SIGNATURE,
+    });
   });
 
   it("borrows the signatures from the transaction on Horizon, and doesn't wait for it forever", async () => {
-    const asked = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify(original)));
+    const asked = vi.fn(
+      async (_url: string, _init: RequestInit) => new Response(JSON.stringify(original)),
+    );
     vi.stubGlobal("fetch", asked);
     expect(await attackChain(live).signatures(target.proposeTx)).toHaveLength(3);
-    expect(asked).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(`/transactions/${target.proposeTx}$`), expect.objectContaining({ signal: expect.any(AbortSignal) }));
+    expect(asked).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(`/transactions/${target.proposeTx}$`),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     asked.mockResolvedValue(new Response("", { status: 404 }));
-    await expect(attackChain(live).signatures(target.proposeTx)).rejects.toBeInstanceOf(HorizonNotFound);
+    await expect(attackChain(live).signatures(target.proposeTx)).rejects.toBeInstanceOf(
+      HorizonNotFound,
+    );
   });
 
   it("sent anyway, comes from a new account and leaves a failed transaction", async () => {
     const asked = testnet();
-    expect(await attackForReal(live, target, "overwrite", 50n)).toEqual({ state: "refused", code: "LabelExists", tx: recorded.hash });
+    expect(await attackForReal(live, target, "overwrite", 50n)).toEqual({
+      state: "refused",
+      code: "LabelExists",
+      tx: recorded.hash,
+    });
     expect(asked.filter((m) => m === "sendTransaction")).toHaveLength(1);
   });
 
@@ -71,13 +94,20 @@ describe("a try on testnet", () => {
     testnet({ final: { status: "NOT_FOUND", latestLedger: 1 } });
     const sent = attackForReal(live, target, "overwrite", 50n);
     await vi.runAllTimersAsync();
-    expect(await sent).toEqual({ state: "unread", error: "the network gave no clear answer", tx: recorded.hash });
+    expect(await sent).toEqual({
+      state: "unread",
+      error: "the network gave no clear answer",
+      tx: recorded.hash,
+    });
   });
 
   it("sends nothing without an account to send from", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const asked = testnet({ friendbot: 400 });
-    expect(await attackForReal(live, target, "overwrite", 50n)).toEqual({ state: "unread", error: "friendbot, which makes the test accounts, didn’t answer" });
+    expect(await attackForReal(live, target, "overwrite", 50n)).toEqual({
+      state: "unread",
+      error: "friendbot, which makes the test accounts, didn’t answer",
+    });
     expect(asked).not.toContain("sendTransaction");
   });
 });

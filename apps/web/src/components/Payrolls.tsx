@@ -11,7 +11,21 @@ import { useReadings } from "../readings";
 import { payrollRows, recordsOf, standing, type PayrollRow, type Records } from "../versions";
 import { Ext, Fact, Fold, Hash, Stamp, Status, Unread } from "./ui";
 
-function PayrollLine({ row, low, high, deployment, chain, now }: { row: PayrollRow; low: number; high: number; deployment?: Deployment; chain?: Records; now: bigint }) {
+function PayrollLine({
+  row,
+  low,
+  high,
+  deployment,
+  chain,
+  now,
+}: {
+  row: PayrollRow;
+  low: number;
+  high: number;
+  deployment?: Deployment;
+  chain?: Records;
+  now: bigint;
+}) {
   const { doc } = row;
   const record = row.records.at(-1);
   const status = standing({ chain, record, doc, deployment, now });
@@ -27,12 +41,18 @@ function PayrollLine({ row, low, high, deployment, chain, now }: { row: PayrollR
         <h3>{LABEL_NAMES[row.label] ?? row.label}</h3>
         <p className="quiet">
           {doc && <span>{day(doc.released_at)}</span>}{" "}
-          {anchored ? <span className="is-bad">stored as government-anchored</span> : <span>attested-only</span>}
+          {anchored ? (
+            <span className="is-bad">stored as government-anchored</span>
+          ) : (
+            <span>attested-only</span>
+          )}
         </p>
       </div>
       <div className={`payroll-bar ${n > 0 ? "is-yes" : "is-no"}`} style={bar}>
         <span aria-hidden="true" />
-        <strong>{value !== undefined ? jobs(value) : status.thrownOut ? "No record" : "Not yet"}</strong>
+        <strong>
+          {value !== undefined ? jobs(value) : status.thrownOut ? "No record" : "Not yet"}
+        </strong>
       </div>
       {value !== undefined && <Stamp is={yesNo(n > 0)} />}
       <details>
@@ -74,10 +94,20 @@ function PayrollLine({ row, low, high, deployment, chain, now }: { row: PayrollR
 }
 
 /** The payroll versions, from the first deployment that holds them. */
-export function Payrolls({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
-  const deployment = deployments.find((d) => d.vintages.some((v) => v.series === PAYEMS.id)) ?? deployments[0];
+export function Payrolls({
+  deployments,
+  now,
+}: {
+  deployments: readonly Deployment[];
+  now: bigint;
+}) {
+  const deployment =
+    deployments.find((d) => d.vintages.some((v) => v.series === PAYEMS.id)) ?? deployments[0];
   const rows = useMemo(() => payrollRows(deployment), [deployment]);
-  const calls = useMemo(() => deployment && { [PAYEMS_PERIOD]: () => readPeriod(deployment, PAYEMS.id, PAYEMS_PERIOD) }, [deployment]);
+  const calls = useMemo(
+    () => deployment && { [PAYEMS_PERIOD]: () => readPeriod(deployment, PAYEMS.id, PAYEMS_PERIOD) },
+    [deployment],
+  );
   const read = useReadings(calls)(PAYEMS_PERIOD);
   // The question box above asks the first deployment.
   const askable = deployments[0] && askablePeriods(deployments[0], PAYEMS).includes(PAYEMS_PERIOD);
@@ -88,19 +118,24 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
   const month = monthName(PAYEMS_PERIOD);
 
   return (
-    <Fold id="payrolls" title="Jobs figures flip too" say={`Four versions of ${month}, attested-only`}>
+    <Fold
+      id="payrolls"
+      title="Jobs figures flip too"
+      say={`Four versions of ${month}, attested-only`}
+    >
       <div className="payrolls">
         <div>
           {first !== undefined && last !== undefined && (
             <p>
-              The first report for {month} was {jobs(first)} jobs. The latest is {jobs(last)}. Did payrolls grow that month? It
-              depends on the version.
+              The first report for {month} was {jobs(first)} jobs. The latest is {jobs(last)}. Did
+              payrolls grow that month? It depends on the version.
             </p>
           )}
           <p className="also">
-            Kalshi asked the same thing, and its rule named that month’s own report. It paid {kalshi.growth.result.toUpperCase()} on{" "}
-            {kalshi.settled_on} the same day, after {Math.floor(Number(kalshi.growth.volume_contracts)).toLocaleString("en-US")}{" "}
-            contracts. <Ext href={kalshi.growth.source_url}>Kalshi API record</Ext>
+            Kalshi asked the same thing, and its rule named that month’s own report. It paid{" "}
+            {kalshi.growth.result.toUpperCase()} on {kalshi.settled_on} the same day, after{" "}
+            {Math.floor(Number(kalshi.growth.volume_contracts)).toLocaleString("en-US")} contracts.{" "}
+            <Ext href={kalshi.growth.source_url}>Kalshi API record</Ext>
           </p>
           {askable && (
             <p className="also">
@@ -108,9 +143,10 @@ export function Payrolls({ deployments, now }: { deployments: readonly Deploymen
             </p>
           )}
           <p className="notice">
-            <strong>These versions are attested-only.</strong> BLS posts no hash of its releases, so nothing ties these documents
-            to the government. The oracle takes them on the attestors’ signatures alone and stores them as{" "}
-            <code>AttestedOnly</code>. The documents come from ALFRED, the St. Louis Fed’s archive of past data versions.
+            <strong>These versions are attested-only.</strong> BLS posts no hash of its releases, so
+            nothing ties these documents to the government. The oracle takes them on the attestors’
+            signatures alone and stores them as <code>AttestedOnly</code>. The documents come from
+            ALFRED, the St. Louis Fed’s archive of past data versions.
           </p>
           {read.state === "failed" && <Unread what="The oracle" why={read.why} />}
         </div>

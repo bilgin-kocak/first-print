@@ -1,6 +1,20 @@
-/** docs/EXAMPLES.md: the contracts that settle on First Print, and what each paid in the last `pnpm demo` run. */
+/**
+ * docs/EXAMPLES.md: the contracts that settle on First Print, and what each paid in the last `pnpm
+ * demo` run.
+ */
 import { EXPLORER } from "@first-print/core";
-import { DEMO_PATH, bps, formatValue, link, policy, scaled, shortContract, table, writeTx, xlm } from "./format";
+import {
+  DEMO_PATH,
+  bps,
+  formatValue,
+  link,
+  policy,
+  scaled,
+  shortContract,
+  table,
+  writeTx,
+  xlm,
+} from "./format";
 import type { Inputs } from "./inputs";
 
 const NOTE_DOLLARS = 1_000_000;
@@ -12,7 +26,14 @@ export function noteBlock(i: Inputs): string {
   if (!d || paid.length === 0) return "No notes yet: run `pnpm demo`.";
   return [
     table(
-      ["Note", "Coupon settles on", "Oracle answer", "Coupon", `Paid on testnet (${xlm(paid[0]!.principal)} XLM note)`, `The same terms on $${NOTE_DOLLARS.toLocaleString("en-US")}`],
+      [
+        "Note",
+        "Coupon settles on",
+        "Oracle answer",
+        "Coupon",
+        `Paid on testnet (${xlm(paid[0]!.principal)} XLM note)`,
+        `The same terms on $${NOTE_DOLLARS.toLocaleString("en-US")}`,
+      ],
       paid.map((n) => [
         shortContract(d, n.id),
         `\`${policy(n.policy)}\``,
@@ -32,8 +53,10 @@ export function swapBlock(i: Inputs): string {
   const swap = d?.swaps?.find((s) => s.settle);
   if (!d || !swap?.settle) return "No swap yet: run `pnpm demo`.";
   const { settle: s } = swap;
-  const answered = (a: { label: string; value: string }) => `${a.label} ${formatValue(swap.series, a.value)}`;
-  const paid = (p: string) => d.notes?.find((n) => n.policy === p && n.period === swap.period)?.pay?.amount;
+  const answered = (a: { label: string; value: string }) =>
+    `${a.label} ${formatValue(swap.series, a.value)}`;
+  const paid = (p: string) =>
+    d.notes?.find((n) => n.policy === p && n.period === swap.period)?.pay?.amount;
   const [first, second] = [paid(swap.from), paid(swap.to)];
   if (!first || !second || BigInt(first) + BigInt(s.amount) !== BigInt(second)) {
     throw new Error("the first note and the swap don't add up to the second note");
@@ -42,7 +65,14 @@ export function swapBlock(i: Inputs): string {
   const [up, down] = [deposit + BigInt(s.amount), deposit - BigInt(s.amount)];
   return [
     table(
-      ["Swap", "From", "To", "Revision", `Paid on testnet (${xlm(swap.notional)} XLM swap)`, `The same terms on $${NOTE_DOLLARS.toLocaleString("en-US")}`],
+      [
+        "Swap",
+        "From",
+        "To",
+        "Revision",
+        `Paid on testnet (${xlm(swap.notional)} XLM swap)`,
+        `The same terms on $${NOTE_DOLLARS.toLocaleString("en-US")}`,
+      ],
       [
         [
           `#${swap.id} in ${shortContract(d, d.contracts!.swap!.id)}`,
@@ -69,18 +99,25 @@ export function snippet(source: string, file: string): string {
 /** A figure in the feed's 14 decimals: "43" followed by thirteen zeros → "4.3". */
 export const feedFigure = (price: string) => scaled(price, 14).replace(/(\.\d)0+$/, "$1");
 
-export const HEDGE_OUTCOMES: Record<string, string> = { ResolvedYes: "**YES**", ResolvedNo: "**NO**", Void: "refunded everyone" };
+export const HEDGE_OUTCOMES: Record<string, string> = {
+  ResolvedYes: "**YES**",
+  ResolvedNo: "**NO**",
+  Void: "refunded everyone",
+};
 
 /** Another author's market on two estimates: what the feed answered and what that contract paid. */
 export function hedgeBlock(i: Inputs): string {
   const d = i.demo;
   const h = d?.hedge;
-  const settled = (h?.markets ?? []).flatMap((m) => (m.resolve ? [{ ...m, resolve: m.resolve }] : []));
+  const settled = (h?.markets ?? []).flatMap((m) =>
+    m.resolve ? [{ ...m, resolve: m.resolve }] : [],
+  );
   if (!d || !h || settled.length === 0) return "No market yet: run `pnpm demo`.";
   const published = (file: string) => {
     const c = i.hedge.contracts.find((x) => x.file === file);
     const ours = file === "market.wasm" ? h.market : h.guard;
-    if (c?.sha256 !== ours.wasm_sha256) throw new Error(`the demo ran another ${file} than the one ${i.hedge.project} published`);
+    if (c?.sha256 !== ours.wasm_sha256)
+      throw new Error(`the demo ran another ${file} than the one ${i.hedge.project} published`);
     return `${shortContract(d, ours.id)}, runs the code of ${link(`\`${c.testnet_id.slice(0, 6)}…${c.testnet_id.slice(-4)}\``, EXPLORER.testnetContract(c.testnet_id))}`;
   };
   return [

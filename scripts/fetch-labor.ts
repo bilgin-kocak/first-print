@@ -36,8 +36,10 @@ for (const s of src.sources) {
   const problems: string[] = [];
   if (!ex.ok) problems.push(ex.reason);
   else {
-    if (ex.vintage !== s.vintage) problems.push(`the CSV is vintage ${ex.vintage}, not ${s.vintage}`);
-    if (ex.value.toString() !== s.expected) problems.push(`extracted ${ex.value}, expected ${s.expected}`);
+    if (ex.vintage !== s.vintage)
+      problems.push(`the CSV is vintage ${ex.vintage}, not ${s.vintage}`);
+    if (ex.value.toString() !== s.expected)
+      problems.push(`extracted ${ex.value}, expected ${s.expected}`);
     const label = checkPayemsLabel(s.label, ex.monthsAfter);
     if (label) problems.push(label);
   }
@@ -57,10 +59,19 @@ for (const s of src.sources) {
     released_at_unix: releasedAt,
     expected: s.expected,
     extraction: ex.ok
-      ? { ok: true, extractor: PAYEMS_EXTRACTOR_ID, value: ex.value.toString(), level: ex.level.toString(), previous: ex.previous.toString(), months_after: ex.monthsAfter }
+      ? {
+          ok: true,
+          extractor: PAYEMS_EXTRACTOR_ID,
+          value: ex.value.toString(),
+          level: ex.level.toString(),
+          previous: ex.previous.toString(),
+          months_after: ex.monthsAfter,
+        }
       : { ok: false, reason: ex.reason },
   });
-  console.log(`${problems.length ? "❌" : "✅"} ${s.label.padEnd(5)} ${file}  ${ex.ok ? `${ex.value}K` : "refused"}  ${problems.join("; ")}`);
+  console.log(
+    `${problems.length ? "❌" : "✅"} ${s.label.padEnd(5)} ${file}  ${ex.ok ? `${ex.value}K` : "refused"}  ${problems.join("; ")}`,
+  );
   if (problems.length) bad++;
 }
 

@@ -36,12 +36,18 @@ export class Keys {
     private readonly dir: string,
   ) {}
 
-  /** FP_MASTER_SEED if set, else files in FP_KEYS_DIR. `requireMaster` refuses the file fallback. */
-  static fromEnv(opts: { requireMaster?: boolean; root?: string } = {}, env: NodeJS.ProcessEnv = process.env): Keys {
+  /**
+   * FP_MASTER_SEED if set, else files in FP_KEYS_DIR. `requireMaster` refuses the file fallback.
+   */
+  static fromEnv(
+    opts: { requireMaster?: boolean; root?: string } = {},
+    env: NodeJS.ProcessEnv = process.env,
+  ): Keys {
     const dir = env.FP_KEYS_DIR ?? join(opts.root ?? process.cwd(), ".keys");
     const raw = env.FP_MASTER_SEED?.trim();
     if (raw) {
-      if (!/^[0-9a-fA-F]{64}$/.test(raw)) throw new Error("FP_MASTER_SEED must be 64 hex characters (its value is not shown)");
+      if (!/^[0-9a-fA-F]{64}$/.test(raw))
+        throw new Error("FP_MASTER_SEED must be 64 hex characters (its value is not shown)");
       return new Keys("master-seed", hexToBytes(raw), dir);
     }
     if (opts.requireMaster) throw new Error("FP_MASTER_SEED is not set; live operations need it");

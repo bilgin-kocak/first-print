@@ -1,10 +1,16 @@
-/** What the market contract says about the two markets on the page, and what the visitor has in them. */
+/**
+ * What the market contract says about the two markets on the page, and what the visitor has in
+ * them.
+ */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Market, Position } from "@first-print/bindings/market";
 import type { Pair } from "./next";
 import type { MarketChain } from "./open-market";
 
-/** How often the pools are read again while the section is on screen, so that a bet from elsewhere shows up. */
+/**
+ * How often the pools are read again while the section is on screen, so that a bet from elsewhere
+ * shows up.
+ */
 const EVERY_MS = 12_000;
 
 /** What the contract last said about one market. */
@@ -22,10 +28,18 @@ export type Look = (ids: readonly number[], user: string | undefined) => Promise
 
 function onScreen(e: Element | null): boolean {
   const at = e?.getBoundingClientRect();
-  return document.visibilityState === "visible" && at !== undefined && at.bottom > 0 && at.top < window.innerHeight;
+  return (
+    document.visibilityState === "visible" &&
+    at !== undefined &&
+    at.bottom > 0 &&
+    at.top < window.innerHeight
+  );
 }
 
-/** Reads both markets of `pair` at once and then every 12 seconds while `box` is on screen. `look` reads some in between. */
+/**
+ * Reads both markets of `pair` at once and then every 12 seconds while `box` is on screen. `look`
+ * reads some in between.
+ */
 export function usePools(
   chain: MarketChain | undefined,
   pair: Pair | undefined,
@@ -33,8 +47,15 @@ export function usePools(
   box: RefObject<Element | null>,
 ): { seen: Readonly<Record<number, Seen>>; look: Look } {
   const [seen, setSeen] = useState<Readonly<Record<number, Seen>>>({});
-  /** Reads can come back out of order, so they are counted: an older one never replaces the `newest` that a market has. */
-  const reads = useRef<{ asked: number; running: number; newest: Record<number, number> }>({ asked: 0, running: 0, newest: {} });
+  /**
+   * Reads can come back out of order, so they are counted: an older one never replaces the `newest`
+   * that a market has.
+   */
+  const reads = useRef<{ asked: number; running: number; newest: Record<number, number> }>({
+    asked: 0,
+    running: 0,
+    newest: {},
+  });
 
   const look = useCallback<Look>(
     async (ids, user) => {
@@ -49,7 +70,10 @@ export function usePools(
             setSeen((all) => ({ ...all, [id]: s(all[id] ?? {}) }));
           };
           try {
-            const [market, position] = await Promise.all([chain.market(BigInt(id)), user ? chain.position(BigInt(id), user) : undefined]);
+            const [market, position] = await Promise.all([
+              chain.market(BigInt(id)),
+              user ? chain.position(BigInt(id), user) : undefined,
+            ]);
             put(() => ({ market, position, of: user }));
           } catch (e) {
             console.warn(e);

@@ -8,7 +8,14 @@ import {
   type HorizonTransaction,
   type OfficialPosting,
 } from "@first-print/core";
-import { BEA_BASE, discoverGdpPdfs, downloadPdf, type Discovery, type DownloadedPdf, type Tried } from "./bea";
+import {
+  BEA_BASE,
+  discoverGdpPdfs,
+  downloadPdf,
+  type Discovery,
+  type DownloadedPdf,
+  type Tried,
+} from "./bea";
 import { fetchTransaction, type Page } from "./horizon";
 import { fetchJson, fetchWithRetry } from "./http";
 
@@ -32,9 +39,11 @@ export async function officialPostingsSince(
   const postings: OfficialPosting[] = [];
   const rejected: Array<{ tx_hash: string; reason: string }> = [];
   const maxPages = opts.maxPages ?? 100;
-  let url: string | undefined = `${horizon}/accounts/${account}/transactions?order=desc&limit=${PAGE}&include_failed=false`;
+  let url: string | undefined =
+    `${horizon}/accounts/${account}/transactions?order=desc&limit=${PAGE}&include_failed=false`;
   for (let page = 0; url; page++) {
-    if (page === maxPages) throw new Error(`more than ${maxPages * PAGE} transactions on ${account} since ${since}`);
+    if (page === maxPages)
+      throw new Error(`more than ${maxPages * PAGE} transactions on ${account} since ${since}`);
     const p: Page<HorizonTransaction> = await fetchJson<Page<HorizonTransaction>>(url);
     const records = p._embedded.records;
     if (records.length === 0) break;
@@ -64,7 +73,11 @@ const LABEL_SUFFIX: Record<string, string> = { ADV: "adv", SECOND: "2nd", THIRD:
  * month>/gdp<q>q<yy>-<adv|2nd|3rd>.pdf. Used only as extra candidates next to
  * the links on the GDP page; the hash decides, never the name.
  */
-export function expectedGdpPdfUrls(period: number, label: string, months: readonly Date[]): string[] {
+export function expectedGdpPdfUrls(
+  period: number,
+  label: string,
+  months: readonly Date[],
+): string[] {
   const suffix = LABEL_SUFFIX[label];
   if (!suffix) return [];
   const year = Math.floor(period / 10);
@@ -83,9 +96,7 @@ interface Seen {
   pdf: DownloadedPdf;
 }
 
-export type LiveMatch =
-  | { matched: true; pdf: DownloadedPdf }
-  | { matched: false; tried: Tried[] };
+export type LiveMatch = { matched: true; pdf: DownloadedPdf } | { matched: false; tried: Tried[] };
 
 /**
  * Matches memos against the PDFs BEA currently serves. A PDF is downloaded

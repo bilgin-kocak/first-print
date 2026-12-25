@@ -11,7 +11,9 @@ import { triedLines, type DownloadedPdf } from "./bea";
 import type { LiveMatch } from "./poll";
 
 const MINUTE = 60_000;
-/** How long a failed proposal or settlement waits for its next try. The next run may be hours away. */
+/**
+ * How long a failed proposal or settlement waits for its next try. The next run may be hours away.
+ */
 export const RETRY_MS = 10 * MINUTE;
 const HEARTBEAT_MS = 10 * MINUTE;
 const UNMATCHED_REPORT_MS = 15 * MINUTE;
@@ -32,16 +34,26 @@ export interface WatchWindow {
 }
 
 export interface WatchSteps {
-  /** The awaited record, once it is on chain. `saved` once our own file has all of that release. Throws when the oracle can't be read. */
+  /**
+   * The awaited record, once it is on chain. `saved` once our own file has all of that release.
+   * Throws when the oracle can't be read.
+   */
   record(): Promise<{ summary: string; finalAt: number; saved: boolean } | undefined>;
   /** Official postings since the window's `since`, oldest first. */
   postings(): Promise<OfficialPosting[]>;
   match(p: OfficialPosting): Promise<LiveMatch>;
-  /** Extracts, attests, proposes and saves. Throws when it refuses or a call fails. Safe to repeat. */
+  /**
+   * Extracts, attests, proposes and saves. Throws when it refuses or a call fails. Safe to repeat.
+   */
   propose(p: OfficialPosting, pdf: DownloadedPdf): Promise<void>;
-  /** Settles what can be settled, asking again until `waitUntil`. Without it the watch only records. */
+  /**
+   * Settles what can be settled, asking again until `waitUntil`. Without it the watch only records.
+   */
   settle?: ((waitUntil?: number) => Promise<void>) | undefined;
-  /** Deadlines of the contracts still waiting for the record, in epoch milliseconds. After it a contract settles without the record. */
+  /**
+   * Deadlines of the contracts still waiting for the record, in epoch milliseconds. After it a
+   * contract settles without the record.
+   */
   deadlines(): number[];
   now(): number;
   sleep(ms: number): Promise<unknown>;
@@ -70,8 +82,12 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
     s.log(`trying to settle again in ${RETRY_MS / MINUTE} min`);
   };
   /** When a contract can next be settled without the record. */
-  const nextDeadline = () => (s.settle ? Math.max(Math.min(...s.deadlines()) + SETTLE_MARGIN_MS, settleRetryAt) : Infinity);
-  /** Settles what is past its deadline. True once that is done: the run then ends, so its results are saved. */
+  const nextDeadline = () =>
+    s.settle ? Math.max(Math.min(...s.deadlines()) + SETTLE_MARGIN_MS, settleRetryAt) : Infinity;
+  /**
+   * Settles what is past its deadline. True once that is done: the run then ends, so its results
+   * are saved.
+   */
   const settledOverdue = async (): Promise<boolean> => {
     if (s.now() < nextDeadline()) return false;
     s.log("a deadline has passed: settling without the record");
@@ -109,7 +125,9 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
           return;
         }
         if (ready > s.now()) {
-          s.log(`waiting for ${ready === final ? "the challenge window to close" : ready === settleRetryAt ? "another try" : "a deadline to pass"} at ${isoSeconds(ready)}`);
+          s.log(
+            `waiting for ${ready === final ? "the challenge window to close" : ready === settleRetryAt ? "another try" : "a deadline to pass"} at ${isoSeconds(ready)}`,
+          );
           await s.sleep(ready - s.now());
         }
         if (ready < final) {
@@ -127,7 +145,9 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
     if (now >= w.until) {
       // A market refuses this before its deadline and refunds every stake after it.
       await s.settle?.();
-      s.log(`watch window closed: ${record ? "our file still lacks some of the release" : "the awaited record never appeared"}`);
+      s.log(
+        `watch window closed: ${record ? "our file still lacks some of the release" : "the awaited record never appeared"}`,
+      );
       return;
     }
     if (now >= w.stop) {
@@ -148,16 +168,22 @@ export async function watchLoop(w: WatchWindow, s: WatchSteps): Promise<void> {
         if (!m.matched) {
           if (s.now() - (reportedAt.get(p.tx_hash) ?? -Infinity) > UNMATCHED_REPORT_MS) {
             reportedAt.set(p.tx_hash, s.now());
-            s.log(`official posting ${p.tx_hash} (${p.posted_at}) memo ${p.memo_hex}: no BEA GDP PDF matches yet${triedLines(m.tried)}`);
+            s.log(
+              `official posting ${p.tx_hash} (${p.posted_at}) memo ${p.memo_hex}: no BEA GDP PDF matches yet${triedLines(m.tried)}`,
+            );
           }
           continue;
         }
-        s.log(`MATCH: posting ${EXPLORER.pubnetTx(p.tx_hash)} memo ${p.memo_hex} = sha256 of ${m.pdf.url}`);
+        s.log(
+          `MATCH: posting ${EXPLORER.pubnetTx(p.tx_hash)} memo ${p.memo_hex} = sha256 of ${m.pdf.url}`,
+        );
         try {
           await s.propose(p, m.pdf);
           handled.add(p.tx_hash);
         } catch (e) {
-          s.log(`REFUSED or failed for ${m.pdf.url}: ${(e as Error).message}; trying again in ${RETRY_MS / MINUTE} min`);
+          s.log(
+            `REFUSED or failed for ${m.pdf.url}: ${(e as Error).message}; trying again in ${RETRY_MS / MINUTE} min`,
+          );
           retryAt.set(p.tx_hash, s.now() + RETRY_MS);
         }
       }

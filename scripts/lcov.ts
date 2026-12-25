@@ -1,4 +1,7 @@
-/** Reads the lcov reports that `pnpm coverage` makes: how often the tests ran each line of each file. */
+/**
+ * Reads the lcov reports that `pnpm coverage` makes: how often the tests ran each line of each
+ * file.
+ */
 import { relative, resolve } from "node:path";
 
 /** Line number → how often it ran. Lines without code aren't in it. */
@@ -15,7 +18,14 @@ export function readLcov(report: string, root: string): Map<string, Lines> {
       files.set(path, lines);
     } else if (row.startsWith("DA:")) {
       const [line, times] = row.slice(3).split(",").map(Number);
-      if (!lines || line === undefined || times === undefined || Number.isNaN(line) || Number.isNaN(times)) throw new Error(`not an lcov row: ${row}`);
+      if (
+        !lines ||
+        line === undefined ||
+        times === undefined ||
+        Number.isNaN(line) ||
+        Number.isNaN(times)
+      )
+        throw new Error(`not an lcov row: ${row}`);
       lines.set(line, Math.max(times, lines.get(line) ?? 0));
     }
   }
@@ -28,7 +38,10 @@ export function readLcov(report: string, root: string): Map<string, Lines> {
  */
 export function ownLines(lines: Lines, source: string): Lines {
   const text = source.split("\n");
-  return new Map([...lines].filter(([line]) => !text[line - 1]?.trimStart().startsWith("#[contract")));
+  return new Map(
+    [...lines].filter(([line]) => !text[line - 1]?.trimStart().startsWith("#[contract")),
+  );
 }
 
-export const neverRun = (lines: Lines): number[] => [...lines].filter(([, times]) => times === 0).map(([line]) => line);
+export const neverRun = (lines: Lines): number[] =>
+  [...lines].filter(([, times]) => times === 0).map(([line]) => line);

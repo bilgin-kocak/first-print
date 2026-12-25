@@ -10,9 +10,13 @@ const plain = (n: string) => n;
 describe("Often", () => {
   it("leads with the count and says what was compared", () => {
     render(<Often />);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("After 30 of 44 jobs reports, a revision changed an answer that was already paid");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
+      "After 30 of 44 jobs reports, a revision changed an answer that was already paid",
+    );
     const text = document.body.textContent;
-    expect(text).toContain("For 74 of the 601 (12%), at least one of them gives the other answer. 5.9 million contracts were traded on those.");
+    expect(text).toContain(
+      "For 74 of the 601 (12%), at least one of them gives the other answer. 5.9 million contracts were traded on those.",
+    );
     expect(text).toContain("Kalshi pays on the first figure, as its rules say.");
     expect(text).toContain("A contract that settles by itself needs the version on chain.");
   });
@@ -47,21 +51,28 @@ describe("Often", () => {
       period: "2025-Q3",
       paid: { on: "2025-11-24", figure: "3.8", official: false },
       later: [["2025-12-23", "4.3"]] as Array<[string, string]>,
-      questions: [["4.0", "no", "1"], ["1.0", "yes", "1"]] as Array<[string, string, string]>,
+      questions: [
+        ["4.0", "no", "1"],
+        ["1.0", "yes", "1"],
+      ] as Array<[string, string, string]>,
       changed: ["4.0"],
     };
     expect(told(plain, report)).toEqual({
       figures: "Kalshi paid on 3.8, before any official figure was out. The next estimate was 4.3.",
       answers: "1 of 2 answers changed: it had paid NO on “above 4.0”.",
     });
-    expect(told(plain, { ...report, changed: ["4.0", "1.0"] }).answers).toBe("2 of 2 answers changed: it had paid YES on “above 1.0”, and NO on “above 4.0”.");
+    expect(told(plain, { ...report, changed: ["4.0", "1.0"] }).answers).toBe(
+      "2 of 2 answers changed: it had paid YES on “above 1.0”, and NO on “above 4.0”.",
+    );
     expect(told(plain, { ...report, changed: [] }).answers).toBe("All 2 answers stood.");
   });
 
   it("links every row and both sources", () => {
     render(<Often />);
     const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(links).toContain("https://github.com/bilgin-kocak/first-print/blob/main/fixtures/markets/revised-answers.json");
+    expect(links).toContain(
+      "https://github.com/bilgin-kocak/first-print/blob/main/fixtures/markets/revised-answers.json",
+    );
     expect(links).toContain(jobs.questions_url);
     expect(links).toContain("https://alfred.stlouisfed.org/series?seid=PAYEMS");
   });

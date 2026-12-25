@@ -6,7 +6,15 @@
  */
 import type { Market, Policy, Position, Side, Terms } from "@first-print/bindings/market";
 import { marketClient } from "@first-print/chain/clients";
-import { ContractCallError, TransactionFailedError, fund, nativeSac, read, rpcServer, send } from "@first-print/chain/tx";
+import {
+  ContractCallError,
+  TransactionFailedError,
+  fund,
+  nativeSac,
+  read,
+  rpcServer,
+  send,
+} from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
 import { idOf, netOf } from "./chain";
 import type { Deployment } from "./data";
@@ -18,7 +26,10 @@ import { trouble } from "./trouble";
 export const STAKE = 1_000_000_000n;
 /** Time for the create and both bets to land; a testnet ledger closes about every 5 s. */
 const BETTING_SECONDS = 35;
-/** Two visitors who create at the same moment simulate the same market number, and only one of them gets it. */
+/**
+ * Two visitors who create at the same moment simulate the same market number, and only one of them
+ * gets it.
+ */
 const CREATE_TRIES = 5;
 /** After this the contract voids a market whose rule still has no final answer. */
 const RESOLVE_SECONDS = 15;
@@ -82,16 +93,26 @@ export interface Run {
 
 const STEPS: readonly StepId[] = ["accounts", "create", "bets", "settle", "pay"];
 
-export function marketQuestion({ figure, period, cmp, threshold }: Pick<MarketAsk, "figure" | "period" | "cmp" | "threshold">): string {
+export function marketQuestion({
+  figure,
+  period,
+  cmp,
+  threshold,
+}: Pick<MarketAsk, "figure" | "period" | "cmp" | "threshold">): string {
   return `${figure.ask(period)} ${CMP_WORDS[cmp]} ${figure.threshold(threshold)}?`;
 }
 
 export function newRun(ask: MarketAsk): Run {
-  return { ask, question: marketQuestion(ask), steps: STEPS.map((id) => ({ id, state: "todo", txs: [] })) };
+  return {
+    ask,
+    question: marketQuestion(ask),
+    steps: STEPS.map((id) => ({ id, state: "todo", txs: [] })),
+  };
 }
 
 /** True once a run has nothing more to do. */
-export const finished = (r: Run) => r.error !== undefined || r.steps.every((s) => s.state === "done");
+export const finished = (r: Run) =>
+  r.error !== undefined || r.steps.every((s) => s.state === "done");
 
 /** The market contract of `d`. */
 export function marketChain(d: Deployment): MarketChain {
@@ -109,7 +130,9 @@ export function marketChain(d: Deployment): MarketChain {
       const r = await send(net, "create", client(kp).create({ creator: kp.publicKey(), terms }));
       return { id: r.result, tx: r.record.hash };
     },
-    bet: async (kp, id, side, amount) => (await send(net, "bet", client(kp).bet({ user: kp.publicKey(), id, side, amount }))).record.hash,
+    bet: async (kp, id, side, amount) =>
+      (await send(net, "bet", client(kp).bet({ user: kp.publicKey(), id, side, amount }))).record
+        .hash,
     settle: async (kp, id) => (await send(net, "settle", client(kp).settle({ id }))).record.hash,
     claim: async (kp, id) => {
       const r = await send(net, "claim", client(kp).claim({ user: kp.publicKey(), id }));
@@ -124,7 +147,12 @@ export function marketChain(d: Deployment): MarketChain {
 const side = (tag: Side["tag"]): Side => ({ tag, values: undefined });
 
 /** Settles once the contract allows it. Simulating first means an early try costs nothing. */
-async function settleWhenReady(chain: MarketChain, kp: Keypair, id: bigint, resolveBy: number): Promise<string | undefined> {
+async function settleWhenReady(
+  chain: MarketChain,
+  kp: Keypair,
+  id: bigint,
+  resolveBy: number,
+): Promise<string | undefined> {
   for (;;) {
     // Without an answer the next try decides.
     const now = await chain.ledgerTime().catch(() => 0);
@@ -140,8 +168,15 @@ async function settleWhenReady(chain: MarketChain, kp: Keypair, id: bigint, reso
   }
 }
 
-/** Plays one market to the end, reporting after every change. Never throws: a failure ends the run with `error`. */
-export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: Run) => void): Promise<Run> {
+/**
+ * Plays one market to the end, reporting after every change. Never throws: a failure ends the run
+ * with `error`.
+ */
+export async function runMarket(
+  chain: MarketChain,
+  ask: MarketAsk,
+  report: (r: Run) => void,
+): Promise<Run> {
   let run = newRun(ask);
   const set = (change: Partial<Run>) => {
     run = { ...run, ...change };
@@ -188,7 +223,12 @@ export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: 
           set({ marketId: created.id, closesAtMs });
           return { id: created.id, resolveBy: closes + RESOLVE_SECONDS };
         } catch (e) {
-          if (!(e instanceof TransactionFailedError) || e.status !== "FAILED" || attempt >= CREATE_TRIES) throw e;
+          if (
+            !(e instanceof TransactionFailedError) ||
+            e.status !== "FAILED" ||
+            attempt >= CREATE_TRIES
+          )
+            throw e;
           landed("create", `try ${attempt} failed`, e.hash, true);
           await chain.sleep(1_000 + Math.random() * 6_000);
         }
@@ -198,8 +238,12 @@ export async function runMarket(chain: MarketChain, ask: MarketAsk, report: (r: 
     const otherSide = ask.side === "Yes" ? "No" : "Yes";
     await step("bets", () =>
       Promise.all([
-        chain.bet(you, id, side(ask.side), STAKE).then((tx) => landed("bets", `you: ${ask.side.toUpperCase()}`, tx)),
-        chain.bet(other, id, side(otherSide), STAKE).then((tx) => landed("bets", `other account: ${otherSide.toUpperCase()}`, tx)),
+        chain
+          .bet(you, id, side(ask.side), STAKE)
+          .then((tx) => landed("bets", `you: ${ask.side.toUpperCase()}`, tx)),
+        chain
+          .bet(other, id, side(otherSide), STAKE)
+          .then((tx) => landed("bets", `other account: ${otherSide.toUpperCase()}`, tx)),
       ]),
     );
 

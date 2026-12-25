@@ -1,4 +1,7 @@
-/** `pnpm scan`: finds every official posting on the Commerce account and writes fixtures/commerce/postings.json. */
+/**
+ * `pnpm scan`: finds every official posting on the Commerce account and writes
+ * fixtures/commerce/postings.json.
+ */
 import {
   COMMERCE_ACCOUNT,
   DEFAULT_HORIZON,
@@ -11,14 +14,23 @@ import {
 } from "@first-print/core";
 import { accountHistory, type HorizonRoot, type TransactionWithOps } from "./horizon";
 import { fetchJson } from "./http";
-import { paths, readJson, writeJson, type ArchivePostingsFile, type PostingsFile } from "./fixtures";
+import {
+  paths,
+  readJson,
+  writeJson,
+  type ArchivePostingsFile,
+  type PostingsFile,
+} from "./fixtures";
 
 const POSTING_RULE =
   "successful AND source_account = account AND memo_type = hash AND every operation is a payment from the account to itself";
 
 type NonOfficial = PostingsFile["account_sourced_non_official"][number];
 
-/** Sorts the account's transactions into official postings, others that the account sent, and the rest by why it was rejected. */
+/**
+ * Sorts the account's transactions into official postings, others that the account sent, and the
+ * rest by why it was rejected.
+ */
 function classifyAll(history: readonly TransactionWithOps[]) {
   const postings: OfficialPosting[] = [];
   const nonOfficial: NonOfficial[] = [];
@@ -31,7 +43,13 @@ function classifyAll(history: readonly TransactionWithOps[]) {
     }
     rejected[c.reason] = (rejected[c.reason] ?? 0) + 1;
     if (tx.source_account !== COMMERCE_ACCOUNT) continue;
-    nonOfficial.push({ tx_hash: tx.hash, ledger: tx.ledger, created_at: tx.created_at, reason: c.reason, data_source: "horizon" });
+    nonOfficial.push({
+      tx_hash: tx.hash,
+      ledger: tx.ledger,
+      created_at: tx.created_at,
+      reason: c.reason,
+      data_source: "horizon",
+    });
   }
   return { postings, nonOfficial, rejected };
 }
@@ -41,14 +59,28 @@ function classifyAll(history: readonly TransactionWithOps[]) {
  * whether Horizon left out one that the account sent, which could be a
  * posting. Then this throws, because a list with a hole in it would mislead.
  */
-function checkSequence(history: readonly TransactionWithOps[], accountSequence: string): PostingsFile["sequence_check"] {
-  const sent = history.filter(({ tx }) => tx.source_account === COMMERCE_ACCOUNT).map(({ tx }) => BigInt(tx.source_account_sequence));
+function checkSequence(
+  history: readonly TransactionWithOps[],
+  accountSequence: string,
+): PostingsFile["sequence_check"] {
+  const sent = history
+    .filter(({ tx }) => tx.source_account === COMMERCE_ACCOUNT)
+    .map(({ tx }) => BigInt(tx.source_account_sequence));
   const sorted = [...new Set(sent)].sort((a, b) => (a < b ? -1 : 1));
   const [first, last] = [sorted[0], sorted.at(-1)];
   const missing = sequenceGaps(sorted).map(([a, b]) => `${a} to ${b}`);
-  if (last !== undefined && last < BigInt(accountSequence)) missing.push(`${last + 1n} to ${accountSequence}`);
-  if (missing.length) throw new Error(`Horizon left out transactions that ${COMMERCE_ACCOUNT} sent, with the numbers ${missing.join(", ")}. Nothing was written; scan again`);
-  return { first_seen: first?.toString() ?? null, last_seen: last?.toString() ?? null, gaps: [], last_equals_account_sequence: last?.toString() === accountSequence };
+  if (last !== undefined && last < BigInt(accountSequence))
+    missing.push(`${last + 1n} to ${accountSequence}`);
+  if (missing.length)
+    throw new Error(
+      `Horizon left out transactions that ${COMMERCE_ACCOUNT} sent, with the numbers ${missing.join(", ")}. Nothing was written; scan again`,
+    );
+  return {
+    first_seen: first?.toString() ?? null,
+    last_seen: last?.toString() ?? null,
+    gaps: [],
+    last_equals_account_sequence: last?.toString() === accountSequence,
+  };
 }
 
 /**
@@ -56,11 +88,15 @@ function checkSequence(history: readonly TransactionWithOps[], accountSequence: 
  * what Horizon keeps come from fixtures/commerce/archive-postings.json, which
  * was read from SDF's public history archive.
  */
-export async function runScan(opts: { horizon?: string; out?: string; sampleOut?: string; root?: string } = {}): Promise<PostingsFile> {
+export async function runScan(
+  opts: { horizon?: string; out?: string; sampleOut?: string; root?: string } = {},
+): Promise<PostingsFile> {
   const horizon = opts.horizon ?? process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet;
   const p = paths(opts.root);
   const root = await fetchJson<HorizonRoot>(`${horizon}/`);
-  const { sequence } = await fetchJson<{ sequence: string }>(`${horizon}/accounts/${COMMERCE_ACCOUNT}`);
+  const { sequence } = await fetchJson<{ sequence: string }>(
+    `${horizon}/accounts/${COMMERCE_ACCOUNT}`,
+  );
   const history = await accountHistory(horizon, COMMERCE_ACCOUNT);
   const scanned_at = isoSeconds();
 
@@ -83,9 +119,17 @@ export async function runScan(opts: { horizon?: string; out?: string; sampleOut?
     },
     account_sequence: sequence,
     sequence_check,
-    postings: [...archive.postings.filter((x) => !onHorizon.has(x.tx_hash)), ...postings].sort((a, b) => a.ledger - b.ledger),
+    postings: [...archive.postings.filter((x) => !onHorizon.has(x.tx_hash)), ...postings].sort(
+      (a, b) => a.ledger - b.ledger,
+    ),
     account_sourced_non_official: [
-      ...archive.non_official.map(({ tx_hash, ledger, created_at, reason }) => ({ tx_hash, ledger, created_at, reason, data_source: "history-archive" })),
+      ...archive.non_official.map(({ tx_hash, ledger, created_at, reason }) => ({
+        tx_hash,
+        ledger,
+        created_at,
+        reason,
+        data_source: "history-archive",
+      })),
       ...nonOfficial,
     ],
     rejected,
@@ -93,7 +137,8 @@ export async function runScan(opts: { horizon?: string; out?: string; sampleOut?
   writeJson(opts.out ?? p.postings, file);
   if (opts.sampleOut) {
     writeJson(opts.sampleOut, {
-      description: "Raw Horizon records (trimmed to the fields the filter reads) for filter tests: official postings and spam.",
+      description:
+        "Raw Horizon records (trimmed to the fields the filter reads) for filter tests: official postings and spam.",
       account: COMMERCE_ACCOUNT,
       fetched_at: scanned_at,
       ...sampleRecords(history),
@@ -133,7 +178,10 @@ const OP_FIELDS = [
 const pick = <T extends object>(record: T, fields: ReadonlyArray<keyof T>) =>
   Object.fromEntries(fields.flatMap((f) => (record[f] === undefined ? [] : [[f, record[f]]])));
 
-/** Real records for the filter's tests: the first three postings, and one spam transaction for each type of operation. */
+/**
+ * Real records for the filter's tests: the first three postings, and one spam transaction for each
+ * type of operation.
+ */
 function sampleRecords(history: readonly TransactionWithOps[]) {
   const kinds = new Set<string>();
   let official = 0;
@@ -144,5 +192,8 @@ function sampleRecords(history: readonly TransactionWithOps[]) {
     kinds.add(kind);
     return true;
   });
-  return { transactions: chosen.map(({ tx }) => pick(tx, TX_FIELDS)), operations: chosen.flatMap(({ ops }) => ops.map((op) => pick(op, OP_FIELDS))) };
+  return {
+    transactions: chosen.map(({ tx }) => pick(tx, TX_FIELDS)),
+    operations: chosen.flatMap(({ ops }) => ops.map((op) => pick(op, OP_FIELDS))),
+  };
 }

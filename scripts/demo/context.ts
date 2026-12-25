@@ -1,4 +1,7 @@
-/** What every chapter of `pnpm demo` works with, and how a step gets onto the screen and into the deployment file. */
+/**
+ * What every chapter of `pnpm demo` works with, and how a step gets onto the screen and into the
+ * deployment file.
+ */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Policy } from "@first-print/bindings/oracle";
@@ -28,9 +31,14 @@ export const XLM = 10_000_000n;
 export const FEED_TENTH = 10n ** 13n;
 export const GDP = SERIES.US_REAL_GDP_SAAR.id;
 export const PAYEMS = SERIES.US_PAYEMS_CHG.id;
-/** Q3 2025 has a series of its own: BEA cancelled its advance estimate and gave the later ones other names. */
+/**
+ * Q3 2025 has a series of its own: BEA cancelled its advance estimate and gave the later ones other
+ * names.
+ */
 export const Q3_2025 = { series: SERIES.US_GDP_2025Q3.id, period: 20253 };
-/** Everybody who signs something: the live deployment's roles, and an issuer and a holder of notes. */
+/**
+ * Everybody who signs something: the live deployment's roles, and an issuer and a holder of notes.
+ */
 export const ROLES = [...ACCOUNT_ROLES, "issuer", "holder"];
 
 export const FIRST_PRINT: Policy = { tag: "FirstPrint", values: undefined };
@@ -44,7 +52,10 @@ export const jobs = (thousands: bigint) => `${thousands > 0n ? "+" : ""}${thousa
 export const xlm = (stroops: string | bigint) => `${BigInt(stroops) / XLM} XLM`;
 export const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-/** Creates the deployment file. The keys are random testnet keys in files: the live seed is never used here. */
+/**
+ * Creates the deployment file. The keys are random testnet keys in files: the live seed is never
+ * used here.
+ */
 export function startDemo(): Demo {
   const root = repoRoot();
   const net = writeNetwork();
@@ -52,20 +63,32 @@ export function startDemo(): Demo {
   const log = (msg: string) => console.log(`  ${new Date().toISOString().slice(11, 19)} ${msg}`);
   console.log(`First Print demo on ${net.name} (${net.rpcUrl})`);
   const wasm = loadBuiltWasm(root, log);
-  const file = DeploymentFile.create(resolve(root, process.env.FP_DEPLOYMENT ?? `deployments/${net.name}.json`), {
-    kind: "demo",
-    network: net.name,
-    network_passphrase: net.passphrase,
-    rpc_url: net.rpcUrl,
-    key_source: keys.source,
-    accounts: Object.fromEntries(ROLES.map((r) => [r, keys.publicKey(r)])),
-    native_sac: nativeSac(net),
-  });
-  return { root, net, keys, wasm, file, horizon: process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet, log };
+  const file = DeploymentFile.create(
+    resolve(root, process.env.FP_DEPLOYMENT ?? `deployments/${net.name}.json`),
+    {
+      kind: "demo",
+      network: net.name,
+      network_passphrase: net.passphrase,
+      rpc_url: net.rpcUrl,
+      key_source: keys.source,
+      accounts: Object.fromEntries(ROLES.map((r) => [r, keys.publicKey(r)])),
+      native_sac: nativeSac(net),
+    },
+  );
+  return {
+    root,
+    net,
+    keys,
+    wasm,
+    file,
+    horizon: process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet,
+    log,
+  };
 }
 
 /** A committed BEA document. */
-export const pdf = (d: Demo, name: string) => new Uint8Array(readFileSync(join(d.root, "fixtures/bea", name)));
+export const pdf = (d: Demo, name: string) =>
+  new Uint8Array(readFileSync(join(d.root, "fixtures/bea", name)));
 
 /** A market, note or swap by the name that it was opened under. */
 export function named<T extends { name: string }>(records: readonly T[], name: string): T {
@@ -78,11 +101,26 @@ export function section(n: string, title: string): void {
   console.log(`\n${n}. ${title}`);
 }
 
-/** Records one line of the story. The README's tables and the site's list of steps are made from these. */
-export function step(d: Demo, n: string, what: string, outcome: string, tx?: TxRecord | string): void {
+/**
+ * Records one line of the story. The README's tables and the site's list of steps are made from
+ * these.
+ */
+export function step(
+  d: Demo,
+  n: string,
+  what: string,
+  outcome: string,
+  tx?: TxRecord | string,
+): void {
   const hash = typeof tx === "string" ? tx : tx?.hash;
   const explorer = typeof tx === "string" ? d.net.explorerTx(tx) : tx?.explorer;
-  (d.file.data.demo_steps ??= []).push({ step: n, what, outcome, ...(hash ? { tx: hash } : {}), ...(explorer ? { explorer } : {}) });
+  (d.file.data.demo_steps ??= []).push({
+    step: n,
+    what,
+    outcome,
+    ...(hash ? { tx: hash } : {}),
+    ...(explorer ? { explorer } : {}),
+  });
   d.file.save();
   const link = explorer ?? hash;
   d.log(`${what}: ${outcome}${link ? `  ${link}` : ""}`);
@@ -106,8 +144,17 @@ export async function rejected(what: string, call: Promise<unknown>): Promise<st
   throw new Error(`${what} was accepted; the demo expected the contract to reject it`);
 }
 
-/** Sends a call that the contract has to refuse and records the failed transaction. `like` reads the same entries. */
-export async function refused(d: Demo, label: string, role: string, call: Promise<unknown>, like: Promise<unknown>) {
+/**
+ * Sends a call that the contract has to refuse and records the failed transaction. `like` reads the
+ * same entries.
+ */
+export async function refused(
+  d: Demo,
+  label: string,
+  role: string,
+  call: Promise<unknown>,
+  like: Promise<unknown>,
+) {
   const tx = await sendRefused(d.net, label, d.keys.keypair(role), call as never, like as never);
   d.file.record(tx);
   return { tx, outcome: `rejected by the contract: ${tx.refused}` };

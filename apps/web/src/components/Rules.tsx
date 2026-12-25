@@ -20,11 +20,15 @@ interface Rule {
   policy: ReactNode;
 }
 
-/** Who already follows an official figure, what depends on it, and the sentence that says which one counts. */
+/**
+ * Who already follows an official figure, what depends on it, and the sentence that says which one
+ * counts.
+ */
 function rules(): Rule[] {
   const { regulation, on_stellar: fund } = tips;
   const { indices, name_a_version, source_url } = swapIndices.list;
-  const pair = swapIndices.both.find((p) => p.revised.code === "EUR-EXT-R-CPI") ?? swapIndices.both[0]!;
+  const pair =
+    swapIndices.both.find((p) => p.revised.code === "EUR-EXT-R-CPI") ?? swapIndices.both[0]!;
   const index = (name: string) => name.split(": ").at(-1);
   return [
     {
@@ -44,8 +48,8 @@ function rules(): Rule[] {
       onStellar: (
         <>
           A fund that tracks them is already a token on Stellar mainnet:{" "}
-          <Ext href={EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}>{fund.name}</Ext>, with {fund.accounts} approved
-          accounts.
+          <Ext href={EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}>{fund.name}</Ext>,
+          with {fund.accounts} approved accounts.
         </>
       ),
       words: `“${regulation.revised}”`,
@@ -67,7 +71,10 @@ function rules(): Rule[] {
       size: POLYMARKET.volume,
       who: `traded on Polymarket, which pays out on chain. Of its ${POLYMARKET.events} largest events of the past year, ${POLYMARKET.named} say if a later correction counts.`,
       words: `“${POLYMARKET.largest.sentence}”`,
-      source: { href: `https://polymarket.com/event/${POLYMARKET.largest.slug}`, name: `Polymarket on ${POLYMARKET.largest.title.split(" - ")[0]}` },
+      source: {
+        href: `https://polymarket.com/event/${POLYMARKET.largest.slug}`,
+        name: `Polymarket on ${POLYMARKET.largest.title.split(" - ")[0]}`,
+      },
       policy: (
         <>
           <code>AsOf(date)</code>, with the settlement as the date
@@ -95,13 +102,29 @@ function rules(): Rule[] {
   ];
 }
 
-/** One official figure, two readings of the contract: a bond case, with every figure linked to its paragraph in the judgment. */
+/**
+ * One official figure, two readings of the contract: a bond case, with every figure linked to its
+ * paragraph in the judgment.
+ */
 function CourtCase() {
   const { growth, target_argentina, target_courts, payment } = court.figures;
-  const courtName = (citation: string) => court.judgments.find((j) => j.citation === citation)?.court.split(",")[0];
+  const courtName = (citation: string) =>
+    court.judgments.find((j) => j.citation === citation)?.court.split(",")[0];
   const readings = [
-    { name: "The courts’ reading", target: target_courts, yes: true, owed: `About ${payment.value}, plus interest`, paras: `paras ${target_courts.paragraph}–${payment.paragraph}` },
-    { name: "Argentina’s reading", target: target_argentina, yes: false, owed: "Nothing owed", paras: `para ${target_argentina.paragraph}` },
+    {
+      name: "The courts’ reading",
+      target: target_courts,
+      yes: true,
+      owed: `About ${payment.value}, plus interest`,
+      paras: `paras ${target_courts.paragraph}–${payment.paragraph}`,
+    },
+    {
+      name: "Argentina’s reading",
+      target: target_argentina,
+      yes: false,
+      owed: "Nothing owed",
+      paras: `para ${target_argentina.paragraph}`,
+    },
   ];
   const figures = [growth, ...readings.map((r) => r.target)].map((f) => parseFloat(f.value));
   const end = Math.ceil(Math.max(...figures));
@@ -111,9 +134,9 @@ function CourtCase() {
       <div className="court-say">
         <h3>Official growth for 2013 was {growth.value}. Did Argentina owe its bondholders?</h3>
         <p>
-          The bonds paid for a year only if growth beat a target written in 1993 prices. In 2014 the statistics agency moved to
-          2004 prices, and it never published full-year 2013 in the old ones. One clause said how to adjust the target, and the
-          two sides read it differently.
+          The bonds paid for a year only if growth beat a target written in 1993 prices. In 2014 the
+          statistics agency moved to 2004 prices, and it never published full-year 2013 in the old
+          ones. One clause said how to adjust the target, and the two sides read it differently.
         </p>
         <p className="quiet">
           Palladian Partners v Argentina:{" "}
@@ -126,12 +149,20 @@ function CourtCase() {
         </p>
       </div>
       <div>
-        <div className="line-chart" aria-hidden="true" style={{ "--growth": at(growth.value) } as CSSProperties}>
+        <div
+          className="line-chart"
+          aria-hidden="true"
+          style={{ "--growth": at(growth.value) } as CSSProperties}
+        >
           <span className="line-bar">
             <span>{growth.value} growth</span>
           </span>
           {readings.map((r) => (
-            <span key={r.name} className={`line-target ${r.yes ? "is-yes" : "is-no"}`} style={{ left: at(r.target.value) }}>
+            <span
+              key={r.name}
+              className={`line-target ${r.yes ? "is-yes" : "is-no"}`}
+              style={{ left: at(r.target.value) }}
+            >
               <span>{r.target.value}</span>
             </span>
           ))}
@@ -156,13 +187,20 @@ function CourtCase() {
   );
 }
 
-/** The same choice in other people's contracts, quoted from fixtures/ (`pnpm fetch:evidence`), and what an unclear one cost. */
+/**
+ * The same choice in other people's contracts, quoted from fixtures/ (`pnpm fetch:evidence`), and
+ * what an unclear one cost.
+ */
 export function Rules() {
   return (
-    <Fold id="rules" title="Today the rule is a sentence in the terms" say="Six of them, and what an unclear one cost">
+    <Fold
+      id="rules"
+      title="Today the rule is a sentence in the terms"
+      say="Six of them, and what an unclear one cost"
+    >
       <p className="fold-say">
-        Contracts on official statistics already say which figure counts. Someone has to read the sentence, and decide what to do when it
-        doesn’t fit what happened.
+        Contracts on official statistics already say which figure counts. Someone has to read the
+        sentence, and decide what to do when it doesn’t fit what happened.
       </p>
       <ul className="sentences">
         {rules().map((r) => (
@@ -186,8 +224,9 @@ export function Rules() {
       </ul>
       <CourtCase />
       <p className="fold-end">
-        On First Print that sentence is a contract parameter, <code>FirstPrint</code> or <code>Label(SECOND)</code>, fixed before any money
-        moves. Later figures can’t replace it. If the figure never comes out, the market refunds everyone after its deadline.{" "}
+        On First Print that sentence is a contract parameter, <code>FirstPrint</code> or{" "}
+        <code>Label(SECOND)</code>, fixed before any money moves. Later figures can’t replace it. If
+        the figure never comes out, the market refunds everyone after its deadline.{" "}
         <span className="quiet">None of these contracts use First Print.</span>
       </p>
     </Fold>

@@ -7,15 +7,26 @@ interface PolicyCase {
   name: string;
   labels: string[];
   skipped: string[];
-  vintages: Array<{ label: string; value: string; released_at: string; finalizes_at: string; status: Status }>;
+  vintages: Array<{
+    label: string;
+    value: string;
+    released_at: string;
+    finalizes_at: string;
+    status: Status;
+  }>;
   policy: { kind: "FirstPrint" } | { kind: "Label"; label: string } | { kind: "AsOf"; t: string };
   now: string;
   as_of_grace: string;
-  expected: { kind: "Ready"; value: string; label: string; released_at: string } | { kind: "Pending" } | { kind: "Unavailable" };
+  expected:
+    | { kind: "Ready"; value: string; label: string; released_at: string }
+    | { kind: "Pending" }
+    | { kind: "Unavailable" };
 }
 
 const root = join(__dirname, "../../..");
-const file = JSON.parse(readFileSync(join(root, "fixtures/vectors/policy.json"), "utf8")) as { cases: PolicyCase[] };
+const file = JSON.parse(readFileSync(join(root, "fixtures/vectors/policy.json"), "utf8")) as {
+  cases: PolicyCase[];
+};
 
 function toView(c: PolicyCase): PeriodView {
   return {

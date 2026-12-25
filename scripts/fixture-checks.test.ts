@@ -1,10 +1,21 @@
-/** `pnpm verify:fixtures` has to notice when something is wrong. Here each thing is, one at a time, in a copy. */
+/**
+ * `pnpm verify:fixtures` has to notice when something is wrong. Here each thing is, one at a time,
+ * in a copy.
+ */
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { sha256Hex } from "@first-print/core";
-import { paths, readJson, writeJson, type BeaIndexEntry, type BeaIndexFile, type BeaSource, type PostingsFile } from "@first-print/watcher";
+import {
+  paths,
+  readJson,
+  writeJson,
+  type BeaIndexEntry,
+  type BeaIndexFile,
+  type BeaSource,
+  type PostingsFile,
+} from "@first-print/watcher";
 import { afterEach, describe, expect, it } from "vitest";
 import { GOV_ANCHORED, checkBea, checkLabor, checkStorms } from "./fixture-checks";
 import type { LaborIndexFile } from "./labor-fixtures";
@@ -25,8 +36,10 @@ function copyOf(...pdfs: string[]): string {
   made.push(root);
   const [from, to] = [paths(repo), paths(root)];
   writeFileSync(join(root, "pnpm-workspace.yaml"), "");
-  for (const dir of ["bea", "bea-html", "commerce"]) mkdirSync(join(root, "fixtures", dir), { recursive: true });
-  for (const dir of ["labor", "storms"]) cpSync(join(repo, "fixtures", dir), join(root, "fixtures", dir), { recursive: true });
+  for (const dir of ["bea", "bea-html", "commerce"])
+    mkdirSync(join(root, "fixtures", dir), { recursive: true });
+  for (const dir of ["labor", "storms"])
+    cpSync(join(repo, "fixtures", dir), join(root, "fixtures", dir), { recursive: true });
   cpSync(from.beaSources, to.beaSources);
 
   const index = readJson<BeaIndexFile>(from.beaIndex);
@@ -35,13 +48,16 @@ function copyOf(...pdfs: string[]): string {
   for (const file of pdfs) cpSync(join(from.beaDir, file), join(to.beaDir, file));
 
   const postings = readJson<PostingsFile>(from.postings);
-  postings.postings = postings.postings.filter((p) => index.entries.some((e) => e.posting?.tx_hash === p.tx_hash));
+  postings.postings = postings.postings.filter((p) =>
+    index.entries.some((e) => e.posting?.tx_hash === p.tx_hash),
+  );
   writeJson(to.postings, postings);
 
   const pages = readJson<ReleasePagesFile>(join(repo, "fixtures/bea-html/index.json"));
   pages.entries = pages.entries.filter((e) => pdfs.includes(e.pdf));
   writeJson(join(root, "fixtures/bea-html/index.json"), pages);
-  for (const { file } of pages.entries) cpSync(join(repo, "fixtures/bea-html", file), join(root, "fixtures/bea-html", file));
+  for (const { file } of pages.entries)
+    cpSync(join(repo, "fixtures/bea-html", file), join(root, "fixtures/bea-html", file));
   return root;
 }
 
@@ -59,14 +75,20 @@ function changeLastByte(path: string): string {
   return sha256Hex(bytes);
 }
 
-const changeEntry = (root: string, change: (e: BeaIndexEntry) => void) => changeJson<BeaIndexFile>(paths(root).beaIndex, (f) => change(f.entries[0]!));
+const changeEntry = (root: string, change: (e: BeaIndexEntry) => void) =>
+  changeJson<BeaIndexFile>(paths(root).beaIndex, (f) => change(f.entries[0]!));
 const problemsOf = async (root: string) => (await checkBea(root)).rows.map((r) => r.problems);
 
 describe("BEA's documents", () => {
   it("pass as they are, the replaced one because its hash is not the posted one", async () => {
     const { rows, pdfs, postings } = await checkBea(copyOf(ADV, REPLACED));
     expect(rows.map((r) => [r.release, r.hash, r.finding, r.problems])).toEqual([
-      ["Q3 2025 gdp3q25-updated.pdf", "❌ ≠ memo", "refused as expected: document replaced after posting", []],
+      [
+        "Q3 2025 gdp3q25-updated.pdf",
+        "❌ ≠ memo",
+        "refused as expected: document replaced after posting",
+        [],
+      ],
       ["Q3 2026 gdp3q26-adv.pdf", "✅ = memo", GOV_ANCHORED, []],
     ]);
     expect({ pdfs, postings }).toEqual({ pdfs: 2, postings: 2 });
@@ -75,14 +97,21 @@ describe("BEA's documents", () => {
   it("fail when one byte of a PDF changes", async () => {
     const root = copyOf(ADV);
     changeLastByte(join(paths(root).beaDir, ADV));
-    expect(await problemsOf(root)).toEqual([[expect.stringMatching(/^file hash .+ != index 8e62214df875…$/), expect.stringMatching(/^memo 8e62214df875… != sha256 /)]]);
+    expect(await problemsOf(root)).toEqual([
+      [
+        expect.stringMatching(/^file hash .+ != index 8e62214df875…$/),
+        expect.stringMatching(/^memo 8e62214df875… != sha256 /),
+      ],
+    ]);
   });
 
   it("fail even when whoever changed the PDF also corrected our record of its hash", async () => {
     const root = copyOf(ADV);
     const sha256 = changeLastByte(join(paths(root).beaDir, ADV));
     changeEntry(root, (e) => (e.sha256 = sha256));
-    expect(await problemsOf(root)).toEqual([[`memo 8e62214df875… != sha256 ${sha256.slice(0, 12)}…`]]);
+    expect(await problemsOf(root)).toEqual([
+      [`memo 8e62214df875… != sha256 ${sha256.slice(0, 12)}…`],
+    ]);
   });
 
   it.each<[string, (e: BeaIndexEntry["expected"]) => void, string]>([
@@ -102,28 +131,48 @@ describe("BEA's documents", () => {
     const text = Buffer.from("not a PDF");
     writeFileSync(join(paths(root).beaDir, ADV), text);
     changeEntry(root, (e) => (e.sha256 = sha256Hex(text)));
-    changeJson<PostingsFile>(paths(root).postings, (f) => (f.postings[0]!.memo_hex = sha256Hex(text)));
+    changeJson<PostingsFile>(
+      paths(root).postings,
+      (f) => (f.postings[0]!.memo_hex = sha256Hex(text)),
+    );
     const [problems] = await problemsOf(root);
-    expect(problems).toEqual([expect.stringMatching(/^prices .+ != expected 21$/), expect.stringMatching(/^extractor refused: /)]);
+    expect(problems).toEqual([
+      expect.stringMatching(/^prices .+ != expected 21$/),
+      expect.stringMatching(/^extractor refused: /),
+    ]);
   });
 
   it("fail when the hash was posted before the release", async () => {
     const root = copyOf(ADV);
-    changeJson<PostingsFile>(paths(root).postings, (f) => (f.postings[0]!.posted_at = "2026-10-29T12:29:59Z"));
+    changeJson<PostingsFile>(
+      paths(root).postings,
+      (f) => (f.postings[0]!.posted_at = "2026-10-29T12:29:59Z"),
+    );
     expect(await problemsOf(root)).toEqual([["posted before the release time"]]);
   });
 
   it("fail when the replaced document isn't expected to differ", async () => {
     const root = copyOf(REPLACED);
-    changeJson<{ sources: BeaSource[] }>(paths(root).beaSources, (f) => delete f.sources.find((s) => s.file === REPLACED)!.expected_posting_tx);
-    expect(await problemsOf(root)).toEqual([[expect.stringMatching(/^memo 83d7175c25b7… != sha256 /)]]);
+    changeJson<{ sources: BeaSource[] }>(
+      paths(root).beaSources,
+      (f) => delete f.sources.find((s) => s.file === REPLACED)!.expected_posting_tx,
+    );
+    expect(await problemsOf(root)).toEqual([
+      [expect.stringMatching(/^memo 83d7175c25b7… != sha256 /)],
+    ]);
   });
 
   it("fail when a posting is missing, or belongs to no document", async () => {
     const root = copyOf(ADV);
     const { tx_hash } = readJson<PostingsFile>(paths(root).postings).postings[0]!;
-    changeJson<PostingsFile>(paths(root).postings, (f) => (f.postings[0]!.tx_hash = "ab".repeat(32)));
-    expect(await problemsOf(root)).toEqual([[`posting ${tx_hash} missing from postings.json`], ["official posting without a fixture"]]);
+    changeJson<PostingsFile>(
+      paths(root).postings,
+      (f) => (f.postings[0]!.tx_hash = "ab".repeat(32)),
+    );
+    expect(await problemsOf(root)).toEqual([
+      [`posting ${tx_hash} missing from postings.json`],
+      ["official posting without a fixture"],
+    ]);
   });
 });
 
@@ -131,7 +180,13 @@ describe("the attested-only documents", () => {
   it("pass as they are", async () => {
     const root = copyOf();
     const rows = [...checkLabor(root), ...(await checkStorms(root))];
-    expect(rows.map((r) => [r.value, r.finding, r.problems])).toEqual(["+147K", "+14K", "-13K", "-20K", "920 mb", "932 mb"].map((v) => [v, "verified: attested-only", []]));
+    expect(rows.map((r) => [r.value, r.finding, r.problems])).toEqual(
+      ["+147K", "+14K", "-13K", "-20K", "920 mb", "932 mb"].map((v) => [
+        v,
+        "verified: attested-only",
+        [],
+      ]),
+    );
   });
 
   it("fail when a payroll figure or its label changes", () => {
@@ -141,7 +196,10 @@ describe("the attested-only documents", () => {
     const lines = readFileSync(csv, "utf8").trimEnd().split("\n");
     const [month, level] = lines.at(-1)!.split(",");
     writeFileSync(csv, [...lines.slice(0, -1), `${month},${Number(level) + 1}`, ""].join("\n"));
-    changeJson<LaborIndexFile>(join(root, "fixtures/labor/index.json"), (f) => (f.entries[1]!.label = "REV2"));
+    changeJson<LaborIndexFile>(
+      join(root, "fixtures/labor/index.json"),
+      (f) => (f.entries[1]!.label = "REV2"),
+    );
     const [changed, relabelled, ...others] = checkLabor(root).map((r) => r.problems);
     expect(changed).toEqual([expect.stringMatching(/^file hash /), "value 148 != expected 147"]);
     expect(relabelled).toEqual([expect.stringContaining("REV2")]);
@@ -173,11 +231,18 @@ describe("BEA's web pages", () => {
 });
 
 describe("the command", () => {
-  const run = (cwd: string) => spawnSync(join(repo, "node_modules/.bin/tsx"), [join(repo, "scripts/verify-fixtures.ts")], { cwd, encoding: "utf8" });
+  const run = (cwd: string) =>
+    spawnSync(join(repo, "node_modules/.bin/tsx"), [join(repo, "scripts/verify-fixtures.ts")], {
+      cwd,
+      encoding: "utf8",
+    });
 
   it("exits with 1 and marks the line that is wrong", () => {
     const root = copyOf(ADV);
-    expect(run(root)).toMatchObject({ status: 0, stdout: expect.stringContaining(" 0 unexpected result(s).") });
+    expect(run(root)).toMatchObject({
+      status: 0,
+      stdout: expect.stringContaining(" 0 unexpected result(s)."),
+    });
     changeEntry(root, (e) => (e.expected.value = "41"));
     const { status, stdout } = run(root);
     expect(status).toBe(1);

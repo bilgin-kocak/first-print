@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keepOrFetch, recordedDownload } from "./download";
 
 const [OLD, NEW] = [utf8("the committed document"), utf8("the document as it is served now")];
-const entry = { sha256: sha256Hex(OLD), retrieved_at: "2026-12-20T10:00:00Z", http: { status: 200 } };
+const entry = {
+  sha256: sha256Hex(OLD),
+  retrieved_at: "2026-12-20T10:00:00Z",
+  http: { status: 200 },
+};
 const fresh = { bytes: NEW, meta: { retrieved_at: "2026-12-25T10:00:00Z", http: { status: 200 } } };
 
 let dir: string;
@@ -28,7 +32,10 @@ describe("keepOrFetch", () => {
   it("keeps a document that is there, with what was recorded about it", async () => {
     writeFileSync(path, OLD);
     const got = await keepOrFetch(path, recordedDownload(entry), fetch);
-    expect(got).toEqual({ bytes: new Uint8Array(OLD), meta: { retrieved_at: entry.retrieved_at, http: entry.http } });
+    expect(got).toEqual({
+      bytes: new Uint8Array(OLD),
+      meta: { retrieved_at: entry.retrieved_at, http: entry.http },
+    });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -44,7 +51,9 @@ describe("keepOrFetch", () => {
 
   it("refuses one that somebody changed, and leaves it as it is", async () => {
     writeFileSync(path, NEW);
-    await expect(keepOrFetch(path, recordedDownload(entry), fetch)).rejects.toThrow(/document\.pdf was changed since its download/);
+    await expect(keepOrFetch(path, recordedDownload(entry), fetch)).rejects.toThrow(
+      /document\.pdf was changed since its download/,
+    );
     expect(fetch).not.toHaveBeenCalled();
     expect(new Uint8Array(readFileSync(path))).toEqual(new Uint8Array(NEW));
   });

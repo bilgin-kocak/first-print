@@ -1,6 +1,13 @@
 import type { Deployment, MarketRecord } from "@first-print/chain";
 import { describe, expect, it } from "vitest";
-import { AWAITED, isRecorded, marketClosed, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
+import {
+  AWAITED,
+  isRecorded,
+  marketClosed,
+  openDeadlines,
+  watchIsDone,
+  watchedMarkets,
+} from "./live-state";
 
 const market = (over: Partial<MarketRecord> = {}): MarketRecord =>
   ({
@@ -16,8 +23,13 @@ const market = (over: Partial<MarketRecord> = {}): MarketRecord =>
 const claim = (role: string) => ({ role, amount: "1", tx: "c" });
 const VOID = { state: '{"tag":"Void"}', answer: '{"tag":"Pending"}', tx: "d" };
 const YES = { state: '{"tag":"Resolved","values":[{"tag":"Yes"}]}', answer: "", tx: "d" };
-const THIRD = { series: "US_REAL_GDP_SAAR", period: 20263, label: "THIRD" } as Deployment["vintages"][number];
-const deployment = (m: MarketRecord, vintages: Deployment["vintages"] = []) => ({ markets: [m], vintages }) as unknown as Deployment;
+const THIRD = {
+  series: "US_REAL_GDP_SAAR",
+  period: 20263,
+  label: "THIRD",
+} as Deployment["vintages"][number];
+const deployment = (m: MarketRecord, vintages: Deployment["vintages"] = []) =>
+  ({ markets: [m], vintages }) as unknown as Deployment;
 
 const UNTIL = Date.parse("2026-12-29T18:30:00Z");
 
@@ -26,13 +38,19 @@ describe("the live deployment's state", () => {
     expect(marketClosed(market())).toBe(false);
     expect(marketClosed(market({ settle: { ...YES, state: '{"tag":"Open"}' } }))).toBe(false);
     expect(marketClosed(market({ settle: VOID, claims: [claim("bettor-yes")] }))).toBe(false);
-    expect(marketClosed(market({ settle: VOID, claims: [claim("bettor-yes"), claim("bettor-no")] }))).toBe(true);
+    expect(
+      marketClosed(market({ settle: VOID, claims: [claim("bettor-yes"), claim("bettor-no")] })),
+    ).toBe(true);
     expect(marketClosed(market({ settle: YES, claims: [claim("bettor-yes")] }))).toBe(true);
   });
 
   it("counts a GDP release as recorded once the oracle has every figure that it has a series for", () => {
     const prices = { ...THIRD, series: "US_PCE_PRICES_SAAR" };
-    const both = (vintages: Deployment["vintages"]) => ({ ...deployment(market(), vintages), series: [{ id: THIRD.series }, { id: prices.series }] }) as Deployment;
+    const both = (vintages: Deployment["vintages"]) =>
+      ({
+        ...deployment(market(), vintages),
+        series: [{ id: THIRD.series }, { id: prices.series }],
+      }) as Deployment;
     expect(isRecorded(deployment(market(), [THIRD]), AWAITED)).toBe(true);
     expect(isRecorded(both([THIRD]), AWAITED)).toBe(false);
     expect(isRecorded(both([THIRD, prices]), AWAITED)).toBe(true);
@@ -42,8 +60,12 @@ describe("the live deployment's state", () => {
   });
 
   it("lists the deadlines of open contracts only", () => {
-    expect(openDeadlines(deployment(market()), UNTIL)).toEqual([Date.parse("2026-12-28T12:00:00Z")]);
-    expect(openDeadlines(deployment(market({ settle: YES, claims: [claim("bettor-yes")] })), UNTIL)).toEqual([]);
+    expect(openDeadlines(deployment(market()), UNTIL)).toEqual([
+      Date.parse("2026-12-28T12:00:00Z"),
+    ]);
+    expect(
+      openDeadlines(deployment(market({ settle: YES, claims: [claim("bettor-yes")] })), UNTIL),
+    ).toEqual([]);
   });
 
   it("keeps the watch going after a refund, until the record is on chain or the window closes", () => {

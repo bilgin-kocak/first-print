@@ -4,7 +4,8 @@ import { MONTHS } from "./calendar";
 /** Q3 2026 → 20263. */
 export function quarterPeriod(year: number, quarter: number): number {
   if (!Number.isInteger(year) || year < 1900 || year > 9999) throw new Error(`bad year ${year}`);
-  if (!Number.isInteger(quarter) || quarter < 1 || quarter > 4) throw new Error(`bad quarter ${quarter}`);
+  if (!Number.isInteger(quarter) || quarter < 1 || quarter > 4)
+    throw new Error(`bad quarter ${quarter}`);
   return year * 10 + quarter;
 }
 
@@ -15,7 +16,10 @@ export function nextPeriod(period: number): number | undefined {
   return period % unit < last ? period + 1 : (Math.floor(period / unit) + 1) * unit + 1;
 }
 
-/** The ocean basins in the National Hurricane Center's storm numbers: Atlantic, eastern and central Pacific. */
+/**
+ * The ocean basins in the National Hurricane Center's storm numbers: Atlantic, eastern and central
+ * Pacific.
+ */
 const BASINS = ["AL", "EP", "CP"];
 
 /** EP202015 → 2015220: the year, B for the basin, and NN for the storm's number that year. */
@@ -30,7 +34,10 @@ export function formatQuarterPeriod(period: number): string {
   return `Q${period % 10} ${Math.floor(period / 10)}`;
 }
 
-/** A period of any kind, told apart by its length: 20263 → "Q3 2026", 202506 → "Jun 2025", 2015220 → "EP202015". */
+/**
+ * A period of any kind, told apart by its length: 20263 → "Q3 2026", 202506 → "Jun 2025", 2015220 →
+ * "EP202015".
+ */
 export function formatPeriod(period: number): string {
   if (period >= 1_000_000 && period <= 9_999_999) {
     const basin = BASINS[(Math.floor(period / 100) % 10) - 1];
@@ -43,6 +50,7 @@ export function formatPeriod(period: number): string {
     if (!month) throw new Error(`bad monthly period ${period}`);
     return `${month.slice(0, 3)} ${Math.floor(period / 100)}`;
   }
-  if (period >= 10_000 && period <= 99_999 && period % 10 >= 1 && period % 10 <= 4) return formatQuarterPeriod(period);
+  if (period >= 10_000 && period <= 99_999 && period % 10 >= 1 && period % 10 <= 4)
+    return formatQuarterPeriod(period);
   throw new Error(`bad period ${period}`);
 }

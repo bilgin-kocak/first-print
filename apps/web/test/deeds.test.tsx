@@ -1,6 +1,7 @@
 /**
- * A bet, a settlement and a payout, call by call: what the page asks for, what it stores and when, and which answer it
- * believes. Every answer waits until the test gives it, so the tests can lose one or let it come late.
+ * A bet, a settlement and a payout, call by call: what the page asks for, what it stores and when,
+ * and which answer it believes. Every answer waits until the test gives it, so the tests can lose
+ * one or let it come late.
  */
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -17,16 +18,27 @@ const START = 500_000_000n;
 const open: State = { tag: "Open", values: undefined };
 const yesWon = { tag: "Resolved", values: [{ tag: "Yes", values: undefined }] } as unknown as State;
 /** A market with our two stakes and what visitors have added. */
-const pools = (yes = 0n, no = 0n, state: State = open) => ({ yes_pool: START + yes, no_pool: START + no, state }) as Market;
+const pools = (yes = 0n, no = 0n, state: State = open) =>
+  ({ yes_pool: START + yes, no_pool: START + no, state }) as Market;
 const has = (yes = 0n, no = 0n, claimed = false): Position => ({ yes, no, claimed });
 
 const [a, b] = [Keypair.random(), Keypair.random()];
 
-/** The market contract, friendbot and the browser's storage. `log` has what was asked of them, in order. */
+/**
+ * The market contract, friendbot and the browser's storage. `log` has what was asked of them, in
+ * order.
+ */
 function network() {
   const log: string[] = [];
-  const waiting: Array<{ call: string; resolve: (v: unknown) => void; reject: (e: Error) => void }> = [];
-  const names = new Map([[a.publicKey(), "a"], [b.publicKey(), "b"]]);
+  const waiting: Array<{
+    call: string;
+    resolve: (v: unknown) => void;
+    reject: (e: Error) => void;
+  }> = [];
+  const names = new Map([
+    [a.publicKey(), "a"],
+    [b.publicKey(), "b"],
+  ]);
   /** An account that the page has made is "new", and a second one would be "new 2". */
   const name = (pk: string) => {
     if (!names.has(pk)) names.set(pk, names.size > 2 ? `new ${names.size - 1}` : "new");
@@ -40,7 +52,8 @@ function network() {
     fund: (pk: string) => ask(`fund ${name(pk)}`),
     market: (id: bigint) => ask(`market ${id}`),
     position: (id: bigint, pk: string) => ask(`position ${id} of ${name(pk)}`),
-    bet: (kp: Keypair, id: bigint, side: Side, amount: bigint) => ask(`bet ${id} ${side.tag} ${amount} from ${name(kp.publicKey())}`),
+    bet: (kp: Keypair, id: bigint, side: Side, amount: bigint) =>
+      ask(`bet ${id} ${side.tag} ${amount} from ${name(kp.publicKey())}`),
     settle: (kp: Keypair, id: bigint) => ask(`settle ${id} from ${name(kp.publicKey())}`),
     claim: (kp: Keypair, id: bigint) => ask(`claim ${id} from ${name(kp.publicKey())}`),
   } as unknown as MarketChain;
@@ -49,21 +62,36 @@ function network() {
     log.push(`store ${name(Keypair.fromSecret(value).publicKey())}`);
     store.call(this, key, value);
   });
-  /** The oldest call of that name that still waits for its answer, or with `newest` the last one. */
+  /**
+   * The oldest call of that name that still waits for its answer, or with `newest` the last one.
+   */
   const take = (call: string, newest = false) => {
-    const i = newest ? waiting.findLastIndex((w) => w.call === call) : waiting.findIndex((w) => w.call === call);
-    if (i < 0) throw new Error(`nobody waits for "${call}", only for ${waiting.map((w) => w.call).join(", ")}`);
+    const i = newest
+      ? waiting.findLastIndex((w) => w.call === call)
+      : waiting.findIndex((w) => w.call === call);
+    if (i < 0)
+      throw new Error(
+        `nobody waits for "${call}", only for ${waiting.map((w) => w.call).join(", ")}`,
+      );
     return waiting.splice(i, 1)[0]!;
   };
   return {
     chain,
     /** What was asked since the last look at the log. */
     asked: () => log.splice(0),
-    give: (call: string, answer?: unknown, newest?: boolean) => act(async () => take(call, newest).resolve(answer)),
+    give: (call: string, answer?: unknown, newest?: boolean) =>
+      act(async () => take(call, newest).resolve(answer)),
     lose: (call: string, error: Error) => act(async () => take(call).reject(error)),
     /** Answers a read of both markets, as `user` sees them. */
-    async read(user?: string, [first, later]: readonly [Market, Market] = [pools(), pools()], position = has()) {
-      for (const [id, m] of [[13, first], [14, later]] as const) {
+    async read(
+      user?: string,
+      [first, later]: readonly [Market, Market] = [pools(), pools()],
+      position = has(),
+    ) {
+      for (const [id, m] of [
+        [13, first],
+        [14, later],
+      ] as const) {
         await this.give(`market ${id}`, m);
         if (user) await this.give(`position ${id} of ${user}`, position);
       }
@@ -78,16 +106,20 @@ function show(chain: MarketChain, now = before) {
   if (now !== before) fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
   return view;
 }
-const row = (version: string) => within(screen.getByRole("article", { name: new RegExp(`^${version}`) }));
-const said = (version = "First print") => row(version).getByRole("status").textContent.replace(/\s+/g, " ").trim();
-const press = (button: RegExp, version = "First print") => fireEvent.click(row(version).getByRole("button", { name: button }));
+const row = (version: string) =>
+  within(screen.getByRole("article", { name: new RegExp(`^${version}`) }));
+const said = (version = "First print") =>
+  row(version).getByRole("status").textContent.replace(/\s+/g, " ").trim();
+const press = (button: RegExp, version = "First print") =>
+  fireEvent.click(row(version).getByRole("button", { name: button }));
 const openLink = (hash: string) => {
   window.location.hash = hash;
   fireEvent(window, new HashChangeEvent("hashchange"));
 };
 const onScreen = (top: number, bottom: number) =>
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top, bottom } as DOMRect);
-const readsOf = (user?: string) => [13, 14].flatMap((id) => [`market ${id}`, ...(user ? [`position ${id} of ${user}`] : [])]);
+const readsOf = (user?: string) =>
+  [13, 14].flatMap((id) => [`market ${id}`, ...(user ? [`position ${id} of ${user}`] : [])]);
 const lost = new Error("fetch failed");
 
 beforeEach(() => {
@@ -112,7 +144,8 @@ describe("the first bet in a browser", () => {
     expect(said()).toBe("Making your test account…");
     expect(said("First revision")).toBe("");
     expect(n.asked()).toEqual(["store new", "position 13 of new", "fund new"]);
-    for (const bet of screen.getAllByRole("button", { name: /^Bet/ })) expect(bet.getAttribute("aria-disabled")).toBe("true");
+    for (const bet of screen.getAllByRole("button", { name: /^Bet/ }))
+      expect(bet.getAttribute("aria-disabled")).toBe("true");
 
     await n.give("position 13 of new", has());
     expect(n.asked()).toEqual([]);
@@ -120,7 +153,9 @@ describe("the first bet in a browser", () => {
     expect(screen.queryByText(/test account G/)).toBeNull();
     await n.give("fund new");
     expect(said()).toBe("Placing the bet…");
-    expect(screen.getByText(/This browser keeps your test account/).textContent).toContain(keptAccount()!.publicKey().slice(0, 6));
+    expect(screen.getByText(/This browser keeps your test account/).textContent).toContain(
+      keptAccount()!.publicKey().slice(0, 6),
+    );
     // The page shows an account now, so it also asks what that has in both markets.
     expect(n.asked()).toEqual([`bet 13 Yes ${BET} from new`, ...readsOf("new")]);
     await n.read("new");
@@ -128,7 +163,8 @@ describe("the first bet in a browser", () => {
     await n.give(`bet 13 Yes ${BET} from new`, "t-bet");
     expect(said()).toBe("You bet 10 XLM on YES. See it on testnet");
     expect(row("First print").getByRole("link").getAttribute("href")).toContain("t-bet");
-    for (const bet of screen.getAllByRole("button", { name: /^Bet/ })) expect(bet.getAttribute("aria-disabled")).toBeNull();
+    for (const bet of screen.getAllByRole("button", { name: /^Bet/ }))
+      expect(bet.getAttribute("aria-disabled")).toBeNull();
     expect(n.asked()).toEqual(["market 13", "position 13 of new"]);
     await n.give("market 13", pools(BET));
     await n.give("position 13 of new", has(BET));
@@ -144,7 +180,9 @@ describe("the first bet in a browser", () => {
     await n.give("position 13 of new", has());
     n.asked();
     await n.lose("fund new", new FriendbotError("friendbot 429"));
-    expect(said()).toMatch(/^That didn’t go through: friendbot, which makes the test accounts, didn’t answer\. You can try again\.$/);
+    expect(said()).toMatch(
+      /^That didn’t go through: friendbot, which makes the test accounts, didn’t answer\. You can try again\.$/,
+    );
     expect(screen.queryByText(/test account G/)).toBeNull();
     expect(n.asked()).toEqual(["market 13", "position 13 of new"]);
 
@@ -219,7 +257,8 @@ describe("an account that the browser keeps", () => {
     await n.lose("position 13 of a", lost);
     await n.give("fund a");
     await n.lose(`bet 13 Yes ${BET} from a`, lost);
-    const unsure = "That may not have gone through: the network gave no clear answer. If the bet landed, it shows here within a minute.";
+    const unsure =
+      "That may not have gone through: the network gave no clear answer. If the bet landed, it shows here within a minute.";
     expect(said()).toBe(unsure);
     await n.give("market 13", pools(BET));
     await n.give("position 13 of a", has(BET));
@@ -239,9 +278,13 @@ describe("an account that the browser keeps", () => {
       await n.give("position 13 of a", position);
       return said();
     };
-    expect(await bet(lost, has(BET))).toMatch(/^That may not have gone through: .* You have 10 XLM on YES\.$/);
+    expect(await bet(lost, has(BET))).toMatch(
+      /^That may not have gone through: .* You have 10 XLM on YES\.$/,
+    );
     expect(await bet(lost, has(2n * BET))).toBe("You bet 10 XLM on YES. You have 20 XLM on YES.");
-    expect(await bet(new ContractCallError("bet", "BettingClosed"), has(BET))).toBe("Betting on this market is closed. You have 10 XLM on YES.");
+    expect(await bet(new ContractCallError("bet", "BettingClosed"), has(BET))).toBe(
+      "Betting on this market is closed. You have 10 XLM on YES.",
+    );
     // The token's code for too little balance, as the client names it.
     expect(await bet(new ContractCallError("bet", "SeriesUnknown"), has(BET))).toBe(
       "This account doesn’t have enough test XLM left for that. You have 10 XLM on YES.",
@@ -318,7 +361,9 @@ describe("the pools", () => {
     // The page's first read, from before the bet. It is still the newest one of the other market.
     await n.read("a");
     expect(row("First print").getByRole("img").getAttribute("aria-label")).toBe("YES 55%, NO 45%");
-    expect(row("First revision").getByRole("img").getAttribute("aria-label")).toBe("YES 50%, NO 50%");
+    expect(row("First revision").getByRole("img").getAttribute("aria-label")).toBe(
+      "YES 50%, NO 50%",
+    );
   });
 
   it("stay as they were when a later read fails, and the page says so until one works", async () => {

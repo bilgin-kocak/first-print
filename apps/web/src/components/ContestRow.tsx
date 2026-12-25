@@ -57,7 +57,9 @@ export function ContestRow({
   const side = (s: Side["tag"]) => (
     <Button className="button next-bet" off={busy} onClick={() => deeds.bet(record.id, s)}>
       <strong>Bet {s.toUpperCase()}</strong>
-      <span>{market ? `${xlm(BET)} pays ${about(pays(market, s))} XLM now` : `${xlm(BET)} XLM`}</span>
+      <span>
+        {market ? `${xlm(BET)} pays ${about(pays(market, s))} XLM now` : `${xlm(BET)} XLM`}
+      </span>
     </Button>
   );
   return (
@@ -76,7 +78,11 @@ export function ContestRow({
           <span>{about(due)} XLM</span>
         </Button>
       ) : is === "WAIT" && out ? (
-        <Button className="button button-line next-bet" off={busy} onClick={() => deeds.settle(record.id)}>
+        <Button
+          className="button button-line next-bet"
+          off={busy}
+          onClick={() => deeds.settle(record.id)}
+        >
           <strong>Settle</strong>
           <span>Anyone can</span>
         </Button>

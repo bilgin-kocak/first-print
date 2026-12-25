@@ -13,7 +13,11 @@ export default defineConfig({
       {
         test: {
           name: "node",
-          include: ["packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.ts", "scripts/**/*.test.ts"],
+          include: [
+            "packages/*/test/**/*.test.ts",
+            "apps/*/test/**/*.test.ts",
+            "scripts/**/*.test.ts",
+          ],
           exclude: ["apps/web/**", "**/node_modules/**"],
           testTimeout: 60_000,
         },
