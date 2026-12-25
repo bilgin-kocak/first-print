@@ -39,7 +39,7 @@ export function effectiveStatus(v: PolicyVintage, now: bigint): Status {
 }
 
 /** The non-voided record for `label`, if any (at most one exists). */
-export function liveVintage(view: PeriodView, label: string): PolicyVintage | undefined {
+function liveVintage(view: PeriodView, label: string): PolicyVintage | undefined {
   return view.vintages.find((v) => v.status !== "Voided" && v.label === label);
 }
 

@@ -56,5 +56,3 @@ export function extractReleaseFromHtml(html: string): ReleaseFigures {
     x.ok ? { ok: true, extraction: { ...x.extraction, extractor, title } } : x;
   return { growth: fromPage(r.growth, BEA_GDP_HTML_EXTRACTOR_ID), prices: fromPage(r.prices, BEA_PCE_HTML_EXTRACTOR_ID) };
 }
-
-export const extractGdpFromHtml = (html: string): ExtractResult => extractReleaseFromHtml(html).growth;

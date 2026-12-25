@@ -40,7 +40,7 @@ export function* xdrRecords(buf: Uint8Array): Generator<Uint8Array> {
   }
 }
 
-export async function fetchArchiveFile(archive: string, kind: ArchiveKind, checkpoint: string): Promise<Uint8Array> {
+async function fetchArchiveFile(archive: string, kind: ArchiveKind, checkpoint: string): Promise<Uint8Array> {
   const url = `${archive}/${archivePath(kind, checkpoint)}`;
   const res = await fetchWithRetry(url, { timeoutMs: 120_000 });
   if (!res.ok) throw new HttpError(url, res.status, await res.text());

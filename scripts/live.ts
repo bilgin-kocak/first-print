@@ -56,7 +56,7 @@ const root = repoRoot();
 const XLM = 10_000_000n;
 
 /** The live market (PLAN §3 M2). SECOND printed 4.3; does THIRD hold at or above it? */
-export const THIRD_MARKET: MarketSpec = {
+const THIRD_MARKET: MarketSpec = {
   name: "us-gdp-2026q3-third-gte-4.3",
   question: "Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?",
   series: AWAITED.series,

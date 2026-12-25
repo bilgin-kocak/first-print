@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { extractGdpFromHtml, extractReleaseFromHtml, htmlToText } from "../src/extract-html";
+import { extractReleaseFromHtml, htmlToText } from "../src/extract-html";
 
 const root = join(__dirname, "../../..");
 const json = <T>(rel: string) => JSON.parse(readFileSync(join(root, rel), "utf8")) as T;
@@ -19,6 +19,8 @@ const page = (parts: Partial<Record<"embargo" | "title" | "body" | "after", stri
 quarter of 2026 (July, August, and September).</p>${parts.body ?? ""}</div>
 <div id="menu1">${parts.after ?? ""}</div></body></html>`;
 
+const growthIn = (html: string) => extractReleaseFromHtml(html).growth;
+
 describe("BEA's web pages", () => {
   it.each(pages.map((p) => [p.file, p] as const))("%s gives the PDF's figures", (_file, p) => {
     const { growth: r, prices } = extractReleaseFromHtml(readFileSync(join(root, "fixtures/bea-html", p.file), "utf8"));
@@ -35,7 +37,7 @@ describe("BEA's web pages", () => {
   });
 
   it("reads one release with its own title and release number", () => {
-    const r = extractGdpFromHtml(page());
+    const r = growthIn(page());
     expect(r.ok && r.extraction).toMatchObject({
       label: "SECOND",
       value: 43n,
@@ -49,31 +51,31 @@ describe("refusals (fail closed)", () => {
   const headline = "<p>Real gross domestic product (GDP) increased at an annual rate of 3.4 percent in the third quarter of 2026.</p>";
 
   it("refuses a page with no release, or with two", () => {
-    expect(extractGdpFromHtml("<html><h1>Page not found</h1></html>")).toEqual({ ok: false, reason: "expected one release on the page, found 0" });
-    expect(extractGdpFromHtml(page() + page())).toEqual({ ok: false, reason: "expected one release on the page, found 2" });
+    expect(growthIn("<html><h1>Page not found</h1></html>")).toEqual({ ok: false, reason: "expected one release on the page, found 0" });
+    expect(growthIn(page() + page())).toEqual({ ok: false, reason: "expected one release on the page, found 2" });
   });
 
   it("refuses a page whose release has no end, or more than one", () => {
-    expect(extractGdpFromHtml(page().replace('id="menu1"', ""))).toEqual({ ok: false, reason: "expected one end of the release, found 0" });
-    expect(extractGdpFromHtml(page({ after: '<div id="menu1">' }))).toEqual({ ok: false, reason: "expected one end of the release, found 2" });
+    expect(growthIn(page().replace('id="menu1"', ""))).toEqual({ ok: false, reason: "expected one end of the release, found 0" });
+    expect(growthIn(page({ after: '<div id="menu1">' }))).toEqual({ ok: false, reason: "expected one end of the release, found 2" });
   });
 
   it("refuses a second title or a second headline", () => {
-    expect(extractGdpFromHtml(page({ body: "<h1>GDP (Third Estimate), 3rd Quarter 2026</h1>" }))).toEqual({ ok: false, reason: "expected one title, found 2" });
-    expect(extractGdpFromHtml(page({ body: headline }))).toEqual({ ok: false, reason: "expected one headline sentence, found 2" });
+    expect(growthIn(page({ body: "<h1>GDP (Third Estimate), 3rd Quarter 2026</h1>" }))).toEqual({ ok: false, reason: "expected one title, found 2" });
+    expect(growthIn(page({ body: headline }))).toEqual({ ok: false, reason: "expected one headline sentence, found 2" });
   });
 
   it("applies the PDF's rules to the title and the embargo line", () => {
-    expect(extractGdpFromHtml(page({ title: "GDP (Second Estimate), 2nd Quarter 2026" }))).toEqual({
+    expect(growthIn(page({ title: "GDP (Second Estimate), 2nd Quarter 2026" }))).toEqual({
       ok: false,
       reason: "headline quarter Q3 2026 != title quarter Q2 2026",
     });
-    expect(extractGdpFromHtml(page({ embargo: "" }))).toEqual({ ok: false, reason: "expected one embargo line on page 1, found 0" });
+    expect(growthIn(page({ embargo: "" }))).toEqual({ ok: false, reason: "expected one embargo line on page 1, found 0" });
   });
 
   it("ignores text outside the release and in scripts, styles and comments", () => {
     const hidden = `<script>"${headline}"</script><style>/* ${headline} */</style><!-- ${headline} -->`;
-    const r = extractGdpFromHtml(page({ body: hidden, after: headline }));
+    const r = growthIn(page({ body: hidden, after: headline }));
     expect(r.ok && r.extraction.value).toBe(43n);
   });
 

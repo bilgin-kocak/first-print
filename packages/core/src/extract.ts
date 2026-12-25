@@ -61,10 +61,10 @@ export interface ReleaseFigures {
 }
 export type ReleaseFigure = keyof ReleaseFigures;
 
-export const HEADLINE_RE =
+const HEADLINE_RE =
   /Real gross domestic product \(GDP\) (increased|decreased) at an annual rate of (\d+\.\d) percent in the (first|second|third|fourth) quarter of (\d{4})/g;
 /** The sentence on PCE prices with the one before it, which names the quarter. */
-export const PRICES_RE =
+const PRICES_RE =
   /The price index for gross domestic purchases (?:increased|decreased) \d+\.\d percent in the (first|second|third|fourth) quarter, (?:[^.]|\.\d)*\. The personal consumption expenditures \(PCE\) price index (increased|decreased) (\d+\.\d) percent\b/g;
 const PRICES_NAME_RE = /The personal consumption expenditures \(PCE\) price index\b/g;
 const TITLE_LABEL_RE = /\((Advance|Second|Third|Initial|Updated) Estimate\)/g;

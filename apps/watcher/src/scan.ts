@@ -13,7 +13,7 @@ import { accountHistory, type HorizonRoot, type TransactionWithOps } from "./hor
 import { fetchJson } from "./http";
 import { paths, readJson, writeJson, type ArchivePostingsFile, type PostingsFile } from "./fixtures";
 
-export const POSTING_RULE =
+const POSTING_RULE =
   "successful AND source_account = account AND memo_type = hash AND every operation is a payment from the account to itself";
 
 type NonOfficial = PostingsFile["account_sourced_non_official"][number];

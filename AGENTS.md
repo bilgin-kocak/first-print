@@ -70,8 +70,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, a few seconds. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in them, the quoted evidence and the web app (jsdom).
 
 ```
- Test Files  66 passed (66)
-      Tests  1085 passed (1085)
+ Test Files  71 passed (71)
+      Tests  1133 passed (1133)
 ```
 
 ### `pnpm test:rust`
@@ -176,7 +176,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 
 | Command | What it does |
 |---|---|
-| `pnpm fp markets` | Lists the live deployment's five markets with their state read from chain. `--deployment deployments/testnet.json` lists your `pnpm demo` run's five. |
+| `pnpm fp markets` | Lists the live deployment's five markets with their state on chain and the oracle's current answer to each question. It works that answer out a second time from the oracle's records (`packages/core/src/policy.ts`) and exits with 1 if the two differ. `--deployment deployments/testnet.json` lists your `pnpm demo` run's five. |
 | `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim on your own `pnpm demo` run (`deployments/testnet.json`), signing with its keys in `.keys/`. The demo already settles and claims its markets, so a repeat call is refused by the contract. |
 | `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the attempts to cheat are simulated calls of the contracts. Only "Open the market", "Send it anyway" and the buttons on the next figures (bet, settle, collect) send transactions, on testnet, from accounts the browser makes (PLAN C19, C28, C33). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |

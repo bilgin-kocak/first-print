@@ -38,7 +38,7 @@ export async function downloadPdf(url: string): Promise<DownloadedPdf> {
 const GDP_PDF_HREF = /\/sites\/default\/files\/\d{4}-\d{2}\/gdp\dq\d{2}-[a-z0-9]+\.pdf/g;
 
 /** Absolute URLs of GDP news-release PDFs linked from an HTML page (deduplicated, in page order). */
-export function findGdpPdfLinks(html: string): string[] {
+function findGdpPdfLinks(html: string): string[] {
   const seen = new Set<string>();
   for (const m of html.matchAll(GDP_PDF_HREF)) seen.add(`${BEA_BASE}${m[0]}`);
   return [...seen];
