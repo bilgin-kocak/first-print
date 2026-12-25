@@ -1,7 +1,8 @@
 # First Print — Implementation Plan
 
 Companion to [`SPEC.md`](SPEC.md). The spec says *what* to build. This file records what was checked before building, the decisions that fill gaps in the spec, and the order of work.
-Written 2026-12-20. All times are **UTC** unless marked otherwise.
+
+Only §3, the decisions, is kept up to date. The rest is the plan as it was made on Dec 20 to 22, 2026, before most of the code existed. All times are **UTC** unless marked otherwise.
 
 ---
 
@@ -28,7 +29,7 @@ Everything below was checked from this environment on 2026-12-20 with the comman
 | §1 testnet on Protocol 30 | ✅ | RPC 30.0.1, protocol 30. Docs say no testnet reset is scheduled for the rest of 2026. |
 | §4 native SAC on testnet | ✅ | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Scripts still derive it at runtime. |
 | SDK 30 APIs the design needs | ✅ | Spike passed 22 tests: constructor, multi-field enum variants, `ed25519_verify` (traps on a bad signature), `network_id`, contract strkey bytes, Symbol bytes via `SymbolStr`, `#[contractevent]`, TTL, cross-contract calls, SAC, proptest. Both contracts built with `stellar contract build`. |
-| Hackathon rules (§1) | ✅ mostly | Confirmed from secondary sources (the DoraHacks page sits behind a bot challenge): 30/25/25/20 scoring, judges build and run and check on-chain refs, public repo + README + testnet/mainnet contract IDs or tx hashes required, video optional, no required tech, deadline **Dec 29 20:00 UTC**. Not found anywhere: a rule on AI tools or AGENTS.md. Please read the official rules page in a browser once. |
+| Hackathon rules (§1) | ✅ mostly | Confirmed from secondary sources (the DoraHacks page sits behind a bot challenge): 30/25/25/20 scoring, judges build and run and check on-chain refs, public repo + README + testnet/mainnet contract IDs or tx hashes required, video optional, no required tech, deadline **Dec 29 20:00 UTC**. |
 
 ### Tooling facts that change how things are built
 - `stellar contract build` is required. soroban-sdk 30 refuses a plain `cargo build --target wasm32v1-none`. Deploy the optimized `--out-dir` wasm.
@@ -67,13 +68,13 @@ Everything below was checked from this environment on 2026-12-20 with the comman
 
 ---
 
-## 2. Open decisions for the repo owner
+## 2. Decisions by the repo owner
 
-1. **Where the live testnet keys live from Dec 22 to Dec 28. Decided: GitHub Actions secrets (Dec 20).** One repository secret, `FP_MASTER_SEED` (32 random bytes as 64 hex), from which every role key is derived: `seed(role) = HMAC-SHA256(master, "first-print/v1/key/" + role)` for admin, attestor-0..2, bettor-yes, bettor-no and challenger. Testnet only. The owner sets the secret; this session cannot (its proxy refuses the GitHub Actions API), and it never sees the value.
-   `.github/workflows/live.yml` runs when a push changes `ops/live/request.json` (`probe`, `bootstrap`, `status`; `watch` comes with M3). It builds the contracts with the pinned Stellar CLI, runs `pnpm live <action>`, and commits `deployments/testnet-live.json`, the run log and `ops/live/last-run.json` back to the branch, also on failure. Every step is idempotent, so a failed run is rerun rather than repaired by hand.
-2. **Merging to `main`.** Scheduled workflows run only from the default branch, so the live workflow is push-triggered on the `claude/…` branch instead, and the 30.5 h watch window is covered by chained jobs of up to 6 h. Until told otherwise, work is pushed to that branch only.
-3. **Who builds `apps/web` (M5).** The spec assigns it to Codex. If Codex isn't used, it is built here after M4.
-4. **Repo visibility.** It must be public before submission (you said you'll handle it).
+1. **Where the live testnet keys live: GitHub Actions secrets (Dec 20).** One repository secret, `FP_MASTER_SEED` (32 random bytes as 64 hex), from which every role key is derived: `seed(role) = HMAC-SHA256(master, "first-print/v1/key/" + role)` for admin, attestor-0..2, bettor-yes, bettor-no and challenger. Testnet only. The owner set the secret.
+   `.github/workflows/live.yml` runs when a push changes `ops/live/request.json`; the top of the file lists the actions. It builds the contracts with the pinned Stellar CLI, runs `pnpm live <action>`, and commits `deployments/testnet-live.json`, the run log and `ops/live/last-run.json` back to the branch, also on failure. Every step is idempotent, so a failed run is rerun rather than repaired by hand.
+2. **Branches: work on `main` (Dec 21).** The live and watch workflows start from pushes to `main`. The watch window is longer than a job may run, so chained jobs of up to 6 h cover it.
+3. **Who builds `apps/web` (M5).** The spec assigns it to Codex. It was built here instead.
+4. **Repo visibility: public.**
 
 ---
 
@@ -135,13 +136,13 @@ Every milestone follows the same loop: write failing tests for each error path �
 
 **M1 — oracle.** Cargo workspace (`crates/fp-types`, `contracts/oracle`), `rust-toolchain.toml`, release profile from the Stellar template, locked soroban crates. fp-types: types, errors, claim encoder, `effective_status`, policy resolution, `OracleInterface` client trait. Oracle: the functions in §5.1 with the C-decisions above, `#[contractevent]` events, TTL bumps. Tests first: one per error, a bad signature traps, policy table cases, TTL asserted, events asserted, auth tree asserted. Golden vectors: deterministic **test-only** keys from a public seed, `fixtures/vectors/claims.json` written by a Rust test, and TS (`packages/core/claim.ts`, `policy.ts`) reproducing bytes, hash and signature. Done when `stellar contract build` succeeds.
 
-**M2 — market + deploy + live market.** Market contract with the C12 rules and proptest payout properties. `packages/bindings` generated from the wasm. `scripts/setup-testnet` (keys into `FP_KEYS_DIR`, friendbot), `scripts/deploy --live|--demo` (upload, deploy, register series, write deployments JSON with every tx hash), `scripts/open-live-market` ("Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?": Label THIRD, Gte 43, closes 2026-12-23T13:29Z, resolve_by 2026-12-28T12:00Z, two bets). The live oracle also gets Q3 ADV + SECOND through the real pipeline, using pieces of M3 brought forward.
+**M2 — market + deploy + live market.** Market contract with the C12 rules and proptest payout properties. `packages/bindings` generated from the wasm. `packages/chain` (keys, friendbot, upload, deploy, register series, a deployment file with every tx hash) behind `pnpm live` and `pnpm demo`. The live market ("Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?": Label THIRD, Gte 43, closes 2026-12-23T13:29Z, resolve_by 2026-12-28T12:00Z, two bets) opens with `pnpm live open-market`. The live oracle also gets Q3 ADV + SECOND through the real pipeline, using pieces of M3 brought forward.
 
 **M3 — pipeline + live capture.** `attest` (N local keys), `propose` (bindings, explorer link), `watch` (60 s cursor poll + SSE reconnects, dedupe by hash, re-fetch with ETag/Last-Modified on a hash mismatch because BEA re-uploads 16 min – 3 h after release), `fp verify <tx|date>` (Horizon or fixture memo, BEA or fixture PDF, extract, compare every signed field with the oracle; exits 0 or 1), `fp scan|markets|settle|claim`. Live run per §5.
 
 **M4 — demo.** `pnpm demo`: fresh demo deployment; propose Q3 ADV/SECOND (and Q1 2026 for the bonus); Markets A (FirstPrint, Gt 40 → NO) and B (Label SECOND → YES); tamper cases (edited PDF hash ≠ memo, re-proposing ADV → `LabelExists`, one signature → `ThresholdNotMet`, challenge → Market C on Q2 2026 ADV voids and refunds); a summary table of explorer links written to `deployments/testnet.json`. `pnpm demo:local` runs the same on `stellar container start local`.
 
-**M5 — web.** Vite + React, read-only apart from C19. Series timeline, version cards with "Verify in your browser" (fixture PDF → `crypto.subtle` vs. the Horizon memo), markets, tamper panel. Static deploy.
+**M5 — web.** Vite + React, read-only apart from C19, C28 and C33. Series timeline, version cards with "Verify in your browser" (fixture PDF → `crypto.subtle` vs. the Horizon memo), markets, tamper panel. Static deploy.
 
 **M6 — hardening.** proptest for payouts and policy invariants, a cargo-fuzz target (nightly, non-blocking), CI (fmt, clippy, cargo test, `stellar contract build`, lint, test, `verify:fixtures`; optional local-network e2e), a cost report from simulation resources, and the US_PAYEMS_CHG attested-only series (ALFRED vintages, C18).
 
@@ -167,7 +168,7 @@ Every milestone follows the same loop: write failing tests for each error path �
 | BEA re-uploads the PDF after Commerce hashes it | Medium (seen 3× in 2026) | Store every downloaded version with ETag; retry; refuse on mismatch |
 | Keys lost between Dec 22 and Dec 28 | High in a cloud container | Decision 1 |
 | Testnet entries archived during judging | High without bumps | C11 TTL policy; measured at about 120 days after the last write |
-| pdfjs text layout differs on the Dec 23 PDF | Low–medium | Golden tests on 17 PDFs; fail closed; extract manually and propose only with matching output |
+| pdfjs text layout differs on the Dec 23 PDF | Low–medium | Golden tests on every committed PDF; fail closed; extract manually and propose only with matching output |
 | Dependency drift (30.1.0, 17.5.0, TS 7) | Medium | Exact pins, lockfiles, `--locked` |
 | Testnet reset | Low (none scheduled in 2026) | Scripts redeploy from scratch |
 | Judges' machine lacks the CLI or wasm target | Medium | `rust-toolchain.toml` with the target; AGENTS.md install lines; `verify:fixtures` and tests work offline |
