@@ -23,11 +23,12 @@ export interface HorizonRoot {
   history_latest_ledger: number;
 }
 
-/** Follow `_links.next` until an empty page. `maxPages` guards against runaway loops. */
+/** Follow `_links.next` until an empty page. Throws after `maxPages`, because a part of the answer could mislead. */
 export async function paginate<T>(firstUrl: string, maxPages = 500): Promise<T[]> {
   const out: T[] = [];
   let url: string | undefined = firstUrl;
-  for (let i = 0; url && i < maxPages; i++) {
+  for (let i = 0; url; i++) {
+    if (i === maxPages) throw new Error(`more than ${maxPages} pages at ${firstUrl}`);
     const page: Page<T> = await fetchJson<Page<T>>(url);
     const records = page._embedded.records;
     if (records.length === 0) break;

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMMERCE_ACCOUNT, sha256Hex } from "@first-print/core";
-import { PdfMatcher, expectedGdpPdfUrls, officialPostingsSince, repoRoot } from "../src/index";
+import { PdfMatcher, expectedGdpPdfUrls, officialPostingsSince, paginate, repoRoot } from "../src/index";
 
 const H = "https://horizon.test";
 const OTHER = "GDM2UBYCTDJ7LBBNLWU5XTNNIR6GIQW7KXJTPBWOTMFECHF5YJAE3JTH";
@@ -70,6 +70,19 @@ describe("officialPostingsSince", () => {
     expect(rejected).toEqual([]);
     expect(fetched.some((u) => u.includes("s".repeat(64)) || u.includes("t".repeat(64)))).toBe(false);
     expect(fetched.some((u) => u.includes("a".repeat(64)))).toBe(false);
+  });
+
+  it("fails when there is more spam than it can look behind", async () => {
+    let pages = 0;
+    vi.stubGlobal("fetch", async () => {
+      pages++;
+      const records = [tx("s".repeat(64), "2026-12-23T17:00:00Z", { source_account: OTHER })];
+      return json({ _embedded: { records }, _links: { next: { href: `${H}/accounts/x/transactions?cursor=${pages}` } } });
+    });
+    const search = officialPostingsSince(H, "2026-12-23T00:00:00Z", { maxPages: 3 });
+    await expect(search).rejects.toThrow(`more than 600 transactions on ${COMMERCE_ACCOUNT} since 2026-12-23T00:00:00Z`);
+    expect(pages).toBe(3);
+    await expect(paginate(`${H}/anything`, 2)).rejects.toThrow(`more than 2 pages at ${H}/anything`);
   });
 });
 

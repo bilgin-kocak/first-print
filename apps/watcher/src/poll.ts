@@ -17,10 +17,14 @@ interface TxPage {
   _links: { next?: { href: string } };
 }
 
+const PAGE = 200;
+
 /**
  * Official postings created at or after `since`, oldest first. Only
  * transactions the account sent with a hash memo can qualify, so operations
  * are fetched for those alone; the spam the account receives is skipped.
+ * Anybody can send it more spam than `maxPages` holds. That throws, because a
+ * posting may be behind it.
  */
 export async function officialPostingsSince(
   horizon: string,
@@ -32,8 +36,10 @@ export async function officialPostingsSince(
   if (!Number.isFinite(sinceMs)) throw new Error(`bad timestamp ${since}`);
   const postings: OfficialPosting[] = [];
   const rejected: Array<{ tx_hash: string; reason: string }> = [];
-  let url: string | undefined = `${horizon}/accounts/${account}/transactions?order=desc&limit=100&include_failed=false`;
-  for (let page = 0; url && page < (opts.maxPages ?? 50); page++) {
+  const maxPages = opts.maxPages ?? 100;
+  let url: string | undefined = `${horizon}/accounts/${account}/transactions?order=desc&limit=${PAGE}&include_failed=false`;
+  for (let page = 0; url; page++) {
+    if (page === maxPages) throw new Error(`more than ${maxPages * PAGE} transactions on ${account} since ${since}`);
     const p: TxPage = await fetchJson<TxPage>(url);
     const records = p._embedded.records;
     if (records.length === 0) break;
