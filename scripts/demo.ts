@@ -149,6 +149,7 @@ async function main() {
 
   section("3", "Two identical questions, two settlement policies; bets placed before any value is on chain");
   const t0 = now();
+  // Two minutes from here: the last of these bets lands after half a minute, or later on a busy network.
   const closes = BigInt(t0 + 120);
   const q = "Was Q3 2026 real GDP growth above 4.0%?";
   const bets = (yes: bigint, no: bigint): MarketSpec["bets"] => [
@@ -199,7 +200,8 @@ async function main() {
 
   section("3c", "The question whose number was cancelled: Q3 2025, under both policies");
   const q25 = "Was Q3 2025 real GDP growth above 4.0%?";
-  const base25 = { ...base, series: Q3_2025, period: 20253, cmp: "Gt" as const, threshold: 40n, bets: bets(50n, 50n) };
+  const closes25 = BigInt(now() + 120);
+  const base25 = { ...base, series: Q3_2025, period: 20253, cmp: "Gt" as const, threshold: 40n, bettingClosesAt: closes25, bets: bets(50n, 50n) };
   const named = await open("3c", { ...base25, name: "D-cancelled-estimate", question: `${q25} (advance estimate)`, policy: { tag: "Label", values: ["ADV"] } });
   await open("3c", { ...base25, name: "E-first-print-2025", question: `${q25} (first print)`, policy: { tag: "FirstPrint", values: undefined } });
 
@@ -230,7 +232,7 @@ async function main() {
     step("4a", "Edited copy of gdp3q26-2nd.pdf (one byte)", `refused: sha256 ${sha256Hex(edited).slice(0, 16)}… matches no Commerce memo (the Nov 25 memo is ${sha256Hex(second).slice(0, 16)}…)`);
   }
 
-  await waitUntil(Number(closes), "for betting to close before any value is proposed");
+  await waitUntil(Number(closes), "for betting on 2026 to close before any of its values is proposed");
   const oracle = oracleClient(net, oracleId, keys.keypair("admin"));
 
   section("5", "Government-anchored values, proposed through the full pipeline");
@@ -262,6 +264,7 @@ async function main() {
   }
 
   section("5b", "Q3 2025: BEA cancelled the advance estimate and published an initial one instead");
+  await waitUntil(Number(closes25), "for betting on Q3 2025 to close too");
   const { record: skipTx } = await send(net, "skip Q3 2025 ADV", oracle.skip_label({ series: Q3_2025, period: 20253, label: "ADV" }));
   file.record(skipTx);
   step("5b", "The admin marks the Q3 2025 advance estimate as cancelled", "skipped: the oracle answers Unavailable for it", skipTx);
