@@ -1,4 +1,4 @@
-import { SERIES, blsReleaseTime } from "@first-print/core";
+import { MONTHS, SERIES, blsReleaseTime, formatQuarterPeriod } from "@first-print/core";
 import { repoRoot } from "@first-print/watcher";
 import { describe, expect, it } from "vitest";
 import { loadSchedule, nextMarkets } from "./next-markets";
@@ -51,6 +51,14 @@ describe("the markets on the next figures", () => {
       "2027-02-04T13:30:00.000Z",
       "2027-03-04T13:30:00.000Z",
     ]);
+  });
+
+  it("names the period that it asks about", () => {
+    const named = (period: number) =>
+      period > 100_000
+        ? `${MONTHS[(period % 100) - 1]} ${Math.floor(period / 100)}`
+        : formatQuarterPeriod(period);
+    for (const s of specs) expect(s.question).toContain(named(s.period));
   });
 
   it("stakes the same on both sides, so the odds start even", () => {

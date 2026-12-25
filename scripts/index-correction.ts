@@ -3,6 +3,7 @@
  * 2000, and what its bonds and its pensions, which both follow that index, did about it. Every
  * number is read out of the sentence quoted next to it. Refuses sources that don't say it.
  */
+import { MONTHS } from "@first-print/core";
 import { htmlToText } from "@first-print/core/extract-html";
 import { sentence } from "./market-evidence";
 import type { Page, Paper, Quote } from "./storm-bond";
@@ -47,21 +48,6 @@ const PAYMENT = {
     "The headline, as a web search lists it. ssa.gov answers scripted downloads with 403, so `pnpm fetch:evidence` doesn't read this page.",
 };
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
 /** "September 28, 2000", or with the month cut short as in "Dec. 21, 2000", as 2000-09-28. */
 function day(text: string, before: RegExp): string {
   const [, month, date, year] =
@@ -71,14 +57,14 @@ function day(text: string, before: RegExp): string {
   return `${year}-${String(m).padStart(2, "0")}-${date.padStart(2, "0")}`;
 }
 
-/** One index in each month of 1999, as published and as it should have been. */
-function months(bulletin: string): Array<{ month: string; published: string; correct: string }> {
-  return MONTHS.map((month) => {
+/** One index in each month of 1999, as published and as it should have been. January is 1. */
+function months(bulletin: string): Array<{ month: number; published: string; correct: string }> {
+  return MONTHS.map((name, i) => {
     const row = new RegExp(
-      `${month}\\s+(\\d{3}\\.\\d)\\s+(\\d{3}\\.\\d)\\s+\\d{3}\\.\\d\\s+\\d{3}\\.\\d`,
+      `${name}\\s+(\\d{3}\\.\\d)\\s+(\\d{3}\\.\\d)\\s+\\d{3}\\.\\d\\s+\\d{3}\\.\\d`,
     ).exec(bulletin);
-    if (!row) throw new Error(`the bulletin's table has no ${month}`);
-    return { month, published: row[1]!, correct: row[2]! };
+    if (!row) throw new Error(`the bulletin's table has no ${name}`);
+    return { month: i + 1, published: row[1]!, correct: row[2]! };
   });
 }
 
@@ -93,8 +79,7 @@ export function toIndexCorrection(s: IndexCorrectionSources, retrievedAt: string
   });
   // The increase rests on the average of the third quarter.
   const wrong = months(bulletin).filter(
-    (m) =>
-      MONTHS.indexOf(m.month) >= 6 && MONTHS.indexOf(m.month) <= 8 && m.published !== m.correct,
+    (m) => m.month >= 7 && m.month <= 9 && m.published !== m.correct,
   );
   if (wrong.length !== 1)
     throw new Error(`expected one wrong month in the third quarter of 1999, not ${wrong.length}`);
@@ -115,7 +100,7 @@ export function toIndexCorrection(s: IndexCorrectionSources, retrievedAt: string
     retrieved_at: retrievedAt,
     index: {
       name: "CPI-W",
-      month: `1999-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}`,
+      month: `1999-${String(month).padStart(2, "0")}`,
       published,
       correct,
     },
