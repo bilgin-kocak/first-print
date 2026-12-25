@@ -10,6 +10,8 @@ It runs on Stellar testnet. In this version one developer holds every key, and a
 
 [![One question, two official answers: the first print of 3.4% settles NO, the second estimate of 4.3% settles YES](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
 
+**[Watch the 90-second demo](https://youtu.be/Be2tVrXFwQE)** ([every scene, and where to check it](docs/DEMO.md)), or try it yourself:
+
 **[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
 
 The first three run against the live contracts from your browser, and you need no wallet.
@@ -328,7 +330,7 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 ## How this was built
 
 - **When.** The code was written from Dec 20, 2026 for Stellar Hacks: Full Orbit. The git history is the record.
-- **AI assistance.** It was written with an AI coding assistant (Claude Code), working from [docs/SPEC.md](docs/SPEC.md) and [docs/PLAN.md](docs/PLAN.md).
+- **AI assistance.** It was written with an AI coding assistant (Claude Code), working from [docs/SPEC.md](docs/SPEC.md) and [docs/PLAN.md](docs/PLAN.md). The voice in the demo video is synthetic.
 - **Third-party libraries.** Rust: `soroban-sdk`, plus `proptest`, `ed25519-dalek`, `sha2` and `libfuzzer-sys` for tests. TypeScript: `@stellar/stellar-sdk`, `pdfjs-dist`, `@noble/hashes`, `@noble/curves` and `commander`. Web: React and Vite. Tests: Vitest and Testing Library.
 
 ## License
