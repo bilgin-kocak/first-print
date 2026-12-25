@@ -2,12 +2,11 @@ import type { CSSProperties, ReactNode } from "react";
 import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import current from "../../../../fixtures/markets/gdp-q3-2026.json";
-import june from "../../../../fixtures/markets/jobs-june-2025.json";
 import kalshiTotals from "../../../../fixtures/markets/kalshi-totals.json";
 import guide from "../../../../fixtures/rules/bls-price-adjustment.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
-import { BONDS, KALSHI_CONTRACTS, POLYMARKET } from "../demand";
+import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, POLYMARKET } from "../demand";
 import { Ext, Fold, Stamp } from "./ui";
 
 interface Rule {
@@ -53,6 +52,17 @@ function rules(): Rule[] {
       policy: <code>FirstPrint</code>,
     },
     {
+      size: KALSHI_TERMS.share,
+      who: `of everything traded on Kalshi: ${KALSHI_TERMS.contracts} contracts on sports, crypto prices, elections, the weather and more`,
+      words: `“${KALSHI_TERMS.sentence}”`,
+      source: { href: KALSHI_TERMS.largest, name: "Kalshi’s terms for crypto prices" },
+      policy: (
+        <>
+          <code>AsOf(date)</code>, with the contract’s end as the date
+        </>
+      ),
+    },
+    {
       size: `${name_a_version} of ${indices}`,
       who: "index names for inflation swaps say which figure they follow",
       words: `“${index(pair.non_revised.name)}” is one index. “${index(pair.revised.name)}” is another.`,
@@ -69,13 +79,6 @@ function rules(): Rule[] {
       words: `“${current.kalshi.rule}”`,
       source: { href: current.kalshi.source_url, name: "Kalshi API record" },
       policy: <code>Label(ADV)</code>,
-    },
-    {
-      size: KALSHI_CONTRACTS.jobs,
-      who: `contracts on ${kalshiTotals.payrolls.own_report.markets} Kalshi jobs markets`,
-      words: `“${june.growth.rule}”`,
-      source: { href: june.growth.source_url, name: "Kalshi API record" },
-      policy: <code>FirstPrint</code>,
     },
     {
       size: POLYMARKET.volume,

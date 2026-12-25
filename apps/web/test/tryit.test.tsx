@@ -107,15 +107,15 @@ describe("Hero", () => {
     expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual(["3.4%", "4.3%"]);
   });
 
-  it("says what a version was worth to a market, a storm bond and the US Treasury, each with a link to its story", () => {
+  it("says how often the version decides and how much already names one, each with a link to its story", () => {
     const { container } = render(<Hero deployments={[]} />);
     const stakes = [...container.querySelectorAll<HTMLElement>(".stakes li")];
     expect(stakes.map((li) => li.textContent)).toEqual([
       "30 of 44 US jobs reports were followed by a figure that changes an answer Kalshi had already paid.",
-      "$50 million was the difference between two official pressures of one hurricane, for Mexico’s storm bond.",
+      "98.8% of everything traded on Kalshi, sports and crypto included, is under terms that leave out later revisions.",
       "$2.19 trillion of US inflation-protected bonds say which version they pay on, in a sentence of their terms.",
     ]);
-    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual(["#often", "#cases", "#rules"]);
+    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual(["#often", "#by-hand", "#rules"]);
   });
 
   it("says on the first screen that this is a testnet, and that its two markets are our own tests", () => {

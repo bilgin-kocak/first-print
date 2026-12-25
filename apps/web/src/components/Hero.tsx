@@ -1,8 +1,7 @@
-import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
 import { jobs } from "../../../../fixtures/markets/revised-answers.json";
 import { REPO_URL, commerceTx, explorer } from "../config";
 import { GDP, LABEL_NAMES, periodName, scaled, xlm, type Deployment } from "../data";
-import { BONDS } from "../demand";
+import { BONDS, KALSHI_TERMS } from "../demand";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { closingSwap, paidNotes } from "./Notes";
 import { Ext, Stamp, day } from "./ui";
@@ -93,8 +92,8 @@ export function Hero({ deployments, betting }: { deployments: readonly Deploymen
           US jobs reports were followed by a figure that changes an answer <a href="#often">Kalshi had already paid</a>.
         </li>
         <li>
-          <strong>${bond.usd_millions - bond.usd_millions_paid} million</strong> was the difference between two official pressures of one
-          hurricane, for <a href="#cases">Mexico’s storm bond</a>.
+          <strong>{KALSHI_TERMS.share}</strong> of everything traded on Kalshi, sports and crypto included, is under terms that{" "}
+          <a href="#by-hand">leave out later revisions</a>.
         </li>
         <li>
           <strong>{BONDS}</strong> of US inflation-protected bonds say which version they pay on, in <a href="#rules">a sentence</a> of

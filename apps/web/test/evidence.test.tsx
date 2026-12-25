@@ -102,9 +102,9 @@ describe("Rules", () => {
     expect(rows[1]).toContain("A fund that tracks them is already a token on Stellar mainnet: WisdomTree TIPS Digital Fund, with 285 approved accounts.");
     const fund = screen.getByRole("link", { name: "WisdomTree TIPS Digital Fund" });
     expect(fund.getAttribute("href")).toBe("https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD");
-    expect(rows[2]).toMatch(/^67 of 73index names.*Non-revised Consumer Price Index” is one index.*-Revised Consumer Price Index” is another/);
-    expect(rows[3]).toMatch(/^14\.6 millioncontracts on 206 Kalshi GDP markets.*Advance Estimate.*Label\(ADV\)$/);
-    expect(rows[4]).toMatch(/^20\.2 millioncontracts on 441 Kalshi jobs markets.*Monthly Employment Situation Report for the month of June 2025.*FirstPrint$/);
+    expect(rows[2]).toMatch(/^98\.8%of everything traded on Kalshi: 268\.5 billion contracts on sports.*“Revisions to the Underlying made after Expiration will not be accounted for.*AsOf\(date\), with the contract’s end as the date$/);
+    expect(rows[3]).toMatch(/^67 of 73index names.*Non-revised Consumer Price Index” is one index.*-Revised Consumer Price Index” is another/);
+    expect(rows[4]).toMatch(/^14\.6 millioncontracts on 206 Kalshi GDP markets.*Advance Estimate.*Label\(ADV\)$/);
     expect(rows[5]).toMatch(/^\$8\.6 milliontraded on 18 Polymarket events on US growth, which pay out on chain.*“If the advance estimate is not released/);
     expect(screen.getByText("None of these contracts use First Print.")).toBeTruthy();
   });

@@ -7,7 +7,7 @@ import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
 import { GDP, STORM_DOCS, release, scaled, xlm, type Deployment } from "../data";
-import { BONDS, KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
+import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
 import { askLink } from "../links";
 import { askablePeriods } from "../question";
@@ -113,12 +113,44 @@ function cases(deployments: readonly Deployment[]): Case[] {
   ];
 }
 
+/** The three rules of First Print, each with who writes it into a contract by hand and how much depends on it. */
+function ByHand() {
+  const rules = [
+    { size: BONDS, who: "of US inflation-protected bonds keep the figure they first used, even if it is revised.", policy: "FirstPrint" },
+    { size: KALSHI_CONTRACTS.gdp, who: "contracts on Kalshi’s US growth markets pay on the advance estimate.", policy: "Label(ADV)" },
+    {
+      size: KALSHI_TERMS.share,
+      who: "of everything traded on Kalshi, from sports to crypto, pays on what stood when the contract ended.",
+      policy: "AsOf(date)",
+    },
+  ];
+  return (
+    <div id="by-hand" className="wide-card by-hand" role="group" aria-labelledby="by-hand-h">
+      <div>
+        <h3 id="by-hand-h">People write the same rules by hand</h3>
+        <p>
+          Each is <a href="#rules">a sentence</a> that somebody has to read. On First Print it is a setting that the contract enforces.
+        </p>
+      </div>
+      {rules.map((r) => (
+        <div key={r.policy}>
+          <p className="case-figure">{r.size}</p>
+          <p>{r.who}</p>
+          <p className="by-hand-policy">
+            <code>{r.policy}</code>
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** What the data is for on Stellar, in its foundation's words, and the bonds that are there already (`pnpm fetch:evidence stellar rules`). */
 function OnStellar() {
   const { postings, debt } = stellarDemand;
   const { on_stellar: fund } = tips;
   return (
-    <div className="on-stellar" role="group" aria-labelledby="on-stellar-h">
+    <div className="wide-card on-stellar" role="group" aria-labelledby="on-stellar-h">
       <div>
         <h3 id="on-stellar-h">On Stellar</h3>
         <p>
@@ -183,6 +215,7 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
             </li>
           ))}
         </ul>
+        <ByHand />
         <OnStellar />
         <div className="folds">
           <Evidence deployments={deployments} />

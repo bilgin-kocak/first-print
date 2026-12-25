@@ -38,7 +38,18 @@ describe("Cases", () => {
     expect(links("Bonds linked to growth or inflation")).toEqual(["#note", "#court", "#rules"]);
     expect(links("Storm insurance")).toEqual(["#ask=NHC_LANDFALL_MB/2015220", bond.terms.version.source_url, bond.paid.confirmed.source_url]);
     expect(links("Contracts that follow an index")).toEqual(["#revision"]);
-    for (const id of ["evidence", "court", "rules", "revision"]) expect(document.getElementById(id)).toBeTruthy();
+    for (const id of ["by-hand", "evidence", "court", "rules", "revision"]) expect(document.getElementById(id)).toBeTruthy();
+  });
+
+  it("puts each of the three rules next to who writes it by hand, and how much depends on it", () => {
+    render(<Cases deployments={DEPLOYMENTS} />);
+    const group = screen.getByRole("group", { name: "People write the same rules by hand" });
+    expect([...group.children].slice(1).map((c) => c.textContent)).toEqual([
+      "$2.19 trillionof US inflation-protected bonds keep the figure they first used, even if it is revised.FirstPrint",
+      "14.6 millioncontracts on Kalshi’s US growth markets pay on the advance estimate.Label(ADV)",
+      "98.8%of everything traded on Kalshi, from sports to crypto, pays on what stood when the contract ended.AsOf(date)",
+    ]);
+    expect(within(group).getByRole("link").getAttribute("href")).toBe("#rules");
   });
 
   it("says what is on Stellar already, in words its sources use", () => {

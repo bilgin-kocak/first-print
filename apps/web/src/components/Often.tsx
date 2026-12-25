@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
+import { millions } from "@first-print/core";
 import found from "../../../../fixtures/markets/revised-answers.json";
 import { REPO_URL } from "../config";
-import { millions } from "../demand";
 import { Ext } from "./ui";
 
 interface Tally {
