@@ -1,7 +1,7 @@
 //! Golden vectors (SPEC §5.3, §6.1).
 //!
 //! * `fixtures/vectors/claims.json`: canonical claim bytes, message hash and
-//!   Ed25519 signatures from the deterministic test keys in `test::test_key`.
+//!   Ed25519 signatures from the deterministic keys of `fp_testkit::test_key`.
 //! * `fixtures/vectors/policy.json`: `fp_types::resolve_policy` results over
 //!   hand-written and generated period states.
 //!
@@ -17,8 +17,8 @@ use std::{
 };
 
 use super::*;
-use crate::test::{network_id, test_key};
-use ed25519_dalek::{Signer, SigningKey};
+use ed25519_dalek::Signer;
+use fp_testkit::{network_id, test_key, SigningKey, TESTNET};
 use fp_types::{claim_message, Anchor};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -27,7 +27,6 @@ use soroban_sdk::{
     String as SorobanString,
 };
 
-const TESTNET: &str = "Test SDF Network ; September 2015";
 const PUBNET: &str = "Public Global Stellar Network ; September 2015";
 const STANDALONE: &str = "Standalone Network ; February 2017";
 /// StrKey(contract, sha256("first-print golden vector oracle")).

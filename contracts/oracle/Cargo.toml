@@ -16,6 +16,7 @@ fp-types = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+fp-testkit = { workspace = true }
 ed25519-dalek = { workspace = true }
 proptest = { workspace = true }
 serde = { workspace = true }

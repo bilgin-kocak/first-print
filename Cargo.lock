@@ -860,11 +860,10 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 name = "fp-feed"
 version = "0.1.0"
 dependencies = [
- "ed25519-dalek",
  "fp-oracle",
+ "fp-testkit",
  "fp-types",
  "proptest",
- "sha2",
  "soroban-sdk",
 ]
 
@@ -872,11 +871,10 @@ dependencies = [
 name = "fp-market"
 version = "0.1.0"
 dependencies = [
- "ed25519-dalek",
  "fp-oracle",
+ "fp-testkit",
  "fp-types",
  "proptest",
- "sha2",
  "soroban-sdk",
 ]
 
@@ -894,6 +892,7 @@ name = "fp-oracle"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
+ "fp-testkit",
  "fp-types",
  "proptest",
  "serde",
@@ -909,6 +908,16 @@ dependencies = [
  "fp-note",
  "fp-types",
  "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "fp-testkit"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "fp-types",
+ "sha2",
  "soroban-sdk",
 ]
 

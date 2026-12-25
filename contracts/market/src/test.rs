@@ -3,17 +3,14 @@
 extern crate std;
 
 use super::*;
-use ed25519_dalek::{Signer, SigningKey};
-use fp_types::{
-    canonical_claim, claim_message, Anchor, AttestorSig, SeriesConfig, Tier, VintageInput,
-};
+use fp_testkit::{gov, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET};
+use fp_types::SeriesConfig;
 use proptest::prelude::*;
-use sha2::{Digest, Sha256};
 use soroban_sdk::{
     contract, contractimpl, symbol_short,
     testutils::{Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    vec, BytesN, Event, IntoVal, Vec,
+    vec, Event, IntoVal,
 };
 
 const T0: u64 = 1_797_000_000;
@@ -612,29 +609,19 @@ proptest! {
 // Full flow against the real oracle contract
 // ---------------------------------------------------------------------------
 
-fn test_key(i: u32) -> SigningKey {
-    let seed: [u8; 32] =
-        Sha256::digest(std::format!("first-print test attestor {i}").as_bytes()).into();
-    SigningKey::from_bytes(&seed)
-}
-
 #[test]
 fn live_third_market_flow_with_the_real_oracle() {
     use fp_oracle::{Oracle, OracleClient as RealOracleClient};
     let env = Env::default();
     env.mock_all_auths();
-    let nid: [u8; 32] = Sha256::digest(b"Test SDF Network ; September 2015").into();
-    env.ledger().set_network_id(nid);
+    env.ledger().set_network_id(network_id(TESTNET));
     env.ledger().set_timestamp(T0);
     let admin = Address::generate(&env);
     let token = env
         .register_stellar_asset_contract_v2(admin.clone())
         .address();
     let keys: std::vec::Vec<SigningKey> = (0..3).map(test_key).collect();
-    let mut pk = Vec::new(&env);
-    for k in &keys {
-        pk.push_back(BytesN::from_array(&env, &k.verifying_key().to_bytes()));
-    }
+    let pk = pubkeys(&env, &keys);
     let window = 3_600u64;
     let oracle_id = env.register(
         Oracle,
@@ -653,36 +640,15 @@ fn live_third_market_flow_with_the_real_oracle() {
         ],
     );
     let propose = |label: &str, value: i128, released_at: u64, doc: u8| {
-        let v = VintageInput {
-            label: Symbol::new(&env, label),
-            value,
-            released_at,
-            doc_sha256: BytesN::from_array(&env, &[doc; 32]),
-            anchor: Anchor {
-                tier: Tier::GovAnchored,
-                tx_hash: BytesN::from_array(&env, &[doc ^ 0xff; 32]),
-                ledger: 65_000_000,
-                posted_at: released_at + 30,
-            },
-            extractor: BytesN::from_array(&env, &[0xee; 32]),
+        let v = gov(&env, label, value, released_at, doc);
+        let claim = Claim {
+            oracle: &oracle_id,
+            series: &gdp(&env),
+            period: Q3,
+            attempt: 0,
+            input: &v,
         };
-        let claim = canonical_claim(
-            &env,
-            &env.ledger().network_id(),
-            &oracle_id,
-            &gdp(&env),
-            Q3,
-            0,
-            &v,
-        );
-        let msg = claim_message(&env, &claim).to_array();
-        let mut sigs = Vec::new(&env);
-        for i in [0u32, 2] {
-            sigs.push_back(AttestorSig {
-                index: i,
-                sig: BytesN::from_array(&env, &keys[i as usize].sign(&msg).to_bytes()),
-            });
-        }
+        let sigs = claim.sign(&env, &keys, &[0, 2]);
         oracle.propose(&gdp(&env), &Q3, &v, &sigs);
     };
     propose("ADV", 34, T0 - 90_000, 1);
@@ -717,10 +683,11 @@ fn live_third_market_flow_with_the_real_oracle() {
 
     env.ledger().set_timestamp(T0 + 100);
     assert_eq!(market.try_settle(&id), Err(Ok(Error::NotReady)));
-    env.ledger().set_timestamp(T0 + 200);
+    // Released after the close, posted and proposed 50 minutes later.
+    env.ledger().set_timestamp(T0 + 3_150);
     propose("THIRD", 44, T0 + 150, 3);
     assert_eq!(market.try_settle(&id), Err(Ok(Error::NotReady)));
-    env.ledger().set_timestamp(T0 + 200 + window);
+    env.ledger().set_timestamp(T0 + 3_150 + window);
     assert_eq!(market.settle(&id), State::Resolved(Side::Yes));
     assert_eq!(
         market.market(&id).answer,

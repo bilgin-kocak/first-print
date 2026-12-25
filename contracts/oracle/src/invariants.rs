@@ -3,8 +3,9 @@
 //! oracle's invariants checked after every step (SPEC §5.1, PLAN C1–C8).
 extern crate std;
 
-use super::test::{gdp, gov, setup, Setup, BOND, GRACE, Q3, R_ADV, R_SECOND, R_THIRD, WINDOW};
+use super::test::{gdp, setup, Setup, BOND, GRACE, Q3, R_ADV, R_SECOND, R_THIRD, WINDOW};
 use super::*;
+use fp_testkit::gov;
 use fp_types::live_vintage;
 use proptest::prelude::*;
 use soroban_sdk::{testutils::Ledger as _, BytesN};

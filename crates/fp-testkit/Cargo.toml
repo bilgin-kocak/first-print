@@ -1,0 +1,16 @@
+[package]
+name = "fp-testkit"
+description = "Test keys and signed claims shared by the contracts' tests and the fuzz target; only ever a dev-dependency"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+fp-types = { workspace = true }
+ed25519-dalek = { workspace = true }
+sha2 = { workspace = true }

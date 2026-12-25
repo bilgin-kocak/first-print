@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fp-types", "contracts/oracle", "contracts/market", "contracts/feed", "examples/note", "examples/swap"]
+members = ["crates/fp-types", "crates/fp-testkit", "contracts/oracle", "contracts/market", "contracts/feed", "examples/note", "examples/swap"]
 # cargo-fuzz (nightly) builds this as its own workspace.
 exclude = ["contracts/oracle/fuzz"]
 
@@ -13,6 +13,7 @@ publish = false
 [workspace.dependencies]
 soroban-sdk = "=30.0.0"
 fp-types = { path = "crates/fp-types" }
+fp-testkit = { path = "crates/fp-testkit" }
 ed25519-dalek = "=2.2.0"
 proptest = "=1.12.0"
 serde = { version = "1", features = ["derive"] }

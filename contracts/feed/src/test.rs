@@ -5,11 +5,9 @@
 extern crate std;
 
 use super::*;
-use ed25519_dalek::{Signer, SigningKey};
 use fp_oracle::{Oracle, OracleClient as RealOracleClient};
-use fp_types::{canonical_claim, claim_message, Anchor, AttestorSig, Tier, VintageInput};
+use fp_testkit::{attested, pubkeys, test_key, Claim, SigningKey};
 use proptest::prelude::*;
-use sha2::{Digest, Sha256};
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
@@ -43,14 +41,8 @@ fn setup() -> Setup {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
-    let keys: StdVec<SigningKey> = (0..3u8)
-        .map(|i| SigningKey::from_bytes(&Sha256::digest([i]).into()))
-        .collect();
-    let public = Vec::from_iter(
-        &env,
-        keys.iter()
-            .map(|k| BytesN::from_array(&env, &k.verifying_key().to_bytes())),
-    );
+    let keys: StdVec<SigningKey> = (0..3).map(test_key).collect();
+    let public = pubkeys(&env, &keys);
     let (admin, bond_token) = (Address::generate(&env), Address::generate(&env));
     let id = env.register(
         Oracle,
@@ -90,41 +82,18 @@ impl Setup {
     /// Proposes a figure the way the watcher does, signed by two of three attestors.
     fn propose_to(&self, series: &Symbol, period: u32, label: &str, value: i128, released_at: u64) {
         let env = &self.env;
-        let label = Symbol::new(env, label);
-        let voided = |v: &Vintage| v.status == Status::Voided && v.input.label == label;
-        let attempt = self.oracle.vintages(series, &period).iter();
-        let attempt = attempt.filter(voided).count() as u32;
-        let doc: [u8; 32] = Sha256::digest(format!("{period} {label:?} {attempt}")).into();
-        let v = VintageInput {
-            label,
-            value,
-            released_at,
-            doc_sha256: BytesN::from_array(env, &doc),
-            anchor: Anchor {
-                tier: Tier::AttestedOnly,
-                tx_hash: BytesN::from_array(env, &[0; 32]),
-                ledger: 0,
-                posted_at: 0,
-            },
-            extractor: BytesN::from_array(env, &[0xee; 32]),
-        };
-        let network = env.ledger().network_id();
-        let claim = canonical_claim(
-            env,
-            &network,
-            &self.oracle.address,
+        let records = self.oracle.vintages(series, &period);
+        let v = attested(env, label, value, released_at, records.len() as u8);
+        let voided = |r: &Vintage| r.status == Status::Voided && r.input.label == v.label;
+        let claim = Claim {
+            oracle: &self.oracle.address,
             series,
             period,
-            attempt,
-            &v,
-        );
-        let message = claim_message(env, &claim).to_array();
-        let sigs = [0u32, 2].map(|index| AttestorSig {
-            index,
-            sig: BytesN::from_array(env, &self.keys[index as usize].sign(&message).to_bytes()),
-        });
-        self.oracle
-            .propose(series, &period, &v, &Vec::from_iter(env, sigs));
+            attempt: records.iter().filter(voided).count() as u32,
+            input: &v,
+        };
+        let sigs = claim.sign(env, &self.keys, &[0, 2]);
+        self.oracle.propose(series, &period, &v, &sigs);
     }
 
     fn propose(&self, label: &str, value: i128, released_at: u64) {

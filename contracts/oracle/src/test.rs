@@ -3,9 +3,8 @@
 extern crate std;
 
 use super::*;
-use ed25519_dalek::{Signer, SigningKey};
-use fp_types::{claim_message, voided_count, Anchor};
-use sha2::{Digest, Sha256};
+use fp_testkit::{attested, gov, network_id, pubkeys, test_key, Claim, SigningKey, TESTNET};
+use fp_types::voided_count;
 use soroban_sdk::{
     symbol_short,
     testutils::{
@@ -16,7 +15,6 @@ use soroban_sdk::{
     vec, Event, IntoVal,
 };
 
-pub const TESTNET: &str = "Test SDF Network ; September 2015";
 /// 2026-12-11T14:40:00Z
 pub const T0: u64 = 1_797_000_000;
 pub const WINDOW: u64 = 3_600;
@@ -27,65 +25,12 @@ pub const R_ADV: u64 = T0 - 90_000;
 pub const R_SECOND: u64 = T0 - 60_000;
 pub const R_THIRD: u64 = T0 - 30_000;
 
-/// Deterministic, public, test-only attestor key i: seed = sha256("first-print test attestor {i}").
-pub fn test_key(i: u32) -> SigningKey {
-    let seed: [u8; 32] =
-        Sha256::digest(std::format!("first-print test attestor {i}").as_bytes()).into();
-    SigningKey::from_bytes(&seed)
-}
-
-pub fn network_id(passphrase: &str) -> [u8; 32] {
-    Sha256::digest(passphrase.as_bytes()).into()
-}
-
 pub fn gdp(env: &Env) -> Symbol {
     Symbol::new(env, "US_REAL_GDP_SAAR")
 }
 
 fn sym(env: &Env, s: &str) -> Symbol {
     Symbol::new(env, s)
-}
-
-pub fn extractor(env: &Env) -> BytesN<32> {
-    env.crypto()
-        .sha256(&Bytes::from_slice(env, b"bea-gdp-headline/1"))
-        .into()
-}
-
-pub fn pubkeys(env: &Env, keys: &[SigningKey]) -> Vec<BytesN<32>> {
-    let mut out = Vec::new(env);
-    for k in keys {
-        out.push_back(BytesN::from_array(env, &k.verifying_key().to_bytes()));
-    }
-    out
-}
-
-/// A government-anchored input; `doc` makes the document and anchor hashes unique.
-pub fn gov(env: &Env, label: &str, value: i128, released_at: u64, doc: u8) -> VintageInput {
-    VintageInput {
-        label: sym(env, label),
-        value,
-        released_at,
-        doc_sha256: BytesN::from_array(env, &[doc; 32]),
-        anchor: Anchor {
-            tier: Tier::GovAnchored,
-            tx_hash: BytesN::from_array(env, &[doc ^ 0xff; 32]),
-            ledger: 65_000_000,
-            posted_at: released_at + 3_000,
-        },
-        extractor: extractor(env),
-    }
-}
-
-fn attested(env: &Env, label: &str, value: i128, released_at: u64, doc: u8) -> VintageInput {
-    let mut v = gov(env, label, value, released_at, doc);
-    v.anchor = Anchor {
-        tier: Tier::AttestedOnly,
-        tx_hash: BytesN::from_array(env, &[0; 32]),
-        ledger: 0,
-        posted_at: 0,
-    };
-    v
 }
 
 pub struct Setup<'a> {
@@ -154,26 +99,14 @@ impl Setup<'_> {
         v: &VintageInput,
         idx: &[u32],
     ) -> Vec<AttestorSig> {
-        let env = &self.env;
-        let claim = canonical_claim(
-            env,
-            &env.ledger().network_id(),
-            &self.id,
+        let claim = Claim {
+            oracle: &self.id,
             series,
             period,
             attempt,
-            v,
-        );
-        let msg = claim_message(env, &claim).to_array();
-        let mut out = Vec::new(env);
-        for &i in idx {
-            let sig = self.keys[i as usize].sign(&msg).to_bytes();
-            out.push_back(AttestorSig {
-                index: i,
-                sig: BytesN::from_array(env, &sig),
-            });
-        }
-        out
+            input: v,
+        };
+        claim.sign(&self.env, &self.keys, idx)
     }
 
     /// Signs with the attempt the contract will expect now.
@@ -810,24 +743,14 @@ fn signature_is_bound_to_network_and_oracle() {
     env.ledger().set_network_id(network_id(TESTNET));
     assert_host_failure(s.client.try_propose(&gdp(env), &Q3, &v, &mainnet));
     // Signed for another oracle contract.
-    let other = Address::generate(env);
-    let claim = canonical_claim(
-        env,
-        &env.ledger().network_id(),
-        &other,
-        &gdp(env),
-        Q3,
-        0,
-        &v,
-    );
-    let msg = claim_message(env, &claim).to_array();
-    let mut sigs = Vec::new(env);
-    for i in 0..2u32 {
-        sigs.push_back(AttestorSig {
-            index: i,
-            sig: BytesN::from_array(env, &s.keys[i as usize].sign(&msg).to_bytes()),
-        });
-    }
+    let other = Claim {
+        oracle: &Address::generate(env),
+        series: &gdp(env),
+        period: Q3,
+        attempt: 0,
+        input: &v,
+    };
+    let sigs = other.sign(env, &s.keys, &[0, 1]);
     assert_host_failure(s.client.try_propose(&gdp(env), &Q3, &v, &sigs));
 }
 
