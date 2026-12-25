@@ -45,15 +45,16 @@ export function ContestRow({
   href: (tx: string) => string | undefined;
 }) {
   const { around, to } = useHandover<HTMLParagraphElement>();
-  const { market } = seen;
-  const position = seen.of === user ? seen.position : undefined;
+  // What the account before this one had here says nothing about this one.
+  const own: Seen = seen.of === user ? seen : { ...seen, position: undefined };
+  const { market, position } = own;
   const { work } = deeds;
   const busy = work !== undefined;
   const is = market && verdictOf(market);
   const due = market && position ? owed(market, position) : 0n;
   const said = deeds.said[record.id];
-  const last = said?.late?.(seen) ?? said;
-  const mine = last?.enough?.(seen) ? "" : holding(position, market);
+  const last = said?.late?.(own) ?? said;
+  const mine = last?.enough?.(own) ? "" : holding(position, market);
   const side = (s: Side["tag"]) => (
     <Button className="button next-bet" off={busy} onClick={() => deeds.bet(record.id, s)}>
       <strong>Bet {s.toUpperCase()}</strong>
@@ -72,12 +73,12 @@ export function ContestRow({
       <Odds market={market} />
       {open ? (
         side("No")
-      ) : due > 0n ? (
+      ) : due > 0n && said?.did !== "collect" ? (
         <Button className="button next-bet" off={busy} onClick={() => deeds.collect(record.id)}>
           <strong>Collect</strong>
           <span>{about(due)} XLM</span>
         </Button>
-      ) : is === "WAIT" && out ? (
+      ) : is === "WAIT" && out && said?.did !== "settle" ? (
         <Button
           className="button button-line next-bet"
           off={busy}

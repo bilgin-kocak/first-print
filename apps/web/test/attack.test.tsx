@@ -19,7 +19,7 @@ import {
   signaturesIn,
   targetOf,
   type AttackChain,
-  type Outcome,
+  type Reply,
   type attackForReal,
 } from "../src/attack";
 import { Attack } from "../src/components/Attack";
@@ -63,7 +63,7 @@ function contracts(over: Partial<AttackChain> = {}) {
   const refuse = (code: string) => Promise.resolve({ code });
   const chain: AttackChain = {
     stored: async () => adv,
-    now: () => 1_798_000_000n,
+    now: async () => 1_798_000_000n,
     signatures: async () => sign(target.period, adv),
     message,
     propose: async (period, v, sigs) => {
@@ -249,10 +249,10 @@ describe("Attack", () => {
   it("sends a refused try for real once the visitor asks, and links the failed transaction", async () => {
     const tx = "ab".repeat(32);
     const sent: unknown[] = [];
-    let answer!: (o: Outcome) => void;
+    let answer!: (o: Reply) => void;
     const sendFor = (...args: Parameters<typeof attackForReal>) => {
       sent.push(args.slice(2));
-      return new Promise<Outcome>((r) => (answer = r));
+      return new Promise<Reply>((r) => (answer = r));
     };
     render(<Attack deployment={live} chainFor={() => contracts().chain} sendFor={sendFor} />);
     expect(screen.queryByRole("button", { name: /Send it anyway/ })).toBeNull();
@@ -276,7 +276,7 @@ describe("Attack", () => {
   });
 
   it("says when a real try didn't get through, and offers it again", async () => {
-    const sendFor = async (): Promise<Outcome> => ({
+    const sendFor = async (): Promise<Reply> => ({
       state: "unread",
       error: "friendbot didn’t answer",
     });
@@ -296,7 +296,7 @@ describe("Attack", () => {
 
   it("links the transaction when nobody has seen what became of a real try", async () => {
     const tx = "ab".repeat(32);
-    const sendFor = async (): Promise<Outcome> => ({
+    const sendFor = async (): Promise<Reply> => ({
       state: "unread",
       error: "the network gave no clear answer",
       tx,

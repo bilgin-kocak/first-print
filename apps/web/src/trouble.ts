@@ -17,7 +17,8 @@ export function trouble(e: unknown): string {
 }
 
 /**
- * True if a call may have gone through all the same: it was sent, and what became of it is unknown.
+ * True if a call may have gone through all the same, because nobody has seen what became of it. An
+ * error of the network counts too: it doesn't say whether the call had been sent by then.
  */
 export function unclear(e: unknown): boolean {
   if (e instanceof TransactionFailedError) return e.status !== "FAILED";

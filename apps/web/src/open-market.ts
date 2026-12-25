@@ -4,22 +4,13 @@
  * run, funded by friendbot and never stored, so there is no wallet and no real
  * money. PLAN C19.
  */
-import type { Market, Policy, Position, Side, Terms } from "@first-print/bindings/market";
-import { marketClient } from "@first-print/chain/clients";
-import {
-  ContractCallError,
-  TransactionFailedError,
-  fund,
-  nativeSac,
-  read,
-  rpcServer,
-  send,
-} from "@first-print/chain/tx";
+import type { Market, Policy, Side } from "@first-print/bindings/market";
+import { payout } from "@first-print/chain/payout";
+import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
-import { idOf, netOf } from "./chain";
-import type { Deployment } from "./data";
 import type { Figure } from "./figures";
-import { CMP_WORDS, verdictOf, yesNo, type Cmp } from "./question";
+import type { MarketChain } from "./market-chain";
+import { CMP_WORDS, verdictOf, type Cmp } from "./question";
 import { trouble } from "./trouble";
 
 /** 100 test XLM on each side. Friendbot gives each account 10,000. */
@@ -35,6 +26,8 @@ const CREATE_TRIES = 5;
 const RESOLVE_SECONDS = 15;
 /** Give up on settling this long after the deadline. */
 const PATIENCE_SECONDS = 90;
+/** A node can be a ledger or two behind the one that took our last transaction. */
+const BEHIND_TRIES = 6;
 
 export interface MarketAsk {
   figure: Figure;
@@ -45,23 +38,6 @@ export interface MarketAsk {
   /** The rule in words, for the page. */
   rule: string;
   side: Side["tag"];
-}
-
-/** Everything a run needs from the network, so tests can stand in for it. */
-export interface MarketChain {
-  oracle: string;
-  token: string;
-  /** Close time of the latest ledger, in unix seconds. The visitor's clock may be wrong. */
-  ledgerTime(): Promise<number>;
-  fund(publicKey: string): Promise<void>;
-  create(kp: Keypair, terms: Terms): Promise<{ id: bigint; tx: string }>;
-  bet(kp: Keypair, id: bigint, side: Side, amount: bigint): Promise<string>;
-  settle(kp: Keypair, id: bigint): Promise<string>;
-  claim(kp: Keypair, id: bigint): Promise<{ amount: bigint; tx: string }>;
-  market(id: bigint): Promise<Market>;
-  /** What an account has staked on each side, and whether it has been paid. */
-  position(id: bigint, publicKey: string): Promise<Position>;
-  sleep(ms: number): Promise<void>;
 }
 
 export type StepId = "accounts" | "create" | "bets" | "settle" | "pay";
@@ -114,39 +90,39 @@ export function newRun(ask: MarketAsk): Run {
 export const finished = (r: Run) =>
   r.error !== undefined || r.steps.every((s) => s.state === "done");
 
-/** The market contract of `d`. */
-export function marketChain(d: Deployment): MarketChain {
-  const contractId = idOf(d, "market");
-  const net = netOf(d);
-  const client = (kp?: Keypair) => marketClient(net, contractId, kp);
-  return {
-    oracle: d.contracts.oracle.id,
-    token: nativeSac(net),
-    ledgerTime: async () => Number((await rpcServer(net).getLatestLedger()).closeTime),
-    fund: async (pk) => {
-      await fund(net, pk, { attempts: 4, delayMs: 2_000 });
-    },
-    create: async (kp, terms) => {
-      const r = await send(net, "create", client(kp).create({ creator: kp.publicKey(), terms }));
-      return { id: r.result, tx: r.record.hash };
-    },
-    bet: async (kp, id, side, amount) =>
-      (await send(net, "bet", client(kp).bet({ user: kp.publicKey(), id, side, amount }))).record
-        .hash,
-    settle: async (kp, id) => (await send(net, "settle", client(kp).settle({ id }))).record.hash,
-    claim: async (kp, id) => {
-      const r = await send(net, "claim", client(kp).claim({ user: kp.publicKey(), id }));
-      return { amount: r.result, tx: r.record.hash };
-    },
-    market: (id) => read<Market>("market", client().market({ id })),
-    position: (id, user) => read<Position>("position", client().position({ id, user })),
-    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-  };
-}
-
 const side = (tag: Side["tag"]): Side => ({ tag, values: undefined });
 
-/** Settles once the contract allows it. Simulating first means an early try costs nothing. */
+/**
+ * Makes a call that needs what our last transaction changed. A node that is behind still refuses it
+ * with `early`, before anything is sent.
+ */
+async function after<T>(chain: MarketChain, early: string, call: () => Promise<T>): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await call();
+    } catch (e) {
+      if (!(e instanceof ContractCallError) || e.contractError !== early || i === BEHIND_TRIES)
+        throw e;
+      await chain.sleep(2_000);
+    }
+  }
+}
+
+/** The market once a node shows it settled. */
+async function settledMarket(chain: MarketChain, id: bigint): Promise<Market> {
+  for (let i = 1; ; i++) {
+    const m = await chain.market(id);
+    if (m.state.tag !== "Open") return m;
+    if (i === BEHIND_TRIES) throw new Error(`market #${id} is still open`);
+    await chain.sleep(2_000);
+  }
+}
+
+/**
+ * Settles once the contract allows it. Simulating first means an early try costs nothing. Returns
+ * nothing if the market turns out to be settled already: anyone may do it, and our own call can go
+ * through although its answer gets lost.
+ */
 async function settleWhenReady(
   chain: MarketChain,
   kp: Keypair,
@@ -160,10 +136,13 @@ async function settleWhenReady(
       return await chain.settle(kp, id);
     } catch (e) {
       const why = e instanceof ContractCallError ? e.contractError : undefined;
-      // Anyone may settle, so someone else may have been first.
-      if (why === "AlreadySettled") return undefined;
-      if (why !== "NotReady" || now > resolveBy + PATIENCE_SECONDS) throw e;
-      await chain.sleep(2_000);
+      if (why === "NotReady" && now <= resolveBy + PATIENCE_SECONDS) {
+        await chain.sleep(2_000);
+        continue;
+      }
+      const m = await chain.market(id).catch(() => undefined);
+      if (why === "AlreadySettled" || (m && m.state.tag !== "Open")) return undefined;
+      throw e;
     }
   }
 }
@@ -236,36 +215,37 @@ export async function runMarket(
     });
 
     const otherSide = ask.side === "Yes" ? "No" : "Yes";
+    const bet = async (kp: Keypair, on: Side["tag"], label: string) =>
+      landed(
+        "bets",
+        label,
+        await after(chain, "MarketNotFound", () => chain.bet(kp, id, side(on), STAKE)),
+      );
     await step("bets", () =>
       Promise.all([
-        chain
-          .bet(you, id, side(ask.side), STAKE)
-          .then((tx) => landed("bets", `you: ${ask.side.toUpperCase()}`, tx)),
-        chain
-          .bet(other, id, side(otherSide), STAKE)
-          .then((tx) => landed("bets", `other account: ${otherSide.toUpperCase()}`, tx)),
+        bet(you, ask.side, `you: ${ask.side.toUpperCase()}`),
+        bet(other, otherSide, `other account: ${otherSide.toUpperCase()}`),
       ]),
     );
 
     const market = await step("settle", async () => {
       const tx = await settleWhenReady(chain, you, id, resolveBy);
       if (tx) landed("settle", "settled", tx);
-      const m = await chain.market(id);
-      if (m.state.tag === "Open") throw new Error(`market #${id} is still open`);
+      const m = await settledMarket(chain, id);
       set({ market: m });
       return m;
     });
 
     await step("pay", async () => {
       const paid = { you: 0n, other: 0n };
-      const outcome = verdictOf(market);
-      const owed = (tag: Side["tag"]) => outcome === "VOID" || outcome === yesNo(tag === "Yes");
+      const owed = (tag: Side["tag"]) =>
+        payout(market, { yes: tag === "Yes" ? STAKE : 0n, no: tag === "No" ? STAKE : 0n }) > 0n;
       const pay = async (who: "you" | "other", kp: Keypair, label: string) => {
-        const c = await chain.claim(kp, id);
+        const c = await after(chain, "NotSettled", () => chain.claim(kp, id));
         paid[who] = c.amount;
         landed("pay", label, c.tx);
       };
-      const verb = outcome === "VOID" ? "refunded" : "paid";
+      const verb = verdictOf(market) === "VOID" ? "refunded" : "paid";
       await Promise.all([
         ...(owed(ask.side) ? [pay("you", you, `you: ${verb}`)] : []),
         ...(owed(otherSide) ? [pay("other", other, `other account: ${verb}`)] : []),

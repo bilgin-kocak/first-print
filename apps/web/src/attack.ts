@@ -10,6 +10,7 @@ import {
   ContractCallError,
   TransactionFailedError,
   fund,
+  ledgerTime,
   read,
   sendRefused,
 } from "@first-print/chain/tx";
@@ -67,12 +68,14 @@ interface Refusal {
 
 /**
  * The calls behind the tries, so tests can stand in for the network. Each resolves to nothing if
- * the contract would accept it.
+ * the contract would accept it, which only a simulated call can show: one that would go through is
+ * never sent.
  */
 export interface AttackChain {
-  /** The first print as the oracle stores it, and the ledger's time. */
+  /** The first print as the oracle stores it. */
   stored(period: number): Promise<VintageInput>;
-  now(): bigint;
+  /** Close time of the latest ledger, in unix seconds. The visitor's clock may be wrong. */
+  now(): Promise<bigint>;
   /** The attestors' signatures, read from the transaction that carried them. */
   signatures(proposeTx: string): Promise<AttestorSig[]>;
   /** What an attestor would sign to put `v` on record. */
@@ -123,7 +126,7 @@ export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
       if (!v) throw new Error(`the oracle has no first print for ${period}`);
       return v.input;
     },
-    now: () => BigInt(Math.floor(Date.now() / 1000)),
+    now: async () => BigInt(await ledgerTime(net)),
     signatures: async (tx) => {
       const { envelope_xdr } = await getJson<{ envelope_xdr: string }>(
         `${net.horizonUrl}/transactions/${tx}`,
@@ -203,7 +206,8 @@ export const ATTACKS: readonly AttackId[] = [
   "bet",
 ];
 
-export type Outcome =
+/** What became of a try. */
+export type Reply =
   | ({ state: "refused" } & Refusal)
   /** The contract would take the call. Shown as such, never as a refusal. */
   | { state: "accepted" }
@@ -234,7 +238,7 @@ export async function attack(
   t: Target,
   id: AttackId,
   value: bigint,
-): Promise<Outcome> {
+): Promise<Reply> {
   const call = async () => {
     if (id === "admin") return chain.throwOut(t.period);
     if (id === "bet") {
@@ -243,7 +247,7 @@ export async function attack(
     }
     const stored = await chain.stored(t.period);
     if (id === "overwrite") return chain.propose(t.period, { ...stored, value }, []);
-    const v = invented(stored, value, chain.now());
+    const v = invented(stored, value, await chain.now());
     if (id === "invent") return chain.propose(t.next, v, []);
     if (id === "borrow") return chain.propose(t.next, v, await chain.signatures(t.proposeTx));
     const message = chain.message(t.next, v);
@@ -277,7 +281,7 @@ export async function attackForReal(
   t: Target,
   id: AttackId,
   value: bigint,
-): Promise<Outcome> {
+): Promise<Reply> {
   const sender = Keypair.random();
   try {
     await fund(netOf(d), sender.publicKey(), { attempts: 4, delayMs: 2_000 });

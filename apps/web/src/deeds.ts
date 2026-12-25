@@ -7,10 +7,10 @@ import type { Position, Side } from "@first-print/bindings/market";
 import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
 import { xlm } from "./format";
-import { BET, about, holding, keepAccount, openAccount } from "./next";
-import type { MarketChain } from "./open-market";
+import type { MarketChain } from "./market-chain";
+import { BET, about, holding } from "./next";
 import type { Look, Seen } from "./pools";
-import { onAccountLink, type TestAccount } from "./test-account";
+import { keepAccount, onAccountLink, openAccount, type TestAccount } from "./test-account";
 import { trouble, unclear } from "./trouble";
 
 /** What became of a visitor's action. */
@@ -18,6 +18,8 @@ export interface Said {
   text: string;
   bad?: boolean;
   tx?: string;
+  /** The call that went through. Its button goes away now, not once the contract is read again. */
+  did?: "settle" | "collect";
   /** Whether that is all there is to say about what the account has in the market. */
   enough?: (now: Seen) => boolean;
   /**
@@ -65,6 +67,7 @@ const settle = (id: number): Deed => ({
   send: async (chain, kp) => ({
     text: "You settled this market.",
     tx: await chain.settle(kp, BigInt(id)),
+    did: "settle",
   }),
   late: ({ market }) =>
     market && market.state.tag !== "Open" ? { text: "This market has settled." } : undefined,
@@ -77,7 +80,7 @@ function collect(id: number): Deed {
     landed: "you were paid",
     send: async (chain, kp) => {
       const { amount, tx } = await chain.claim(kp, BigInt(id));
-      return { text: `You collected ${about(amount)} XLM.`, tx, enough };
+      return { text: `You collected ${about(amount)} XLM.`, tx, did: "collect", enough };
     },
     late: (now) => (enough(now) ? { text: holding(now.position, now.market), enough } : undefined),
   };

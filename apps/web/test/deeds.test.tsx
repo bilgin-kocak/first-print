@@ -9,8 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market, Position, Side, State } from "@first-print/bindings/market";
 import { ContractCallError, FriendbotError } from "@first-print/chain/tx";
 import { Next } from "../src/components/Next";
-import { BET, accountLink, keepAccount, keptAccount, nextPairs } from "../src/next";
-import type { MarketChain } from "../src/open-market";
+import type { MarketChain } from "../src/market-chain";
+import { BET, nextPairs } from "../src/next";
+import { accountLink, keepAccount, keptAccount } from "../src/test-account";
 import { live } from "./live";
 
 const [jobs] = nextPairs(live) as [ReturnType<typeof nextPairs>[number]];
@@ -204,6 +205,7 @@ describe("the first bet in a browser", () => {
     expect(said()).toBe("Asking the contract to settle…");
     expect(n.asked()).toEqual(["settle 13 from new", ...readsOf("new")]);
     await n.give("settle 13 from new", "t-settle");
+    expect(row("First print").queryByRole("button")).toBeNull();
     await n.read("new", [pools(0n, 0n, yesWon), pools()]);
     expect(said()).toBe("You settled this market. See it on testnet");
   });
@@ -242,6 +244,9 @@ describe("an account that the browser keeps", () => {
     await n.give("position 13 of a", has(BET));
     await n.give("fund a");
     await n.give("claim 13 from a", { amount: 183_333_333n, tx: "t-claim" });
+    // Already before the contract is read again, there is nothing left to press.
+    expect(said()).toMatch(/^You collected 18\.3 XLM\./);
+    expect(row("First print").queryByRole("button")).toBeNull();
     expect(n.asked()).toEqual(["claim 13 from a", "market 13", "position 13 of a"]);
     await n.give("market 13", won[0]);
     await n.give("position 13 of a", has(BET, 0n, true));

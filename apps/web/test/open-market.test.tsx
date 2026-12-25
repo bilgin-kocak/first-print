@@ -6,6 +6,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { OpenMarket, resultText } from "../src/components/OpenMarket";
 import { type Deployment } from "../src/data";
 import { GDP_GROWTH, JOBS } from "../src/figures";
+import type { MarketChain } from "../src/market-chain";
 import * as om from "../src/open-market";
 import { live } from "./live";
 
@@ -26,13 +27,13 @@ const ready = (value: bigint, label: string): OracleAnswer => ({
 const PENDING: OracleAnswer = { tag: "Answered", values: [tag("Pending")] };
 
 /** A market contract in memory, with a clock that moves only when the run sleeps. */
-function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
+function fakeChain(answer: OracleAnswer, over: Partial<MarketChain> = {}) {
   const calls: string[] = [];
   let now = 1_000;
   let terms: Terms | undefined;
   let state: State = tag("Open");
   const bets = new Map<string, Side["tag"]>();
-  const chain: om.MarketChain = {
+  const chain: MarketChain = {
     oracle: "CORACLE",
     token: "CTOKEN",
     ledgerTime: async () => Math.floor(now),
@@ -64,7 +65,8 @@ function fakeChain(answer: OracleAnswer, over: Partial<om.MarketChain> = {}) {
       calls.push(`claim ${side}`);
       return { amount: state.tag === "Void" ? om.STAKE : 2n * om.STAKE, tx: `t-claim-${side}` };
     },
-    market: async () => ({ answer, state, terms: terms! }) as Market,
+    market: async () =>
+      ({ answer, state, terms: terms!, yes_pool: om.STAKE, no_pool: om.STAKE }) as Market,
     position: async () => ({ yes: 0n, no: 0n, claimed: false }),
     sleep: async (ms) => void (now += ms / 1000),
     ...over,
@@ -222,6 +224,63 @@ describe("runMarket", () => {
     expect(run.paid?.you).toBe(2n * om.STAKE);
   });
 
+  it("goes on when a node still answers from before our last transaction", async () => {
+    const f = fakeChain(ready(43n, "SECOND"));
+    const { bet, claim, market } = f.chain;
+    let behind = { bet: 3, claim: 2, market: 2 };
+    f.chain.bet = async (...args) => {
+      if (behind.bet-- > 0) throw new ContractCallError("bet", "MarketNotFound");
+      return bet(...args);
+    };
+    f.chain.claim = async (...args) => {
+      if (behind.claim-- > 0) throw new ContractCallError("claim", "NotSettled");
+      return claim(...args);
+    };
+    f.chain.market = async (id) => {
+      const m = await market(id);
+      return behind.market-- > 0 ? { ...m, state: tag("Open") } : m;
+    };
+    const run = await om.runMarket(f.chain, ask, () => {});
+    expect(run.error).toBeUndefined();
+    expect(run.paid).toEqual({ you: 2n * om.STAKE, other: 0n });
+    expect(f.calls.filter((c) => c.startsWith("bet"))).toHaveLength(2);
+
+    // But not for ever, if it never catches up.
+    behind = { bet: 0, claim: 0, market: Infinity };
+    const stuck = await om.runMarket(f.chain, ask, () => {});
+    expect(stuck.steps[3]).toMatchObject({ state: "failed", txs: [{ hash: "t-settle" }] });
+    expect(stuck.error).toBe("the network gave no clear answer");
+  });
+
+  it("doesn't take a refusal for a node that is behind", async () => {
+    const f = fakeChain(PENDING, {
+      bet: vi.fn(() => Promise.reject(new ContractCallError("bet", "BettingClosed"))),
+    });
+    const run = await om.runMarket(f.chain, ask, () => {});
+    expect(run.error).toBe("the contract answered BettingClosed");
+    expect(f.chain.bet).toHaveBeenCalledTimes(2);
+  });
+
+  it("finds that its own settlement went through although the answer got lost", async () => {
+    const f = fakeChain(ready(43n, "SECOND"));
+    const settle = f.chain.settle;
+    f.chain.settle = async (kp, id) => {
+      const tx = await settle(kp, id);
+      throw new TransactionFailedError("settle", tx, "NOT_FOUND");
+    };
+    const run = await om.runMarket(f.chain, ask, () => {});
+    expect(run.error).toBeUndefined();
+    expect(run.paid?.you).toBe(2n * om.STAKE);
+
+    // One that never got through leaves the market open, and the run says so.
+    const cut = fakeChain(ready(43n, "SECOND"), {
+      settle: () => Promise.reject(new TypeError("Failed to fetch")),
+    });
+    const failed = await om.runMarket(cut.chain, ask, () => {});
+    expect(failed.steps[3]!.state).toBe("failed");
+    expect(failed.error).toBe("the network gave no clear answer");
+  });
+
   it("gives up instead of waiting for ever", async () => {
     const f = fakeChain(PENDING, {
       settle: async () => Promise.reject(new ContractCallError("settle", "NotReady")),
@@ -247,22 +306,6 @@ describe("runMarket", () => {
     );
     expect(seen.join()).toMatch(/G[A-Z2-7]{55}/);
     expect(seen.join()).not.toMatch(/S[A-Z2-7]{55}/);
-  });
-});
-
-describe("marketChain", () => {
-  it("refuses mainnet and a deployment on another network", () => {
-    expect(() => om.marketChain({ ...live, network: "pubnet" })).toThrow(/testnet or local/);
-    expect(() =>
-      om.marketChain({
-        ...live,
-        network_passphrase: "Public Global Stellar Network ; September 2015",
-      }),
-    ).toThrow(/not on testnet/);
-    expect(() => om.marketChain({ ...live, contracts: { oracle: live.contracts.oracle } })).toThrow(
-      /no market contract/,
-    );
-    expect(om.marketChain(live).oracle).toBe(live.contracts.oracle.id);
   });
 });
 
