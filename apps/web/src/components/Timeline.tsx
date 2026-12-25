@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { readPeriod } from "../chain";
 import { commerceAccount } from "../config";
@@ -13,14 +13,11 @@ const CANCELLED = 20253;
 
 export function Timeline({ deployment, now }: { deployment?: Deployment; now: bigint }) {
   const periods = useMemo(() => gdpPeriods(deployment), [deployment]);
-  const [period, setPeriod] = useState(periods[0] ?? 0);
+  const [picked, setPicked] = useState<number>();
+  const period = periods.find((p) => p === picked) ?? periods[0] ?? 0;
   const calls = useMemo(() => deployment && { [period]: () => readPeriod(deployment, GDP.id, period) }, [deployment, period]);
   const read = useReadings(calls)(period);
   const rows = versionRows(period, deployment);
-
-  useEffect(() => {
-    if (!periods.includes(period) && periods[0] !== undefined) setPeriod(periods[0]);
-  }, [periods, period]);
 
   return (
     <section id="timeline" className="band tint" aria-labelledby="timeline-h">
@@ -36,7 +33,7 @@ export function Timeline({ deployment, now }: { deployment?: Deployment; now: bi
         <div className="segments-row">
           <div className="segments" role="group" aria-label="Quarter">
             {periods.map((p) => (
-              <button key={p} type="button" aria-pressed={p === period} onClick={() => setPeriod(p)}>
+              <button key={p} type="button" aria-pressed={p === period} onClick={() => setPicked(p)}>
                 {periodName(p)}
               </button>
             ))}

@@ -103,9 +103,9 @@ const accountOf = (secret: string) => (StrKey.isValidEd25519SecretSeed(secret) ?
 export const linksAccount = (hash: string) => hash.startsWith(LINK);
 
 /** A browser can refuse to store anything. Then the account lasts as long as the tab. */
-function storage<T>(use: (s: Storage) => T): T | undefined {
+function storage<T>(run: (s: Storage) => T): T | undefined {
   try {
-    return use(window.localStorage);
+    return run(window.localStorage);
   } catch {
     return undefined;
   }

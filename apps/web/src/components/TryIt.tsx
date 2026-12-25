@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { policyText } from "@first-print/chain/records";
 import { readResolution } from "../chain";
@@ -183,7 +183,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
     () => (deployment ? FIGURES.map((figure) => ({ figure, periods: askablePeriods(deployment, figure.series) })).filter((s) => s.periods.length > 0) : []),
     [deployment],
   );
-  const [chosen, setChosen] = useState<Asked>({ figure: GDP_GROWTH, period: HEADLINE.period });
+  const [chosen, setChosen] = useState<Asked>(asked ?? { figure: GDP_GROWTH, period: HEADLINE.period });
   const { figure, periods } = subjects.find((s) => s.figure === chosen.figure) ?? subjects[0] ?? { figure: GDP_GROWTH, periods: [] };
   const period = periods.includes(chosen.period) ? chosen.period : (periods[0] ?? 0);
   /** What the visitor changed in the question that the period opened with. */
@@ -202,9 +202,12 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
     setChosen(next);
     setChanged({});
   }
-  useEffect(() => {
-    if (asked) pick(asked);
-  }, [asked]);
+  // Each click on a link asks anew, so a second click on the same one starts its question over.
+  const [followed, setFollowed] = useState(asked);
+  if (asked && asked !== followed) {
+    setFollowed(asked);
+    pick(asked);
+  }
 
   if (!deployment || !period) {
     return (

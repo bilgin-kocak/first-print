@@ -285,6 +285,15 @@ describe("TryIt", () => {
     expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
   });
 
+  it("starts the question over when the same link is clicked again", () => {
+    const click = () => <TryIt deployment={live} asked={{ figure: STORM, period: 2015220 }} />;
+    const { rerender } = render(click());
+    fireEvent.click(screen.getByRole("button", { name: "above" }));
+    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall at least 920 mb?");
+    rerender(click());
+    expect(screen.getByTestId("question").textContent).toBe("Was Hurricane Patricia’s pressure at landfall above 920 mb?");
+  });
+
   describe("as of a date", () => {
     const type = (value: string) => fireEvent.change(screen.getByLabelText(/As of the end of/), { target: { value } });
     const asked = () => chain.readResolution.mock.calls.filter(([, , , p]) => p.tag === "AsOf").map(([, , , p]) => p.values![0]);

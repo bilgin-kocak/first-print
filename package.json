@@ -46,6 +46,7 @@
     "@types/node": "22.20.8",
     "commander": "14.0.3",
     "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "tsx": "4.23.16",
     "typescript": "5.9.3",

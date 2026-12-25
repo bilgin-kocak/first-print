@@ -7,6 +7,7 @@ import type { PeriodState, Resolution, Vintage } from "@first-print/bindings/ora
 import { App } from "../src/App";
 import { versionRows, type VersionRow } from "../src/data";
 import { Markets } from "../src/components/Markets";
+import { Timeline } from "../src/components/Timeline";
 import { VersionCard } from "../src/components/VersionCard";
 import { TamperPanel } from "../src/components/TamperPanel";
 import { flipOneByte } from "../src/tamper";
@@ -379,6 +380,17 @@ describe("App", () => {
     expect(screen.getByText("2.0%")).toBeTruthy();
     expect(screen.getByText("1.6%")).toBeTruthy();
     expect(screen.getByText("2.1%")).toBeTruthy();
+  });
+
+  it("goes to the newest quarter when the picked one isn't on record", () => {
+    const later = { ...deployment, vintages: [{ ...deployment.vintages[0]!, period: 20264 }] };
+    const { rerender } = render(<Timeline deployment={later} now={0n} />);
+    const quarter = (name: string) => within(screen.getByRole("group", { name: "Quarter" })).queryByRole("button", { name });
+    fireEvent.click(quarter("Q4 2026")!);
+    expect(quarter("Q4 2026")!.getAttribute("aria-pressed")).toBe("true");
+    rerender(<Timeline deployment={deployment} now={0n} />);
+    expect(quarter("Q4 2026")).toBeNull();
+    expect(quarter("Q3 2026")!.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("works with no deployment file", () => {

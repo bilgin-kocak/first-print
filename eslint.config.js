@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -18,4 +19,5 @@ export default tseslint.config(
     files: ["apps/web/src/**/*.{ts,tsx}"],
     languageOptions: { globals: { ...globals.browser } },
   },
+  { files: ["apps/web/**/*.{ts,tsx}"], ...reactHooks.configs.flat.recommended },
 );
