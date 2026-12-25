@@ -11,12 +11,14 @@
 # June 2025's jobs figure, attested-only), storm (registers the hurricane series
 # and proposes both versions of one landfall, attested-only), next (opens the
 # markets on the next official figures), skip (tells the oracle that an official
-# version will never come, so that the one after it can be recorded; takes
-# "args": ["US_REAL_GDP_SAAR", "20264", "ADV"]), status (reads the chain), settle
-# (settles and claims once the answer is final). The live watch has its own
-# workflow, watch.yml. It keeps its own copy of the deployment file, so restart it
-# after an action that changes that file. due.yml records the next figures when
-# they are out.
+# release will never come, so that the one after it can be recorded; takes
+# "args": ["US_REAL_GDP_SAAR", "20264", "ADV"], and also skips the price index in
+# the same document), rule (decides about one figure that somebody has challenged;
+# takes "args": ["US_REAL_GDP_SAAR", "20264", "ADV", "keep"], or "void" to throw it
+# out), status (reads the chain), settle (settles and claims once the answer is
+# final). The live watch has its own workflow, watch.yml. It keeps its own copy of
+# the deployment file, so restart it after an action that changes that file.
+# due.yml records the next figures when they are out.
 name: live
 
 on:
@@ -30,7 +32,7 @@ permissions:
 
 concurrency:
   group: live
-  cancel-in-progress: false
+  queue: max # GitHub drops a waiting run for a newer one otherwise
 
 jobs:
   run:
@@ -46,7 +48,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|prices|labor|storm|next|skip|status|settle) ;;
+            probe|bootstrap|feed|prices|labor|storm|next|skip|rule|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"
@@ -107,7 +109,7 @@ jobs:
             --arg run_url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --arg commit "${{ github.sha }}" \
             --arg finished_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --arg outcome "${{ steps.run.outcome }}" \
+            --arg outcome "${{ job.status }}" \
             --arg log "${{ steps.run.outputs.log }}${{ steps.probe.outputs.log }}" \
             --arg seed "$SEED" \
             '{request: $request, run_id: $run_id, run_url: $run_url, commit: $commit, finished_at: $finished_at,

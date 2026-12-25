@@ -1,5 +1,12 @@
 /** What the live deployment still waits for, read from its deployment file. */
-import { settledOutcome, type Deployment, type MarketRecord } from "@first-print/chain";
+import {
+  isVersion,
+  settledOutcome,
+  versionName,
+  type Deployment,
+  type MarketRecord,
+  type VersionKey,
+} from "@first-print/chain";
 import { SERIES } from "@first-print/core";
 
 /** The release the live watch is for: BEA's third estimate of Q3 2026. */
@@ -10,18 +17,36 @@ export const AWAITED = {
 } as const;
 
 /**
- * Whether the oracle holds everything a release gives it. A GDP document also has the PCE price
+ * The figures that one official release gives the oracle. A GDP document also has the PCE price
  * index, for an oracle with that series.
  */
-export function isRecorded(
-  d: Deployment,
-  r: { series: string; period: number; label: string },
-): boolean {
+function figuresOf(d: Deployment, { series, period, label }: VersionKey): VersionKey[] {
   const prices = SERIES.US_PCE_PRICES_SAAR.id;
-  const both = r.series === SERIES.US_REAL_GDP_SAAR.id && d.series?.some((s) => s.id === prices);
-  return (both ? [r.series, prices] : [r.series]).every((id) =>
-    d.vintages.some((v) => v.series === id && v.period === r.period && v.label === r.label),
-  );
+  const both = series === SERIES.US_REAL_GDP_SAAR.id && d.series?.some((s) => s.id === prices);
+  return (both ? [series, prices] : [series]).map((id) => ({ series: id, period, label }));
+}
+
+/** Recorded, and not thrown out after a challenge. */
+const onRecord = (d: Deployment, f: VersionKey) =>
+  d.vintages.some((v) => isVersion(f)(v) && !v.voided_tx);
+
+/**
+ * Those of them that the oracle still lacks. One that was thrown out after a challenge is among
+ * them again. One that was skipped isn't, because it will never come.
+ */
+export function missingFigures(d: Deployment, r: VersionKey): VersionKey[] {
+  return figuresOf(d, r).filter((f) => !d.skipped?.some(isVersion(f)) && !onRecord(d, f));
+}
+
+/**
+ * The figures to skip because this release will never give them. One that was skipped already is
+ * still among them, so that a run which was cut off can be repeated.
+ */
+export function figuresToSkip(d: Deployment, r: VersionKey): VersionKey[] {
+  const figures = figuresOf(d, r).filter((f) => !onRecord(d, f));
+  if (figures.length === 0)
+    throw new Error(`${versionName(r)} is on record, so it can't be skipped`);
+  return figures;
 }
 
 /** Settled, with every stake it owes paid out. A void market owes all of them. */
@@ -30,6 +55,16 @@ export function marketClosed(m: MarketRecord): boolean {
   if (!outcome) return false;
   const owed = m.bets.filter((b) => outcome === "VOID" || outcome === b.side.toUpperCase());
   return owed.every((b) => m.claims.some((c) => c.role === b.role));
+}
+
+/** The periods that these markets ask about, each once. */
+export function periodsOf(
+  markets: readonly MarketRecord[],
+): Array<Pick<VersionKey, "series" | "period">> {
+  const periods = new Map(
+    markets.map(({ series, period }) => [`${series} ${period}`, { series, period }]),
+  );
+  return [...periods.values()];
 }
 
 /**
@@ -55,5 +90,6 @@ export function openDeadlines(d: Deployment, until: number): number[] {
  * on chain or its window is over.
  */
 export function watchIsDone(d: Deployment, until: number, now: number): boolean {
-  return (isRecorded(d, AWAITED) || now >= until) && watchedMarkets(d, until).every(marketClosed);
+  const recorded = missingFigures(d, AWAITED).length === 0;
+  return (recorded || now >= until) && watchedMarkets(d, until).every(marketClosed);
 }

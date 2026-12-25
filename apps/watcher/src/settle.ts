@@ -131,11 +131,11 @@ export async function settleAll(
   markets: readonly MarketRecord[],
   waitUntil?: number,
 ): Promise<void> {
-  const failed: string[] = [];
+  const failed: Error[] = [];
   for (const m of markets) {
-    await settleAndClaim(ctx, m, { waitUntil }).catch((e: Error) =>
-      failed.push(`market #${m.id}: ${e.message}`),
+    await settleAndClaim(ctx, m, { waitUntil }).catch((cause: Error) =>
+      failed.push(new Error(`market #${m.id}: ${cause.message}`, { cause })),
     );
   }
-  if (failed.length) throw new Error(failed.join("; "));
+  if (failed.length) throw new AggregateError(failed, failed.map((e) => e.message).join("; "));
 }

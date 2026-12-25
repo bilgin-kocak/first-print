@@ -5,7 +5,8 @@
 # doesn't check out, for the next pass. A market whose figure never comes
 # refunds everyone at its deadline, and anyone can settle it, with or without
 # this job. From Dec 28 to 31 it also stands in for the live watch, whose
-# market has its deadline on Dec 28 at 12:00 UTC.
+# market has its deadline on Dec 28 at 12:00 UTC. When a pass fails, GitHub
+# writes to the person who last changed the schedule below.
 name: due
 
 on:
@@ -23,9 +24,11 @@ permissions:
   actions: write # to publish the site with the result
 
 # One run at a time, together with live.yml: both sign with the same accounts.
+# So does the live watch, but its shifts last for hours, and it has a group of its
+# own. What one of the two has sent already, the other finds on the chain.
 concurrency:
   group: live
-  cancel-in-progress: false
+  queue: max # GitHub drops a waiting run for a newer one otherwise
 
 jobs:
   due:

@@ -2,9 +2,11 @@ import type { Deployment, MarketRecord } from "@first-print/chain";
 import { describe, expect, it } from "vitest";
 import {
   AWAITED,
-  isRecorded,
+  figuresToSkip,
   marketClosed,
+  missingFigures,
   openDeadlines,
+  periodsOf,
   watchIsDone,
   watchedMarkets,
 } from "./live-state";
@@ -44,19 +46,53 @@ describe("the live deployment's state", () => {
     expect(marketClosed(market({ settle: YES, claims: [claim("bettor-yes")] }))).toBe(true);
   });
 
-  it("counts a GDP release as recorded once the oracle has every figure that it has a series for", () => {
-    const prices = { ...THIRD, series: "US_PCE_PRICES_SAAR" };
-    const both = (vintages: Deployment["vintages"]) =>
-      ({
-        ...deployment(market(), vintages),
-        series: [{ id: THIRD.series }, { id: prices.series }],
-      }) as Deployment;
-    expect(isRecorded(deployment(market(), [THIRD]), AWAITED)).toBe(true);
-    expect(isRecorded(both([THIRD]), AWAITED)).toBe(false);
-    expect(isRecorded(both([THIRD, prices]), AWAITED)).toBe(true);
-    expect(isRecorded(both([{ ...THIRD, label: "SECOND" }, prices]), AWAITED)).toBe(false);
+  const PRICES = { ...AWAITED, series: "US_PCE_PRICES_SAAR" };
+  const prices = { ...THIRD, series: PRICES.series };
+  const both = (vintages: Deployment["vintages"], skipped?: Deployment["skipped"]) =>
+    ({
+      ...deployment(market(), vintages),
+      series: [{ id: THIRD.series }, { id: PRICES.series }],
+      skipped,
+    }) as Deployment;
+
+  it("misses the figures of a release that the oracle has a series for and no record of", () => {
+    expect(missingFigures(deployment(market()), AWAITED)).toEqual([AWAITED]);
+    expect(missingFigures(deployment(market(), [THIRD]), AWAITED)).toEqual([]);
+
+    expect(missingFigures(both([]), AWAITED)).toEqual([AWAITED, PRICES]);
+    expect(missingFigures(both([THIRD]), AWAITED)).toEqual([PRICES]);
+    expect(missingFigures(both([THIRD, prices]), AWAITED)).toEqual([]);
+    expect(missingFigures(both([{ ...THIRD, label: "SECOND" }, prices]), AWAITED)).toEqual([
+      AWAITED,
+    ]);
     const jobs = { series: "US_PAYEMS_CHG", period: 202612, label: "FIRST" };
-    expect(isRecorded(both([jobs as Deployment["vintages"][number]]), jobs)).toBe(true);
+    expect(missingFigures(both([]), jobs)).toEqual([jobs]);
+
+    // A figure that was thrown out can come again. One that was skipped can't.
+    const thrownOut = { ...THIRD, voided_tx: "v" };
+    expect(missingFigures(both([thrownOut, prices]), AWAITED)).toEqual([AWAITED]);
+    expect(missingFigures(both([thrownOut, prices, THIRD]), AWAITED)).toEqual([]);
+    expect(missingFigures(both([], [AWAITED]), AWAITED)).toEqual([PRICES]);
+  });
+
+  it("skips what a release will never give, and leaves alone what is on record", () => {
+    expect(figuresToSkip(both([]), AWAITED)).toEqual([AWAITED, PRICES]);
+    // Only the growth figure was thrown out.
+    expect(figuresToSkip(both([{ ...THIRD, voided_tx: "v" }, prices]), AWAITED)).toEqual([AWAITED]);
+    // Skipping can be repeated.
+    expect(figuresToSkip(both([], [AWAITED, PRICES]), AWAITED)).toEqual([AWAITED, PRICES]);
+    expect(() => figuresToSkip(both([THIRD, prices]), AWAITED)).toThrow(
+      "US_REAL_GDP_SAAR 20263 THIRD is on record, so it can't be skipped",
+    );
+  });
+
+  it("names each period that markets ask about once", () => {
+    const of = (series: string, period: number) => market({ series, period });
+    const [jobs, growth] = ["US_PAYEMS_CHG", "US_REAL_GDP_SAAR"];
+    expect(periodsOf([of(jobs, 202612), of(jobs, 202612), of(growth, 20264)])).toEqual([
+      { series: jobs, period: 202612 },
+      { series: growth, period: 20264 },
+    ]);
   });
 
   it("lists the deadlines of open contracts only", () => {

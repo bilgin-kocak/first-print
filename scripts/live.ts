@@ -5,18 +5,10 @@
  * FP_CAPTURE_DIR set to scratch locations. Every id and hash this writes comes
  * from a submitted transaction.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import {
-  DEFAULT_HORIZON,
-  SERIES,
-  alfredPayemsUrl,
-  isoSeconds,
-  sha256Hex,
-  unixSeconds,
-  type OfficialPosting,
-} from "@first-print/core";
+import { DEFAULT_HORIZON, SERIES, isoSeconds, unixSeconds } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   DeploymentFile,
@@ -36,28 +28,41 @@ import {
   send,
   writeNetwork,
   type MarketSpec,
+  type VersionKey,
 } from "@first-print/chain";
 import type { ReleaseFigure } from "@first-print/core/extract";
-import type { DownloadedPdf } from "@first-print/watcher";
 import {
   PdfMatcher,
+  disputedFigures,
   expectedGdpPdfUrls,
-  officialPostingsSince,
+  postingsReader,
   proposeDocument,
   proposeLandfall,
   proposePayems,
-  proposeRelease,
   repoRoot,
+  ruleOnChallenge,
   settleAll,
+  skipVersion,
   watchLoop,
   type OpsContext,
 } from "@first-print/watcher";
 import { download } from "./download";
-import { duePass, matchRelease } from "./due";
+import { duePass } from "./due";
 import { loadLaborIndex } from "./labor-fixtures";
-import { AWAITED, isRecorded, openDeadlines, watchIsDone, watchedMarkets } from "./live-state";
-import { SCHEDULE_PATH, loadSchedule, nextMarkets, type Release } from "./next-markets";
+import {
+  AWAITED,
+  figuresToSkip,
+  marketClosed,
+  missingFigures,
+  openDeadlines,
+  periodsOf,
+  watchIsDone,
+  watchedMarkets,
+} from "./live-state";
+import { SCHEDULE_PATH, loadSchedule, nextMarkets } from "./next-markets";
+import { captureRelease, recordGrowth, recordJobs } from "./record-release";
 import { loadStormIndex } from "./storm-fixtures";
+import { trace } from "./trace";
 
 const root = repoRoot();
 const XLM = 10_000_000n;
@@ -113,11 +118,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
  * The watch window. Commerce has posted 0.5–28.5 h after a release (SPEC §3.3), but US federal
  * offices closed on Dec 24, 2026 and reopen on Monday, Dec 28 (PLAN C23).
  */
-const WATCH = {
-  since: "2026-12-23T00:00:00Z",
-  from: "2026-12-23T13:25:00Z",
-  until: "2026-12-29T18:30:00Z",
-};
+const WATCH = JSON.parse(readFileSync(join(root, "ops/live/watch.json"), "utf8")) as Record<
+  "since" | "from" | "until",
+  string
+>;
 
 /**
  * What every command works with. Refuses a deployment file that belongs to another network or to
@@ -270,26 +274,15 @@ async function cmdNext(o: Opts, schedule: string) {
   for (const spec of specs) await openMarket({ ...ctx, spec });
 }
 
-/**
- * Tells the oracle that an official version will never come. It takes versions
- * in order, so without this the next one couldn't be recorded either. There is
- * no way back: a market on the skipped version refunds, and one on the first
- * print gets the version after it. So settle what still waits for it first.
- */
-async function cmdSkip(o: Opts, series: string, period: number, label: string) {
-  const { file, net, keys } = open(o);
-  const oracle = oracleClient(net, file.contract("oracle").id, keys.keypair("admin"));
-  if ((await read("period", oracle.period({ series, period }))).skipped.includes(label)) {
-    log(`${series} ${period} ${label}: already skipped`);
-    return;
-  }
-  const { record } = await send(
-    net,
-    `skip ${series} ${period} ${label}`,
-    oracle.skip_label({ series, period, label }),
-  );
-  file.record(record);
-  log(`${series} ${period} ${label}: skipped in ${record.hash}`);
+async function cmdSkip(o: Opts, release: VersionKey) {
+  const ctx = open(o);
+  for (const figure of figuresToSkip(ctx.file.data, release)) await skipVersion(ctx, figure);
+}
+
+async function cmdRule(o: Opts, figure: VersionKey, ruling: string) {
+  if (ruling !== "keep" && ruling !== "void")
+    throw new Error(`rule "keep" or "void", not ${JSON.stringify(ruling)}`);
+  await ruleOnChallenge(open(o), figure, ruling === "keep");
 }
 
 async function cmdStatus(o: Opts) {
@@ -305,14 +298,14 @@ async function cmdStatus(o: Opts) {
   );
   if (!c.oracle) return;
   const oracle = oracleClient(net, c.oracle.id);
-  const state = await read(
-    "period",
-    oracle.period({ series: THIRD_MARKET.series, period: THIRD_MARKET.period }),
-  );
-  for (const v of state.vintages) {
-    console.log(
-      `  ${v.input.label} attempt ${v.attempt}: value ${v.input.value} status ${v.status.tag} finalizes_at ${v.finalizes_at}`,
-    );
+  for (const p of periodsOf(file.data.markets.filter((m) => !marketClosed(m)))) {
+    const { skipped, vintages } = await read("period", oracle.period(p));
+    console.log(`  ${p.series} ${p.period}: ${vintages.length} recorded`);
+    for (const label of skipped) console.log(`    ${label} skipped`);
+    for (const v of vintages)
+      console.log(
+        `    ${v.input.label} attempt ${v.attempt}: value ${v.input.value} status ${v.status.tag} finalizes_at ${v.finalizes_at}`,
+      );
   }
   if (!c.market) return;
   const market = marketClient(net, c.market.id);
@@ -347,76 +340,24 @@ function cmdDone(o: Opts, until: string) {
   process.exitCode = done ? 0 : 1;
 }
 
-/** Keeps a document that is about to be attested, with where and when it was fetched. */
-function keep(name: string, bytes: Uint8Array, meta: object): string {
-  const dir = resolve(root, process.env.FP_CAPTURE_DIR ?? "ops/live/captured");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, name), bytes);
-  writeFileSync(join(dir, `${name}.json`), JSON.stringify(meta, null, 2) + "\n");
-  return join(dir, name);
-}
-
-/** Keeps a PDF that Commerce's hash matches, then puts its figures on the oracle. */
-async function captureRelease(ctx: OpsContext, posting: OfficialPosting, pdf: DownloadedPdf) {
-  const meta = {
-    url: pdf.url,
-    sha256: pdf.sha256,
-    size: pdf.bytes.length,
-    retrieved_at: pdf.retrieved_at,
-    http: pdf.http,
-    posting,
-  };
-  log(`captured ${keep(basename(new URL(pdf.url).pathname), pdf.bytes, meta)}`);
-  await proposeRelease(ctx, posting, pdf);
-}
-
-/**
- * A GDP figure needs Commerce's hash and a BEA file that has it. Without both there is no record,
- * and the market refunds.
- */
-async function recordGrowth(ctx: OpsContext, r: Release) {
-  const { postings } = await officialPostingsSince(ctx.horizon, r.released_at);
-  const matcher = new PdfMatcher();
-  const urls = (p: OfficialPosting) =>
-    expectedGdpPdfUrls(r.period, r.label, [new Date(r.released_at), new Date(p.posted_at)]);
-  const { posting, pdf } = await matchRelease(
-    r,
-    postings,
-    (p) => matcher.match(p.memo_hex, urls(p)),
-    log,
-  );
-  await captureRelease(ctx, posting, pdf);
-}
-
-/**
- * The jobs figure as the St. Louis Fed's archive holds it for the release day, attested-only.
- * Before the archive is updated the extractor refuses.
- */
-async function recordJobs(ctx: OpsContext, r: Release) {
-  const vintage = r.released_at.slice(0, 10);
-  const [year, month] = [Math.floor(r.period / 100), r.period % 100];
-  const from = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
-  const url = alfredPayemsUrl(vintage, from);
-  const { bytes, meta } = download(url);
-  log(
-    `kept ${keep(`payems-${vintage}.csv`, bytes, { url, sha256: sha256Hex(bytes), size: bytes.length, ...meta })}`,
-  );
-  const releasedAt = unixSeconds(r.released_at);
-  await proposePayems(ctx, {
-    label: r.label,
-    period: r.period,
-    csv: new TextDecoder().decode(bytes),
-    releasedAt,
-    sourceUrl: url,
-  });
-}
+/** Where the documents that a run attests are kept. */
+const CAPTURED = resolve(root, process.env.FP_CAPTURE_DIR ?? "ops/live/captured");
 
 /** One pass for .github/workflows/due.yml. */
 async function cmdDue(o: Opts, schedule: string) {
   const ctx = open(o);
+  const matcher = new PdfMatcher();
+  const documents = {
+    postings: (since: string) => postingsReader(o.horizon, since, log)(),
+    match: (memo: string, extraUrls: readonly string[]) => matcher.match(memo, extraUrls),
+    download,
+    captured: CAPTURED,
+  };
   await duePass(ctx.file.data, loadSchedule(root, schedule), Date.now(), {
-    record: (r) => (r.series === SERIES.US_PAYEMS_CHG.id ? recordJobs : recordGrowth)(ctx, r),
+    record: (r) =>
+      (r.series === SERIES.US_PAYEMS_CHG.id ? recordJobs : recordGrowth)(ctx, r, documents),
     settle: (markets) => settleAll(ctx, markets),
+    disputed: (markets) => disputedFigures(ctx, periodsOf(markets)),
     log,
   });
 }
@@ -457,15 +398,15 @@ async function cmdWatch(o: Opts, w: WatchOpts) {
       if (!third) return undefined;
       const finalAt = Number(third.finalizes_at) * 1000;
       const summary = `THIRD is on chain: value ${third.input.value}, status ${third.status.tag}, final from ${isoSeconds(finalAt)}`;
-      return { summary, finalAt, saved: isRecorded(data, AWAITED) };
+      return { summary, finalAt, saved: missingFigures(data, AWAITED).length === 0 };
     },
-    postings: async () => (await officialPostingsSince(o.horizon, w.since)).postings,
+    postings: postingsReader(o.horizon, w.since, log),
     match: (p) =>
       matcher.match(
         p.memo_hex,
         expectedGdpPdfUrls(AWAITED.period, AWAITED.label, [new Date(p.posted_at), new Date()]),
       ),
-    propose: (p, pdf) => captureRelease(ctx, p, pdf),
+    propose: (p, pdf) => captureRelease(ctx, p, pdf, CAPTURED),
     settle: w.settle
       ? (waitUntil) => settleAll(ctx, watchedMarkets(data, window.until), waitUntil)
       : undefined,
@@ -502,7 +443,7 @@ program
   .action(run(cmdDeploy));
 program
   .command("propose")
-  .description("hash, match, verify on Horizon, extract, attest and propose BEA PDFs")
+  .description("hash, match, verify on mainnet, extract, attest and propose BEA PDFs")
   .argument("[pdfs...]", "PDF paths", LIVE_PDFS)
   .action(async (pdfs: string[]) => cmdPropose(program.opts<Opts>(), pdfs));
 program
@@ -561,17 +502,29 @@ program
 program
   .command("skip")
   .description(
-    "tell the oracle that an official version will never come, for example US_REAL_GDP_SAAR 20264 ADV; safe to rerun",
+    "tell the oracle that a release will never come, for example US_REAL_GDP_SAAR 20264 ADV; safe to rerun",
   )
   .argument("<series>")
   .argument("<period>")
   .argument("<label>")
   .action(async (series: string, period: string, label: string) =>
-    cmdSkip(program.opts<Opts>(), series, Number(period), label),
+    cmdSkip(program.opts<Opts>(), { series, period: Number(period), label }),
+  );
+program
+  .command("rule")
+  .description(
+    "rule on a challenged figure, for example US_REAL_GDP_SAAR 20264 ADV keep; safe to rerun",
+  )
+  .argument("<series>")
+  .argument("<period>")
+  .argument("<label>")
+  .argument("<ruling>", "keep: the figure is final; void: it is thrown out")
+  .action(async (series: string, period: string, label: string, ruling: string) =>
+    cmdRule(program.opts<Opts>(), { series, period: Number(period), label }, ruling),
   );
 program
   .command("status")
-  .description("read contracts, Q3 2026 vintages and markets")
+  .description("read contracts, markets, and the versions that open markets wait for")
   .action(run(cmdStatus));
 program
   .command("settle")
@@ -600,6 +553,6 @@ program
   .action((c: { until: string }) => cmdDone(program.opts<Opts>(), c.until));
 
 program.parseAsync().catch((e: unknown) => {
-  console.error(e instanceof Error ? e.message : e);
+  console.error(trace(e));
   process.exit(1);
 });

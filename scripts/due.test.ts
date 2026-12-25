@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Deployment, MarketRecord } from "@first-print/chain";
-import { SERIES, sha256Hex, type OfficialPosting } from "@first-print/core";
-import { repoRoot, type DownloadedPdf } from "@first-print/watcher";
+import type { Deployment, MarketRecord, VersionKey } from "@first-print/chain";
+import { SERIES } from "@first-print/core";
+import { HttpError, RefusedError, repoRoot } from "@first-print/watcher";
 import { describe, expect, it, vi } from "vitest";
-import { duePass, dueReleases, matchRelease } from "./due";
-import { loadSchedule, type Release } from "./next-markets";
+import { duePass, dueReleases, type DueSteps } from "./due";
+import { loadSchedule } from "./next-markets";
 
 const root = repoRoot();
 const releases = loadSchedule(root);
@@ -28,10 +28,9 @@ const market = (series: string, period: number, over: Partial<MarketRecord> = {}
     ...over,
   }) as unknown as MarketRecord;
 const REFUNDED = { settle: { state: '{"tag":"Void"}', answer: "" } };
-type Held = Pick<Release, "series" | "period" | "label">;
 const deployment = (
   markets: MarketRecord[],
-  vintages: Held[] = [],
+  vintages: VersionKey[] = [],
   series: string[] = [JOBS, GDP],
 ) => ({ markets, vintages, series: series.map((id) => ({ id })) }) as unknown as Deployment;
 const waiting = deployment([market(JOBS, 202612), market(GDP, 20264)]);
@@ -83,9 +82,11 @@ describe("what is due", () => {
 });
 
 describe("one pass", () => {
-  const steps = (record: (r: Release) => Promise<void> = async () => {}) => ({
-    record: vi.fn(record),
-    settle: vi.fn(async (_: readonly MarketRecord[]) => {}),
+  /** Every step works and finds nothing wrong, except for what a test makes of it. */
+  const steps = (over: Partial<DueSteps> = {}) => ({
+    record: vi.fn(over.record ?? (async () => {})),
+    settle: vi.fn(over.settle ?? (async () => {})),
+    disputed: vi.fn(over.disputed ?? (async () => [])),
     log: vi.fn((_: string) => {}),
   });
   const HOUR = 3_600_000;
@@ -107,98 +108,108 @@ describe("one pass", () => {
     );
   });
 
-  it("goes on when a figure isn't there yet", async () => {
-    const s = steps(async (r) => {
-      if (r.series === JOBS) throw new Error("period 202612 is not in this vintage");
+  it("goes on when a figure isn't there yet or a server is down", async () => {
+    const answers: Record<string, Error> = {
+      [JOBS]: new RefusedError("202612 is not in this vintage"),
+      [GDP]: new HttpError("https://horizon.test/", 503, "busy"),
+    };
+    const s = steps({
+      record: async (r) => {
+        throw answers[r.series]!;
+      },
     });
     await duePass(waiting, releases, Date.parse(at(GDP, "ADV").released_at), s);
     expect(s.record.mock.calls.map(([r]) => r.series)).toEqual([JOBS, GDP]);
-    expect(s.log).toHaveBeenCalledWith("not recorded: period 202612 is not in this vintage");
+    expect(s.log.mock.calls.map(([line]) => line)).toEqual([
+      "due since 2027-01-08T13:30:00Z: US_PAYEMS_CHG 202612 FIRST",
+      "not recorded: refused: 202612 is not in this vintage",
+      "due since 2027-01-28T13:30:00Z: US_REAL_GDP_SAAR 20264 ADV",
+      "not recorded: HTTP 503 for https://horizon.test/: busy",
+    ]);
     expect(s.settle).toHaveBeenCalledTimes(1);
   });
 
+  const failure = (pass: Promise<void>) =>
+    pass.then(
+      () => "ok",
+      (e: AggregateError) => e.errors.map((x: Error) => x.message),
+    );
+
+  it("does everything that it can before it fails over what it didn't expect", async () => {
+    const s = steps({
+      record: async (r) => {
+        if (r.series === JOBS) throw new TypeError("csv is undefined");
+        const cause = new RefusedError("two headlines");
+        throw new Error("growth is recorded, PCE prices aren't: refused: two headlines", { cause });
+      },
+      settle: async () => {
+        throw new Error("market #13: no answer");
+      },
+      disputed: async () => {
+        throw new Error("period: no answer");
+      },
+    });
+    const now = Date.parse(at(GDP, "ADV").released_at);
+    expect(await failure(duePass(waiting, releases, now, s))).toEqual([
+      "csv is undefined",
+      "market #13: no answer",
+      "period: no answer",
+    ]);
+    expect(s.record).toHaveBeenCalledTimes(2);
+    expect(s.disputed).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails over a challenged figure, as long as an open market waits for it", async () => {
+    const challenged = { series: JOBS, period: 202612, label: "FIRST" };
+    const d = deployment([market(JOBS, 202612)], [challenged]);
+    const s = steps({ disputed: async (markets) => (markets.length ? [challenged] : []) });
+    expect(await failure(duePass(d, releases, OUT, s))).toEqual([
+      'challenged: US_PAYEMS_CHG 202612 FIRST. Rule on it with the live action "rule".',
+    ]);
+    // Its deadline has passed, so this pass refunds it.
+    s.settle.mockImplementation(async ([m]) => void Object.assign(m!, REFUNDED));
+    expect(await failure(duePass(d, releases, OUT, s))).toBe("ok");
+  });
+
   it("fails in two hours of each day, after settling, over a figure that is two days late", async () => {
-    const pass = (now: number, d = waiting) => {
-      const s = steps(async () => {
-        throw new Error("refused");
-      });
-      return duePass(d, releases, now, s).then(
-        () => "ok",
-        (e: Error) => `${s.settle.mock.calls.length} ${e.message}`,
-      );
+    const refused = async () => {
+      throw new RefusedError("not there");
     };
+    const pass = async (now: number, d = waiting) => {
+      const s = steps({ record: refused });
+      const answer = await failure(duePass(d, releases, now, s));
+      expect(s.settle).toHaveBeenCalledTimes(1);
+      return answer;
+    };
+    const late = [
+      'still missing two days after the release: US_PAYEMS_CHG 202612 FIRST. If it was postponed, correct fixtures/schedule/next.json. If it will never come, use the live action "skip".',
+    ];
     const afterTwoDays = OUT + 49 * HOUR; // 14:30 UTC
     expect(await pass(OUT + 25 * HOUR)).toBe("ok");
     expect(await pass(afterTwoDays - HOUR)).toBe("ok");
-    expect(await pass(afterTwoDays)).toBe(
-      "1 still missing two days after its release: US_PAYEMS_CHG 202612 FIRST",
-    );
-    expect(await pass(afterTwoDays + HOUR)).toContain("still missing");
+    expect(await pass(afterTwoDays)).toEqual(late);
+    expect(await pass(afterTwoDays + HOUR)).toEqual(late);
     expect(await pass(afterTwoDays + 2 * HOUR)).toBe("ok");
-    expect(await pass(afterTwoDays + 24 * HOUR)).toContain("still missing");
+    expect(await pass(afterTwoDays + 24 * HOUR)).toEqual(late);
     expect(await pass(afterTwoDays, deployment([market(JOBS, 202612, REFUNDED)]))).toBe("ok");
   });
-});
 
-describe("the posting behind a GDP release", () => {
-  const file = (name: string): DownloadedPdf => {
-    const bytes = new Uint8Array(readFileSync(join(root, "fixtures/bea", name)));
-    return { url: `https://bea.test/${name}`, bytes, sha256: sha256Hex(bytes) } as DownloadedPdf;
-  };
-  const [second, third, letter] = [
-    file("gdp3q26-2nd.pdf"),
-    file("gdp2q26-3rd.pdf"),
-    new TextEncoder().encode("not a PDF"),
-  ];
-  const post = (memo_hex: string) =>
-    ({ tx_hash: `tx-${memo_hex.slice(0, 4)}`, memo_hex }) as OfficialPosting;
-  const awaited: Release = {
-    series: GDP,
-    period: 20263,
-    label: "SECOND",
-    released_at: "2026-11-25T13:30:00Z",
-  };
-  const served = [
-    second,
-    third,
-    {
-      url: "https://bea.test/letter.pdf",
-      bytes: letter,
-      sha256: sha256Hex(letter),
-    } as DownloadedPdf,
-  ];
-  const match = async (p: OfficialPosting) => {
-    const pdf = served.find((f) => f.sha256 === p.memo_hex);
-    return pdf
-      ? { matched: true as const, pdf }
-      : { matched: false as const, tried: [{ url: second.url, error: "HTTP 404" }] };
-  };
-
-  it("is found behind hashes of something else", async () => {
-    const lines: string[] = [];
-    const postings = [
-      post("ab".repeat(32)),
-      post(sha256Hex(letter)),
-      post(third.sha256),
-      post(second.sha256),
-    ];
-    const found = await matchRelease(awaited, postings, match, (l) => lines.push(l));
-    expect(found).toEqual({ posting: postings[3], pdf: second });
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toContain(
-      "no file of BEA's has this hash\n    https://bea.test/gdp3q26-2nd.pdf: HTTP 404",
+  it("names each figure of a release that is late", async () => {
+    const growth = { series: GDP, period: 20264, label: "ADV" };
+    const now = Date.parse(at(GDP, "ADV").released_at) + 49 * HOUR;
+    const names = async (held: VersionKey[]) =>
+      (
+        await failure(
+          duePass(deployment([market(GDP, 20264)], held, [GDP, PCE]), releases, now, steps()),
+        )
+      )[0];
+    expect(await names([])).toContain(
+      ": US_REAL_GDP_SAAR 20264 ADV, US_PCE_PRICES_SAAR 20264 ADV. ",
     );
-    expect(lines[2]).toBe(`posting ${postings[2]!.tx_hash} is of ${third.url}: 20262 THIRD`);
-  });
-
-  it("is refused when there is none", async () => {
-    const none = (postings: OfficialPosting[]) => matchRelease(awaited, postings, match, () => {});
-    await expect(none([])).rejects.toThrow("Commerce has posted no hash since the release");
-    await expect(none([post(third.sha256)])).rejects.toThrow(
-      "no hash posted since the release leads to this figure",
-    );
+    expect(await names([growth])).toContain(": US_PCE_PRICES_SAAR 20264 ADV. ");
   });
 });
+
 describe("the hourly job", () => {
   const workflow = readFileSync(join(root, ".github/workflows/due.yml"), "utf8");
   const schedules = [...workflow.matchAll(/cron: "\d+ \* (\d+)-(\d+) (\d+) \*"/g)].map(
