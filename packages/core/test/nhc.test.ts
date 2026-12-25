@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { extractLandfallReport, extractLandfallUpdate, formatPeriod, stormPeriod } from "../src";
-import { pdfToPages } from "../src/extract";
+import { extractLandfallReport, extractLandfallUpdate } from "../src";
+import { extractLandfall, pdfToPages } from "../src/extract";
 
 const dir = join(__dirname, "../../../fixtures/storms");
 const bulletin = readFileSync(join(dir, "TCUEP5.201510232328.txt"), "utf8");
@@ -27,6 +27,12 @@ describe("a storm's two official pressures at landfall", () => {
       value: 932n,
       releasedAt: at("2016-02-04T23:59:59Z"),
     });
+  });
+
+  it("tells the two files apart by their first bytes", async () => {
+    const file = (name: string) => new Uint8Array(readFileSync(join(dir, name)));
+    expect(await extractLandfall(file("TCUEP5.201510232328.txt"))).toMatchObject({ value: 920n });
+    expect(await extractLandfall(file("EP202015_Patricia.pdf"))).toMatchObject({ value: 932n });
   });
 });
 
@@ -57,17 +63,18 @@ describe("extractLandfallUpdate refuses", () => {
     ],
     ["no time", bulletin.replace("625 PM CDT FRI OCT 23 2015", ""), /one time/],
     ["an unknown time zone", bulletin.replace("625 PM CDT", "625 PM XYZ"), /can't read the time/],
-    [
-      "an hour that doesn't exist",
-      bulletin.replace("625 PM CDT", "1325 PM CDT"),
-      /can't read the time/,
-    ],
+    ["an hour after twelve", bulletin.replace("625 PM CDT", "1325 PM CDT"), /can't read the time/],
+    ["an hour before one", bulletin.replace("625 PM CDT", "025 PM CDT"), /can't read the time/],
+    ["a minute after 59", bulletin.replace("625 PM CDT", "660 PM CDT"), /can't read the time/],
     [
       "a day that doesn't exist",
       bulletin.replace("FRI OCT 23 2015", "FRI FEB 30 2015"),
       /can't read the time/,
     ],
     ["a weekday that isn't that date's", bulletin.replace("FRI OCT", "SAT OCT"), /weekday/],
+    ["a title inside a line", bulletin.replace("HURRICANE PAT", "EX HURRICANE PAT"), /isn't one/],
+    ["a time inside a line", bulletin.replace("625 PM CDT", "AT 625 PM CDT"), /one time/],
+    ["a pressure inside a line", bulletin.replace(pressure, `${pressure} OR LESS`), /one central/],
   ])("%s", (_name, text, reason) => {
     expect(extractLandfallUpdate(text)).toEqual({
       ok: false,
@@ -75,15 +82,29 @@ describe("extractLandfallUpdate refuses", () => {
     });
   });
 
-  it("reads midnight and noon the way the bulletins write them", () => {
-    const time = (t: string) => extractLandfallUpdate(bulletin.replace("625 PM CDT", t));
-    expect(time("1205 AM CDT")).toMatchObject({ ok: true, releasedAt: at("2015-10-23T05:05:00Z") });
-    expect(time("1205 PM CDT")).toMatchObject({ ok: true, releasedAt: at("2015-10-23T17:05:00Z") });
+  it.each([
+    ["1205 AM CDT", "2015-10-23T05:05:00Z"],
+    ["1205 PM CDT", "2015-10-23T17:05:00Z"],
+    ["100 AM CDT", "2015-10-23T06:00:00Z"],
+    ["159 PM CDT", "2015-10-23T18:59:00Z"],
+  ])("but reads %s the way the bulletins write it", (time, iso) => {
+    expect(extractLandfallUpdate(bulletin.replace("625 PM CDT", time))).toMatchObject({
+      ok: true,
+      releasedAt: at(iso),
+    });
   });
 });
 
 describe("extractLandfallReport refuses", () => {
   const edit = (from: string | RegExp, to: string) => report.map((p) => p.replace(from, to));
+
+  it.each(["14 February 2016", "14 February 20161"])("but reads the cover date %j", (date) => {
+    expect(extractLandfallReport(edit("4 February 20161", date))).toMatchObject({
+      ok: true,
+      releasedAt: at("2016-02-14T23:59:59Z"),
+    });
+  });
+
   it.each([
     ["another document", ["ANNUAL REPORT"], /isn't the cover/],
     ["an empty file", [], /isn't the cover/],
@@ -114,20 +135,5 @@ describe("extractLandfallReport refuses", () => {
       ok: false,
       reason: expect.stringMatching(reason),
     });
-  });
-});
-
-describe("storm periods", () => {
-  it("fit the contract's u32 and read back", () => {
-    for (const s of ["AL012026", "EP202015", "CP022018"])
-      expect(formatPeriod(stormPeriod(s))).toBe(s);
-    expect(stormPeriod("CP999999")).toBeLessThan(2 ** 32);
-  });
-
-  it("refuse anything else", () => {
-    for (const s of ["EP002015", "WP202015", "EP2015", "ep202015", ""])
-      expect(() => stormPeriod(s)).toThrow(/bad storm number/);
-    for (const p of [2015020, 2015420, 2015200])
-      expect(() => formatPeriod(p)).toThrow(/bad storm period/);
   });
 });

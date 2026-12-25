@@ -59,6 +59,13 @@ describe("BEA's web pages", () => {
       title: "GDP (Second Estimate) and Corporate Profits, 3rd Quarter 2026",
     });
   });
+
+  it("doesn't mind attributes on the tags it looks for", () => {
+    const styled = page()
+      .replace('release-embargo"', 'release-embargo" data-x="1"')
+      .replace("<h1>GDP", '<h1 class="page-title">GDP');
+    expect(growthIn(styled)).toEqual(growthIn(page()));
+  });
 });
 
 describe("refusals (fail closed)", () => {
@@ -70,9 +77,10 @@ describe("refusals (fail closed)", () => {
       ok: false,
       reason: "expected one release on the page, found 0",
     });
-    expect(growthIn(page() + page())).toEqual({
-      ok: false,
-      reason: "expected one release on the page, found 2",
+    const reason = "expected one release on the page, found 2";
+    expect(extractReleaseFromHtml(page() + page())).toEqual({
+      growth: { ok: false, reason },
+      prices: { ok: false, reason },
     });
   });
 
@@ -116,8 +124,17 @@ describe("refusals (fail closed)", () => {
   });
 
   it("decodes the entities it knows and leaves the rest alone", () => {
-    expect(htmlToText("a&amp;b &#8212; &#x2014; &rsquo; &madeup; &#99999999;<br>c")).toBe(
-      "a&b \u2014 \u2014 \u2019 &madeup; &#99999999;\nc",
+    expect(htmlToText("a&amp;b &#8212; &#x2014; &madeup; &#1114111; &#1114112;")).toBe(
+      "a&b \u2014 \u2014 &madeup; \u{10FFFF} &#1114112;",
+    );
+    expect(htmlToText("&lsquo;&rsquo;&ldquo;&rdquo;&ndash;&mdash;&nbsp;&lt;&gt;&quot;&apos;")).toBe(
+      "\u2018\u2019\u201C\u201D\u2013\u2014\u00A0<>\"'",
+    );
+  });
+
+  it("ends a line where a block ends", () => {
+    expect(htmlToText('<h2 class="x">a</h2><p>b</p ><b>c</b><br class="y">d<br>e')).toBe(
+      "a\nb\nc\nd\ne",
     );
   });
 });

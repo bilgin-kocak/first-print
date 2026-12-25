@@ -70,9 +70,15 @@ describe("extractor golden tests on every BEA fixture", () => {
     expect(sha256Hex(bytes)).toBe(before);
   });
 
+  it("reads every page, the last one too", async () => {
+    const pages = await pdfToPages(pdf("gdp3q26-2nd.pdf"));
+    expect(pages).toHaveLength(5);
+    for (const page of pages) expect(page.length).toBeGreaterThan(500);
+  });
+
   it("refuses a file that is not a PDF", async () => {
     const r = await extractGdpFromPdf(new TextEncoder().encode("not a pdf"));
-    expect(r.ok).toBe(false);
+    expect(r).toEqual({ ok: false, reason: expect.stringMatching(/^not a readable PDF: \S/) });
   });
 });
 
@@ -90,6 +96,10 @@ const page1 = (parts: Partial<Record<"embargo" | "title" | "headline" | "extra",
   (parts.extra ?? "");
 
 describe("extractor refusals (fail closed)", () => {
+  it("refuses a document without pages", () => {
+    expect(extractGdpFromPages([])).toEqual({ ok: false, reason: "document has no pages" });
+  });
+
   it("accepts the well-formed synthetic page", () => {
     const r = extractGdpFromPages([
       page1(),
@@ -134,11 +144,47 @@ describe("extractor refusals (fail closed)", () => {
     expect(r).toEqual({ ok: false, reason: "headline quarter Q3 2026 != title quarter Q2 2026" });
   });
 
-  it("refuses a title naming two different quarters", () => {
-    const r = extractGdpFromPages([
-      page1({ title: "GDP (Second Estimate), 3rd Quarter 2026, 2nd Quarter 2026\n" }),
-    ]);
-    expect(r.ok).toBe(false);
+  it("refuses when the title year differs from the headline year", () => {
+    const r = extractGdpFromPages([page1({ title: "GDP (Second Estimate), 3rd Quarter 2025\n" })]);
+    expect(r).toEqual({ ok: false, reason: "headline quarter Q3 2026 != title quarter Q3 2025" });
+  });
+
+  it("refuses a title naming no quarter, or two different ones", () => {
+    expect(extractGdpFromPages([page1({ title: "GDP (Second Estimate)\n" })])).toEqual({
+      ok: false,
+      reason: "no quarter in the title",
+    });
+    const two = "GDP (Second Estimate), 3rd Quarter 2026, 2nd Quarter 2026\n";
+    expect(extractGdpFromPages([page1({ title: two })])).toEqual({
+      ok: false,
+      reason: "title names several quarters (3/2026, 2/2026)",
+    });
+  });
+
+  it("keeps the last words before the headline as the title when no address ends the contacts", () => {
+    const r = extractGdpFromPages([page1().replace(CONTACT, `${"contacts ".repeat(40)}\n`)]);
+    const title = r.ok ? r.extraction.title : "";
+    expect(title).toMatch(/contacts GDP \(Second Estimate\) .*, 3rd Quarter 2026$/);
+    expect(title.length).toBeLessThanOrEqual(200);
+  });
+
+  it("writes a decrease of nothing without a sign", () => {
+    const headline = HEADLINE.replace("increased", "decreased").replace("4.3", "0.0");
+    const r = extractGdpFromPages([page1({ headline })]);
+    expect(r.ok && [r.extraction.value, r.extraction.valueText]).toEqual([0n, "0.0"]);
+  });
+
+  it("reads a rate of two digits, as in the spring of 2020", () => {
+    const headline = HEADLINE.replace("increased", "decreased").replace("4.3", "31.4");
+    const r = extractGdpFromPages([page1({ headline })]);
+    expect(r.ok && [r.extraction.value, r.extraction.valueText]).toEqual([-314n, "-31.4"]);
+  });
+
+  it("refuses a headline that runs on to page 2", () => {
+    const cut = HEADLINE.indexOf(" in the third quarter");
+    const pages = [page1({ headline: HEADLINE.slice(0, cut) }), HEADLINE.slice(cut + 1)];
+    const r = extractGdpFromPages(pages);
+    expect(r).toEqual({ ok: false, reason: "headline sentence is not on page 1" });
   });
 
   it("refuses without an embargo line", () => {
@@ -161,6 +207,15 @@ describe("extractor refusals (fail closed)", () => {
     ]);
     expect(r).toEqual({ ok: false, reason: "embargo zone EDT is wrong for that date" });
   });
+
+  it.each([
+    ["0:30 a.m. EST, Wednesday, November 25, 2026", "invalid embargo time"],
+    ["13:30 p.m. EST, Wednesday, November 25, 2026", "invalid embargo time"],
+    ["8:60 a.m. EST, Wednesday, November 25, 2026", "invalid embargo time"],
+    ["8:30 a.m. EST, Wednesday, November 31, 2026", "invalid embargo date"],
+  ])("refuses a release at %s", (time, reason) => {
+    expect(parseEmbargo(`EMBARGOED UNTIL RELEASE AT ${time}`)).toEqual({ ok: false, reason });
+  });
 });
 
 describe("text handling", () => {
@@ -177,8 +232,17 @@ describe("text handling", () => {
     );
   });
 
+  it("leaves out the marks in a page's content that carry no text", () => {
+    expect(joinTextItems([{ str: "4.3" }, {}, { str: " percent" }])).toBe("4.3 percent");
+  });
+
   it("removes whitespace inside parentheses and joins line-end hyphenation", () => {
-    expect(normalizeText("( GDP )  in-\n creased")).toBe("(GDP) increased");
+    expect(normalizeText("(  GDP  )  in- \n   creased")).toBe("(GDP) increased");
+    expect(normalizeText("in-\ncreased, de-  \ncreased")).toBe("increased, decreased");
+  });
+
+  it("drops soft hyphens and takes every kind of space for a space", () => {
+    expect(normalizeText("in\u00ADcreased\u00A04.3\u200Bpercent")).toBe("increased 4.3 percent");
   });
 
   it("converts EST and EDT embargo times to UTC", () => {
@@ -194,6 +258,18 @@ describe("text handling", () => {
       ok: true,
       releasedAt: Date.UTC(2026, 9, 29, 12, 30) / 1000,
     });
+  });
+
+  it.each([
+    ["12:15 a.m.", 5, 15],
+    ["1:00 a.m.", 6, 0],
+    ["10:59 a.m.", 15, 59],
+    ["12:15 p.m.", 17, 15],
+    ["1:00 p.m.", 18, 0],
+  ])("reads %s on a twelve-hour clock", (time, hour, minute) => {
+    expect(
+      parseEmbargo(`EMBARGOED UNTIL RELEASE AT ${time} EST, Wednesday, December 23, 2026`),
+    ).toEqual({ ok: true, releasedAt: Date.UTC(2026, 11, 23, hour, minute) / 1000 });
   });
 });
 
@@ -239,6 +315,15 @@ describe("PCE prices from the same release", () => {
       before("second") + sentence.replace("increased", "decreased").replace("5.0", "0.4"),
     );
     expect(fell.ok && [fell.extraction.value, fell.extraction.valueText]).toEqual([-4n, "-0.4"]);
+    const flat = read(before("second") + sentence.replace("5.0", "0.0"));
+    expect(flat.ok && [flat.extraction.value, flat.extraction.valueText]).toEqual([0n, "0.0"]);
+  });
+
+  it("reads rates of two digits, and a sentence that runs on to the next page", () => {
+    const text = page((before("second") + sentence).replace("5.6", "10.6").replace("5.0", "11.0"));
+    const cut = text.indexOf(" price index increased");
+    const { prices } = extractReleaseFromPages([text.slice(0, cut), text.slice(cut + 1)]);
+    expect(prices.ok && prices.extraction.value).toBe(110n);
   });
 
   it.each([
@@ -247,6 +332,11 @@ describe("PCE prices from the same release", () => {
       "two sentences",
       before("second") + sentence + before("second") + sentence,
       "expected one sentence on PCE prices, found 2 with 2 in the known form",
+    ],
+    [
+      "a second sentence in another wording",
+      `${before("second")}${sentence} The personal consumption expenditures (PCE) price index was revised.`,
+      "expected one sentence on PCE prices, found 2 with 1 in the known form",
     ],
     [
       "another wording",

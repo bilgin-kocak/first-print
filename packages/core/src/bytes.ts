@@ -15,13 +15,7 @@ export function hexToBytes(hex: string): Uint8Array {
 }
 
 export function base64ToBytes(b64: string): Uint8Array {
-  if (typeof atob === "function") {
-    const bin = atob(b64);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-  return new Uint8Array(Buffer.from(b64, "base64"));
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
 export function sha256(data: Uint8Array): Uint8Array {

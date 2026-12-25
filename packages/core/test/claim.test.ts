@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BEA_GDP_EXTRACTOR_ID,
+  BEA_PCE_EXTRACTOR_ID,
+  NHC_EXTRACTOR_ID,
+  PAYEMS_EXTRACTOR_ID,
   attestedOnlyAnchor,
   bytesToHex,
   claimMessage,
@@ -142,27 +146,45 @@ describe("claim encoding", () => {
     expect(bytesToHex(claim.slice(at, at + 16))).toBe("ff".repeat(16));
   });
 
-  it("refuses values that do not fit their fields", () => {
-    const bad: Array<[Partial<ClaimContext>, Partial<VintageInput>]> = [
-      [{ oracle: "GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2" }, {}],
-      [{ series: "has space" }, {}],
-      [{ series: "A".repeat(33) }, {}],
-      [{ series: "" }, {}],
-      [{ period: -1 }, {}],
-      [{ period: 2 ** 32 }, {}],
-      [{ attempt: 1.5 }, {}],
-      [{}, { label: "é" }],
-      [{}, { value: 1n << 127n }],
-      [{}, { value: -(1n << 127n) - 1n }],
-      [{}, { releasedAt: -1n }],
-      [{}, { releasedAt: 1n << 64n }],
-      [{}, { docSha256: new Uint8Array(31) }],
-      [{}, { extractor: new Uint8Array(33) }],
-      [{ networkId: new Uint8Array(0) }, {}],
-    ];
-    for (const [ctx, v] of bad) {
-      expect(() => encodeClaim({ ...base.ctx, ...ctx }, { ...base.v, ...v })).toThrow();
-    }
+  const oracle = base.ctx.oracle;
+  const anchor = base.v.anchor;
+  it.each<[string, Partial<ClaimContext>, Partial<VintageInput>]>([
+    ["oracle: not a contract strkey: G", { oracle: `G${oracle.slice(1)}` }, {}],
+    ["oracle: not a contract strkey: XC", { oracle: `X${oracle}` }, {}],
+    ["oracle: not a contract strkey: C", { oracle: `${oracle}A` }, {}],
+    ["network id: expected 32 bytes, got 0", { networkId: new Uint8Array(0) }, {}],
+    ['series: not a Soroban symbol: "has space"', { series: "has space" }, {}],
+    ["series: not a Soroban symbol", { series: "A".repeat(33) }, {}],
+    ['series: not a Soroban symbol: ""', { series: "" }, {}],
+    ["period: not a u32: -1", { period: -1 }, {}],
+    ["period: not a u32: 4294967296", { period: 2 ** 32 }, {}],
+    ["attempt: not a u32: 1.5", { attempt: 1.5 }, {}],
+    ['label: not a Soroban symbol: "é"', {}, { label: "é" }],
+    ["value: not an i128: 1701", {}, { value: 1n << 127n }],
+    ["value: not an i128: -1701", {}, { value: -(1n << 127n) - 1n }],
+    ["released_at: not a u64: -1", {}, { releasedAt: -1n }],
+    ["released_at: not a u64: 18446744073709551616", {}, { releasedAt: 1n << 64n }],
+    ["doc_sha256: expected 32 bytes, got 31", {}, { docSha256: new Uint8Array(31) }],
+    ["anchor tx: expected 32 bytes, got 0", {}, { anchor: { ...anchor, txHash: utf8("") } }],
+    ["anchor ledger: not a u32: -1", {}, { anchor: { ...anchor, ledger: -1 } }],
+    ["anchor posted_at: not a u64: -1", {}, { anchor: { ...anchor, postedAt: -1n } }],
+    ["extractor: expected 32 bytes, got 33", {}, { extractor: new Uint8Array(33) }],
+  ])("refuses what doesn't fit, by name: %s", (reason, ctx, v) => {
+    expect(() => encodeClaim({ ...base.ctx, ...ctx }, { ...base.v, ...v })).toThrow(reason);
+  });
+
+  it("keeps the names of the extractors, whose hashes stand in the oracle's records", () => {
+    expect([
+      BEA_GDP_EXTRACTOR_ID,
+      BEA_PCE_EXTRACTOR_ID,
+      PAYEMS_EXTRACTOR_ID,
+      NHC_EXTRACTOR_ID,
+    ]).toEqual([
+      "bea-gdp-headline/1",
+      "bea-pce-prices/1",
+      "alfred-payems-change/1",
+      "nhc-landfall-pressure/1",
+    ]);
   });
 
   it("uses an all-zero anchor for attested-only vintages", () => {

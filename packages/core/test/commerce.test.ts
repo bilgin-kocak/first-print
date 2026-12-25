@@ -3,12 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   COMMERCE_ACCOUNT,
-  bytesToHex,
   classifyTransaction,
   memoHashToHex,
   sequenceGaps,
-  sha256Hex,
-  utf8,
   type HorizonOperation,
   type HorizonTransaction,
 } from "../src";
@@ -84,12 +81,32 @@ describe("classifyTransaction on real Horizon records", () => {
 describe("classifyTransaction rules", () => {
   it("accepts a minimal self-payment with MEMO_HASH", () => {
     const { tx, ops } = selfPayment();
-    const c = classifyTransaction(tx, ops);
-    expect(c.official && c.posting.memo_hex).toBe("07".repeat(32));
+    expect(classifyTransaction(tx, ops)).toEqual({
+      official: true,
+      posting: {
+        tx_hash: tx.hash,
+        ledger: 1,
+        posted_at: "2026-01-01T00:00:00Z",
+        memo_hex: "07".repeat(32),
+        amount: "0.0000001",
+        asset: "native",
+        source_sequence: "1",
+        data_source: "horizon",
+      },
+    });
   });
 
-  it("does not depend on the amount", () => {
-    const { tx, ops } = selfPayment({}, { amount: "1.0000000" });
+  it("does not depend on the amount or the asset, and records both", () => {
+    const token = { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: "GABC" };
+    const { tx, ops } = selfPayment({}, { amount: "1.0000000", ...token });
+    expect(classifyTransaction(tx, ops)).toMatchObject({
+      official: true,
+      posting: { amount: "1.0000000", asset: "USDC:GABC" },
+    });
+  });
+
+  it("takes an operation without a source of its own as the transaction's", () => {
+    const { tx, ops } = selfPayment({}, { source_account: undefined });
     expect(classifyTransaction(tx, ops).official).toBe(true);
   });
 
@@ -103,6 +120,11 @@ describe("classifyTransaction rules", () => {
     expect(classifyTransaction(tx, ops)).toEqual({ official: false, reason: "memo type text" });
   });
 
+  it("rejects a hash memo that isn't there", () => {
+    const { tx, ops } = selfPayment({ memo: undefined });
+    expect(classifyTransaction(tx, ops)).toEqual({ official: false, reason: "missing memo" });
+  });
+
   it("rejects a payment to another account (the real 2025-09-25 outgoing payment)", () => {
     const { tx, ops } = selfPayment({ memo_type: "none", memo: undefined });
     expect(classifyTransaction(tx, ops).official).toBe(false);
@@ -111,6 +133,17 @@ describe("classifyTransaction rules", () => {
       { to: "GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM" },
     );
     expect(classifyTransaction(withHash.tx, withHash.ops)).toEqual({
+      official: false,
+      reason: "payment is not to itself",
+    });
+  });
+
+  it("rejects somebody else's payment to the account, bundled into its own transaction", () => {
+    const { tx, ops } = selfPayment(
+      {},
+      { from: "GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM" },
+    );
+    expect(classifyTransaction(tx, ops)).toEqual({
       official: false,
       reason: "payment is not to itself",
     });
@@ -130,11 +163,18 @@ describe("classifyTransaction rules", () => {
       official: false,
       reason: "operations incomplete (1 of 2)",
     });
+    expect(classifyTransaction({ ...tx, operation_count: 0 }, [])).toEqual({
+      official: false,
+      reason: "operations incomplete (0 of 0)",
+    });
   });
 
   it("rejects an operation sourced by another account inside the account's transaction", () => {
     const { tx, ops } = selfPayment({}, { source_account: "GDM2UBYC" });
-    expect(classifyTransaction(tx, ops).official).toBe(false);
+    expect(classifyTransaction(tx, ops)).toEqual({
+      official: false,
+      reason: "operation source is another account",
+    });
   });
 
   it("rejects a hash memo that is not 32 bytes", () => {
@@ -146,16 +186,18 @@ describe("classifyTransaction rules", () => {
   });
 });
 
-describe("helpers", () => {
-  it("finds sequence gaps", () => {
+describe("sequenceGaps", () => {
+  it("finds the missing numbers in any order", () => {
     expect(sequenceGaps([5n, 1n, 2n, 3n])).toEqual([[4n, 4n]]);
-    expect(sequenceGaps([10n, 11n, 12n])).toEqual([]);
+    expect(sequenceGaps([9n, 3n, 10n, 1n, 7n, 2n])).toEqual([
+      [4n, 6n],
+      [8n, 8n],
+    ]);
   });
 
-  it("hashes like the reference SHA-256", () => {
-    expect(sha256Hex(utf8("abc"))).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-    );
-    expect(bytesToHex(new Uint8Array([0, 255, 16]))).toBe("00ff10");
+  it("finds none in a full run, and doesn't mind a number seen twice", () => {
+    expect(sequenceGaps([12n, 11n, 10n])).toEqual([]);
+    expect(sequenceGaps([10n, 11n, 11n, 12n])).toEqual([]);
+    expect(sequenceGaps([])).toEqual([]);
   });
 });

@@ -68,13 +68,16 @@ class Writer {
   private readonly parts: Uint8Array[] = [];
   private length = 0;
 
-  raw(bytes: Uint8Array, expected?: number, what = "bytes"): this {
-    if (expected !== undefined && bytes.length !== expected) {
-      throw new Error(`${what}: expected ${expected} bytes, got ${bytes.length}`);
-    }
+  private raw(bytes: Uint8Array): this {
     this.parts.push(bytes);
     this.length += bytes.length;
     return this;
+  }
+
+  fixed(bytes: Uint8Array, length: number, what: string): this {
+    if (bytes.length !== length)
+      throw new Error(`${what}: expected ${length} bytes, got ${bytes.length}`);
+    return this.raw(bytes);
   }
 
   u8(n: number): this {
@@ -126,21 +129,21 @@ export function encodeClaim(ctx: ClaimContext, v: VintageInput): Uint8Array {
   if (!CONTRACT_STRKEY_RE.test(ctx.oracle))
     throw new Error(`oracle: not a contract strkey: ${ctx.oracle}`);
   return new Writer()
-    .raw(utf8(CLAIM_TAG), 20, "tag")
-    .raw(ctx.networkId, 32, "network id")
-    .raw(utf8(ctx.oracle), 56, "oracle")
+    .fixed(utf8(CLAIM_TAG), 20, "tag")
+    .fixed(ctx.networkId, 32, "network id")
+    .fixed(utf8(ctx.oracle), 56, "oracle")
     .symbol(ctx.series, "series")
     .u32(ctx.period, "period")
     .symbol(v.label, "label")
     .u32(ctx.attempt, "attempt")
     .i128(v.value, "value")
     .u64(v.releasedAt, "released_at")
-    .raw(v.docSha256, 32, "doc_sha256")
+    .fixed(v.docSha256, 32, "doc_sha256")
     .u8(v.anchor.tier === "GovAnchored" ? 0 : 1)
-    .raw(v.anchor.txHash, 32, "anchor tx")
+    .fixed(v.anchor.txHash, 32, "anchor tx")
     .u32(v.anchor.ledger, "anchor ledger")
     .u64(v.anchor.postedAt, "anchor posted_at")
-    .raw(v.extractor, 32, "extractor")
+    .fixed(v.extractor, 32, "extractor")
     .bytes();
 }
 
