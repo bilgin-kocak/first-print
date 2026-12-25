@@ -110,6 +110,6 @@ export function casesBlock(i: Inputs): string {
         ],
       ],
     ),
-    `None of them used First Print. ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} contracts on Kalshi and $${millions(Number(i.onChain.us_gdp.volume_usd))} traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](${STORY.rules}). First Print makes it a contract parameter, and the oracle enforces it.`,
+    `None of them used First Print. ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, ${contracts} contracts on Kalshi and $${millions(Number(i.onChain.us_gdp.volume_usd))} traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](${STORY.rules}), which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.`,
   ].join("\n\n");
 }

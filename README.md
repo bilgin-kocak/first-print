@@ -2,6 +2,8 @@
 
 # First Print
 
+[![Tests and checks on every change](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml)
+
 **Official numbers get revised. First Print lets a Stellar contract choose, before any money moves, which version it will pay on.**
 
 It runs on Stellar testnet. In this version one developer holds every key, and all settlements shown here are our own demo ([what's real and what's simplified](#whats-real-and-whats-simplified)).
@@ -19,6 +21,7 @@ The first three run against the live contracts from your browser, and you need n
 - **The oracle** keeps every version of an official figure as a record of its own and never overwrites one. For US growth and inflation, each record carries the hash that the US Department of Commerce itself posted on Stellar mainnet.
 - **A contract** names its version when it is created: the *first print* (the first figure the agency publishes), a *named estimate* such as the second, or the value *as of a date*.
 - **Our demo has settled** markets, two GDP-linked notes, a swap on the revision between them, and our own copy of a market that another author wrote for token prices. [Every transaction](#deployed-contracts-and-transactions) is linked.
+- **You can check it yourself.** `pnpm fp verify 2026-11-25` compares BEA's report with the government's hash and our live oracle, and needs no keys. GitHub runs more than 1,100 tests, and the whole demo on a local network, [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml).
 
 ## The problem
 
@@ -58,7 +61,7 @@ It isn't only GDP, and it isn't only prediction markets. In each of these cases 
 | **Storm insurance.** What did [Mexico's $100 million bond](docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on) pay after Hurricane Patricia? Its terms named the final report. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid | A contract that names the final report waits for it, as the bond did. |
 | **Bonds linked to growth or inflation.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said | The series, the quarter and the version are fixed when the note is issued. |
 
-None of them used First Print. $2.19 trillion of US inflation-protected bonds, 34.8 million contracts on Kalshi and $8.6 million traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence). First Print makes it a contract parameter, and the oracle enforces it.
+None of them used First Print. $2.19 trillion of US inflation-protected bonds, 34.8 million contracts on Kalshi and $8.6 million traded on Polymarket depend on a choice of version too. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
 
 <!-- END generated:cases -->
 
