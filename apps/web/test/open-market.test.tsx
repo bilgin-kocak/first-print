@@ -74,6 +74,23 @@ function fakeChain(answer: OracleAnswer, over: Partial<MarketChain> = {}) {
   return { chain, calls, terms: () => terms! };
 }
 
+/** A chain on which the other side's bet fails in the first `times` markets. */
+function slowChain(e: Error, times = 1) {
+  const f = fakeChain(ready(43n, "SECOND"));
+  const { bet, create, ledgerTime } = f.chain;
+  /** The time each market takes bets, in seconds. */
+  const opened: number[] = [];
+  f.chain.create = async (kp, t) => {
+    opened.push(Number(t.betting_closes_at) - (await ledgerTime()));
+    return { ...(await create(kp, t)), id: BigInt(opened.length) };
+  };
+  f.chain.bet = async (kp, id, side, amount) => {
+    if (side.tag === "No" && id <= times) throw e;
+    return bet(kp, id, side, amount);
+  };
+  return { chain: f.chain, opened };
+}
+
 // The errors' own texts go to the console, not to the page.
 beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => {}));
 afterEach(() => {
@@ -254,11 +271,44 @@ describe("runMarket", () => {
 
   it("doesn't take a refusal for a node that is behind", async () => {
     const f = fakeChain(PENDING, {
-      bet: vi.fn(() => Promise.reject(new ContractCallError("bet", "BettingClosed"))),
+      bet: vi.fn(() => Promise.reject(new ContractCallError("bet", "BalanceError"))),
     });
     const run = await om.runMarket(f.chain, ask, () => {});
-    expect(run.error).toBe("the contract answered BettingClosed");
+    expect(run.error).toBe("the contract answered BalanceError");
     expect(f.chain.bet).toHaveBeenCalledTimes(2);
+    expect(f.calls.filter((c) => c === "create")).toHaveLength(1);
+  });
+
+  it("opens another market with twice the time when a bet came after the close", async () => {
+    const { chain, opened } = slowChain(new TransactionFailedError("bet", "t-late", "FAILED"));
+    const reports: om.Run[] = [];
+    const run = await om.runMarket(chain, ask, (r) => reports.push(r));
+    expect(run.error).toBeUndefined();
+    expect(opened).toEqual([35, 70]);
+    expect(run).toMatchObject({ late: 1n, marketId: 2n, paid: { you: 2n * om.STAKE, other: 0n } });
+    expect(run.steps[1]!.txs.map((t) => t.label)).toEqual(["market #1", "market #2"]);
+    // The bet that got in stays linked, with the market that it is in.
+    expect(run.steps[2]!.txs.map((t) => t.label)).toEqual([
+      "you: YES, market #1",
+      "you: YES",
+      "other account: NO",
+    ]);
+    // While the second market opens, the bets are to come.
+    expect(reports.some((r) => r.late && r.steps[1]!.state === "doing")).toBe(true);
+    expect(reports.find((r) => r.late)!.steps[2]!.state).toBe("todo");
+  });
+
+  it("does so once, and only for a bet that came too late", async () => {
+    const closed = new ContractCallError("bet", "BettingClosed");
+    const always = slowChain(closed, Infinity);
+    const run = await om.runMarket(always.chain, ask, () => {});
+    expect(always.opened).toEqual([35, 70]);
+    expect(run.error).toBe("the contract answered BettingClosed");
+    expect(run.steps.map((s) => s.state)).toEqual(["done", "done", "failed", "todo", "todo"]);
+
+    const lost = slowChain(new TransactionFailedError("bet", "t-lost", "NOT_FOUND"));
+    expect((await om.runMarket(lost.chain, ask, () => {})).error).toBeDefined();
+    expect(lost.opened).toEqual([35]);
   });
 
   it("finds that its own settlement went through although the answer got lost", async () => {
@@ -346,6 +396,16 @@ describe("OpenMarket", () => {
         "A try can fail when two markets open at the same moment, so it tries again.",
       ),
     ).toBeTruthy();
+  });
+
+  it("says why there is a second market", async () => {
+    const { chain } = slowChain(new TransactionFailedError("bet", "t-late", "FAILED"));
+    render(<OpenMarket deployment={live} ask={ask} chainFor={() => chain} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open the market" }));
+    const card = await screen.findByRole("article", { name: "your market 2" });
+    await waitFor(() => expect(within(card).getByText("Settled YES")).toBeTruthy());
+    expect(within(card).getByText(/market #1 closed before both bets were in/)).toBeTruthy();
+    expect(within(card).getByText("you: YES, market #1")).toBeTruthy();
   });
 
   it("keeps each run in its own card when a stopped one still reports something", async () => {

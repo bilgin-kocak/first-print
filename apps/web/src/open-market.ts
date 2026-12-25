@@ -15,7 +15,10 @@ import { trouble } from "./trouble";
 
 /** 100 test XLM on each side. Friendbot gives each account 10,000. */
 export const STAKE = 1_000_000_000n;
-/** Time for the create and both bets to land; a testnet ledger closes about every 5 s. */
+/**
+ * Time for the create and both bets to land. A testnet ledger closes about every 5 s, so this is
+ * enough unless the network is slow to answer. Then the run opens another market with twice as long.
+ */
 const BETTING_SECONDS = 35;
 /**
  * Two visitors who create at the same moment simulate the same market number, and only one of them
@@ -57,6 +60,8 @@ export interface Run {
   you?: string;
   other?: string;
   marketId?: bigint;
+  /** A first market that closed before both bets were in. */
+  late?: bigint;
   /** When betting closes, on the visitor's own clock (ms). */
   closesAtMs?: number;
   /** The settled market, read back from the contract. */
@@ -107,6 +112,11 @@ async function after<T>(chain: MarketChain, early: string, call: () => Promise<T
     }
   }
 }
+
+/** True if a bet came after the close. A node refuses it, or it's sent and fails on the ledger. */
+const tooLate = (e: unknown) =>
+  (e instanceof ContractCallError && e.contractError === "BettingClosed") ||
+  (e instanceof TransactionFailedError && e.status === "FAILED");
 
 /** The market once a node shows it settled. */
 async function settledMarket(chain: MarketChain, id: bigint): Promise<Market> {
@@ -180,10 +190,10 @@ export async function runMarket(
       set({ you: you.publicKey(), other: other.publicKey() });
     });
 
-    const { id, resolveBy } = await step("create", async () => {
+    const create = async (seconds: number) => {
       for (let attempt = 1; ; attempt++) {
-        const closes = (await chain.ledgerTime()) + BETTING_SECONDS;
-        const closesAtMs = Date.now() + BETTING_SECONDS * 1000;
+        const closes = (await chain.ledgerTime()) + seconds;
+        const closesAtMs = Date.now() + seconds * 1000;
         try {
           const created = await chain.create(you, {
             oracle: chain.oracle,
@@ -212,21 +222,38 @@ export async function runMarket(
           await chain.sleep(1_000 + Math.random() * 6_000);
         }
       }
-    });
+    };
 
     const otherSide = ask.side === "Yes" ? "No" : "Yes";
-    const bet = async (kp: Keypair, on: Side["tag"], label: string) =>
-      landed(
-        "bets",
-        label,
-        await after(chain, "MarketNotFound", () => chain.bet(kp, id, side(on), STAKE)),
-      );
-    await step("bets", () =>
-      Promise.all([
-        bet(you, ask.side, `you: ${ask.side.toUpperCase()}`),
-        bet(other, otherSide, `other account: ${otherSide.toUpperCase()}`),
-      ]),
-    );
+    const bets = async (id: bigint) => {
+      const bet = async (kp: Keypair, on: Side["tag"], who: string) =>
+        landed(
+          "bets",
+          `${who}: ${on.toUpperCase()}`,
+          await after(chain, "MarketNotFound", () => chain.bet(kp, id, side(on), STAKE)),
+        );
+      const both = [bet(you, ask.side, "you"), bet(other, otherSide, "other account")];
+      try {
+        await Promise.all(both);
+      } catch (e) {
+        // The run goes on after this one, so the other bet has to be in or lost by then.
+        if (tooLate(e)) await Promise.allSettled(both);
+        throw e;
+      }
+    };
+
+    let { id, resolveBy } = await step("create", () => create(BETTING_SECONDS));
+    try {
+      await step("bets", () => bets(id));
+    } catch (e) {
+      if (!tooLate(e)) throw e;
+      const landedLate = run.steps.find((s) => s.id === "bets")!.txs;
+      const txs = landedLate.map((t) => ({ ...t, label: `${t.label}, market #${id}` }));
+      setStep("bets", { state: "todo", txs });
+      set({ late: id });
+      ({ id, resolveBy } = await step("create", () => create(2 * BETTING_SECONDS)));
+      await step("bets", () => bets(id));
+    }
 
     const market = await step("settle", async () => {
       const tx = await settleWhenReady(chain, you, id, resolveBy);

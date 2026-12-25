@@ -90,6 +90,12 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
                 {left > 0 ? `Betting closes in ${left} s` : "Asking the contract"}
               </span>
             )}
+            {s.id === "create" && run.late !== undefined && (
+              <span className="run-note">
+                Testnet was slow: market #{String(run.late)} closed before both bets were in. The
+                next one has twice the time.
+              </span>
+            )}
             {s.txs.some((t) => t.lost) && (
               <span className="run-note">
                 A try can fail when two markets open at the same moment, so it tries again.
