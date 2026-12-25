@@ -1,0 +1,20 @@
+name: Rust and the Stellar CLI
+description: Installs the Rust version of rust-toolchain.toml and a Stellar CLI whose hash is checked
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: 30.0.1
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) platform=x86_64-unknown-linux-gnu sha256=48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f ;;
+          macOS-ARM64) platform=aarch64-apple-darwin sha256=53e126c7be4ec096809a44cececdc7dee5131f261f3c8b85bdafb98053556d55 ;;
+          *) echo "::error::no Stellar CLI is pinned for $RUNNER_OS on $RUNNER_ARCH"; exit 1 ;;
+        esac
+        rustup toolchain install
+        curl -sSfL -o "$RUNNER_TEMP/stellar.tgz" \
+          "https://github.com/stellar/stellar-cli/releases/download/v$VERSION/stellar-cli-$VERSION-$platform.tar.gz"
+        echo "$sha256  $RUNNER_TEMP/stellar.tgz" | shasum -a 256 -c -
+        sudo tar xzf "$RUNNER_TEMP/stellar.tgz" -C /usr/local/bin stellar
+        stellar --version

@@ -20,8 +20,6 @@ permissions:
   contents: read
 
 env:
-  STELLAR_CLI_VERSION: 30.0.1
-  STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -33,20 +31,13 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Rust and the Stellar CLI
-        run: |
-          rustup toolchain install
-          curl -sSfL -o /tmp/stellar.tgz \
-            "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
-          echo "${STELLAR_CLI_SHA256}  /tmp/stellar.tgz" | sha256sum -c -
-          sudo tar xzf /tmp/stellar.tgz -C /usr/local/bin stellar
-          stellar --version
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-contracts
       # The command behind `pnpm build:contracts`. No npm package runs in this job.
       - name: Build the contracts
         run: |
           stellar contract build --out-dir target/wasm
           sha256sum target/wasm/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/attest@v4
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: target/wasm/*.wasm

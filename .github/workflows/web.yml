@@ -1,6 +1,6 @@
-# Builds the read-only explorer (apps/web) and, when GitHub Pages is enabled
-# for this repository with "GitHub Actions" as its source, publishes it there.
-# Until Pages is enabled the build still runs and the deploy steps are skipped.
+# Builds the explorer (apps/web) and publishes it on GitHub Pages. A push is
+# tested first. When a live run commits new results, it asks for a build
+# itself: that is a change of data only, and goes out at once.
 name: web
 
 on:
@@ -32,33 +32,20 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      pages: read # to ask whether Pages is enabled
-    outputs:
-      pages: ${{ steps.pages.outcome }}
+      pages: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-node
+      - if: github.event_name == 'push'
+        run: pnpm vitest run --project web
       - run: pnpm build:web
-      - name: Is GitHub Pages enabled?
-        id: pages
-        continue-on-error: true
-        uses: actions/configure-pages@v6
-      - if: steps.pages.outcome == 'success'
-        uses: actions/upload-pages-artifact@v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: apps/web/dist
-      - if: steps.pages.outcome != 'success'
-        run: |
-          echo "::notice::GitHub Pages is not enabled for this repository (Settings → Pages → Source: GitHub Actions); built but not deployed."
 
   deploy:
     needs: build
-    if: needs.build.outputs.pages == 'success'
     runs-on: ubuntu-24.04
     permissions:
       pages: write
@@ -68,4 +55,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
