@@ -31,14 +31,13 @@ const record = {
   bought: [],
   paid: [],
 } as unknown as CoverRecord;
-const figure = (label: string, value: string, released: string) =>
-  ({
-    ...live.vintages.find((v) => v.series === "US_PAYEMS_CHG")!,
-    period: 202611,
-    label,
-    value,
-    released_at: Date.parse(released) / 1000,
-  });
+const figure = (label: string, value: string, released: string) => ({
+  ...live.vintages.find((v) => v.series === "US_PAYEMS_CHG")!,
+  period: 202611,
+  label,
+  value,
+  released_at: Date.parse(released) / 1000,
+});
 const FIRST = figure("FIRST", "-6", "2026-12-04T13:30:00Z");
 const with_ = (covers: CoverRecord[], ...vintages: Deployment["vintages"]): Deployment => ({
   ...live,
