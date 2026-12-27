@@ -9,7 +9,8 @@
  * Fail closed: the document's title gives the label, the figure has to be stated exactly once, and
  * in the report the text and the table have to agree. Anything else is refused, never repaired.
  */
-import { MONTHS, WEEKDAYS, utcDay } from "./calendar";
+import { bulletinTime, only } from "./bulletin";
+import { MONTHS, utcDay } from "./calendar";
 import { stormPeriod } from "./periods";
 
 export const NHC_EXTRACTOR_ID = "nhc-landfall-pressure/1";
@@ -31,26 +32,8 @@ export type LandfallExtraction =
     }
   | { ok: false; reason: string };
 
-/** The bulletins shorten the names of days and months: OCT, FRI. */
-const short = (name: string) => name.slice(0, 3).toUpperCase();
-/** Hours behind UTC, for the zones in the center's bulletins. */
-const ZONES: Readonly<Record<string, number>> = {
-  AST: 4,
-  EDT: 4,
-  EST: 5,
-  CDT: 5,
-  CST: 6,
-  MDT: 6,
-  MST: 7,
-  PDT: 7,
-  PST: 8,
-  HST: 10,
-};
-
 const UPDATE_TITLE = /^HURRICANE ([A-Z]+) TROPICAL CYCLONE UPDATE$/gm;
 const UPDATE_STORM = /^NWS NATIONAL HURRICANE CENTER MIAMI FL +([A-Z]{2}\d{6})$/gm;
-const UPDATE_TIME =
-  /^(\d{1,2})(\d{2}) (AM|PM) ([A-Z]{3}) ([A-Z]{3}) ([A-Z]{3}) (\d{1,2}) (\d{4})$/gm;
 const UPDATE_PRESSURE = /^MINIMUM CENTRAL PRESSURE\.\.\.(\d{3,4}) MB\.\.\.\d{2}\.\d{2} INCHES$/gm;
 
 const REPORT_TITLE = /^TROPICAL CYCLONE REPORT\nHURRICANE ([A-Z]+)\n\(([A-Z]{2}\d{6})\)$/gm;
@@ -65,38 +48,14 @@ const REPORT_ROW = /\b\d{2} \/ \d{4} \d{1,2}\.\d \d{1,3}\.\d (\d{3,4}) \d{2,3} l
 
 const refuse = (reason: string): LandfallExtraction => ({ ok: false, reason });
 
-/** The one match of a pattern, or nothing when there are none or several. */
-function only(text: string, re: RegExp): RegExpExecArray | undefined {
-  const all = [...text.matchAll(re)];
-  return all.length === 1 ? all[0] : undefined;
-}
-
 /** The bulletin's text file, as the center's archive serves it. */
 export function extractLandfallUpdate(text: string): LandfallExtraction {
   const title = only(text, UPDATE_TITLE);
   if (!title) return refuse("this isn't one Tropical Cyclone Update on a hurricane");
   const storm = only(text, UPDATE_STORM)?.[1];
   if (!storm) return refuse("the bulletin doesn't name one storm");
-  const time = only(text, UPDATE_TIME);
-  if (!time) return refuse("the bulletin doesn't give one time");
-  const [, hour, minute, half, zone, weekday, month, day, year] = time as unknown as string[];
-  const behind = ZONES[zone!];
-  const midnight = utcDay(
-    Number(year),
-    MONTHS.findIndex((m) => short(m) === month),
-    Number(day),
-  );
-  if (
-    behind === undefined ||
-    midnight === undefined ||
-    Number(hour) < 1 ||
-    Number(hour) > 12 ||
-    Number(minute) > 59
-  ) {
-    return refuse(`can't read the time "${time[0]}"`);
-  }
-  if (short(WEEKDAYS[new Date(midnight).getUTCDay()]!) !== weekday)
-    return refuse("the weekday doesn't match its date");
+  const time = bulletinTime(text);
+  if (!time.ok) return refuse(time.reason);
   if (!/\bmade landfall\b/.test(text)) return refuse("the bulletin doesn't report a landfall");
   const pressure = only(text, UPDATE_PRESSURE)?.[1];
   if (!pressure) return refuse("the bulletin doesn't give one central pressure");
@@ -108,10 +67,7 @@ export function extractLandfallUpdate(text: string): LandfallExtraction {
     storm,
     period: stormPeriod(storm),
     value: BigInt(pressure),
-    releasedAt:
-      midnight / 1000 +
-      ((Number(hour) % 12) + (half === "PM" ? 12 : 0) + behind) * 3600 +
-      Number(minute) * 60,
+    releasedAt: time.at,
   };
 }
 
