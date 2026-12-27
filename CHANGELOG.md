@@ -9,6 +9,7 @@ The code of the oracle and of the market is the same since the live ones were de
 - **Revision cover:** a new contract, [`examples/cover`](examples/cover/src/lib.rs). Pay a price now, and it pays you in full if a later official figure changes an answer that was already paid. `pnpm demo` sells and settles one, and so did the live deployment.
 - **Site:** pick a question that Kalshi has settled on US jobs or growth, see how close it was and how often such an answer changed, and buy cover on it on testnet.
 - **Cover on a figure that isn't revised yet:** the live deployment sells cover on "Did the US add jobs in November 2026?" until January 8, 2027. The hourly job records the two revisions and settles it.
+- **Site:** shorter. The note, the swap and the questions whose figures are out open on a click.
 - **Site:** opening a market goes on when testnet loses an answer on the way. It asks the contract first, so nobody bets or collects twice.
 
 ## December 25, 2026

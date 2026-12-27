@@ -14,7 +14,7 @@ It runs on Stellar testnet. In this version one developer holds every key, and a
 
 **[Watch the 90-second demo](https://youtu.be/Be2tVrXFwQE)** ([every scene, and where to check it](docs/DEMO.md)), or try it yourself:
 
-**[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Buy cover against a revision](https://bilgin-kocak.github.io/first-print/#often)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
+**[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Buy cover against a revision](https://bilgin-kocak.github.io/first-print/#cover-next)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
 
 The first four run against the live contracts from your browser, and you need no wallet.
 
@@ -52,7 +52,7 @@ That gap can be covered. [A contract](docs/EXAMPLES.md#cover-against-a-revision)
 
 <!-- END generated:often -->
 
-[![Cover on “Was US job growth in June 2025 above 100,000?”: 33% of answers that close changed, so it costs 33 XLM, and the contract paid 100](docs/screenshots/cover.png)](https://bilgin-kocak.github.io/first-print/#often)
+[![Cover on “Did the US add jobs in November 2026?”: the first figure was -6K, so Kalshi paid NO. 50 XLM buys 100 XLM of cover, because 27 of 54 answers this close changed](docs/screenshots/cover-open.png)](https://bilgin-kocak.github.io/first-print/#cover-next)
 
 It isn't only GDP, and it isn't only prediction markets. In each of these cases there were two figures to pay on, and two outcomes:
 
@@ -233,7 +233,7 @@ The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, bui
 | **Try to cheat the live contracts.** Each refusal is the contract's own, and you can put it on the ledger. | **Check any version yourself.** The browser hashes BEA's PDF and compares it with the memo on mainnet. |
 | [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) | [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
 
-[Opening a market](https://bilgin-kocak.github.io/first-print/#open) or [buying cover](https://bilgin-kocak.github.io/first-print/#cover) yourself takes about a minute: the page makes two throwaway accounts, one for each side, and the contract settles and pays. No wallet is needed for any of this.
+[Opening a market](https://bilgin-kocak.github.io/first-print/#open) or [seeing cover pay out](https://bilgin-kocak.github.io/first-print/#cover) yourself takes about a minute: the page makes two throwaway accounts, one for each side, and the contract settles and pays. No wallet is needed for any of this.
 
 ## Deployed contracts and transactions
 
