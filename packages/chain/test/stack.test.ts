@@ -5,11 +5,13 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Terms } from "@first-print/bindings/cover";
 import type { Resolution } from "@first-print/bindings/oracle";
 import { SERIES, bytesToHex, sha256Hex } from "@first-print/core";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ContractCallError,
   DEMO_PARAMS,
   DeploymentFile,
   Keys,
@@ -36,15 +38,11 @@ interface Held {
   deployed: Array<{ kind: string; code: string; args: unknown }>;
   /** Who signed each call besides its sender. */
   cosigners: Record<string, string[]>;
-  /** How the offer of cover comes out. */
-  outcome: string;
   /** What the note or the swap has paid, and what is still in it afterwards. */
   paid?: bigint;
   left: bigint;
 }
-const held = vi.hoisted(
-  () => ({ deployed: [], cosigners: {}, outcome: "Changed", left: 0n }) as unknown as Held,
-);
+const held = vi.hoisted(() => ({ deployed: [], cosigners: {}, left: 0n }) as unknown as Held);
 const functions = vi.hoisted(() => async () => {
   const { FakeChain } = await import("./fake-chain");
   const { ContractCallError } = await vi.importActual<typeof import("../src/tx")>("../src/tx");
@@ -72,7 +70,7 @@ vi.mock("../src/tx", async (original) => {
   };
 });
 vi.mock("../src/clients", async (original) => {
-  const { marketClient, oracleClient } = await functions();
+  const { marketClient, oracleClient, coverClient } = await functions();
   const deployed = (kind: string, args: unknown, options: { wasmHash: string }) => () =>
     `C${held.deployed.push({ kind, code: options.wasmHash, args }) - 1}`;
   const contract = (kind: string) => ({
@@ -83,6 +81,7 @@ vi.mock("../src/clients", async (original) => {
     ...(await original<typeof import("../src/clients")>()),
     marketClient,
     oracleClient,
+    coverClient,
     OracleClient: contract("oracle"),
     MarketClient: contract("market"),
     FeedClient: contract("feed"),
@@ -104,18 +103,9 @@ vi.mock("../src/clients", async (original) => {
       settle: pays(90_000_000n),
       swap: () => () => ({ paid: held.paid, long_held: held.left, short_held: 0n }),
     }),
-    coverClient: () => ({
-      open: () => () => 3n,
-      buy:
-        ({ amount }: { amount: bigint }) =>
-        () =>
-          amount / 5n,
-      settle: () => () => ({ tag: held.outcome, values: undefined }),
-      pay_buyer: () => () => 1_000n,
-      pay_writer: () => () => 200n,
-    }),
   };
 });
+vi.mock("../src/events", async () => ({ eventTx: (await functions()).eventTx }));
 
 const keys = Keys.fromEnv({ requireMaster: true }, { FP_MASTER_SEED: "02".repeat(32) });
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
@@ -129,7 +119,6 @@ beforeEach(() => {
   Object.assign(held, {
     deployed: [],
     cosigners: {},
-    outcome: "Changed",
     paid: undefined,
     left: 0n,
   });
@@ -427,7 +416,7 @@ describe("cover", () => {
     await stack();
     const cover = await sell();
     expect(cover).toMatchObject({
-      id: 3,
+      id: 0,
       paid_on: "FirstPrint",
       later: ["Label(REV1)", "Label(REV2)"],
       bought: [{ role: "holder", amount: "1000", premium: "200" }],
@@ -450,19 +439,68 @@ describe("cover", () => {
   it("asks for nothing for the buyers when the answer stood", async () => {
     await stack();
     await sell();
-    held.outcome = "Stood";
-    expect((await settle()).paid.map((p) => p.role)).toEqual(["issuer"]);
+    held.chain.coverOutcome = "Stood";
+    expect((await settle()).paid).toMatchObject([{ role: "issuer", amount: "1200" }]);
     expect(ofCover().slice(SOLD.length)).toEqual(["settle cover jobs", "pay writer jobs"]);
   });
 
-  it("goes on with the payments that an earlier run didn't make", async () => {
+  /** Runs a step until it comes to its end, and loses the answer to each of its transactions. */
+  const unlucky = async <T>(step: () => Promise<T>): Promise<T> => {
+    for (;;) {
+      held.chain.losesAnswerTo = held.chain.sent.length;
+      const done = await step().catch((e: Error) => void expect(e.message).toBe("socket hang up"));
+      if (done) return done;
+    }
+  };
+
+  it("never offers, buys, settles or pays again after an answer got lost", async () => {
+    await stack();
+    await deployCover({ ...common(), wasm: code("cover") });
+    expect(await unlucky(sell)).toMatchObject({
+      id: 0,
+      open_tx: `tx${held.chain.sent.indexOf("open cover jobs")}`,
+      bought: [{ role: "holder", amount: "1000", premium: "200" }],
+    });
+    expect(ofCover()).toEqual(SOLD);
+    const settled = await unlucky(settle);
+    expect(settled.settle).toEqual({
+      outcome: "Changed",
+      tx: `tx${held.chain.sent.indexOf("settle cover jobs")}`,
+    });
+    expect(settled.paid.map((p) => [p.role, p.amount])).toEqual([
+      ["holder", "1000"],
+      ["issuer", "200"],
+    ]);
+    expect(ofCover()).toEqual([...SOLD, "settle cover jobs", "pay buyer jobs", "pay writer jobs"]);
+  });
+
+  it("takes over what somebody else settled and paid, and says what came of it", async () => {
     await stack();
     await sell();
-    held.chain.losesAnswerTo = held.chain.sent.length + 1;
-    await expect(settle()).rejects.toThrow("socket hang up");
-    held.chain.losesAnswerTo = undefined;
-    expect(saved().covers![0]!.settle?.outcome).toBe("Changed");
-    await settle();
-    expect(ofCover().filter((l) => l.startsWith("settle"))).toHaveLength(1);
+    held.chain.coverOutcome = "Refund";
+    held.chain.forgetful = true;
+    const calls = held.chain.functions(ContractCallError).coverClient();
+    const buyer = keys.publicKey("holder");
+    calls.settle({ id: 0n })();
+    calls.pay_buyer({ id: 0n, buyer })();
+    calls.pay_writer({ id: 0n })();
+    const settled = await settle();
+    expect(settled.settle).toEqual({ outcome: "Refund", tx: undefined });
+    expect(settled.paid.map((p) => [p.role, p.amount, p.tx])).toEqual([
+      ["holder", "200", undefined],
+      ["issuer", "1000", undefined],
+    ]);
+    expect(ofCover()).toEqual(SOLD);
+  });
+
+  it("doesn't take another account's offer for its own", async () => {
+    await stack();
+    const c = common();
+    await deployCover({ ...c, wasm: code("cover") });
+    held.chain
+      .functions(ContractCallError)
+      .coverClient()
+      .open({ terms: {} as Terms })();
+    expect((await openCover({ ...c, spec })).id).toBe(1);
   });
 });

@@ -133,11 +133,14 @@ export interface CoverRecord {
   sales_close_at: number;
   fallback_at: number;
   open_tx: string;
-  /** What our own accounts bought. Visitors' purchases are only on chain. */
-  bought: Array<{ role: string; amount: string; premium: string; tx: string }>;
-  settle?: { outcome: string; tx: string };
+  /**
+   * What our own accounts bought. Visitors' purchases are only on chain. Here and below, `tx` is
+   * absent when its answer got lost and the next run could no longer tell which one it was.
+   */
+  bought: Array<{ role: string; amount: string; premium: string; tx?: string }>;
+  settle?: { outcome: string; tx?: string };
   /** What the settled offer paid to whom. */
-  paid: Array<{ role: string; amount: string; tx: string }>;
+  paid: Array<{ role: string; amount: string; tx?: string }>;
 }
 
 /**

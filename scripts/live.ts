@@ -11,6 +11,7 @@ import { Command } from "commander";
 import { DEFAULT_HORIZON, SERIES, isoSeconds, unixSeconds } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
+  ContractCallError,
   DeploymentFile,
   Keys,
   LIVE_PARAMS,
@@ -209,7 +210,11 @@ async function cmdCover(o: Opts) {
   await deployCover({ ...ctx, wasm: loadBuiltWasm(root).cover });
   const until = BigInt((await ledgerTime(ctx.net)) + 3_600);
   const cover = await openCover({ ...ctx, spec: juneJobsCover("bettor-no", until) });
-  await buyCover({ ...ctx, cover, role: "bettor-yes", amount: COVERED });
+  await buyCover({ ...ctx, cover, role: "bettor-yes", amount: COVERED }).catch((e: unknown) => {
+    // An earlier run stopped before anybody bought. The writer gets its money back all the same.
+    if (!(e instanceof ContractCallError && e.contractError === "SalesClosed")) throw e;
+    ctx.log(`cover ${cover.name}: nobody bought before sales closed`);
+  });
   await settleCover({ ...ctx, cover });
 }
 

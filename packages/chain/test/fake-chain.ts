@@ -1,8 +1,9 @@
 /**
- * An oracle and a market in memory, behind the same functions as the real
+ * An oracle, a market and cover in memory, behind the same functions as the real
  * ones: enough of their rules to run our side of them, to lose the answer to a
  * transaction that went through, and to look its event up afterwards.
  */
+import type { Cover, Offer, Terms as CoverTerms } from "@first-print/bindings/cover";
 import type { Market, Position, Side, Terms } from "@first-print/bindings/market";
 import type { PeriodState, Policy, Resolution, VintageInput } from "@first-print/bindings/oracle";
 import { policyText } from "../src/records";
@@ -26,6 +27,10 @@ export class FakeChain {
   outcomes = new Map<bigint, { state: Market["state"]; from?: number }>();
   markets = new Map<bigint, Market>();
   positions = new Map<string, Position>();
+  offers: Offer[] = [];
+  covers = new Map<string, Cover>();
+  /** How every offer of cover will settle. */
+  coverOutcome: "Changed" | "Stood" | "Refund" = "Changed";
   periods = new Map<string, PeriodState>();
   /** The registered series, with their units, scales and labels. */
   series = new Map<string, { unit: string; scale: number; labels: string[] }>();
@@ -229,6 +234,67 @@ export class FakeChain {
       skippedEventFilter: skipped,
       disputeResolvedEventFilter: ruled,
     });
+    type Bought = { id: bigint; buyer: string };
+    const offer = (id: bigint) => this.offers[Number(id)] ?? refuse("offer", "OfferUnknown");
+    const cover = ({ id, buyer }: Bought) =>
+      this.covers.get(`${id} ${buyer}`) ?? { amount: 0n, premium: 0n, paid: false };
+    const opened = ({ id }: { id: bigint }) => topics("opened", id);
+    const bought = ({ id }: { id: bigint }) => topics("bought", id);
+    const coverClient = () => ({
+      open:
+        ({ terms }: { terms: CoverTerms }) =>
+        () => {
+          const outcome = { tag: "Open", values: undefined } as const;
+          this.offers.push({ terms, sold: 0n, premiums: 0n, outcome, writer_paid: false });
+          const id = BigInt(this.offers.length - 1);
+          emit(opened({ id }));
+          return id;
+        },
+      buy:
+        ({ id, buyer, amount }: Bought & { amount: bigint }) =>
+        () => {
+          const o = offer(id);
+          if (o.sold + amount > o.terms.limit) refuse("buy", "SoldOut");
+          const premium = (amount * o.terms.price_bps) / 10_000n;
+          o.sold += amount;
+          o.premiums += premium;
+          this.covers.set(`${id} ${buyer}`, { amount, premium, paid: false });
+          emit(bought({ id }));
+          return premium;
+        },
+      settle:
+        ({ id }: { id: bigint }) =>
+        () => {
+          const o = offer(id);
+          if (o.outcome.tag !== "Open") refuse("settle", "AlreadySettled");
+          o.outcome = { tag: this.coverOutcome, values: undefined };
+          emit(settled({ id }));
+          return o.outcome;
+        },
+      pay_buyer: (who: Bought) => () => {
+        const [c, { tag }] = [cover(who), offer(who.id).outcome];
+        const owed = tag === "Changed" ? c.amount : tag === "Refund" ? c.premium : 0n;
+        if (c.paid || owed === 0n) refuse("pay_buyer", "NothingToPay");
+        this.covers.set(`${who.id} ${who.buyer}`, { ...c, paid: true });
+        return owed;
+      },
+      pay_writer:
+        ({ id }: { id: bigint }) =>
+        () => {
+          const o = offer(id);
+          if (o.writer_paid) refuse("pay_writer", "NothingToPay");
+          o.writer_paid = true;
+          if (o.outcome.tag === "Refund") return o.terms.limit;
+          return o.terms.limit + o.premiums - (o.outcome.tag === "Changed" ? o.sold : 0n);
+        },
+      offer:
+        ({ id }: { id: bigint }) =>
+        () => ({ ...offer(id) }),
+      cover: (who: Bought) => () => cover(who),
+      openedEventFilter: opened,
+      boughtEventFilter: bought,
+      settledEventFilter: settled,
+    });
     const record = (label: string, hash: string) => ({
       label,
       hash,
@@ -237,6 +303,7 @@ export class FakeChain {
     return {
       marketClient,
       oracleClient,
+      coverClient,
       read: async (_what: string, call: Call<unknown>) => call(),
       send: async (_net: unknown, label: string, call: Call<unknown>) => {
         const { hash, result } = this.submit(label, call);
