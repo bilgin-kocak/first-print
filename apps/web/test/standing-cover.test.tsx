@@ -160,7 +160,7 @@ describe("StandingCover", () => {
       "Why it costs 50 XLM 27 of 54 answers this close to the line changed after Kalshi had paid them. That is history and no forecast.",
       "We paid 3,000 XLM into the contract before the first sale.",
       "The labor bureau posts no hash. 2 of our 3 keys must sign each figure",
-      "Then anyone can challenge it for 60 minutes",
+      "Then anyone can challenge it for 60 minutes before it counts.",
     ])
       expect(text()).toContain(said);
     expect(status()).toContain("Test XLM only, worth nothing. You don’t need a wallet");

@@ -56,7 +56,7 @@ describe("the page's clock", () => {
     });
     const again = Object.keys(first).filter((name) => parts.renders[name] !== first[name]);
     expect(again).toEqual(expect.arrayContaining(["Next", "Timeline", "Markets", "Payrolls"]));
-    for (const long of ["Hero", "Often", "Cases", "Feed", "OnChain"])
+    for (const long of ["Hero", "Often", "Cases", "Notes", "Feed", "OnChain"])
       expect(again).not.toContain(long);
   });
 });
@@ -69,7 +69,6 @@ describe("a part that can't be rendered", () => {
     ["Often", "often"],
     ["Cases", "cases"],
     ["Next", "next"],
-    ["Notes", "note"],
     ["Timeline", "timeline"],
     ["Attack", "attack"],
     ["Build", "build"],
@@ -82,18 +81,20 @@ describe("a part that can't be rendered", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     // All of the records are one part of the page.
     const gone =
-      id === "records" ? ["Markets", "Outside", "Feed", "Payrolls", "OnChain", "Limits"] : [name];
+      id === "records"
+        ? ["Markets", "Notes", "Outside", "Feed", "Payrolls", "OnChain", "Limits"]
+        : [name];
     for (const other of [
       "Hero",
       "TryIt",
       "Often",
       "Cases",
       "Next",
-      "Notes",
       "Timeline",
       "Attack",
       "Build",
       "Markets",
+      "Notes",
       "Feed",
     ]) {
       expect(screen.queryByTestId(other) === null, other).toBe(gone.includes(other));

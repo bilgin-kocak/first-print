@@ -5,7 +5,7 @@ import { GDP, type Deployment } from "../data";
 import { labelName, periodName, ruleName, scaled, xlm } from "../format";
 import { closingSwap, deposit, paidNotes } from "../notes";
 import { useReadings } from "../readings";
-import { Ext, Section, Segments } from "./ui";
+import { Ext, Fold, Segments } from "./ui";
 
 const PRINCIPALS = [100_000, 1_000_000, 10_000_000];
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -47,17 +47,16 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
   const swap = closingSwap(d, paid);
 
   return (
-    <Section
+    <Fold
       id="note"
       title="One note, two coupons"
-      say={
-        <>
-          Both notes below pay {percent(first.base_bps)} plus {periodName(first.period)} GDP growth.
-          Issuer, holder and terms are the same. Only the estimate that sets the coupon differs, and
-          that was fixed before any figure was on chain.
-        </>
-      }
+      say="A bond linked to growth, and a swap on the revision"
     >
+      <p className="fold-say">
+        Both notes below pay {percent(first.base_bps)} plus {periodName(first.period)} GDP growth.
+        Issuer, holder and terms are the same. Only the estimate that sets the coupon differs, and
+        that was fixed before any figure was on chain.
+      </p>
       <div className="note-size">
         <span id="note-principal">On a note of</span>
         <Segments
@@ -160,6 +159,6 @@ export function Notes({ deployments }: { deployments: readonly Deployment[] }) {
           </div>
         )}
       </div>
-    </Section>
+    </Fold>
   );
 }

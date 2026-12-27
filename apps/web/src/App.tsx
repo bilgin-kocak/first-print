@@ -12,7 +12,6 @@ import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { Next } from "./components/Next";
-import { Notes } from "./components/Notes";
 import { Often } from "./components/Often";
 import { Records } from "./components/Records";
 import { Timeline } from "./components/Timeline";
@@ -63,9 +62,6 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         </Boundary>
         <Boundary id="next">
           <Next deployment={deployment} now={now} />
-        </Boundary>
-        <Boundary id="note">
-          <Notes deployments={deployments} />
         </Boundary>
         <Boundary id="timeline">
           <Timeline deployment={deployment} now={now} />

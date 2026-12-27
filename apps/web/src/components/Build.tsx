@@ -58,8 +58,9 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <h2 id="build-h">Settle your own contract with one call</h2>
           <p>
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
-            your Soroban contract and make one call. This is how the GDP-linked note above works out
-            its coupon, and the highlighted line is that call.
+            your Soroban contract and make one call. This is how a{" "}
+            <a href="#note">GDP-linked note</a> works out its coupon, and the highlighted line is
+            that call.
           </p>
           <p>
             <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, does it too.{" "}

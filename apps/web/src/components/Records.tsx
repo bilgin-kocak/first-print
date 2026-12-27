@@ -3,13 +3,14 @@ import type { Deployment } from "../data";
 import { Feed } from "./Feed";
 import { Limits } from "./Limits";
 import { Markets } from "./Markets";
+import { Notes } from "./Notes";
 import { OnChain } from "./OnChain";
 import { Outside } from "./Outside";
 import { Payrolls } from "./Payrolls";
 import { Section } from "./ui";
 
-/** The two longest of these don't show the time, so the page's clock doesn't render them again. */
-const Still = { Feed: memo(Feed), OnChain: memo(OnChain) };
+/** The longest of these don't show the time, so the page's clock doesn't render them again. */
+const Still = { Notes: memo(Notes), Feed: memo(Feed), OnChain: memo(OnChain) };
 
 /** What stands behind the page, for anyone who would rather read the chain than the page. */
 export function Records({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
@@ -26,6 +27,7 @@ export function Records({ deployments, now }: { deployments: readonly Deployment
     >
       <div className="folds">
         <Markets deployments={deployments} now={now} />
+        <Still.Notes deployments={deployments} />
         <Outside deployments={deployments} />
         <Still.Feed />
         <Payrolls deployments={deployments} now={now} />
