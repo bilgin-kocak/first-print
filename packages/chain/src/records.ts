@@ -111,6 +111,35 @@ export interface SwapRecord {
   };
 }
 
+/** An offer of cover against a revision (examples/cover): sold at a fixed price, settled once. */
+export interface CoverRecord {
+  name: string;
+  /** Its number in the cover contract, `contracts.cover`. */
+  id: number;
+  /** The question whose answer is covered. */
+  question: string;
+  series: string;
+  period: number;
+  cmp: string;
+  threshold: string;
+  scale: number;
+  /** The version the answer was paid on, and the ones that can change it. */
+  paid_on: string;
+  later: string[];
+  /** Roles in `accounts`. */
+  writer: string;
+  limit: string;
+  price_bps: number;
+  sales_close_at: number;
+  fallback_at: number;
+  open_tx: string;
+  /** What our own accounts bought. Visitors' purchases are only on chain. */
+  bought: Array<{ role: string; amount: string; premium: string; tx: string }>;
+  settle?: { outcome: string; tx: string };
+  /** What the settled offer paid to whom. */
+  paid: Array<{ role: string; amount: string; tx: string }>;
+}
+
 /**
  * Markets in another author's contracts (fixtures/third-party/stellar-hedge), which read GDP from
  * the feed.
@@ -146,6 +175,7 @@ export interface Contracts {
   /** One series of the oracle as a SEP-40 price feed. */
   feed?: { id: string; deploy_tx: string; series: string; first_period: number };
   swap?: { id: string; deploy_tx: string };
+  cover?: { id: string; deploy_tx: string };
 }
 
 export interface Deployment {
@@ -167,6 +197,7 @@ export interface Deployment {
   markets: MarketRecord[];
   notes?: NoteRecord[];
   swaps?: SwapRecord[];
+  covers?: CoverRecord[];
   hedge?: HedgeRecord;
   txs: TxRecord[];
   /** `pnpm demo`: one line per step of the SPEC §2 story. */

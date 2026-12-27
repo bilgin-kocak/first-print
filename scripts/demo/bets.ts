@@ -2,11 +2,14 @@
 import { COMMERCE_ACCOUNT, SERIES } from "@first-print/core";
 import {
   DEMO_PARAMS,
+  buyCover,
+  deployCover,
   deployFeed,
   deployStack,
   fundAccounts,
   issueNote,
   noteClient,
+  openCover,
   openHedge,
   openMarket,
   openSwap,
@@ -14,6 +17,7 @@ import {
   type NoteSpec,
 } from "@first-print/chain";
 import { fetchJson, paths, readJson, type PostingsFile } from "@first-print/watcher";
+import { COVERED, juneJobsCover } from "../june-jobs-cover";
 import {
   FEED_TENTH,
   FIRST_PRINT,
@@ -177,6 +181,27 @@ export async function issueNotesAndSwap(d: Demo): Promise<void> {
     "3b",
     "Ask the first note for its coupon before any estimate is on chain",
     `refused by the contract: ${early}`,
+  );
+}
+
+export async function sellCover(d: Demo): Promise<void> {
+  section("3e", "Cover: an account pays now to be paid if a later figure changes the answer");
+  await deployCover({ ...d, wasm: d.wasm.cover });
+  const cover = await openCover({ ...d, spec: juneJobsCover("issuer", inAnHour()) });
+  step(
+    d,
+    "3e",
+    `Cover for the first answer to "${cover.question}"`,
+    `on offer; ${xlm(cover.limit)} paid in by its writer`,
+    cover.open_tx,
+  );
+  const bought = await buyCover({ ...d, cover, role: "holder", amount: COVERED });
+  step(
+    d,
+    "3e",
+    `${bought.role} buys ${xlm(bought.amount)} of it`,
+    `costs ${xlm(bought.premium)}; pays if either of the next two figures changes the answer`,
+    bought.tx,
   );
 }
 

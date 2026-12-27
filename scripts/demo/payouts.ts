@@ -8,6 +8,7 @@ import {
   oracleClient,
   payNote,
   read,
+  settleCover,
   settleHedge,
   settleSwap,
   settledAnswer,
@@ -145,6 +146,16 @@ export async function settleStellarHedge(d: Demo): Promise<void> {
     "The feed's price for the disputed Q2 2026 advance estimate",
     "none: no contract can settle on it through the feed",
   );
+}
+
+export async function payCover(d: Demo): Promise<void> {
+  section("7c", "The cover pays: a later jobs figure changed the answer");
+  const cover = await settleCover({
+    ...d,
+    cover: named(d.file.require("covers"), "june-2025-jobs"),
+  });
+  step(d, "7c", `Cover on "${cover.question}"`, cover.settle!.outcome, cover.settle!.tx);
+  for (const p of cover.paid) step(d, "7c", `  ${p.role} is paid`, xlm(p.amount), p.tx);
 }
 
 export async function refundChallenged(d: Demo): Promise<void> {

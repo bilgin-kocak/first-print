@@ -9,6 +9,7 @@ export * from "./events";
 export * from "./stack";
 export * from "./markets";
 export * from "./notes";
+export * from "./covers";
 export * from "./swaps";
 export * from "./stellar-hedge";
 export * from "./wasm";

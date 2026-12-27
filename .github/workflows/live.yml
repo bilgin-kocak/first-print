@@ -6,7 +6,8 @@
 # Actions: probe (records whether the secret is set and checks the network),
 # bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
 # safe to rerun), feed (deploys the price feed on the live oracle once, and
-# keeps it from being archived for four more months), prices (registers PCE prices
+# keeps it from being archived for four more months), cover (deploys the revision
+# cover contract, then sells and settles one offer), prices (registers PCE prices
 # and proposes them from the same BEA PDFs), labor (proposes the four versions of
 # June 2025's jobs figure, attested-only), storm (registers the hurricane series
 # and proposes both versions of one landfall, attested-only), next (opens the
@@ -48,7 +49,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|prices|labor|storm|next|skip|rule|status|settle) ;;
+            probe|bootstrap|feed|cover|prices|labor|storm|next|skip|rule|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"
@@ -77,10 +78,10 @@ jobs:
         if: steps.req.outputs.action != 'probe'
 
       - uses: ./.github/actions/setup-contracts
-        if: contains(fromJSON('["bootstrap", "feed"]'), steps.req.outputs.action)
+        if: contains(fromJSON('["bootstrap", "feed", "cover"]'), steps.req.outputs.action)
 
       - name: Build the contracts
-        if: contains(fromJSON('["bootstrap", "feed"]'), steps.req.outputs.action)
+        if: contains(fromJSON('["bootstrap", "feed", "cover"]'), steps.req.outputs.action)
         run: |
           pnpm build:contracts
           sha256sum target/wasm/*.wasm

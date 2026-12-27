@@ -14,18 +14,23 @@ import {
   DeploymentFile,
   Keys,
   LIVE_PARAMS,
+  buyCover,
+  deployCover,
   deployFeed,
   deployStack,
   feedClient,
   fundAccounts,
+  ledgerTime,
   loadBuiltWasm,
   marketClient,
   nativeSac,
+  openCover,
   openMarket,
   oracleClient,
   read,
   registerSeries,
   send,
+  settleCover,
   writeNetwork,
   type MarketSpec,
   type VersionKey,
@@ -48,6 +53,7 @@ import {
 } from "@first-print/watcher";
 import { download } from "./download";
 import { duePass } from "./due";
+import { COVERED, juneJobsCover } from "./june-jobs-cover";
 import { loadLaborIndex } from "./labor-fixtures";
 import {
   AWAITED,
@@ -195,6 +201,16 @@ async function cmdFeed(o: Opts) {
   );
   file.record(record);
   log(`feed ${feed.id}: renewed in ${record.hash}`);
+}
+
+/** Deploys the cover contract and plays one offer to its end, which also keeps both from expiring. */
+async function cmdCover(o: Opts) {
+  const ctx = open(o);
+  await deployCover({ ...ctx, wasm: loadBuiltWasm(root).cover });
+  const until = BigInt((await ledgerTime(ctx.net)) + 3_600);
+  const cover = await openCover({ ...ctx, spec: juneJobsCover("bettor-no", until) });
+  await buyCover({ ...ctx, cover, role: "bettor-yes", amount: COVERED });
+  await settleCover({ ...ctx, cover });
 }
 
 async function cmdPropose(o: Opts, pdfs: string[], figure?: ReleaseFigure) {
@@ -450,6 +466,12 @@ program
   .command("feed")
   .description("deploy the price feed that shows the oracle's GDP series")
   .action(run(cmdFeed));
+program
+  .command("cover")
+  .description(
+    "deploy the revision cover contract, then sell and settle one offer on June 2025's jobs figure; safe to rerun",
+  )
+  .action(run(cmdCover));
 program
   .command("prices")
   .description("register the PCE price series and propose it from the same BEA PDFs; safe to rerun")

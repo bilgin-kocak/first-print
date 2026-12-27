@@ -13,13 +13,18 @@ import {
   DEMO_PARAMS,
   DeploymentFile,
   Keys,
+  buyCover,
+  deployCover,
   deployFeed,
   deployStack,
   issueNote,
+  openCover,
   openSwap,
   payNote,
+  settleCover,
   settleSwap,
   writeNetwork,
+  type CoverSpec,
   type NoteSpec,
   type SwapSpec,
 } from "../src";
@@ -31,11 +36,15 @@ interface Held {
   deployed: Array<{ kind: string; code: string; args: unknown }>;
   /** Who signed each call besides its sender. */
   cosigners: Record<string, string[]>;
+  /** How the offer of cover comes out. */
+  outcome: string;
   /** What the note or the swap has paid, and what is still in it afterwards. */
   paid?: bigint;
   left: bigint;
 }
-const held = vi.hoisted(() => ({ deployed: [], cosigners: {}, left: 0n }) as unknown as Held);
+const held = vi.hoisted(
+  () => ({ deployed: [], cosigners: {}, outcome: "Changed", left: 0n }) as unknown as Held,
+);
 const functions = vi.hoisted(() => async () => {
   const { FakeChain } = await import("./fake-chain");
   const { ContractCallError } = await vi.importActual<typeof import("../src/tx")>("../src/tx");
@@ -81,6 +90,9 @@ vi.mock("../src/clients", async (original) => {
     SwapClient: {
       deploy: (options: { wasmHash: string }) => deployed("swap", undefined, options),
     },
+    CoverClient: {
+      deploy: (options: { wasmHash: string }) => deployed("cover", undefined, options),
+    },
     noteClient: () => ({
       coupon_bps: () => () => 440n,
       pay: pays(440_000_000n),
@@ -91,6 +103,16 @@ vi.mock("../src/clients", async (original) => {
       revision_bps: () => () => 90n,
       settle: pays(90_000_000n),
       swap: () => () => ({ paid: held.paid, long_held: held.left, short_held: 0n }),
+    }),
+    coverClient: () => ({
+      open: () => () => 3n,
+      buy:
+        ({ amount }: { amount: bigint }) =>
+        () =>
+          amount / 5n,
+      settle: () => () => ({ tag: held.outcome, values: undefined }),
+      pay_buyer: () => () => 1_000n,
+      pay_writer: () => () => 200n,
     }),
   };
 });
@@ -104,7 +126,13 @@ let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "fp-stack-"));
   held.chain.reset();
-  Object.assign(held, { deployed: [], cosigners: {}, paid: undefined, left: 0n });
+  Object.assign(held, {
+    deployed: [],
+    cosigners: {},
+    outcome: "Changed",
+    paid: undefined,
+    left: 0n,
+  });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -359,5 +387,82 @@ describe("a swap", () => {
     held.left = 1n;
     await expect(settle()).rejects.toThrow("swap revision: not paid out");
     expect(saved().swaps![0]!.settle).toBeUndefined();
+  });
+});
+
+describe("cover", () => {
+  const label = (name: string) => ({ tag: "Label" as const, values: [name] as const });
+  const spec: CoverSpec = {
+    name: "jobs",
+    question: "Did the US add more than 100,000 jobs in June 2025?",
+    series: "US_PAYEMS_CHG",
+    period: 202506,
+    cmp: "Gt",
+    threshold: 100n,
+    scale: 0,
+    paidOn: { tag: "FirstPrint", values: undefined },
+    later: [label("REV1"), label("REV2")],
+    writer: "issuer",
+    limit: 1_000n,
+    priceBps: 2_000n,
+    salesCloseAt: 1_800_000_000n,
+    fallbackAt: 1_800_000_100n,
+  };
+  const sell = async () => {
+    const c = common();
+    await deployCover({ ...c, wasm: code("cover") });
+    const cover = await openCover({ ...c, spec });
+    await buyCover({ ...c, cover, role: "holder", amount: 1_000n });
+    return cover;
+  };
+  const settle = () => {
+    const c = common();
+    return settleCover({ ...c, cover: c.file.require("covers")[0]! });
+  };
+  const ofCover = () => held.chain.sent.filter((l) => l.includes("cover") || l.startsWith("pay"));
+  const SOLD = ["upload cover wasm", "deploy cover", "open cover jobs", "buy cover jobs"];
+
+  it("is offered, bought, settled and paid out once", async () => {
+    await expect(sell()).rejects.toThrow("has no contracts yet");
+    await stack();
+    const cover = await sell();
+    expect(cover).toMatchObject({
+      id: 3,
+      paid_on: "FirstPrint",
+      later: ["Label(REV1)", "Label(REV2)"],
+      bought: [{ role: "holder", amount: "1000", premium: "200" }],
+      paid: [],
+    });
+    expect(await sell()).toEqual(cover);
+    expect(ofCover()).toEqual(SOLD);
+
+    const settled = await settle();
+    expect(settled.settle?.outcome).toBe("Changed");
+    expect(settled.paid).toMatchObject([
+      { role: "holder", amount: "1000" },
+      { role: "issuer", amount: "200" },
+    ]);
+    expect(await settle()).toEqual(settled);
+    expect(saved().covers).toEqual([settled]);
+    expect(ofCover()).toEqual([...SOLD, "settle cover jobs", "pay buyer jobs", "pay writer jobs"]);
+  });
+
+  it("asks for nothing for the buyers when the answer stood", async () => {
+    await stack();
+    await sell();
+    held.outcome = "Stood";
+    expect((await settle()).paid.map((p) => p.role)).toEqual(["issuer"]);
+    expect(ofCover().slice(SOLD.length)).toEqual(["settle cover jobs", "pay writer jobs"]);
+  });
+
+  it("goes on with the payments that an earlier run didn't make", async () => {
+    await stack();
+    await sell();
+    held.chain.losesAnswerTo = held.chain.sent.length + 1;
+    await expect(settle()).rejects.toThrow("socket hang up");
+    held.chain.losesAnswerTo = undefined;
+    expect(saved().covers![0]!.settle?.outcome).toBe("Changed");
+    await settle();
+    expect(ofCover().filter((l) => l.startsWith("settle"))).toHaveLength(1);
   });
 });

@@ -21,6 +21,7 @@ import {
   openCancelledQuestion,
   openMarkets,
   openStellarHedge,
+  sellCover,
 } from "./demo/bets";
 import { startDemo } from "./demo/context";
 import {
@@ -30,6 +31,7 @@ import {
   proposeReplacement,
 } from "./demo/figures";
 import {
+  payCover,
   payNotesAndSwap,
   refundCancelled,
   refundChallenged,
@@ -46,6 +48,7 @@ await openMarkets(d);
 await issueNotesAndSwap(d);
 await openCancelledQuestion(d);
 await openStellarHedge(d);
+await sellCover(d);
 
 // The figures come in, and with them the attempts to cheat.
 await editDocument(d);
@@ -65,6 +68,7 @@ await payNotesAndSwap(d);
 await settleStellarHedge(d);
 await askAboutGrowth(d);
 await askAboutJobs(d);
+await payCover(d);
 await refundChallenged(d);
 await verify(d);
 summary(d);

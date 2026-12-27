@@ -3,8 +3,8 @@
  * and the series registry. Every step checks the deployment file first, so a rerun after a failure
  * continues where the last run stopped. A transaction can also go through although its answer gets
  * lost. Series are therefore looked up on chain too, as markets and bets are (markets.ts). A
- * contract isn't, nor is a note or a swap (notes.ts, swaps.ts): a rerun makes a second one, and
- * the file knows only that.
+ * contract isn't, nor is a note, a swap or an offer of cover (notes.ts, swaps.ts, covers.ts): a
+ * rerun makes a second one, and the file knows only that.
  */
 import { bytesToHex, sha256, type SeriesDefinition } from "@first-print/core";
 import type { Keypair } from "@stellar/stellar-sdk";

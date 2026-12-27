@@ -22,7 +22,7 @@ import { repoRoot, type OpsContext } from "@first-print/watcher";
 
 export interface Demo extends OpsContext {
   root: string;
-  /** The five contracts, as `pnpm build:contracts` left them. */
+  /** The six contracts, as `pnpm build:contracts` left them. */
   wasm: ReturnType<typeof loadBuiltWasm>;
 }
 
@@ -90,7 +90,7 @@ export function startDemo(): Demo {
 export const pdf = (d: Demo, name: string) =>
   new Uint8Array(readFileSync(join(d.root, "fixtures/bea", name)));
 
-/** A market, note or swap by the name that it was opened under. */
+/** A market, note, swap or offer of cover by the name that it was opened under. */
 export function named<T extends { name: string }>(records: readonly T[], name: string): T {
   const found = records.find((r) => r.name === name);
   if (!found) throw new Error(`the demo has opened nothing named ${name}`);
