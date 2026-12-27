@@ -140,9 +140,10 @@ export interface Inputs {
   /** fixtures/cases/us-cpi-error-2000.json: one corrected index, and two rules about it. */
   correction: IndexCorrection;
   /**
-   * examples/note/src/lib.rs and examples/swap/src/lib.rs, compiled and tested by `pnpm test:rust`.
+   * The source of examples/note, examples/swap and examples/cover, compiled and tested by `pnpm
+   * test:rust`.
    */
-  examples: { note: string; swap: string };
+  examples: { note: string; swap: string; cover: string };
   /** docs/costs.json, written by `pnpm cost-report`. */
   costs?: { source: string; transactions: TxCost[] };
 }
@@ -181,7 +182,11 @@ export function readInputs(root: string): Inputs {
     court: read<"court">("fixtures/cases/argentina-gdp-2013.json"),
     bond: read<"bond">("fixtures/cases/mexico-storm-bond-2015.json"),
     correction: read<"correction">("fixtures/cases/us-cpi-error-2000.json"),
-    examples: { note: text("examples/note/src/lib.rs"), swap: text("examples/swap/src/lib.rs") },
+    examples: {
+      note: text("examples/note/src/lib.rs"),
+      swap: text("examples/swap/src/lib.rs"),
+      cover: text("examples/cover/src/lib.rs"),
+    },
     costs: written<"costs">("docs/costs.json"),
   };
 }

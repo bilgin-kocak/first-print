@@ -19,10 +19,11 @@ flowchart TB
     feed["contracts/feed"] --> oracle
     note["examples/note"] --> oracle
     swap["examples/swap"] --> oracle
+    cover["examples/cover"] --> oracle
   end
 ```
 
-Every TypeScript part also uses `packages/core`. The oracle, the market and the feed share `crates/fp-types`. The two examples know the oracle only through `examples/first_print.rs`, as a contract elsewhere would.
+Every TypeScript part also uses `packages/core`. The oracle, the market and the feed share `crates/fp-types`. The three examples know the oracle only through `examples/first_print.rs`, as a contract elsewhere would.
 
 | Part | What it does |
 |---|---|
@@ -32,10 +33,10 @@ Every TypeScript part also uses `packages/core`. The oracle, the market and the 
 | `contracts/market` | Yes/no markets that ask the oracle which side won |
 | `contracts/feed` | One of the oracle's series in the shape of a price feed (SEP-40), for contracts that read prices |
 | `examples/first_print.rs` | The oracle's interface in one file, for contracts elsewhere to copy |
-| `examples/note`, `examples/swap` | Two contracts that ask the oracle through that file |
+| `examples/note`, `examples/swap`, `examples/cover` | Three contracts that ask the oracle through that file |
 | `packages/core` | The same rules in TypeScript, plus the filter for Commerce's postings and the readers for each kind of document. No network access, so it runs in Node.js and in a browser. |
 | `packages/bindings` | A typed client for each contract, written by `pnpm gen:bindings` |
-| `packages/chain` | Networks, keys, transactions and the deployment files, and the setup of contracts, markets, notes and swaps |
+| `packages/chain` | Networks, keys, transactions and the deployment files, and the setup of contracts, markets, notes, swaps and cover |
 | `apps/watcher` | From a posting to a figure on the oracle, and the settlement of what waits for it |
 | `apps/cli` | `fp`, and in it the independent check `fp verify` |
 | `apps/web` | The explorer |

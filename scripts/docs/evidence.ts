@@ -3,7 +3,14 @@
  * version changed.
  */
 import { isVersion } from "@first-print/chain";
-import { EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
+import {
+  EXPLORER,
+  GROWTH_MEASURE,
+  JOBS_MEASURE,
+  buckets,
+  formatPeriod,
+  formatQuarterPeriod,
+} from "@first-print/core";
 import type { FeedRound } from "../feed-history";
 import type { SeriesAnswers, Tally } from "../revised-answers";
 import type { Counts } from "../revision-rules";
@@ -60,6 +67,22 @@ export function answersBlock(i: Inputs): string {
         row("Jobs added in a month", "reports", jobs),
         row("Real GDP growth in a quarter", "quarters", growth),
       ],
+    ),
+    "The closer the first figure was to a question's line, the more often a later one changed the answer:",
+    table(
+      [
+        "Jobs: first figure",
+        "Answers that changed",
+        "GDP growth: first figure",
+        "Answers that changed",
+      ],
+      buckets(jobs.reports, JOBS_MEASURE).map((j, n) => {
+        const g = buckets(growth.reports, GROWTH_MEASURE)[n]!;
+        return [j, g].flatMap((b) => [
+          b.words,
+          `**${Math.round((100 * b.changed) / b.asked)}%**, ${b.changed} of ${b.asked}`,
+        ]);
+      }),
     ),
     `_${fetched(retrieved_at, ["fixtures/markets/revised-answers.json"])} The file holds every question with what Kalshi paid, and the figures from ALFRED, the St. Louis Fed's archive of past versions. A report counts once a later estimate has followed it._`,
   ].join("\n\n");

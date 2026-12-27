@@ -1,6 +1,15 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { exampleBlocks, hedgeBlock, noteBlock, swapBlock } from "./examples";
+import { JOBS_MEASURE, bucketOf, buckets, coverPrice, distance } from "@first-print/core";
+import { juneJobsCover } from "../june-jobs-cover";
+import {
+  coverBlock,
+  coverOutcome,
+  exampleBlocks,
+  hedgeBlock,
+  noteBlock,
+  swapBlock,
+} from "./examples";
 import { readInputs } from "./inputs";
 
 const inputs = readInputs(resolve(__dirname, "../.."));
@@ -43,6 +52,36 @@ describe("docs/EXAMPLES.md", () => {
       swaps: [{ ...swap, settle: { ...swap.settle!, amount: "80000000" } }],
     };
     expect(() => swapBlock({ ...inputs, demo: wrong })).toThrow(/don't add up/);
+  });
+
+  it("shows what each version answered, what the cover cost and what it paid", () => {
+    const block = coverBlock(inputs);
+    expect(block.split("\n").filter((l) => l.startsWith("| `"))).toEqual([
+      "| `FirstPrint` | FIRST 147K | **YES** | what was paid |",
+      "| `Label(REV1)` | REV1 14K | **NO** | what can change it |",
+      "| `Label(REV2)` | REV2 -13K | **NO** | what can change it |",
+    ]);
+    expect(block).toMatch(
+      /\*\*The answer changed\*\*: the cover cost 33 XLM and paid \*\*100 XLM\*\*\. It settled in \[`[0-9a-f]{10}…`\]/,
+    );
+    expect(block).toMatch(/Then the buyer got 100 XLM in \[.*, and the writer got 33 XLM in \[/);
+    expect(coverBlock({ ...inputs, demo: { ...demo, covers: undefined } })).toBe(
+      "No cover yet: run `pnpm demo`.",
+    );
+    const cover = demo.covers![0]!;
+    const without = { ...demo, vintages: demo.vintages.filter((v) => v.label !== "REV1") };
+    expect(() => coverBlock({ ...inputs, demo: without })).toThrow(/no figure for Label\(REV1\)/);
+    const settled = (outcome: string) => coverOutcome({ ...cover, settle: { outcome, tx: "t" } });
+    expect(settled("Stood")).toBe("**The answer stood**: the writer keeps the 33 XLM");
+    expect(settled("Refund")).toBe("A version is missing: the buyers have their 33 XLM back");
+  });
+
+  it("asks for the price that Kalshi's settled questions give", () => {
+    const { reports } = inputs.answers.jobs;
+    const june = reports.find((r) => r.period === "2025-06")!;
+    const far = distance(june, "100000", JOBS_MEASURE);
+    const price = coverPrice(bucketOf(buckets(reports, JOBS_MEASURE), far));
+    expect(juneJobsCover("issuer", 0n).priceBps).toBe(BigInt(price * 100));
   });
 
   it("shows the other author's market settling both ways, on the code its author published", () => {

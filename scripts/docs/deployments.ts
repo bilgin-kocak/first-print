@@ -46,7 +46,7 @@ function contractsTable(d: Deployment): string {
     rows.push(["Oracle contract", `${contract(d, o.id)}, deployed in ${writeTx(d, o.deploy_tx)}`]);
   if (m)
     rows.push(["Market contract", `${contract(d, m.id)}, deployed in ${writeTx(d, m.deploy_tx)}`]);
-  const { feed, swap } = d.contracts ?? {};
+  const { feed, swap, cover } = d.contracts ?? {};
   if (feed)
     rows.push([
       `Price feed (SEP-40) of ${feed.series}`,
@@ -56,6 +56,11 @@ function contractsTable(d: Deployment): string {
     rows.push([
       "Swap contract",
       `${contract(d, swap.id)}, deployed in ${writeTx(d, swap.deploy_tx)}`,
+    ]);
+  if (cover)
+    rows.push([
+      "Revision cover contract",
+      `${contract(d, cover.id)}, deployed in ${writeTx(d, cover.deploy_tx)}`,
     ]);
   for (const [name, w] of Object.entries(d.wasm ?? {})) {
     rows.push([`${name} wasm sha256`, `\`${w.sha256}\`, uploaded in ${writeTx(d, w.upload_tx)}`]);

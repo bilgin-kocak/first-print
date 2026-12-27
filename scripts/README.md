@@ -16,7 +16,7 @@ The programs behind `pnpm …`. [AGENTS.md](../AGENTS.md) says what each command
 
 | Command | File | Run by | Writes |
 |---|---|---|---|
-| `pnpm demo`, `pnpm demo:local` | `demo.ts` gives the order, `demo/` has the chapters | anyone; CI runs it on a local network | `deployments/testnet.json` or `local.json`, keys in `.keys/` |
+| `pnpm demo`, `pnpm demo:local` | `demo.ts` gives the order, `demo/` has the chapters; the terms of the cover are in `june-jobs-cover.ts` | anyone; CI runs it on a local network | `deployments/testnet.json` or `local.json`, keys in `.keys/` |
 | `pnpm cost-report` | `cost-report.ts` | after a demo | `docs/COSTS.md`, `docs/costs.json` |
 
 ## Operate the live deployment

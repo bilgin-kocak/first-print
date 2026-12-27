@@ -61,6 +61,10 @@ function definition(series: string): SeriesDefinition {
 
 export const seriesName = (series: string): string => definition(series).name;
 
+/** Whether no government hash stands behind a series. Every table about one has to say so. */
+export const isAttestedOnly = (series: string): boolean =>
+  definition(series).maxTier === "AttestedOnly";
+
 /** What a series measures, without its remark on trust. */
 export const seriesMeaning = (series: string): string =>
   definition(series).description.split(";")[0]!;

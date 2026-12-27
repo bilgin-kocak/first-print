@@ -2,6 +2,7 @@
  * The README's first half: the problem in numbers, how often it decides, and one real case for each
  * kind of contract.
  */
+import { JOBS_MEASURE, buckets } from "@first-print/core";
 import { of, part } from "./evidence";
 import {
   ESTIMATES,
@@ -96,11 +97,12 @@ export function couponsBlock(i: Inputs): string {
 
 export function oftenBlock(i: Inputs): string {
   const { jobs, growth } = i.answers;
+  const closest = buckets(jobs.reports, JOBS_MEASURE)[0]!;
   const [changed, followed] = [
     jobs.changed.questions + growth.changed.questions,
     jobs.followed.questions + growth.followed.questions,
   ];
-  return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is ${changed} of ${followed}, or ${Math.round((100 * changed) / followed)}% ([every question and figure](${STORY.often})).`;
+  return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is ${changed} of ${followed}, or ${Math.round((100 * changed) / followed)}% ([every question and figure](${STORY.often})). Close calls change most: where the first jobs figure was within 25,000 of the line, ${closest.changed} of ${closest.asked} answers did.\n\nThat gap can be covered. [A contract](docs/EXAMPLES.md#cover-against-a-revision) takes a price now and pays in full if a later figure changes the answer. It has to compare several versions of one number, which a feed of the latest value can't give it.`;
 }
 
 /**
@@ -207,6 +209,6 @@ export function casesBlock(i: Inputs): string {
         ],
       ],
     ),
-    `None of them used First Print. The same choice stands in the terms of ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, and in the terms behind ${link(`**${percent(leave_out.contracts, contracts)} of everything traded on Kalshi**`, STORY.terms)}, ${billions(leave_out.contracts)} contracts on sports, crypto prices, elections, the weather and more. On Polymarket, which pays out on chain, ${onChain("events")} of the ${events} largest events of the past year have it in their rules, with **$${billions(onChain("volume_usd"))}** traded. Today that choice is ${link("a sentence", STORY.rules)}, which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.`,
+    `None of them used First Print. The same choice stands in the terms of ${trillions(i.treasury.outstanding.usd_millions)} of US inflation-protected bonds, and in the terms behind ${link(`**${percent(leave_out.contracts, contracts)} of everything traded on Kalshi**`, STORY.terms)}, ${billions(leave_out.contracts)} contracts on sports, crypto prices, elections, the weather and more. On Polymarket, which pays out on chain, ${onChain("events")} of the ${events} largest events of the past year have it in their rules, with **$${billions(onChain("volume_usd"))}** traded. Today that choice is ${link("a sentence", STORY.rules)} that people apply. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.`,
   ].join("\n\n");
 }

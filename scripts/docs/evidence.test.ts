@@ -47,12 +47,19 @@ describe("fixtures/cases/argentina-gdp-2013.json", () => {
 describe("docs/EVIDENCE.md", () => {
   it("counts the paid answers that a later estimate changed, and dates the count", () => {
     const block = answersBlock(inputs);
-    expect(rowsOf(block).slice(1)).toEqual([
+    expect(rowsOf(block).slice(1, 3)).toEqual([
       "| Jobs added in a month, Mar 2023 to Oct 2026 | **30 of 44** reports | 56 of 409 | 3.6 of 19.8 million |",
       "| Real GDP growth in a quarter, Q2 2021 to Q3 2026 | **11 of 22** quarters | 18 of 192 | 2.3 of 14.9 million |",
     ]);
     expect(block).toContain(`read on ${answers.retrieved_at.slice(0, 10)}`);
     expect(block).toContain("(fixtures/markets/revised-answers.json)");
+    // The same questions again, by how close they were.
+    expect(rowsOf(block).slice(4)).toEqual([
+      "| Within 25,000 of the line | **50%**, 27 of 54 | Within 0.2 points of the line | **63%**, 10 of 16 |",
+      "| 25,000 to 50,000 away | **33%**, 18 of 54 | 0.2 to 0.5 points away | **22%**, 5 of 23 |",
+      "| 50,000 to 100,000 away | **9%**, 9 of 95 | 0.5 to 1 point away | **9%**, 3 of 32 |",
+      "| Further away | **1%**, 2 of 206 | Further away | **0%**, 0 of 121 |",
+    ]);
   });
 
   it("shows how much is traded under terms that leave out later revisions, on every kind of market", () => {

@@ -14,14 +14,14 @@ It runs on Stellar testnet. In this version one developer holds every key, and a
 
 **[Watch the 90-second demo](https://youtu.be/Be2tVrXFwQE)** ([every scene, and where to check it](docs/DEMO.md)), or try it yourself:
 
-**[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
+**[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Buy cover against a revision](https://bilgin-kocak.github.io/first-print/#often)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
 
-The first three run against the live contracts from your browser, and you need no wallet.
+The first four run against the live contracts from your browser, and you need no wallet.
 
 - **The oracle** keeps every version of an official figure as a record of its own and never overwrites one. For US growth and inflation, each record carries the hash that the US Department of Commerce itself posted on Stellar mainnet.
 - **A contract** names its version when it is created: the *first print* (the first figure the agency publishes), a *named estimate* such as the second, or the value *as of a date*.
-- **Our demo has settled** markets, two GDP-linked notes, a swap on the revision between them, and our own copy of a market that another author wrote for token prices. [Every transaction](#deployed-contracts-and-transactions) is linked.
-- **You can check it yourself.** `pnpm fp verify 2026-11-25` compares BEA's report with the government's hash and our live oracle, and needs no keys. GitHub runs more than 1,500 tests and the whole demo on a local network [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml). The tests reach every line of the contracts, and they noticed all 439 mistakes that [a tool](https://github.com/bilgin-kocak/first-print/actions/workflows/mutants.yml) put into them, one at a time.
+- **Our demo has settled** markets, two GDP-linked notes, a swap on the revision between them, cover that paid out when a jobs figure was revised (jobs data is attested-only), and our own copy of a market that another author wrote for token prices. [Every transaction](#deployed-contracts-and-transactions) is linked.
+- **You can check it yourself.** `pnpm fp verify 2026-11-25` compares BEA's report with the government's hash and our live oracle, and needs no keys. GitHub runs more than 1,500 tests and the whole demo on a local network [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml). The tests reach every line of the contracts, and they noticed all 534 mistakes that [a tool](https://github.com/bilgin-kocak/first-print/actions/workflows/mutants.yml) put into them, one at a time.
 
 ## The problem
 
@@ -31,8 +31,8 @@ The first three run against the live contracts from your browser, and you need n
 
 | Q3 2026 estimate | Released by BEA | Real GDP growth | SHA-256 of BEA's PDF = Commerce's memo | “Above 4.0%?” on testnet |
 |---|---|---|---|---|
-| Advance | 2026-10-29 12:30 UTC | **3.4%** | ✅ [`43eb3ff0c3…`](https://stellar.expert/explorer/public/tx/43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3) on Stellar mainnet | **NO**, settled in [`adeabf426f…`](https://stellar.expert/explorer/testnet/tx/adeabf426fc40de58ea6f8c46e376fdb7f28d52d3c024ade4ccafb8462ef0a75) |
-| Second | 2026-11-25 13:30 UTC | **4.3%** | ✅ [`1380dc13b6…`](https://stellar.expert/explorer/public/tx/1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3) on Stellar mainnet | **YES**, settled in [`42fc607c2d…`](https://stellar.expert/explorer/testnet/tx/42fc607c2dc8683c371345d0fc7b9ff9c96fe99546cbf43ff31e30ba71346778) |
+| Advance | 2026-10-29 12:30 UTC | **3.4%** | ✅ [`43eb3ff0c3…`](https://stellar.expert/explorer/public/tx/43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3) on Stellar mainnet | **NO**, settled in [`7eb8bfd15d…`](https://stellar.expert/explorer/testnet/tx/7eb8bfd15d959ecd2481df60e0b27eeb14d188a64094e407cb32d1a6d5f5d13a) |
+| Second | 2026-11-25 13:30 UTC | **4.3%** | ✅ [`1380dc13b6…`](https://stellar.expert/explorer/public/tx/1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3) on Stellar mainnet | **YES**, settled in [`e4332d4144…`](https://stellar.expert/explorer/testnet/tx/e4332d41442317db5a3586b60e3ceb6c4133c37e67d15a5d735df347bf44a3e6) |
 
 <!-- END generated:problem -->
 
@@ -40,15 +40,19 @@ A contract that asks "what was Q3 growth?" without saying *which* estimate can p
 
 <!-- BEGIN generated:coupons -->
 
-The same choice sets what a bond pays. On testnet, two GDP-linked notes with the same terms paid [44 XLM](https://stellar.expert/explorer/testnet/tx/795bc72195ac3f53d5fa525f0497e7c3fd4f7719e76d561bedda5f97f37665eb) on the first print and [53 XLM](https://stellar.expert/explorer/testnet/tx/700629f283568a56a20de4a51ef64ccc553b57bda491e752a8102073b4a87250) on the second estimate, and a [swap on the revision](docs/EXAMPLES.md#a-swap-on-the-revision) paid the [9 XLM](https://stellar.expert/explorer/testnet/tx/72f9741c22300228f1bef538553bcc64a793586bcab43bf40e016b5fb35d374a) between them: **44 + 9 = 53**.
+The same choice sets what a bond pays. On testnet, two GDP-linked notes with the same terms paid [44 XLM](https://stellar.expert/explorer/testnet/tx/ff0be692f2a29d24279a5bd00cdde27b9b3ab97f8a7d3a3fdc4de17f6a5af613) on the first print and [53 XLM](https://stellar.expert/explorer/testnet/tx/28c2e3e732e271dcb0d5ecd42c63049bd1fc961a70826601d092543be0ccb30c) on the second estimate, and a [swap on the revision](docs/EXAMPLES.md#a-swap-on-the-revision) paid the [9 XLM](https://stellar.expert/explorer/testnet/tx/225c310bc3f812c1e9c7613844896e494bd1a44f941dcc17441f10b9da128676) between them: **44 + 9 = 53**.
 
 <!-- END generated:coupons -->
 
 <!-- BEGIN generated:often -->
 
-We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is 74 of 601, or 12% ([every question and figure](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
+We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is 74 of 601, or 12% ([every question and figure](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)). Close calls change most: where the first jobs figure was within 25,000 of the line, 27 of 54 answers did.
+
+That gap can be covered. [A contract](docs/EXAMPLES.md#cover-against-a-revision) takes a price now and pays in full if a later figure changes the answer. It has to compare several versions of one number, which a feed of the latest value can't give it.
 
 <!-- END generated:often -->
+
+[![Cover on “Was US job growth in June 2025 above 100,000?”: 33% of answers that close changed, so it costs 33 XLM, and the contract paid 100](docs/screenshots/cover.png)](https://bilgin-kocak.github.io/first-print/#often)
 
 It isn't only GDP, and it isn't only prediction markets. In each of these cases there were two figures to pay on, and two outcomes:
 
@@ -62,7 +66,7 @@ It isn't only GDP, and it isn't only prediction markets. In each of these cases 
 | **Storm insurance.** What did [Mexico's $100 million bond](docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on) pay after Hurricane Patricia? Its terms named the final report. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid | A contract that names the final report waits for it, as the bond did. |
 | **Bonds linked to growth or inflation.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said | The series, the quarter and the version are fixed when the note is issued. |
 
-None of them used First Print. The same choice stands in the terms of $2.19 trillion of US inflation-protected bonds, and in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), 268.5 billion contracts on sports, crypto prices, elections, the weather and more. On Polymarket, which pays out on chain, 140 of the 600 largest events of the past year have it in their rules, with **$3.8 billion** traded. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence), which is enough where people settle the contract. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
+None of them used First Print. The same choice stands in the terms of $2.19 trillion of US inflation-protected bonds, and in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), 268.5 billion contracts on sports, crypto prices, elections, the weather and more. On Polymarket, which pays out on chain, 140 of the 600 largest events of the past year have it in their rules, with **$3.8 billion** traded. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) that people apply. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
 
 <!-- END generated:cases -->
 
@@ -199,7 +203,7 @@ In the last `pnpm demo` run, the network charged at most **0.14 XLM** to record 
 - **The government's hash authenticates the document**, not First Print. The oracle can't read mainnet, so it takes the attestors' word that a document matches the hash. If they signed a false match, `pnpm fp verify` would show it to anyone.
 - **Extraction is open source and deterministic.** `pnpm verify:fixtures` reruns it offline on every committed PDF. `pnpm fp verify <commerce-tx>` reruns it against mainnet, BEA and the oracle.
 - **In this version the author runs every attestor key and the admin key.** The admin rules on disputes. They are testnet keys.
-- **None of our contracts can be upgraded**, and the market, the notes and the swap have no admin at all.
+- **None of our contracts can be upgraded**, and the market, the notes, the swap and the cover have no admin at all.
 - **Jobs and storm data are attested-only.** Neither the Bureau of Labor Statistics nor the National Hurricane Center posts a hash.
 - **Next:** independent attestors, a council instead of one admin for disputes, and zkTLS proofs for agencies that don't post hashes.
 
@@ -217,7 +221,7 @@ pnpm install
 pnpm demo
 ```
 
-`pnpm demo` needs no keys and takes six to eight minutes. It builds the contracts, deploys a fresh oracle and market on testnet, and plays the whole story: markets, notes and a swap that settle on different estimates, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
+`pnpm demo` needs no keys and takes six to eight minutes. It builds the contracts, deploys a fresh oracle and market on testnet, and plays the whole story: markets, notes and a swap that settle on different estimates, cover that a revision triggers, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
 
 Without a network, `pnpm verify:fixtures` hashes and extracts all 16 BEA PDFs, and `pnpm test` runs the tests. With Docker instead of testnet, run `pnpm demo:local`. Whenever the code changes, GitHub runs the tests, the offline checks, three minutes of fuzzing and that local demo ([latest runs](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml)).
 
@@ -229,7 +233,7 @@ The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, bui
 | **Try to cheat the live contracts.** Each refusal is the contract's own, and you can put it on the ledger. | **Check any version yourself.** The browser hashes BEA's PDF and compares it with the memo on mainnet. |
 | [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) | [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
 
-[Opening a market yourself](https://bilgin-kocak.github.io/first-print/#open) takes about a minute: the page makes two throwaway accounts, bets both sides, and the contract settles and pays. No wallet is needed for any of this.
+[Opening a market](https://bilgin-kocak.github.io/first-print/#open) or [buying cover](https://bilgin-kocak.github.io/first-print/#cover) yourself takes about a minute: the page makes two throwaway accounts, one for each side, and the contract settles and pays. No wallet is needed for any of this.
 
 ## Deployed contracts and transactions
 
@@ -240,10 +244,11 @@ The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, bui
 | **Live oracle** | [`CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR`](https://stellar.expert/explorer/testnet/contract/CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR) | [`3352c9f723…`](https://stellar.expert/explorer/testnet/tx/3352c9f723699f3a8b03cf10666ddfeb5934400cf957af9dbfd67fe14e925741) |
 | **Live market** | [`CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV`](https://stellar.expert/explorer/testnet/contract/CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV) | [`01b284881d…`](https://stellar.expert/explorer/testnet/tx/01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63) |
 | **Live price feed** (SEP-40) | [`CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ`](https://stellar.expert/explorer/testnet/contract/CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ) | [`f4f5c117ca…`](https://stellar.expert/explorer/testnet/tx/f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151) |
-| Oracle of the last `pnpm demo` run | [`CCKGZH5LVUTYYBRQFRDC2Z7CQPD6757EOVAVRNBUK54QNB6NZWWVGYR6`](https://stellar.expert/explorer/testnet/contract/CCKGZH5LVUTYYBRQFRDC2Z7CQPD6757EOVAVRNBUK54QNB6NZWWVGYR6) | [`b4a25ce319…`](https://stellar.expert/explorer/testnet/tx/b4a25ce319211437c57ee1687e0131a88f56f5f9c628905eb2bfdcda853db559) |
-| Its market | [`CA45Z4DRZYNTKJZ7KGMM4QQVTUZUBGMAORXSWW6MCOICTXNDJTSXU3PS`](https://stellar.expert/explorer/testnet/contract/CA45Z4DRZYNTKJZ7KGMM4QQVTUZUBGMAORXSWW6MCOICTXNDJTSXU3PS) | [`d58a30ded6…`](https://stellar.expert/explorer/testnet/tx/d58a30ded655e7dad5d84590eae191889cae0ac2f401d2712f81caa27fcd7c99) |
-| Its price feed | [`CAH6YERFBGAKYXQWCOOJUZWVE7EH5KKIKVGQWQEXUWVXYZ7M6GYIXERF`](https://stellar.expert/explorer/testnet/contract/CAH6YERFBGAKYXQWCOOJUZWVE7EH5KKIKVGQWQEXUWVXYZ7M6GYIXERF) | [`c02fbb0f0b…`](https://stellar.expert/explorer/testnet/tx/c02fbb0f0bb29bcc0c5b99e7ba1db26970f0bb3eae5f0284aea89f3cef29392d) |
-| Its swap on a revision | [`CBMRC36WQI6L24QKDJDLQKVPTK5NVSERZKNPR552R2G2YVF3677BVKRQ`](https://stellar.expert/explorer/testnet/contract/CBMRC36WQI6L24QKDJDLQKVPTK5NVSERZKNPR552R2G2YVF3677BVKRQ) | [`0790946c58…`](https://stellar.expert/explorer/testnet/tx/0790946c58d8cca54630fca162bac6062b556363341b4d203a9e98652f871f8c) |
+| Oracle of the last `pnpm demo` run | [`CB2EZZ7YHQDQJCHATKBKLQR42FSG7GK5EJBDSULAB7HCPYB7WL4QDP3R`](https://stellar.expert/explorer/testnet/contract/CB2EZZ7YHQDQJCHATKBKLQR42FSG7GK5EJBDSULAB7HCPYB7WL4QDP3R) | [`2d5093c58f…`](https://stellar.expert/explorer/testnet/tx/2d5093c58f883c1900644d1dc00d816492bda6b9d2735cbf07bd8ca373c82345) |
+| Its market | [`CDGP47V5ZRI7NXRCHBTRWLK555SKS6FJPN26MMXXNOPJPL56543UIUHX`](https://stellar.expert/explorer/testnet/contract/CDGP47V5ZRI7NXRCHBTRWLK555SKS6FJPN26MMXXNOPJPL56543UIUHX) | [`29b17df1dc…`](https://stellar.expert/explorer/testnet/tx/29b17df1dce69633e6461a7d0fee269ee3cbbb520ac3ab2e44cb45f555e99244) |
+| Its price feed | [`CC4RW2ZMWN75NYMN3AFSEZT7QVVF7Y3ADAR6QOQOXIBGTUKFCBU4ZVCS`](https://stellar.expert/explorer/testnet/contract/CC4RW2ZMWN75NYMN3AFSEZT7QVVF7Y3ADAR6QOQOXIBGTUKFCBU4ZVCS) | [`90bcd7cce5…`](https://stellar.expert/explorer/testnet/tx/90bcd7cce5085a1b9a2861085c578df33ba1bbf5ca6e0dff54fbd402ff8615be) |
+| Its swap on a revision | [`CBTV3X6H2SBBCL2CJMJQAUVHMP6RVJYKZPNNOIX3TPE5TVWDTYY7PAV4`](https://stellar.expert/explorer/testnet/contract/CBTV3X6H2SBBCL2CJMJQAUVHMP6RVJYKZPNNOIX3TPE5TVWDTYY7PAV4) | [`e7b1996b95…`](https://stellar.expert/explorer/testnet/tx/e7b1996b9533ae5b6cd633705e3cfea837f0dbbe3cffadb0b587a96097bc0272) |
+| Its revision cover | [`CAIMKCWWJKYQ5CVCSHVQ3PN3Q6Z34SST7YOSB6YSF2LAAOFAYKJLJWWU`](https://stellar.expert/explorer/testnet/contract/CAIMKCWWJKYQ5CVCSHVQ3PN3Q6Z34SST7YOSB6YSF2LAAOFAYKJLJWWU) | [`198a2e5489…`](https://stellar.expert/explorer/testnet/tx/198a2e5489ed0bb4c44082e1b5c6e554e81aa749c4dabc3bae71135482b20d5f) |
 
 <!-- END generated:contracts -->
 
@@ -257,18 +262,19 @@ We opened, funded and settled all of these ourselves, in one run of `pnpm demo`:
 
 | Settled in the last `pnpm demo` run | On which version | Outcome | Transaction |
 |---|---|---|---|
-| Market: Was Q3 2026 real GDP growth above 4.0%? (first print) | `FirstPrint` | **NO** on ADV 3.4% | [`adeabf426f…`](https://stellar.expert/explorer/testnet/tx/adeabf426fc40de58ea6f8c46e376fdb7f28d52d3c024ade4ccafb8462ef0a75) |
-| Market: Was Q3 2026 real GDP growth above 4.0%? (second estimate) | `Label(SECOND)` | **YES** on SECOND 4.3% | [`42fc607c2d…`](https://stellar.expert/explorer/testnet/tx/42fc607c2dc8683c371345d0fc7b9ff9c96fe99546cbf43ff31e30ba71346778) |
-| Market: Was Q2 2026 real GDP growth at least 1.0% in the advance estimate? | `Label(ADV)` | **VOID**, everyone refunded: nobody is paid on a disputed value | [`117fc5ae64…`](https://stellar.expert/explorer/testnet/tx/117fc5ae6449bdd885271ee07807cee86c42eef8cdc211501ad83bffe45eee85) |
-| Market: Was Q3 2025 real GDP growth above 4.0%? (advance estimate) | `Label(ADV)` | **VOID**, everyone refunded: the number it named will never exist | [`35578b2428…`](https://stellar.expert/explorer/testnet/tx/35578b24284ffb71dffbe644e3f7338d840efc4e7cf08befc139fa182c9f32df) |
-| Market: Was Q3 2025 real GDP growth above 4.0%? (first print) | `FirstPrint` | **YES** on INITIAL 4.3% | [`96d84719a8…`](https://stellar.expert/explorer/testnet/tx/96d84719a8cf79ba61ab5cdd5b17caae2fcd5bb8d1753fac8d4481080e20214b) |
-| GDP-linked note on 1000 XLM | `FirstPrint` | **44 XLM** on ADV 3.4% | [`795bc72195…`](https://stellar.expert/explorer/testnet/tx/795bc72195ac3f53d5fa525f0497e7c3fd4f7719e76d561bedda5f97f37665eb) |
-| GDP-linked note on 1000 XLM | `Label(SECOND)` | **53 XLM** on SECOND 4.3% | [`700629f283…`](https://stellar.expert/explorer/testnet/tx/700629f283568a56a20de4a51ef64ccc553b57bda491e752a8102073b4a87250) |
-| Swap on the revision between the two notes | `FirstPrint`, `Label(SECOND)` | **9 XLM** on ADV 3.4% and SECOND 4.3% | [`72f9741c22…`](https://stellar.expert/explorer/testnet/tx/72f9741c22300228f1bef538553bcc64a793586bcab43bf40e016b5fb35d374a) |
-| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_FIRST_PRINT` | **NO** on 3.4 | [`691a2d96e7…`](https://stellar.expert/explorer/testnet/tx/691a2d96e79cb2fd3beb79a1bfc54e51734572fee63293ee42f32041f9e64e36) |
-| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_SECOND` | **YES** on 4.3 | [`d9ff366e02…`](https://stellar.expert/explorer/testnet/tx/d9ff366e02426bf1d59cc5afc2a0698c44e5d0859ece680fbe23df38daaf4b2f) |
+| Market: Was Q3 2026 real GDP growth above 4.0%? (first print) | `FirstPrint` | **NO** on ADV 3.4% | [`7eb8bfd15d…`](https://stellar.expert/explorer/testnet/tx/7eb8bfd15d959ecd2481df60e0b27eeb14d188a64094e407cb32d1a6d5f5d13a) |
+| Market: Was Q3 2026 real GDP growth above 4.0%? (second estimate) | `Label(SECOND)` | **YES** on SECOND 4.3% | [`e4332d4144…`](https://stellar.expert/explorer/testnet/tx/e4332d41442317db5a3586b60e3ceb6c4133c37e67d15a5d735df347bf44a3e6) |
+| Market: Was Q2 2026 real GDP growth at least 1.0% in the advance estimate? | `Label(ADV)` | **VOID**, everyone refunded: nobody is paid on a disputed value | [`6d62fab163…`](https://stellar.expert/explorer/testnet/tx/6d62fab16325e2d6e55e58f48268b2ee6011039e9823be5e208360dd69485b93) |
+| Market: Was Q3 2025 real GDP growth above 4.0%? (advance estimate) | `Label(ADV)` | **VOID**, everyone refunded: the number it named will never exist | [`7922fd85de…`](https://stellar.expert/explorer/testnet/tx/7922fd85dec3db6895e231f701f71d4b584dabc27715953c3aac9dfaa0ab34ea) |
+| Market: Was Q3 2025 real GDP growth above 4.0%? (first print) | `FirstPrint` | **YES** on INITIAL 4.3% | [`b532da43c0…`](https://stellar.expert/explorer/testnet/tx/b532da43c0846f5accad2691569923c61061f35f3ed92b770d7ab5cf6b2b0bde) |
+| GDP-linked note on 1000 XLM | `FirstPrint` | **44 XLM** on ADV 3.4% | [`ff0be692f2…`](https://stellar.expert/explorer/testnet/tx/ff0be692f2a29d24279a5bd00cdde27b9b3ab97f8a7d3a3fdc4de17f6a5af613) |
+| GDP-linked note on 1000 XLM | `Label(SECOND)` | **53 XLM** on SECOND 4.3% | [`28c2e3e732…`](https://stellar.expert/explorer/testnet/tx/28c2e3e732e271dcb0d5ecd42c63049bd1fc961a70826601d092543be0ccb30c) |
+| Swap on the revision between the two notes | `FirstPrint`, `Label(SECOND)` | **9 XLM** on ADV 3.4% and SECOND 4.3% | [`225c310bc3…`](https://stellar.expert/explorer/testnet/tx/225c310bc3f812c1e9c7613844896e494bd1a44f941dcc17441f10b9da128676) |
+| Cover on the answer to: Did the US add more than 100,000 jobs in June 2025? (attested-only figures) | `FirstPrint`, `Label(REV1)`, `Label(REV2)` | **The answer changed**: the cover cost 33 XLM and paid **100 XLM** | [`7185f1b682…`](https://stellar.expert/explorer/testnet/tx/7185f1b6826a3c418c8e453e4734b1b4b1021532f67ae78ad7c448575399b082) |
+| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_FIRST_PRINT` | **NO** on 3.4 | [`65be243ed5…`](https://stellar.expert/explorer/testnet/tx/65be243ed5adfd10f5e3c1e0b334fd9df87a771733d0e5dd32e542355cb780fd) |
+| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_SECOND` | **YES** on 4.3 | [`85c114407a…`](https://stellar.expert/explorer/testnet/tx/85c114407ae36ad5545b08a2a5b9fff71fbf88c8268b9936a44560b59c5f2232) |
 
-That run was on 2026-12-25 13:16 UTC, with 79 transactions.
+That run was on 2026-12-27 11:25 UTC, with 86 transactions.
 
 <!-- END generated:settled -->
 
@@ -280,10 +286,10 @@ The same run tried to cheat, and the network ran each of these calls for real:
 
 | Tried in that run | The contract's answer | Failed transaction |
 |---|---|---|
-| Re-propose Q3 ADV as 4.1%, signed by all three attestors | `LabelExists` | [`2123a74618…`](https://stellar.expert/explorer/testnet/tx/2123a7461849574e1abad9e5a1f698d38f4a4637340edb1ca20803486f50d1a2) |
-| Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2) | `ThresholdNotMet` | [`8c68782f2c…`](https://stellar.expert/explorer/testnet/tx/8c68782f2cc128be77715e13273350cdefa5833218080ada4f73cf5ecf13387e) |
-| Bet 50 XLM on NO in market #0, now that the first print is out | `BettingClosed` | [`c4ad9b330b…`](https://stellar.expert/explorer/testnet/tx/c4ad9b330b0ddec8f83d355b2dec63ef356b30752c13c8d081a923d72c20c49e) |
-| The admin tries to void the first print of Q3 2026 | `NotDisputed` | [`f23f91561c…`](https://stellar.expert/explorer/testnet/tx/f23f91561cd6122ca2a452df4401955c31e00e7f971d6f5dad866da739d271c3) |
+| Re-propose Q3 ADV as 4.1%, signed by all three attestors | `LabelExists` | [`74a6b9aaf9…`](https://stellar.expert/explorer/testnet/tx/74a6b9aaf932d0f8042fc69bc5df031d41f53c89788cf0d92b2d149ab014719a) |
+| Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2) | `ThresholdNotMet` | [`c28f7876b4…`](https://stellar.expert/explorer/testnet/tx/c28f7876b4ee47fd48f46359662bd5158ed53e68bf47747d223dc568c29597dc) |
+| Bet 50 XLM on NO in market #0, now that the first print is out | `BettingClosed` | [`4d8800d81d…`](https://stellar.expert/explorer/testnet/tx/4d8800d81d563413335dd0f560415f84980f0911f65f3b099378b29d10a945ce) |
+| The admin tries to void the first print of Q3 2026 | `NotDisputed` | [`789e90a376…`](https://stellar.expert/explorer/testnet/tx/789e90a37679eea3f7b0d5760d73158dfbc8666fd26a6d011281b7bd117dad69) |
 
 <!-- END generated:refused -->
 
@@ -337,6 +343,7 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 ## Who it's for
 
 - **Prediction markets** on official statistics, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which estimate counts. They come first: [dozens are being built for Stellar](docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them), and [another author's market](docs/EXAMPLES.md#a-market-built-for-token-prices) settled on First Print's price feed without a change to its code.
+- **People on the wrong side of a revision.** Kalshi pays on the first figure. Someone who needs the final one can buy [cover](docs/EXAMPLES.md#cover-against-a-revision), which pays if a later figure changes the answer.
 - **Notes and swaps linked to growth or inflation.** [The note](docs/EXAMPLES.md#a-gdp-linked-note) and [the swap](docs/EXAMPLES.md#a-swap-on-the-revision) carry the version in their terms.
 - **Parametric insurance.** A storm's pressure at landfall is estimated twice too.
 - **Contracts with a price adjustment clause.** The US statistics agency tells their writers to [name the version](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) of the price index they follow. First Print has no producer price series yet.

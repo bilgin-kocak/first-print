@@ -10,7 +10,7 @@ These would be security problems:
 
 - A stored version can be changed or deleted, or one estimate gets two versions that both count.
 - A signature made for one network, oracle or attempt is accepted for another.
-- The market, the note or the swap pays out more than it holds or pays the same person twice, or one side can keep the other from being paid.
+- The market, the note, the swap or the cover pays out more than it holds or pays the same person twice, or one side can keep the other from being paid.
 - A document gets attested although its hash doesn't match or its text is ambiguous.
 - `fp verify` or the site says that something was checked when it wasn't.
 

@@ -117,6 +117,9 @@ describe("README.md", () => {
       "After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid",
     );
     expect(oftenBlock(inputs)).toContain("Counted by question, that is 74 of 601, or 12%");
+    expect(oftenBlock(inputs)).toContain(
+      "where the first jobs figure was within 25,000 of the line, 27 of 54 answers did",
+    );
   });
 
   it("gives one real case for each kind of contract, with both figures and what each meant", () => {
@@ -175,6 +178,7 @@ describe("README.md", () => {
       live.contracts!.feed!,
       demo.contracts!.oracle!,
       demo.contracts!.swap!,
+      demo.contracts!.cover!,
     ]) {
       expect(block).toContain(
         `[\`${c.id}\`](https://stellar.expert/explorer/testnet/contract/${c.id})`,
@@ -224,7 +228,7 @@ describe("README.md", () => {
   it("lists everything that settled in the demo, and why two markets refunded", () => {
     const block = settledBlock(inputs);
     const rows = rowsOf(block);
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     for (const row of rows) expect(row).toMatch(new RegExp(`\\| ${tx} \\|$`));
     expect(block).toMatch(/\| `FirstPrint` \| \*\*NO\*\* on ADV 3\.4% \|/);
     expect(block).toMatch(/\| `Label\(SECOND\)` \| \*\*YES\*\* on SECOND 4\.3% \|/);
@@ -233,6 +237,9 @@ describe("README.md", () => {
     expect(block).toContain("**44 XLM** on ADV 3.4%");
     expect(block).toContain("**53 XLM** on SECOND 4.3%");
     expect(block).toContain("**9 XLM** on ADV 3.4% and SECOND 4.3%");
+    expect(block).toMatch(
+      /\| Cover on .* in June 2025\? \(attested-only figures\) \| `FirstPrint`, `Label\(REV1\)`, `Label\(REV2\)` \| \*\*The answer changed\*\*: the cover cost 33 XLM and paid \*\*100 XLM\*\* \|/,
+    );
     expect(block).toMatch(
       /\| Our copy of \[Stellar Hedge\].* \| `20263_FIRST_PRINT` \| \*\*NO\*\* on 3\.4 \|/,
     );

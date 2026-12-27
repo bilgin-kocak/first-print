@@ -5,8 +5,9 @@
  */
 import { isVersion, type Deployment, type VintageRecord } from "@first-print/chain";
 import { SERIES, nextPeriod } from "@first-print/core";
-import { HEDGE_OUTCOMES, feedFigure, snippet } from "./docs/examples";
+import { HEDGE_OUTCOMES, coverOutcome, feedFigure, snippet } from "./docs/examples";
 import {
+  isAttestedOnly,
   DEMO_PATH,
   LIVE_PATH,
   answer,
@@ -111,7 +112,7 @@ export function contractsBlock(i: Inputs): string {
   if (!live) return `\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run.`;
   const row = (
     d: Deployment | undefined,
-    key: "oracle" | "market" | "feed" | "swap",
+    key: "oracle" | "market" | "feed" | "swap" | "cover",
     name: string,
   ) => {
     const c = d?.contracts?.[key];
@@ -123,10 +124,12 @@ export function contractsBlock(i: Inputs): string {
       ...row(live, "oracle", "**Live oracle**"),
       ...row(live, "market", "**Live market**"),
       ...row(live, "feed", "**Live price feed** (SEP-40)"),
+      ...row(live, "cover", "**Live revision cover**"),
       ...row(demo, "oracle", "Oracle of the last `pnpm demo` run"),
       ...row(demo, "market", "Its market"),
       ...row(demo, "feed", "Its price feed"),
       ...row(demo, "swap", "Its swap on a revision"),
+      ...row(demo, "cover", "Its revision cover"),
     ],
   );
 }
@@ -168,6 +171,15 @@ export function settledBlock(i: Inputs): string {
         `\`${policy(s.from)}\`, \`${policy(s.to)}\``,
         `**${xlm(s.settle.amount)} XLM** on ${on(s.series, s.settle.from)} and ${on(s.series, s.settle.to)}`,
         s.settle.tx,
+      );
+  }
+  for (const c of d.covers ?? []) {
+    if (c.settle)
+      add(
+        `Cover on the answer to: ${c.question}${isAttestedOnly(c.series) ? " (attested-only figures)" : ""}`,
+        [c.paid_on, ...c.later].map((p) => `\`${policy(p)}\``).join(", "),
+        coverOutcome(c),
+        c.settle.tx,
       );
   }
   for (const m of d.hedge?.markets ?? []) {

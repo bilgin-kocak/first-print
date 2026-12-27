@@ -70,13 +70,13 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, less than a minute. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in the documents, the interface reference, the quoted evidence and the web app (jsdom). It also damages a copy of the fixtures, one file at a time, and expects `pnpm verify:fixtures` to notice.
 
 ```
- Test Files  91 passed (91)
-      Tests  1462 passed (1462)
+ Test Files  94 passed (94)
+      Tests  1487 passed (1487)
 ```
 
 ### `pnpm test:rust`
 
-`cargo test --workspace`: the oracle (68 tests), the market (25), the price feed (19), two example contracts, a GDP-linked note (18) and a swap on a revision (21), and the shared rules (6). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note and the swap. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
+`cargo test --workspace`: the oracle (68 tests), the market (25), the price feed (19), three example contracts, a GDP-linked note (18), a swap on a revision (21) and cover against one (22), and the shared rules (6). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note, the swap and the cover. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
 
 ### `pnpm verify:fixtures`
 
@@ -91,7 +91,7 @@ Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and c
 Needs Rust, the Stellar CLI and network access to Soroban testnet, Horizon mainnet and bea.gov. It takes six to eight minutes, the first one for compiling, and needs no keys or accounts.
 
 What it does:
-1. Builds the five contracts. On Linux x86_64 they come out byte for byte as the build that `packages/bindings` was generated from. A Mac gives some of them other bytes; the demo says so and goes on, because the interface is the same. It stops at a contract with another interface.
+1. Builds the six contracts. On Linux x86_64 they come out byte for byte as the build that `packages/bindings` was generated from. A Mac gives some of them other bytes; the demo says so and goes on, because the interface is the same. It stops at a contract with another interface.
 2. Creates random testnet keys in `.keys/` (gitignored, reused on the next run) and funds them through friendbot.
 3. Deploys a fresh oracle and market and runs the story in SPEC §2:
    - scans the Commerce account and separates official postings from spam;
@@ -99,6 +99,7 @@ What it does:
    - issues two GDP-linked notes whose terms differ only in the settlement policy, and opens a swap on the revision between them;
    - opens two markets on Q3 2025, one on the advance estimate that BEA cancelled and one on the first print;
    - puts a SEP-40 price feed on the oracle, deploys Stellar Hedge, another author's market contracts, from the code published on testnet (`fixtures/third-party/`), and asks one question in it on two estimates;
+   - sells cover on “Did the US add more than 100,000 jobs in June 2025?”: 33 XLM for 100;
    - rejects an edited PDF;
    - proposes Q2 2026 ADV, Q3 2026 ADV and SECOND, and Q1 2026 ADV, SECOND and THIRD, each hash-checked against Commerce's memo on mainnet;
    - sends four calls that the contracts refuse, so each one stays on the ledger as a failed transaction: a new figure for the advance estimate, signed by all three attestors (`LabelExists`), a proposal with one signature (`ThresholdNotMet`), a bet after the close (`BettingClosed`), and the admin voiding a final figure (`NotDisputed`);
@@ -107,6 +108,7 @@ What it does:
    - challenges a value, so its market voids and refunds;
    - settles market A as NO and market B as YES, and pays out;
    - pays both notes, 44 XLM on the first print and 53 XLM on the second estimate, and the swap pays the 9 XLM between them;
+   - pays the 100 XLM of cover, because the next jobs figure, +14K, changed the answer;
    - resolves Stellar Hedge's two markets from the feed, NO at 3.4 and YES at 4.3, and pays out;
    - runs `fp verify` twice.
 
@@ -178,7 +180,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 |---|---|
 | `pnpm fp markets` | Lists the live deployment's five markets with their state on chain and the oracle's current answer to each question. It works that answer out a second time from the oracle's records (`packages/core/src/policy.ts`) and exits with 1 if the two differ. `--deployment deployments/testnet.json` lists your `pnpm demo` run's five. |
 | `pnpm fp settle <id>`, `pnpm fp claim <id> --role bettor-yes` | Settle (anyone may) and claim on your own `pnpm demo` run (`deployments/testnet.json`), signing with its keys in `.keys/`. The demo already settles and claims its markets, so a repeat call is refused by the contract. |
-| `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the attempts to cheat are simulated calls of the contracts. Only "Open the market", "Send it anyway" and the buttons on the next figures (bet, settle, collect) send transactions, on testnet, from accounts the browser makes (PLAN C19, C28, C33). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
+| `pnpm web` | The explorer at http://localhost:5173. Answers, statuses, notes, markets and the attempts to cheat are simulated calls of the contracts. Only "Open the market", "Buy cover", "Send it anyway" and the buttons on the next figures (bet, settle, collect) send transactions, on testnet, from accounts the browser makes (PLAN C19, C28, C33, C42). `?deployment=testnet.json` shows a single deployment file, for example your own `pnpm demo` run. `pnpm build:web` writes a static site to `apps/web/dist`; the copy built from `main` is at https://bilgin-kocak.github.io/first-print/. |
 | `pnpm scan` | Rescan the Commerce account on Horizon mainnet and rewrite `fixtures/commerce/postings.json` |
 | `pnpm fetch:release-pages` | Download BEA's web pages for the releases in `fixtures/bea/` into `fixtures/bea-html/`. Pages already there are kept unless you add `--refresh`. |
 | `pnpm fetch:labor`, `pnpm fetch:storms` | Download the attested-only documents: June 2025's payroll figure from the St. Louis Fed's archive (`fixtures/labor/`) and Hurricane Patricia's from the National Hurricane Center (`fixtures/storms/`). Files already there are kept unless you add `--refresh`. |
@@ -186,7 +188,7 @@ The exit code is 0 when every row passes and 1 otherwise. `pnpm fp verify 2026-1
 | `pnpm check:wasm` | After `pnpm build:contracts` on Linux x86_64, prints ✅ when `target/wasm/*.wasm` is byte-for-byte what the committed bindings were generated from. With `--interface`, other bytes with the same interface pass too, as a Mac builds them. |
 | `pnpm check:sdk [version …]` | Builds one small contract with nine versions of `soroban-sdk`, the newest release of every major version since 22 among them, and checks that each build gets the right answers from the oracle through [`examples/first_print.rs`](examples/first_print.rs), the file that other contracts copy. Expect ✅ in the last line. The first run takes about four minutes and 1.2 GB in `target/any-sdk/`. |
 | `pnpm coverage` | Runs both test suites and counts the lines they reach. It fails if a line of a contract is never run, or if a TypeScript package falls below its floor. The first line of the result should be `✅ contracts: the tests run every line`. It needs `rustup component add llvm-tools` and `cargo install cargo-llvm-cov --version 0.9.4 --locked`. |
-| `cargo mutants -j 3` | Breaks the contracts on purpose, in one place at a time, and expects a test to fail each time. It takes about 15 minutes. The last line should have no `missed`: `483 mutants tested in 16m: 439 caught, 44 unviable`; the unviable ones don't compile. It needs `cargo install cargo-mutants --version 27.1.0 --locked`. |
+| `cargo mutants -j 3` | Breaks the contracts on purpose, in one place at a time, and expects a test to fail each time. It takes about 20 minutes. The last line should have no `missed`: `582 mutants tested in 20m: 534 caught, 48 unviable`; the unviable ones don't compile. It needs `cargo install cargo-mutants --version 27.1.0 --locked`. |
 | `pnpm build:contracts` | `stellar contract build` into `target/wasm/` |
 | `pnpm gen:bindings` | Regenerate `packages/bindings` from the built wasm, only after changing a contract |
 | `pnpm vectors` | Rewrite `fixtures/vectors/claims.json` from Rust. TypeScript tests must then reproduce it byte for byte. |
@@ -237,7 +239,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 - **Layout:**
   - `contracts/oracle`, `contracts/market` and `contracts/feed` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder, and `crates/fp-testkit` what only tests need: keys, signed claims and a second policy model. The feed shows one of the oracle's series through SEP-40, Stellar's draft standard for price oracles.
   - `examples/first_print.rs` is the oracle's interface in one file, for other authors to copy.
-  - `examples/note` and `examples/swap` are consumer contracts that read the oracle through that file: a GDP-linked note that `pnpm demo` issues twice, and a swap on the revision between two estimates. The README and [docs/EXAMPLES.md](docs/EXAMPLES.md) quote the part between their `readme` markers, so run `pnpm readme` after changing one.
+  - `examples/note`, `examples/swap` and `examples/cover` are consumer contracts that read the oracle through that file: a GDP-linked note that `pnpm demo` issues twice, a swap on the revision between two estimates, and cover that pays when a revision changes an answer. The README and [docs/EXAMPLES.md](docs/EXAMPLES.md) quote the part between their `readme` markers, so run `pnpm readme` after changing one.
   - `packages/core` is the TypeScript mirror: constants, claim encoding, policy, extractor and the Commerce filter.
   - `packages/chain` handles network, keys, transactions and deployment files; `packages/bindings` holds the generated clients.
   - `apps/watcher`, `apps/cli` (`fp`) and `apps/web` are the applications.
