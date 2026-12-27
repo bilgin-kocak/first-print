@@ -1,30 +1,40 @@
 /**
  * What .github/workflows/due.yml does in one hourly pass (PLAN C33): puts the
- * scheduled figures that are out on the oracle, then settles the markets that
- * can be settled. The run fails when a person has to look at something, because
+ * scheduled figures that are out on the oracle, then settles the markets and the
+ * cover that can be settled. The run fails when a person has to look at something, because
  * GitHub then writes to one.
  */
 import {
   versionName,
+  type CoverRecord,
   type Deployment,
   type MarketRecord,
   type VersionKey,
 } from "@first-print/chain";
 import { FetchError, RefusedError } from "@first-print/watcher";
-import { marketClosed, missingFigures } from "./live-state";
+import { coverClosed, marketClosed, missingFigures, type Period } from "./live-state";
 import { SCHEDULE_PATH, type Release } from "./next-markets";
 
+/** Whether an open market or an open offer of cover waits for this figure. */
+const isAwaited = (d: Deployment, { series, period, label }: Release) =>
+  d.markets.some((m) => m.series === series && m.period === period && !marketClosed(m)) ||
+  (d.covers ?? []).some(
+    (c) =>
+      c.series === series &&
+      c.period === period &&
+      !c.settle &&
+      c.later.includes(`Label(${label})`),
+  );
+
 /**
- * Figures that are out by `now`, that an open market waits for, and that the oracle doesn't hold
- * yet. Oldest first: it takes them in order.
+ * Figures that are out by `now`, that something waits for, and that the oracle doesn't hold yet.
+ * Oldest first: it takes them in order.
  */
 export function dueReleases(d: Deployment, releases: readonly Release[], now: number): Release[] {
   return releases
     .filter((r) => Date.parse(r.released_at) <= now)
     .filter((r) => missingFigures(d, r).length > 0)
-    .filter((r) =>
-      d.markets.some((m) => m.series === r.series && m.period === r.period && !marketClosed(m)),
-    )
+    .filter((r) => isAwaited(d, r))
     .sort((a, b) => a.released_at.localeCompare(b.released_at));
 }
 
@@ -36,8 +46,10 @@ export interface DueSteps {
    */
   record(r: Release): Promise<void>;
   settle(markets: readonly MarketRecord[]): Promise<void>;
-  /** The figures of these markets that were challenged and that nobody has ruled on yet. */
-  disputed(markets: readonly MarketRecord[]): Promise<VersionKey[]>;
+  /** Settles the offers whose answers are in, and leaves the others for a later pass. */
+  settleCovers(covers: readonly CoverRecord[]): Promise<void>;
+  /** The figures of these periods that were challenged and that nobody has ruled on yet. */
+  disputed(periods: readonly Period[]): Promise<VersionKey[]>;
   log(msg: string): void;
 }
 
@@ -78,8 +90,11 @@ export async function duePass(
   const waiting = () =>
     d.markets.filter((m) => !marketClosed(m) && m.betting_closes_at * 1000 <= now);
   await s.settle(waiting()).catch((e: unknown) => errors.push(e));
+  const sold = () =>
+    (d.covers ?? []).filter((c) => !coverClosed(c) && c.sales_close_at * 1000 <= now);
+  await s.settleCovers(sold()).catch((e: unknown) => errors.push(e));
 
-  const disputed = await s.disputed(waiting()).catch((e: unknown) => {
+  const disputed = await s.disputed([...waiting(), ...sold()]).catch((e: unknown) => {
     errors.push(e);
     return [];
   });

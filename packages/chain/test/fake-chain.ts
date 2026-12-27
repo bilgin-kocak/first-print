@@ -31,6 +31,8 @@ export class FakeChain {
   covers = new Map<string, Cover>();
   /** How every offer of cover will settle. */
   coverOutcome: "Changed" | "Stood" | "Refund" = "Changed";
+  /** Offers that the contract doesn't settle, with what it says instead. */
+  refusesToSettle = new Map<bigint, string>();
   periods = new Map<string, PeriodState>();
   /** The registered series, with their units, scales and labels. */
   series = new Map<string, { unit: string; scale: number; labels: string[] }>();
@@ -267,6 +269,8 @@ export class FakeChain {
         () => {
           const o = offer(id);
           if (o.outcome.tag !== "Open") refuse("settle", "AlreadySettled");
+          const no = this.refusesToSettle.get(id);
+          if (no) refuse("settle", no);
           o.outcome = { tag: this.coverOutcome, values: undefined };
           emit(settled({ id }));
           return o.outcome;

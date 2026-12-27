@@ -255,3 +255,19 @@ export async function settleCover(opts: Context & { cover: CoverRecord }): Promi
   );
   return cover;
 }
+
+/**
+ * Settles each of these offers whose answers are in. One that fails doesn't hold up the others, and
+ * one that still waits for a figure isn't a failure.
+ */
+export async function settleCovers(ctx: Context, covers: readonly CoverRecord[]): Promise<void> {
+  const failed: Error[] = [];
+  for (const cover of covers) {
+    await settleCover({ ...ctx, cover }).catch((cause: Error) => {
+      if (cause instanceof ContractCallError && cause.contractError === "NotFinalYet")
+        ctx.log(`cover ${cover.name}: not ready to settle yet (NotFinalYet)`);
+      else failed.push(new Error(`cover ${cover.name}: ${cause.message}`, { cause }));
+    });
+  }
+  if (failed.length) throw new AggregateError(failed, failed.map((e) => e.message).join("; "));
+}

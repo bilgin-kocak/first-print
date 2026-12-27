@@ -1,5 +1,5 @@
 # Records the next official figures on the live oracle and settles the markets
-# that wait for them (PLAN C33). Each hour in the week after a release in
+# and the cover that wait for them (PLAN C33, C43). Each hour in the week after a release in
 # fixtures/schedule/next.json it makes one pass of `pnpm live due`: it does
 # nothing when no figure is due, and leaves one that isn't there yet, or that
 # doesn't check out, for the next pass. A market whose figure never comes

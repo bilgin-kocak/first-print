@@ -32,6 +32,7 @@ import {
   registerSeries,
   send,
   settleCover,
+  settleCovers,
   writeNetwork,
   type MarketSpec,
   type VersionKey,
@@ -55,6 +56,7 @@ import {
 import { download } from "./download";
 import { duePass } from "./due";
 import { COVERED, juneJobsCover } from "./june-jobs-cover";
+import { NOVEMBER_JOBS, novemberJobsCover } from "./november-jobs-cover";
 import { loadLaborIndex } from "./labor-fixtures";
 import {
   AWAITED,
@@ -67,7 +69,7 @@ import {
   watchedMarkets,
 } from "./live-state";
 import { SCHEDULE_PATH, loadSchedule, nextMarkets } from "./next-markets";
-import { captureRelease, recordGrowth, recordJobs } from "./record-release";
+import { captureRelease, recordGrowth, recordJobs, type Documents } from "./record-release";
 import { loadStormIndex } from "./storm-fixtures";
 import { trace } from "./trace";
 
@@ -218,6 +220,29 @@ async function cmdCover(o: Opts) {
   await settleCover({ ...ctx, cover });
 }
 
+/** Where the documents that a run attests are kept. */
+const CAPTURED = resolve(root, process.env.FP_CAPTURE_DIR ?? "ops/live/captured");
+
+/** Where the official documents come from, for figures that the repository doesn't have yet. */
+function documents(o: Opts): Documents {
+  const matcher = new PdfMatcher();
+  return {
+    postings: (since) => postingsReader(o.horizon, since, log)(),
+    match: (memo, extraUrls) => matcher.match(memo, extraUrls),
+    download,
+    captured: CAPTURED,
+  };
+}
+
+/** Puts November 2026's jobs figure on the oracle and offers cover on it until it is revised. */
+async function cmdCoverNext(o: Opts, schedule: string) {
+  const ctx = open(o);
+  if (missingFigures(ctx.file.data, NOVEMBER_JOBS).length)
+    await recordJobs(ctx, NOVEMBER_JOBS, documents(o));
+  const spec = novemberJobsCover("bettor-no", loadSchedule(root, schedule));
+  await openCover({ ...ctx, spec });
+}
+
 async function cmdPropose(o: Opts, pdfs: string[], figure?: ReleaseFigure) {
   const ctx = open(o);
   for (const p of pdfs)
@@ -361,24 +386,15 @@ function cmdDone(o: Opts, until: string) {
   process.exitCode = done ? 0 : 1;
 }
 
-/** Where the documents that a run attests are kept. */
-const CAPTURED = resolve(root, process.env.FP_CAPTURE_DIR ?? "ops/live/captured");
-
 /** One pass for .github/workflows/due.yml. */
 async function cmdDue(o: Opts, schedule: string) {
   const ctx = open(o);
-  const matcher = new PdfMatcher();
-  const documents = {
-    postings: (since: string) => postingsReader(o.horizon, since, log)(),
-    match: (memo: string, extraUrls: readonly string[]) => matcher.match(memo, extraUrls),
-    download,
-    captured: CAPTURED,
-  };
+  const docs = documents(o);
   await duePass(ctx.file.data, loadSchedule(root, schedule), Date.now(), {
-    record: (r) =>
-      (r.series === SERIES.US_PAYEMS_CHG.id ? recordJobs : recordGrowth)(ctx, r, documents),
+    record: (r) => (r.series === SERIES.US_PAYEMS_CHG.id ? recordJobs : recordGrowth)(ctx, r, docs),
     settle: (markets) => settleAll(ctx, markets),
-    disputed: (markets) => disputedFigures(ctx, periodsOf(markets)),
+    settleCovers: (covers) => settleCovers(ctx, covers),
+    disputed: (periods) => disputedFigures(ctx, periodsOf(periods)),
     log,
   });
 }
@@ -507,6 +523,13 @@ program
   )
   .option("--schedule <path>", "release times of the figures", SCHEDULE_PATH)
   .action(scheduled(cmdNext));
+program
+  .command("cover-next")
+  .description(
+    "record November 2026's jobs figure and offer cover on it until it is revised; safe to rerun",
+  )
+  .option("--schedule <path>", "release times of the figures", SCHEDULE_PATH)
+  .action(scheduled(cmdCoverNext));
 program
   .command("due")
   .description(

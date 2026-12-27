@@ -7,7 +7,8 @@
 # bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
 # safe to rerun), feed (deploys the price feed on the live oracle once, and
 # keeps it from being archived for four more months), cover (deploys the revision
-# cover contract, then sells and settles one offer), prices (registers PCE prices
+# cover contract, then sells and settles one offer), cover-next (records November
+# 2026's jobs figure and offers cover on its revisions), prices (registers PCE prices
 # and proposes them from the same BEA PDFs), labor (proposes the four versions of
 # June 2025's jobs figure, attested-only), storm (registers the hurricane series
 # and proposes both versions of one landfall, attested-only), next (opens the
@@ -49,7 +50,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|cover|prices|labor|storm|next|skip|rule|status|settle) ;;
+            probe|bootstrap|feed|cover|cover-next|prices|labor|storm|next|skip|rule|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"

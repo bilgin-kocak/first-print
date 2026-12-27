@@ -3,6 +3,7 @@ import {
   isVersion,
   settledOutcome,
   versionName,
+  type CoverRecord,
   type Deployment,
   type MarketRecord,
   type VersionKey,
@@ -57,12 +58,19 @@ export function marketClosed(m: MarketRecord): boolean {
   return owed.every((b) => m.claims.some((c) => c.role === b.role));
 }
 
-/** The periods that these markets ask about, each once. */
-export function periodsOf(
-  markets: readonly MarketRecord[],
-): Array<Pick<VersionKey, "series" | "period">> {
+/** Settled, with everything paid that it owes to our accounts. Visitors collect for themselves. */
+export function coverClosed(c: CoverRecord): boolean {
+  if (!c.settle) return false;
+  const owed = c.settle.outcome === "Stood" ? [] : c.bought.map((b) => b.role);
+  return [...owed, c.writer].every((role) => c.paid.some((p) => p.role === role));
+}
+
+export type Period = Pick<VersionKey, "series" | "period">;
+
+/** The periods that these markets or offers of cover ask about, each once. */
+export function periodsOf(asking: readonly Period[]): Period[] {
   const periods = new Map(
-    markets.map(({ series, period }) => [`${series} ${period}`, { series, period }]),
+    asking.map(({ series, period }) => [`${series} ${period}`, { series, period }]),
   );
   return [...periods.values()];
 }

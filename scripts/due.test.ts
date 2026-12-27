@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Deployment, MarketRecord, VersionKey } from "@first-print/chain";
+import type { CoverRecord, Deployment, MarketRecord, VersionKey } from "@first-print/chain";
 import { SERIES } from "@first-print/core";
 import { HttpError, RefusedError, repoRoot } from "@first-print/watcher";
 import { describe, expect, it, vi } from "vitest";
@@ -34,6 +34,19 @@ const deployment = (
   series: string[] = [JOBS, GDP],
 ) => ({ markets, vintages, series: series.map((id) => ({ id })) }) as unknown as Deployment;
 const waiting = deployment([market(JOBS, 202612), market(GDP, 20264)]);
+const cover = (over: Partial<CoverRecord> = {}) =>
+  ({
+    name: "november-2026-jobs",
+    series: JOBS,
+    period: 202611,
+    later: ["Label(REV1)", "Label(REV2)"],
+    writer: "bettor-no",
+    sales_close_at: 0,
+    bought: [],
+    paid: [],
+    ...over,
+  }) as unknown as CoverRecord;
+const covering = (...covers: CoverRecord[]) => ({ ...deployment([]), covers });
 const OUT = Date.parse(at(JOBS, "FIRST").released_at);
 
 describe("what is due", () => {
@@ -75,9 +88,20 @@ describe("what is due", () => {
     ).toEqual([]);
   });
 
+  it("has the revisions that an offer of cover waits for, until it is settled", () => {
+    const due = (c: CoverRecord, now: number) =>
+      dueReleases(covering(c), releases, now).map((r) => `${r.period} ${r.label}`);
+    const second = Date.parse("2027-02-05T13:30:00Z");
+    expect(due(cover(), OUT - 1)).toEqual([]);
+    expect(due(cover(), OUT)).toEqual(["202611 REV1"]);
+    expect(due(cover(), second)).toEqual(["202611 REV1", "202611 REV2"]);
+    expect(due(cover({ later: ["Label(REV1)"] }), second)).toEqual(["202611 REV1"]);
+    expect(due(cover({ settle: { outcome: "Changed" } }), second)).toEqual([]);
+  });
+
   it("skips a figure no open market waits for", () => {
     expect(dueReleases(deployment([market(JOBS, 202612, REFUNDED)]), releases, OUT)).toEqual([]);
-    expect(dueReleases(deployment([market(JOBS, 202611)]), releases, OUT)).toEqual([]);
+    expect(dueReleases(deployment([market(JOBS, 202610)]), releases, OUT)).toEqual([]);
   });
 });
 
@@ -86,10 +110,16 @@ describe("one pass", () => {
   const steps = (over: Partial<DueSteps> = {}) => ({
     record: vi.fn(over.record ?? (async () => {})),
     settle: vi.fn(over.settle ?? (async () => {})),
+    settleCovers: vi.fn(over.settleCovers ?? (async () => {})),
     disputed: vi.fn(over.disputed ?? (async () => [])),
     log: vi.fn((_: string) => {}),
   });
   const HOUR = 3_600_000;
+  const failure = (pass: Promise<void>) =>
+    pass.then(
+      () => "ok",
+      (e: AggregateError) => e.errors.map((x: Error) => x.message),
+    );
 
   it("records what is due and then settles every open market whose betting has closed", async () => {
     const closes = (id: number, ms: number) =>
@@ -106,6 +136,26 @@ describe("one pass", () => {
     expect(s.record.mock.invocationCallOrder[0]!).toBeLessThan(
       s.settle.mock.invocationCallOrder[0]!,
     );
+  });
+
+  it("settles the cover that nobody can buy any more, until everyone is paid", async () => {
+    const done = { outcome: "Stood" };
+    const paid = [{ role: "bettor-no", amount: "1" }];
+    const d = covering(
+      cover({ name: "open", sales_close_at: OUT / 1000 + 1 }),
+      cover({ name: "due", sales_close_at: OUT / 1000 }),
+      cover({ name: "unpaid", settle: done }),
+      cover({ name: "closed", settle: done, paid }),
+    );
+    const s = steps({
+      settleCovers: async () => {
+        throw new Error("cover due: no answer");
+      },
+    });
+    expect(await failure(duePass(d, releases, OUT, s))).toEqual(["cover due: no answer"]);
+    const names = (covers: readonly unknown[]) => covers.map((c) => (c as CoverRecord).name);
+    expect(names(s.settleCovers.mock.calls[0]![0])).toEqual(["due", "unpaid"]);
+    expect(names(s.disputed.mock.calls[0]![0])).toEqual(["due", "unpaid"]);
   });
 
   it("goes on when a figure isn't there yet or a server is down", async () => {
@@ -128,12 +178,6 @@ describe("one pass", () => {
     ]);
     expect(s.settle).toHaveBeenCalledTimes(1);
   });
-
-  const failure = (pass: Promise<void>) =>
-    pass.then(
-      () => "ok",
-      (e: AggregateError) => e.errors.map((x: Error) => x.message),
-    );
 
   it("does everything that it can before it fails over what it didn't expect", async () => {
     const s = steps({

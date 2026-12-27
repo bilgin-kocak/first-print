@@ -24,6 +24,7 @@ import {
   openSwap,
   payNote,
   settleCover,
+  settleCovers,
   settleSwap,
   writeNetwork,
   type CoverSpec,
@@ -491,6 +492,27 @@ describe("cover", () => {
       ["issuer", "1000", undefined],
     ]);
     expect(ofCover()).toEqual(SOLD);
+  });
+
+  it("settles what is ready, and goes on past an offer that waits or fails", async () => {
+    await stack();
+    const ready = await sell();
+    const client = held.chain.functions(ContractCallError).coverClient();
+    for (const outcome of ["Open", "Broken"]) {
+      client.open({ terms: { writer: keys.publicKey("issuer") } as Terms })();
+      held.chain.refusesToSettle.set(
+        BigInt(held.chain.offers.length - 1),
+        outcome === "Open" ? "NotFinalYet" : "OfferUnknown",
+      );
+    }
+    const other = (id: number, name: string) => ({ ...ready, id, name, bought: [], paid: [] });
+    const lines: string[] = [];
+    const ctx = { ...common(), log: (m: string) => void lines.push(m) };
+    await expect(settleCovers(ctx, [other(1, "early"), other(2, "broken"), ready])).rejects.toThrow(
+      /^cover broken: .*OfferUnknown/,
+    );
+    expect(lines[0]).toBe("cover early: not ready to settle yet (NotFinalYet)");
+    expect(ready.settle?.outcome).toBe("Changed");
   });
 
   it("doesn't take another account's offer for its own", async () => {

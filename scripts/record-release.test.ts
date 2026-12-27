@@ -77,8 +77,14 @@ describe("the jobs figure of a release day", () => {
       expect.objectContaining({ ...release, released_at: 1751545800, value: "147" }),
     ]);
     expect(recorded()[0]).toMatchObject({ tier: "AttestedOnly", source_url: url });
-    expect(new Uint8Array(readFileSync(captured("payems-2025-07-03.csv")))).toEqual(bytes);
-    expect(about("payems-2025-07-03.csv")).toEqual({ url, sha256, size, retrieved_at, http });
+    expect(new Uint8Array(readFileSync(captured("payems-202506-2025-07-03.csv")))).toEqual(bytes);
+    expect(about("payems-202506-2025-07-03.csv")).toEqual({
+      url,
+      sha256,
+      size,
+      retrieved_at,
+      http,
+    });
   });
 
   it("asks for December too when the figure is January's", async () => {

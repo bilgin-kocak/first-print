@@ -110,5 +110,6 @@ export async function recordJobs(ctx: OpsContext, r: Release, docs: Documents): 
     sourceUrl: url,
   });
   const about = { url, sha256: sha256Hex(bytes), size: bytes.length, ...meta };
-  ctx.log(`kept ${keep(docs.captured, `payems-${day}.csv`, bytes, about)}`);
+  // One archive day gives the first figure of a month and the revisions of two others.
+  ctx.log(`kept ${keep(docs.captured, `payems-${r.period}-${day}.csv`, bytes, about)}`);
 }
