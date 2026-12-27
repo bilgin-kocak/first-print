@@ -1,0 +1,20 @@
+[package]
+name = "fp-cover"
+description = "First Print example consumer: cover that pays when a revision changes an answer that was already paid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+fp-oracle = { path = "../../contracts/oracle" }
+fp-testkit = { workspace = true }
+proptest = { workspace = true }
