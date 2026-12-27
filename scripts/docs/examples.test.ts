@@ -73,7 +73,23 @@ describe("docs/EXAMPLES.md", () => {
     expect(() => coverBlock({ ...inputs, demo: without })).toThrow(/no figure for Label\(REV1\)/);
     const settled = (outcome: string) => coverOutcome({ ...cover, settle: { outcome, tx: "t" } });
     expect(settled("Stood")).toBe("**The answer stood**: the writer keeps the 33 XLM");
-    expect(settled("Refund")).toBe("A version is missing: the buyers have their 33 XLM back");
+    expect(settled("Refund")).toBe("A version is missing: the buyers get their 33 XLM back");
+  });
+
+  it("counts what visitors bought too, and doesn't say that they have collected", () => {
+    const [cover] = demo.covers!;
+    const came = (outcome: string, sold: string, premiums: string) =>
+      coverOutcome({ ...cover!, bought: [], paid: [], settle: { outcome, sold, premiums } });
+    const visitors = (outcome: string) => came(outcome, "2000000000", "1000000000");
+    expect(visitors("Changed")).toBe(
+      "**The answer changed**: the cover cost 100 XLM and pays **200 XLM**",
+    );
+    expect(visitors("Stood")).toBe("**The answer stood**: the writer keeps the 100 XLM");
+    expect(visitors("Refund")).toBe("A version is missing: the buyers get their 100 XLM back");
+    const nobody = (outcome: string) => came(outcome, "0", "0");
+    expect(nobody("Changed")).toBe("**The answer changed**: nobody had bought cover");
+    expect(nobody("Stood")).toBe("**The answer stood**: nobody had bought cover");
+    expect(nobody("Refund")).toBe("A version is missing: nobody had bought cover");
   });
 
   it("asks for the price that Kalshi's settled questions give", () => {

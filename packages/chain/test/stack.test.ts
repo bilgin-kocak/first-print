@@ -427,7 +427,7 @@ describe("cover", () => {
     expect(ofCover()).toEqual(SOLD);
 
     const settled = await settle();
-    expect(settled.settle?.outcome).toBe("Changed");
+    expect(settled.settle).toMatchObject({ outcome: "Changed", sold: "1000", premiums: "200" });
     expect(settled.paid).toMatchObject([
       { role: "holder", amount: "1000" },
       { role: "issuer", amount: "200" },
@@ -466,6 +466,8 @@ describe("cover", () => {
     const settled = await unlucky(settle);
     expect(settled.settle).toEqual({
       outcome: "Changed",
+      sold: "1000",
+      premiums: "200",
       tx: `tx${held.chain.sent.indexOf("settle cover jobs")}`,
     });
     expect(settled.paid.map((p) => [p.role, p.amount])).toEqual([
@@ -486,7 +488,12 @@ describe("cover", () => {
     calls.pay_buyer({ id: 0n, buyer })();
     calls.pay_writer({ id: 0n })();
     const settled = await settle();
-    expect(settled.settle).toEqual({ outcome: "Refund", tx: undefined });
+    expect(settled.settle).toEqual({
+      outcome: "Refund",
+      sold: "1000",
+      premiums: "200",
+      tx: undefined,
+    });
     expect(settled.paid.map((p) => [p.role, p.amount, p.tx])).toEqual([
       ["holder", "200", undefined],
       ["issuer", "1000", undefined],

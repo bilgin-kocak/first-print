@@ -211,7 +211,14 @@ export async function settleCover(opts: Context & { cover: CoverRecord }): Promi
     if (outcome.tag !== "Open")
       record = await sentEarlier(opts, client.settledEventFilter({ id }), label);
     else ({ record, result: outcome } = await send(net, label, client.settle({ id })));
-    cover.settle = { outcome: outcome.tag, tx: record?.hash };
+    // Nobody can buy from a settled offer, so these stay as they are now.
+    const { sold, premiums } = await read("offer", client.offer({ id }));
+    cover.settle = {
+      outcome: outcome.tag,
+      sold: sold.toString(),
+      premiums: premiums.toString(),
+      tx: record?.hash,
+    };
     keep(file, record);
     log(`cover ${cover.name}: ${outcome.tag} ${sentIn(record)}`);
   }

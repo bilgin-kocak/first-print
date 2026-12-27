@@ -138,8 +138,9 @@ export interface CoverRecord {
    * absent when its answer got lost and the next run could no longer tell which one it was.
    */
   bought: Array<{ role: string; amount: string; premium: string; tx?: string }>;
-  settle?: { outcome: string; tx?: string };
-  /** What the settled offer paid to whom. */
+  /** How it ended, and what all of its buyers together had bought and paid for it. */
+  settle?: { outcome: string; sold?: string; premiums?: string; tx?: string };
+  /** What the settled offer paid to our own accounts. */
   paid: Array<{ role: string; amount: string; tx?: string }>;
 }
 

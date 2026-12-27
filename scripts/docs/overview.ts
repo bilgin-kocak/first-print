@@ -107,7 +107,7 @@ function openCover(d: Inputs["live"]): string {
   if (!c || !first) return "";
   const answer = (yes: boolean) => (yes ? "YES" : "NO");
   const yes = BigInt(first.value) > BigInt(c.threshold);
-  return ` One offer is open on testnet: [“${c.question}”](${SITE}#cover-next) The first figure, ${formatValue(c.series, first.value)}, says ${answer(yes)}. The contract sells until ${unixUtc(c.sales_close_at)}, a minute before the first revision, and pays if a later figure says ${answer(!yes)}. No agency posts a hash of jobs figures, so they are attested-only.`;
+  return ` Cover on [“${c.question}”](${SITE}#cover-next) is on sale on testnet until ${unixUtc(c.sales_close_at)}, a minute before the first revision. The first figure, ${formatValue(c.series, first.value)}, says ${answer(yes)}, and the contract pays if a later one says ${answer(!yes)}. No agency posts a hash of jobs figures, so they are attested-only.`;
 }
 
 export function oftenBlock(i: Inputs): string {
