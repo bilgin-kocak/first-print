@@ -11,7 +11,7 @@ import type { Pair } from "./next";
  * How often the pools are read again while the section is on screen, so that a bet from elsewhere
  * shows up.
  */
-const EVERY_MS = 12_000;
+export const EVERY_MS = 12_000;
 
 /** What the contract last said about one market. */
 export interface Seen {
@@ -26,7 +26,7 @@ export interface Seen {
 /** Reads these markets now, and what `user` has in them. */
 export type Look = (ids: readonly number[], user: string | undefined) => Promise<void>;
 
-function onScreen(e: Element | null): boolean {
+export function onScreen(e: Element | null): boolean {
   const at = e?.getBoundingClientRect();
   return (
     document.visibilityState === "visible" &&

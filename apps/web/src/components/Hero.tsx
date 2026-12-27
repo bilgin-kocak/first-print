@@ -40,9 +40,12 @@ function AlsoSettled({ demo }: { demo: Deployment | undefined }) {
 export function Hero({
   deployments,
   betting,
+  covering,
 }: {
   deployments: readonly Deployment[];
   betting?: "open" | "closed";
+  /** Cover is on sale on a figure that is still to be revised. */
+  covering?: boolean;
 }) {
   const demo = deployments.find((d) => d.kind === "demo");
   const sides = headline(deployments);
@@ -67,7 +70,11 @@ export function Hero({
             </a>
             <Watch />
           </span>
-          {betting === "open" && <a href="#next">Bet on the next number</a>}
+          {covering ? (
+            <a href="#cover-next">Buy cover on the next revision</a>
+          ) : (
+            betting === "open" && <a href="#next">Bet on the next number</a>
+          )}
           <a href="#attack">Try to cheat it</a>
           <span className="actions-note">Runs on Stellar testnet. You don’t need a wallet.</span>
         </p>

@@ -1,4 +1,6 @@
-import { memo, useEffect, useState } from "react";
+import { memo } from "react";
+import { useNow } from "./clock";
+import { standing } from "./covered";
 import { DEPLOYMENTS, type Deployment } from "./data";
 import { useLinks } from "./links";
 import { betting } from "./next";
@@ -22,15 +24,6 @@ import { TryIt } from "./components/TryIt";
  */
 const Still = { Hero: memo(Hero), Often: memo(Often), Cases: memo(Cases) };
 
-function useNow(): bigint {
-  const [now, setNow] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
-  useEffect(() => {
-    const t = setInterval(() => setNow(BigInt(Math.floor(Date.now() / 1000))), 5000);
-    return () => clearInterval(t);
-  }, []);
-  return now;
-}
-
 /**
  * `?deployment=testnet.json` narrows the page to one deployment file, for example your own `pnpm
  * demo` run.
@@ -49,13 +42,15 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
   const now = useNow();
   const asked = useLinks();
   const bets = betting(deployment, now);
+  const cover = deployment && standing(deployment);
+  const covering = cover !== undefined && now < cover.record.sales_close_at;
 
   return (
     <>
       <Header betting={bets} />
       <main>
         <Boundary>
-          <Still.Hero deployments={deployments} betting={bets} />
+          <Still.Hero deployments={deployments} betting={bets} covering={covering} />
         </Boundary>
         <Boundary id="try">
           <TryIt deployment={deployment} asked={asked} />

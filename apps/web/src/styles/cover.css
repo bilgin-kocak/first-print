@@ -1,4 +1,16 @@
-/* How close a question was, and cover on its answer: Often.tsx, BuyCover.tsx. */
+/* Cover on an answer, and how close a question was: StandingCover.tsx, Often.tsx, BuyCover.tsx. */
+
+.standing {
+  margin-bottom: 44px;
+}
+
+.standing .open {
+  margin-top: 0;
+}
+
+.standing .open strong {
+  white-space: nowrap;
+}
 
 .near {
   display: grid;

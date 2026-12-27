@@ -188,21 +188,24 @@ export function Stamp({
 }
 
 /**
- * A long story or a record, closed until someone wants it. A link to its id opens it (links.ts).
+ * A long story or a record, closed until someone wants it, or `open` from the start. A link to its
+ * id opens it (links.ts).
  */
 export function Fold({
   id,
   title,
   say,
+  open,
   children,
 }: {
   id: string;
   title: string;
   say: ReactNode;
+  open?: boolean;
   children: ReactNode;
 }) {
   return (
-    <details id={id} className="fold">
+    <details id={id} className="fold" open={open}>
       <summary>
         <h3>{title}</h3>
         <span>{say}</span>

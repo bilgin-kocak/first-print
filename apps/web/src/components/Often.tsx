@@ -1,12 +1,13 @@
 import { useMemo, useState, type CSSProperties, type PointerEvent } from "react";
 import { millions } from "@first-print/core";
 import { REPO_URL } from "../config";
-import { CLOSEST_JOBS, coverable, type Coverable, type CoverQuestion } from "../covered";
+import { CLOSEST_JOBS, coverable, standing, type Coverable, type CoverQuestion } from "../covered";
 import type { Deployment } from "../data";
 import { JOBS } from "../figures";
 import { monthName, oneLine } from "../format";
 import { growth, jobs, told, type Answers } from "../revised-answers";
 import { BuyCover } from "./BuyCover";
+import { StandingCover } from "./StandingCover";
 import { Ext, Fold, Section, Segments } from "./ui";
 
 const minus = (s: string) => s.replace("-", "−");
@@ -223,6 +224,10 @@ function Check({ deployment, reports }: { deployment: Deployment; reports: reado
  */
 export function Often({ deployment }: { deployment?: Deployment }) {
   const reports = useMemo(() => (deployment ? coverable(deployment) : []), [deployment]);
+  const open = useMemo(
+    () => (deployment?.contracts.cover ? standing(deployment) : undefined),
+    [deployment],
+  );
   const followed = jobs.followed.questions + growth.followed.questions;
   const changed = jobs.changed.questions + growth.changed.questions;
   const contracts = millions(Number(jobs.changed.contracts) + Number(growth.changed.contracts));
@@ -240,8 +245,18 @@ export function Often({ deployment }: { deployment?: Deployment }) {
         </>
       }
     >
-      {deployment && reports.length > 0 && <Check deployment={deployment} reports={reports} />}
+      {deployment && open && <StandingCover deployment={deployment} standing={open} />}
       <div className="folds">
+        {deployment && reports.length > 0 && (
+          <Fold
+            id="settled"
+            title="See cover pay out in a minute"
+            say="On Kalshi’s past questions, whose later figures are out"
+            open={!open}
+          >
+            <Check deployment={deployment} reports={reports} />
+          </Fold>
+        )}
         <Fold
           id="reports"
           title={`After ${jobs.changed.reports} of ${jobs.followed.reports} jobs reports, a paid answer changed`}

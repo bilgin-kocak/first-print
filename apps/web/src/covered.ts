@@ -12,7 +12,8 @@ import {
   type Bucket,
   type Measure,
 } from "@first-print/core";
-import type { Outcome } from "@first-print/chain/records";
+import type { CoverRecord, Outcome } from "@first-print/chain/records";
+import schedule from "../../../fixtures/schedule/next.json";
 import type { Deployment } from "./data";
 import { GDP_GROWTH, JOBS, type Figure } from "./figures";
 import { knownValues, yesNo, type KnownValue } from "./question";
@@ -103,6 +104,49 @@ export function coverable(d: Deployment): Coverable[] {
       return [{ figure, period, first, later: rest, history, questions, opens }];
     });
   }).sort((a, b) => Number(b.figure === JOBS) - Number(a.figure === JOBS) || b.period - a.period);
+}
+
+/** An offer of cover on a figure that is still to be revised, or was when it opened. */
+export interface Standing {
+  record: CoverRecord;
+  figure: Figure;
+  first: KnownValue;
+  question: CoverQuestion;
+  /** The later figures that can change the answer, and when each is due. */
+  revisions: Array<{ label: string; releasedAt: string }>;
+}
+
+/** The offer of `d` that waits for figures of the release schedule. */
+export function standing(d: Deployment): Standing | undefined {
+  for (const record of d.covers ?? []) {
+    const revisions = record.later.flatMap((policy) =>
+      schedule.releases
+        .filter(
+          (r) =>
+            r.series === record.series &&
+            r.period === record.period &&
+            policy === `Label(${r.label})`,
+        )
+        .map((r) => ({ label: r.label, releasedAt: r.released_at })),
+    );
+    const kind = KINDS.find((k) => k.figure.series.id === record.series);
+    const report = kind?.reports.find((r) => kind.period(r.period) === record.period);
+    if (!kind || !report || revisions.length !== record.later.length) continue;
+    const { figure, reports, measure, far } = kind;
+    const [first] = knownValues(d, figure.series, record.period);
+    const above = Number(record.threshold);
+    const asked = report.questions.find(([line]) => toUnits(line, measure) === above);
+    if (!first || !asked) continue;
+    const n = distance(report, asked[0], measure);
+    const question = {
+      above,
+      paid: yesNo(asked[1] === "yes"),
+      far: n ? far(n) : "",
+      bucket: bucketOf(buckets(reports, measure), n),
+    };
+    return { record, figure, first, question, revisions };
+  }
+  return undefined;
 }
 
 /** The first later figure that answers the question the other way. */

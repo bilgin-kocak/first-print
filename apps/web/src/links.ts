@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { FIGURES, type Figure } from "./figures";
-import { linksAccount } from "./test-account";
+import { accountPart, linksAccount } from "./test-account";
 
 export interface Asked {
   figure: Figure;
@@ -45,7 +45,9 @@ export function useLinks(): Asked | undefined {
       const question = askedIn(hash);
       if (question) setAsked(question);
       const account = linksAccount(hash);
-      const target = document.getElementById(question ? "try" : account ? "next" : hash.slice(1));
+      const target = document.getElementById(
+        question ? "try" : account ? accountPart(hash) : hash.slice(1),
+      );
       if (!target) return;
       for (let e: HTMLElement | null = target; e; e = e.parentElement)
         if (e instanceof HTMLDetailsElement) e.open = true;

@@ -4,11 +4,20 @@ import { Keypair, StrKey } from "@stellar/stellar-sdk";
 
 const KEY = "first-print/testnet-account";
 const LINK = "#account=";
+/** Tells the other parts of the page that one of them has made an account. */
+const MADE = "first-print:account";
 const accountOf = (secret: string) =>
   StrKey.isValidEd25519SecretSeed(secret) ? Keypair.fromSecret(secret) : undefined;
 
+/** The parts of the page that use the account. */
+export type AccountPart = "next" | "cover-next";
+
 /** Whether an address links to an account. */
 export const linksAccount = (hash: string) => hash.startsWith(LINK);
+
+/** Where on the page such a link leads. */
+export const accountPart = (hash: string): AccountPart =>
+  hash.endsWith("/cover-next") ? "cover-next" : "next";
 
 /** A browser can refuse to store anything. Then the account lasts as long as the tab. */
 function storage<T>(run: (s: Storage) => T): T | undefined {
@@ -29,7 +38,7 @@ export const keptAccount = (): Keypair | undefined =>
  */
 export function openAccount(): Keypair | undefined {
   const { hash } = window.location;
-  const linked = linksAccount(hash) ? accountOf(hash.slice(LINK.length)) : undefined;
+  const linked = linksAccount(hash) ? accountOf(hash.slice(LINK.length).split("/")[0]!) : undefined;
   const own = keptAccount();
   if (linked && !own) keepAccount(linked);
   return linked ?? own;
@@ -40,9 +49,12 @@ export function keepAccount(kp: Keypair): void {
   storage((s) => s.setItem(KEY, kp.secret()));
 }
 
-/** A link that opens this account on another device. The part after # is never sent to a server. */
-export const accountLink = (kp: Keypair) =>
-  `${window.location.origin}${window.location.pathname}${LINK}${kp.secret()}`;
+/**
+ * A link that opens this account on another device, at the part of the page where it was used. What
+ * comes after # is never sent to a server.
+ */
+export const accountLink = (kp: Keypair, part: AccountPart = "next") =>
+  `${window.location.origin}${window.location.pathname}${LINK}${kp.secret()}${part === "next" ? "" : `/${part}`}`;
 
 export interface TestAccount {
   account?: Keypair;
@@ -77,12 +89,18 @@ export function useTestAccount(): TestAccount {
   }, [user]);
 
   useEffect(() => onAccountLink(() => setAccount((old) => openAccount() ?? old)), []);
-  // Another tab can make one while this one is open.
+  // Another tab or another part of the page can make one while this one is open.
   useEffect(() => {
     const onStorage = () => setAccount((old) => old ?? openAccount());
+    const onMade = (e: Event) => setAccount((old) => old ?? (e as CustomEvent<Keypair>).detail);
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener(MADE, onMade);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(MADE, onMade);
+    };
   }, []);
 
-  return { account, user, shown, show: (kp) => setAccount((old) => old ?? kp) };
+  const show = (kp: Keypair) => void window.dispatchEvent(new CustomEvent(MADE, { detail: kp }));
+  return { account, user, shown, show };
 }

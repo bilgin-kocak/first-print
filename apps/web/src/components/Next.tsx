@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import type { Keypair } from "@stellar/stellar-sdk";
 import { explorer } from "../config";
 import { PAYEMS, type Deployment } from "../data";
 import { useDeeds } from "../deeds";
@@ -7,9 +6,10 @@ import { monthDay, span, utc, xlm } from "../format";
 import { marketChain, type MarketChain } from "../market-chain";
 import { chance, fromVisitors, gap, nextPairs, startWith, type Pair } from "../next";
 import { usePools } from "../pools";
-import { accountLink, keptAccount, useTestAccount } from "../test-account";
+import { useTestAccount } from "../test-account";
+import { AccountNote } from "./AccountNote";
 import { ContestRow } from "./ContestRow";
-import { Copy, Ext, Hash, Section, Segments } from "./ui";
+import { Ext, Section, Segments } from "./ui";
 
 /**
  * What to know before betting. `visitors` is what they have staked, and `settled` how many of the
@@ -62,36 +62,6 @@ function NextFacts({
             </li>
           )}
     </ul>
-  );
-}
-
-/** Which account the page uses, and the link that opens it elsewhere. */
-function AccountNote({
-  account,
-  href,
-}: {
-  account: Keypair;
-  href: (user: string) => string | undefined;
-}) {
-  const user = account.publicKey();
-  // Asked each time, because the browser can delete it.
-  const kept = keptAccount()?.publicKey();
-  return (
-    <p className="next-account">
-      {kept === user
-        ? "This browser keeps your test account"
-        : kept
-          ? "This browser keeps another test account. This one came with your link:"
-          : "This browser won’t store your test account"}{" "}
-      <Ext href={href(user)}>
-        <Hash value={user} chars={6} />
-      </Ext>
-      . {kept === user && "Safari deletes it a week after your last click here. "}Save{" "}
-      <a href={accountLink(account)}>the link to it</a> (
-      <Copy text={accountLink(account)} label="copy" />){" "}
-      {kept ? "to be sure that you can collect" : "before you close this tab, or you can’t collect"}
-      . It works on any device, and whoever has it can use the account.
-    </p>
   );
 }
 
@@ -181,7 +151,7 @@ export function Next({
             : "Reading the odds from the two markets…"}
       </p>
       <NextFacts pair={pair} visitors={fromVisitors(pair, seen)} settled={settled} now={now} />
-      {visitor.account && <AccountNote account={visitor.account} href={ex.account} />}
+      {visitor.account && <AccountNote part="next" account={visitor.account} href={ex.account} />}
     </Section>
   );
 }
