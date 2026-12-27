@@ -30,6 +30,7 @@ import type { DownloadedPdf } from "./bea";
 import { paths, readJson, repoRoot, type BeaIndexFile } from "./fixtures";
 import { RefusedError, prepareGdp } from "./pipeline";
 import { proposeVintage, type ProposeOutcome } from "./propose";
+import type { WeatherReport } from "./weather";
 
 export interface OpsContext {
   file: DeploymentFile;
@@ -237,4 +238,15 @@ export async function proposeLandfall(
   const series = SERIES.NHC_LANDFALL_MB.id;
   ctx.log(`${series} ${ex.storm} ${ex.label} = ${ex.value} mb (attested-only)`);
   return proposeAttestedOnly(ctx, { ...ex, series, docSha256: sha256Hex(bytes) }, sourceUrl);
+}
+
+/** A city's highest temperature of one day, from one of the weather service's reports. */
+export async function proposeDailyHigh(
+  ctx: OpsContext,
+  series: string,
+  { url, ...report }: WeatherReport,
+): Promise<ProposeOutcome> {
+  const { period, label, value } = report;
+  ctx.log(`${series} ${period} ${label} = ${value}°F (attested-only), ${url}`);
+  return proposeAttestedOnly(ctx, { ...report, series }, url);
 }
