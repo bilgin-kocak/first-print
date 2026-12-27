@@ -1,13 +1,13 @@
 {
   "request": {
-    "action": "cover",
-    "requested_at": "2026-12-27T11:45:21Z"
+    "action": "cover-next",
+    "requested_at": "2026-12-27T12:05:15Z"
   },
-  "run_id": "52103596810",
-  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/52103596810",
-  "commit": "f7ae7b4d189ee1c0f6affa09f83b7bb850a640df",
-  "finished_at": "2026-12-27T11:47:02Z",
+  "run_id": "52105854611",
+  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/52105854611",
+  "commit": "f50b01daf5ab6ba34aa5baea9a115363ca02c9f5",
+  "finished_at": "2026-12-27T12:05:52Z",
   "outcome": "success",
-  "log": "ops/live/logs/20261227T114624Z-cover-52103596810.log",
+  "log": "ops/live/logs/20261227T120530Z-cover-next-52105854611.log",
   "master_seed_secret": "present"
 }

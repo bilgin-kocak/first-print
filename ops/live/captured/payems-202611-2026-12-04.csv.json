@@ -1,0 +1,11 @@
+{
+  "url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-12-04&cosd=2026-10-01",
+  "sha256": "19c5671770c33339ed7951f3eeb3f267a53d76da20d6f30559274d1bbe4b8098",
+  "size": 69,
+  "retrieved_at": "2026-12-27T12:05:42Z",
+  "http": {
+    "status": 200,
+    "content_type": "application/csv",
+    "last_modified": "Fri, 04 Dec 2026 13:50:38 GMT"
+  }
+}

@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-27T11:47:02.453Z",
+  "updated_at": "2026-12-27T12:05:52.407Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -371,6 +371,18 @@
       "tier": "AttestedOnly",
       "source_url": "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
       "propose_tx": "fb4b02f3a8b2cea4c6dacb485fcecd660d0e509d31eec9d92ca94dcaece76628"
+    },
+    {
+      "series": "US_PAYEMS_CHG",
+      "period": 202611,
+      "label": "FIRST",
+      "attempt": 0,
+      "value": "-6",
+      "released_at": 1796391000,
+      "doc_sha256": "19c5671770c33339ed7951f3eeb3f267a53d76da20d6f30559274d1bbe4b8098",
+      "tier": "AttestedOnly",
+      "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-12-04&cosd=2026-10-01",
+      "propose_tx": "a20c34217d6ba71fe6360968cf34b1800c794aedc4b04102fe74170e0535f003"
     }
   ],
   "markets": [
@@ -942,6 +954,20 @@
       "ledger": 6469672,
       "at": "2026-12-27T11:47:02.453Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/3184657b43574c40cc05263e68deb0ec2ea6e76e67044ad04acac44d74ffb4a6"
+    },
+    {
+      "label": "propose US_PAYEMS_CHG 202611 FIRST",
+      "hash": "a20c34217d6ba71fe6360968cf34b1800c794aedc4b04102fe74170e0535f003",
+      "ledger": 6469897,
+      "at": "2026-12-27T12:05:47.439Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a20c34217d6ba71fe6360968cf34b1800c794aedc4b04102fe74170e0535f003"
+    },
+    {
+      "label": "open cover november-2026-jobs",
+      "hash": "e1b51e0f104ef36c6eb68f796decb1794bb6063f5dfc9da51994cc4069d31b4b",
+      "ledger": 6469898,
+      "at": "2026-12-27T12:05:52.407Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e1b51e0f104ef36c6eb68f796decb1794bb6063f5dfc9da51994cc4069d31b4b"
     }
   ],
   "wasm": {
@@ -1084,6 +1110,29 @@
         "outcome": "Changed",
         "tx": "78becc4910f1dbcffd8be8cb8eafb967c9deacfc601e3116a38909cf4cd29f17"
       }
+    },
+    {
+      "name": "november-2026-jobs",
+      "id": 2,
+      "question": "Did the US add jobs in November 2026?",
+      "series": "US_PAYEMS_CHG",
+      "period": 202611,
+      "cmp": "Gt",
+      "threshold": "0",
+      "scale": 0,
+      "paid_on": "Label(FIRST)",
+      "later": [
+        "Label(REV1)",
+        "Label(REV2)"
+      ],
+      "writer": "bettor-no",
+      "limit": "30000000000",
+      "price_bps": 5000,
+      "sales_close_at": 1799414940,
+      "fallback_at": 1802439000,
+      "open_tx": "e1b51e0f104ef36c6eb68f796decb1794bb6063f5dfc9da51994cc4069d31b4b",
+      "bought": [],
+      "paid": []
     }
   ]
 }

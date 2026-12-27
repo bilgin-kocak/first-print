@@ -48,7 +48,7 @@ The same choice sets what a bond pays. On testnet, two GDP-linked notes with the
 
 We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is 74 of 601, or 12% ([every question and figure](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)). Close calls change most: where the first jobs figure was within 25,000 of the line, 27 of 54 answers did.
 
-That gap can be covered. [A contract](docs/EXAMPLES.md#cover-against-a-revision) takes a price now and pays in full if a later figure changes the answer. It has to compare several versions of one number, which a feed of the latest value can't give it.
+That gap can be covered. [A contract](docs/EXAMPLES.md#cover-against-a-revision) takes a price now and pays in full if a later figure changes the answer. It has to compare several versions of one number, which a feed of the latest value can't give it. One offer is open on testnet: [“Did the US add jobs in November 2026?”](https://bilgin-kocak.github.io/first-print/#cover-next) The first figure, -6K, says NO. The contract sells until 2027-01-08 13:29 UTC, a minute before the first revision, and pays if a later figure says YES. No agency posts a hash of jobs figures, so they are attested-only.
 
 <!-- END generated:often -->
 
@@ -159,10 +159,10 @@ This is what the live oracle can be asked:
 |---|---|---|---|---|---|
 | `US_REAL_GDP_SAAR` | US real GDP, percent change at a seasonally adjusted annual rate (BEA). `34` is 3.4% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
 | `US_PCE_PRICES_SAAR` | US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA). `21` is 2.1% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
-| `US_PAYEMS_CHG` | US total nonfarm payroll change, thousands (BLS). `147` is 147K | `202506` is Jun 2025 | `FIRST`, `REV1`, `REV2`, `BENCH` | Jun 2025 | BLS figures from the St. Louis Fed's archive. **Attested-only** |
+| `US_PAYEMS_CHG` | US total nonfarm payroll change, thousands (BLS). `-6` is -6K | `202611` is Nov 2026 | `FIRST`, `REV1`, `REV2`, `BENCH` | Jun 2025, Nov 2026 | BLS figures from the St. Louis Fed's archive. **Attested-only** |
 | `NHC_LANDFALL_MB` | Central pressure of a hurricane at landfall, millibars (US National Hurricane Center). `920` is 920 mb | `2015220` is EP202015, Hurricane Patricia | `UPDATE`, `REPORT` | Hurricane Patricia | The hurricane center's bulletin and final report. **Attested-only** |
 
-That is **28 versions**. Any other period answers `Pending`.
+That is **29 versions**. Any other period answers `Pending`.
 
 <!-- END generated:series -->
 

@@ -1,0 +1,5 @@
+[2026-12-27T12:05:42.306Z] US_PAYEMS_CHG 202611 FIRST = -6K (attested-only, ALFRED vintage 2026-12-04)
+[2026-12-27T12:05:42.556Z] attested US_PAYEMS_CHG 202611 FIRST attempt 0: message b0c3c4e1f74889498608c00b0fd6bd8868ba333ef73af1d61ec485e115129f06, 3 signatures
+[2026-12-27T12:05:47.439Z] proposed US_PAYEMS_CHG 202611 FIRST: a20c34217d6ba71fe6360968cf34b1800c794aedc4b04102fe74170e0535f003
+[2026-12-27T12:05:47.440Z] kept /home/runner/work/first-print/first-print/ops/live/captured/payems-202611-2026-12-04.csv
+[2026-12-27T12:05:52.408Z] cover november-2026-jobs: on offer as #2 in e1b51e0f104ef36c6eb68f796decb1794bb6063f5dfc9da51994cc4069d31b4b
