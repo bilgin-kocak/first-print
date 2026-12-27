@@ -20,6 +20,7 @@ import {
   scaled,
   table,
   trillions,
+  unixUtc,
   writeTx,
   xlm,
 } from "./format";
@@ -27,6 +28,8 @@ import type { Inputs } from "./inputs";
 
 /** The quarter whose two estimates the README opens with. */
 export const ASKED = { series: "US_REAL_GDP_SAAR", period: 20263 } as const;
+
+const SITE = "https://bilgin-kocak.github.io/first-print/";
 
 /** Where docs/EVIDENCE.md tells each story. */
 const STORY = {
@@ -95,6 +98,18 @@ export function couponsBlock(i: Inputs): string {
   return `The same choice sets what a bond pays. On testnet, two GDP-linked notes with the same terms paid ${paid(first)} on the first print and ${paid(second)} on the second estimate, and a [swap on the revision](docs/EXAMPLES.md#a-swap-on-the-revision) paid the ${paid(swap)} between them: **${xlm(first.amount)} + ${xlm(swap.amount)} = ${xlm(second.amount)}**.`;
 }
 
+/** The live offer of cover whose figures are still to come, if there is one. */
+function openCover(d: Inputs["live"]): string {
+  const c = d?.covers?.find((x) => !x.settle);
+  const first = d?.vintages.find(
+    (v) => v.series === c?.series && v.period === c.period && c.paid_on === `Label(${v.label})`,
+  );
+  if (!c || !first) return "";
+  const answer = (yes: boolean) => (yes ? "YES" : "NO");
+  const yes = BigInt(first.value) > BigInt(c.threshold);
+  return ` One offer is open on testnet: [“${c.question}”](${SITE}#cover-next) The first figure, ${formatValue(c.series, first.value)}, says ${answer(yes)}. The contract sells until ${unixUtc(c.sales_close_at)}, a minute before the first revision, and pays if a later figure says ${answer(!yes)}. No agency posts a hash of jobs figures, so they are attested-only.`;
+}
+
 export function oftenBlock(i: Inputs): string {
   const { jobs, growth } = i.answers;
   const closest = buckets(jobs.reports, JOBS_MEASURE)[0]!;
@@ -102,7 +117,7 @@ export function oftenBlock(i: Inputs): string {
     jobs.changed.questions + growth.changed.questions,
     jobs.followed.questions + growth.followed.questions,
   ];
-  return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is ${changed} of ${followed}, or ${Math.round((100 * changed) / followed)}% ([every question and figure](${STORY.often})). Close calls change most: where the first jobs figure was within 25,000 of the line, ${closest.changed} of ${closest.asked} answers did.\n\nThat gap can be covered. [A contract](docs/EXAMPLES.md#cover-against-a-revision) takes a price now and pays in full if a later figure changes the answer. It has to compare several versions of one number, which a feed of the latest value can't give it.`;
+  return `We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid. Counted by question, that is ${changed} of ${followed}, or ${Math.round((100 * changed) / followed)}% ([every question and figure](${STORY.often})). Close calls change most: where the first jobs figure was within 25,000 of the line, ${closest.changed} of ${closest.asked} answers did.\n\nThat gap can be covered. [A contract](docs/EXAMPLES.md#cover-against-a-revision) takes a price now and pays in full if a later figure changes the answer. It has to compare several versions of one number, which a feed of the latest value can't give it.${openCover(i.live)}`;
 }
 
 /**

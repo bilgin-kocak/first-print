@@ -40,6 +40,15 @@ describe("docs/DEPLOYMENTS.md", () => {
     expect(liveBlock({ ...inputs, live: undefined })).toMatch(/doesn't exist yet/);
   });
 
+  it("lists the live offers of cover, the open one too", () => {
+    const [sold] = inputs.live!.covers!;
+    const open = { ...sold!, id: 1, question: "Open?", settle: undefined, price_bps: 5000 };
+    const block = liveBlock({ ...inputs, live: { ...inputs.live!, covers: [sold!, open] } });
+    const rows = block.split("Cover on answers")[1]!.split("\n").slice(4);
+    expect(rows[0]).toMatch(/\| 33 XLM \| .*\*\*The answer changed\*\*/);
+    expect(rows[1]).toMatch(/^\| 1 \| Open\? \| .*\| 50 XLM \| .*\| open \| .*\| — \|$/);
+  });
+
   it("marks the transactions that the contracts refused as failed, and no other", () => {
     const refused = demo!.txs.filter((t) => t.refused);
     const block = demoBlock(inputs);

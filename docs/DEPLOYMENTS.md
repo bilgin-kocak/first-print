@@ -84,6 +84,12 @@ Markets on the live oracle:
 | 15 | Was Q4 2026 US real GDP growth above 1.5%? | FirstPrint | value > 1.5% | YES 50 / NO 50 | 2027-01-28 13:29 UTC | — | not settled | — |
 | 16 | Was Q4 2026 US real GDP growth above 1.5%? | Label(SECOND) | value > 1.5% | YES 50 / NO 50 | 2027-01-28 13:29 UTC | — | not settled | — |
 
+Cover on answers that a later figure can change:
+
+| # | Question | Answered on | Can change it | Price of 100 XLM of cover | Offered (XLM) | Sales close | Outcome | Offered in | Settled in |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Did the US add more than 100,000 jobs in June 2025? | FirstPrint | Label(REV1), Label(REV2) | 33 XLM | 100 | 2026-12-27 12:46 UTC | **The answer changed**: the cover cost 33 XLM and paid **100 XLM** | [`789ffbe81f…`](https://stellar.expert/explorer/testnet/tx/789ffbe81f815edb9046f31d8a81fb74b5066a0cd32fd4195d548aa4485391fe) | [`78becc4910…`](https://stellar.expert/explorer/testnet/tx/78becc4910f1dbcffd8be8cb8eafb967c9deacfc601e3116a38909cf4cd29f17) |
+
 <!-- END generated:live -->
 
 ## Last `pnpm demo` run (testnet)

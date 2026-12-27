@@ -4,6 +4,7 @@
  */
 import {
   isVersion,
+  type CoverRecord,
   type Deployment,
   type MarketRecord,
   type TxRecord,
@@ -11,6 +12,7 @@ import {
 } from "@first-print/chain";
 import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { LaborIndexEntry } from "../labor-fixtures";
+import { coverOutcome } from "./examples";
 import {
   DEMO_PATH,
   ESTIMATES,
@@ -146,6 +148,35 @@ function marketsTable(d: Deployment, markets: MarketRecord[]): string {
   );
 }
 
+function coversTable(d: Deployment, covers: CoverRecord[]): string {
+  return table(
+    [
+      "#",
+      "Question",
+      "Answered on",
+      "Can change it",
+      "Price of 100 XLM of cover",
+      "Offered (XLM)",
+      "Sales close",
+      "Outcome",
+      "Offered in",
+      "Settled in",
+    ],
+    covers.map((c) => [
+      String(c.id),
+      c.question,
+      policy(c.paid_on),
+      c.later.map(policy).join(", "),
+      `${c.price_bps / 100} XLM`,
+      xlm(c.limit),
+      unixUtc(c.sales_close_at),
+      coverOutcome(c),
+      writeTx(d, c.open_tx),
+      c.settle ? (c.settle.tx ? writeTx(d, c.settle.tx) : "not recorded") : "—",
+    ]),
+  );
+}
+
 export function liveBlock(i: Inputs): string {
   const d = i.live;
   if (!d) {
@@ -156,6 +187,13 @@ export function liveBlock(i: Inputs): string {
     parts.push("", "Versions on the live oracle:", "", vintagesTable(d, d.vintages));
   if (d.markets.length)
     parts.push("", "Markets on the live oracle:", "", marketsTable(d, d.markets));
+  if (d.covers?.length)
+    parts.push(
+      "",
+      "Cover on answers that a later figure can change:",
+      "",
+      coversTable(d, d.covers),
+    );
   return parts.join("\n");
 }
 

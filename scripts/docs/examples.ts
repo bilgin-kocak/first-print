@@ -90,15 +90,16 @@ export function swapBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
-/** What an offer of cover came to, for its buyers together. */
+/** What an offer of cover came to, for its buyers together. Nothing while it is open. */
 export function coverOutcome(c: CoverRecord): string {
+  if (!c.settle) return "open";
   const sum = (amounts: string[]) => amounts.reduce((a, b) => a + BigInt(b), 0n).toString();
   const cost = `${xlm(sum(c.bought.map((b) => b.premium)))} XLM`;
   const buyers = c.bought.map((b) => b.role);
   const got = sum(c.paid.filter((p) => buyers.includes(p.role)).map((p) => p.amount));
-  if (c.settle?.outcome === "Changed")
+  if (c.settle.outcome === "Changed")
     return `**The answer changed**: the cover cost ${cost} and paid **${xlm(got)} XLM**`;
-  if (c.settle?.outcome === "Stood") return `**The answer stood**: the writer keeps the ${cost}`;
+  if (c.settle.outcome === "Stood") return `**The answer stood**: the writer keeps the ${cost}`;
   return `A version is missing: the buyers have their ${cost} back`;
 }
 
