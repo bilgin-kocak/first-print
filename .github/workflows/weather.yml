@@ -1,0 +1,54 @@
+# The daily markets on New York's highest temperature (PLAN C44). Each pass of
+# `pnpm live weather` puts the weather service's reports that are out on the live
+# oracle, settles the markets that wait for them, and opens the markets on the
+# next two days. The evening report comes out between 20:30 and 23:00 UTC and the
+# morning's between 06:00 and 08:00. Each becomes final an hour after a pass has
+# recorded it. ops/live/weather.json says when the season ends. A market whose
+# report never comes refunds everyone at its deadline, and anyone can settle it,
+# with or without this job. When a pass fails, GitHub writes to the person who
+# last changed the schedule below.
+name: weather
+
+on:
+  schedule:
+    - cron: "20 0-11,20-23 * 1,2,12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # to publish the site with the result
+
+# One run at a time, together with live.yml and due.yml: all of them sign with the same accounts.
+concurrency:
+  group: live
+  queue: max # GitHub drops a waiting run for a newer one otherwise
+
+jobs:
+  weather:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: ./.github/actions/setup-node
+
+      - name: One pass
+        env:
+          FP_MASTER_SEED: ${{ secrets.FP_MASTER_SEED }}
+        run: |
+          mkdir -p ops/live/logs
+          log="ops/live/logs/$(date -u +%Y%m%dT%H%M%SZ)-weather-${{ github.run_id }}.log"
+          set -o pipefail
+          pnpm -s live weather 2>&1 | tee "$log"
+
+      # Only a pass that changed the records leaves a trace in the repository.
+      - name: Commit results
+        if: always()
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain -- deployments)" ]; then exit 0; fi
+          scripts/ci/commit-results.sh "chore(live): record weather run ${{ github.run_id }}"

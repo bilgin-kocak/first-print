@@ -167,6 +167,17 @@ export interface HedgeRecord {
   }>;
 }
 
+/**
+ * The weather service's forecast of a day's high when its markets were opened. It is the line of
+ * their question.
+ */
+export interface ForecastRecord {
+  series: string;
+  period: number;
+  high: string;
+  read_at: string;
+}
+
 export interface Contracts {
   oracle?: {
     id: string;
@@ -203,6 +214,7 @@ export interface Deployment {
   swaps?: SwapRecord[];
   covers?: CoverRecord[];
   hedge?: HedgeRecord;
+  forecasts?: ForecastRecord[];
   txs: TxRecord[];
   /** `pnpm demo`: one line per step of the SPEC §2 story. */
   demo_steps?: DemoStep[];

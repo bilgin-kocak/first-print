@@ -11,7 +11,9 @@
 # 2026's jobs figure and offers cover on its revisions), prices (registers PCE prices
 # and proposes them from the same BEA PDFs), labor (proposes the four versions of
 # June 2025's jobs figure, attested-only), storm (registers the hurricane series
-# and proposes both versions of one landfall, attested-only), next (opens the
+# and proposes both versions of one landfall, attested-only), houston (registers
+# Houston's daily high and proposes the three official figures of July 4, 2026,
+# attested-only), weather (one pass of weather.yml), next (opens the
 # markets on the next official figures), skip (tells the oracle that an official
 # release will never come, so that the one after it can be recorded; takes
 # "args": ["US_REAL_GDP_SAAR", "20264", "ADV"], and also skips the price index in
@@ -50,7 +52,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|cover|cover-next|prices|labor|storm|next|skip|rule|status|settle) ;;
+            probe|bootstrap|feed|cover|cover-next|prices|labor|storm|houston|weather|next|skip|rule|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"

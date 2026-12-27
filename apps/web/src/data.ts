@@ -97,13 +97,16 @@ const deploymentModules = import.meta.glob<DeploymentFile>("../../../deployments
   import: "default",
 });
 
+/** The daily weather markets run on the live contracts, and only their records are apart. */
+const WEATHER_FILE = "testnet-weather.json";
+
 export function loadDeployments(
   modules: Record<string, DeploymentFile> = deploymentModules,
 ): Deployment[] {
   const order = { live: 0, demo: 1, rehearsal: 2 } as const;
   return Object.entries(modules)
     .flatMap(([path, d]) =>
-      d.contracts?.oracle
+      d.contracts?.oracle && !path.endsWith(`/${WEATHER_FILE}`)
         ? [
             {
               ...d,

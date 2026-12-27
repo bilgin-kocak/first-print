@@ -40,9 +40,14 @@ import {
 import type { ReleaseFigure } from "@first-print/core/extract";
 import {
   PdfMatcher,
+  RefusedError,
   disputedFigures,
   expectedGdpPdfUrls,
   postingsReader,
+  confirmInArchive,
+  dailyReports,
+  forecastHigh,
+  proposeDailyHigh,
   proposeDocument,
   proposeLandfall,
   proposePayems,
@@ -72,6 +77,16 @@ import { SCHEDULE_PATH, loadSchedule, nextMarkets } from "./next-markets";
 import { captureRelease, recordGrowth, recordJobs, type Documents } from "./record-release";
 import { loadStormIndex } from "./storm-fixtures";
 import { trace } from "./trace";
+import { loadWeatherIndex, readWeather } from "./weather-fixtures";
+import {
+  CITY,
+  WEATHER_PATH,
+  dayMarkets,
+  loadSeason,
+  plannedHigh,
+  weatherFile,
+  weatherPass,
+} from "./weather";
 
 const root = repoRoot();
 const XLM = 10_000_000n;
@@ -386,6 +401,57 @@ function cmdDone(o: Opts, until: string) {
   process.exitCode = done ? 0 : 1;
 }
 
+/** The live contracts, with the weather's own deployment file. */
+function openWeather(o: Opts, path: string): OpsContext {
+  const live = open(o);
+  return { ...live, file: weatherFile(resolve(root, path), live.file) };
+}
+
+/**
+ * The three official highs of July 4, 2026 in Houston: that evening's, the next morning's and the
+ * corrected one. Attested-only: the weather service posts no hash either.
+ */
+async function cmdHouston(o: Opts, path: string) {
+  const ctx = openWeather(o, path);
+  await registerSeries({
+    ...ctx,
+    admin: ctx.keys.keypair("admin"),
+    series: [SERIES.HOU_HIGH_TEMP_F],
+  });
+  for (const e of loadWeatherIndex(root).entries.filter((x) => x.station === "HOU")) {
+    const x = readWeather(readFileSync(join(root, "fixtures/weather", e.file), "utf8"), e);
+    if (!x.ok) throw new RefusedError(`${e.file}: ${x.reason}`);
+    const report = { ...x, url: e.url, docSha256: e.doc_sha256 };
+    await proposeDailyHigh(ctx, SERIES.HOU_HIGH_TEMP_F.id, report);
+  }
+}
+
+/** One pass for .github/workflows/weather.yml: New York's daily high and the markets on it. */
+async function cmdWeather(o: Opts, path: string) {
+  const ctx = openWeather(o, path);
+  const { net, keys, file } = ctx;
+  await registerSeries({ ...ctx, admin: keys.keypair("admin"), series: [SERIES.NYC_HIGH_TEMP_F] });
+  await weatherPass(file.data, loadSeason(root), Date.now(), {
+    record: async (period, labels) => {
+      const found = await dailyReports(CITY, period, log);
+      for (const label of labels) {
+        const report = found.find((r) => r.label === label);
+        if (!report) throw new RefusedError(`there is no ${label} report that can be read (yet)`);
+        await confirmInArchive(report);
+        await proposeDailyHigh(ctx, CITY.series, report);
+      }
+    },
+    settle: (markets) => settleAll(ctx, markets),
+    open: async (period) => {
+      const forecast = await plannedHigh(file, period, () => forecastHigh(CITY, period));
+      for (const spec of dayMarkets(period, forecast))
+        await openMarket({ net, keys, file, spec, log });
+    },
+    disputed: (periods) => disputedFigures(ctx, periodsOf(periods)),
+    log,
+  });
+}
+
 /** One pass for .github/workflows/due.yml. */
 async function cmdDue(o: Opts, schedule: string) {
   const ctx = open(o);
@@ -537,6 +603,23 @@ program
   )
   .option("--schedule <path>", "release times of the figures", SCHEDULE_PATH)
   .action(scheduled(cmdDue));
+const onWeather =
+  (fn: (o: Opts, path: string) => Promise<void>) => async (c: { weatherDeployment: string }) =>
+    fn(program.opts<Opts>(), c.weatherDeployment);
+program
+  .command("houston")
+  .description(
+    "register Houston's daily high and propose the committed versions of July 4, 2026, attested-only; safe to rerun",
+  )
+  .option("--weather-deployment <path>", "deployment file of the weather", WEATHER_PATH)
+  .action(onWeather(cmdHouston));
+program
+  .command("weather")
+  .description(
+    "record New York's daily highs, settle the markets on them and open the next ones; one pass, safe to rerun",
+  )
+  .option("--weather-deployment <path>", "deployment file of the weather", WEATHER_PATH)
+  .action(onWeather(cmdWeather));
 program
   .command("bootstrap")
   .description("accounts, deploy, propose the posted releases, open the market; safe to rerun")

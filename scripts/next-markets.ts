@@ -26,45 +26,60 @@ const DAY = 86_400;
  */
 const START = 500_000_000n;
 
+/** A question on one figure, with the two versions that can answer it. */
+export interface Question {
+  name: string;
+  question: string;
+  series: string;
+  period: number;
+  scale: number;
+  threshold: bigint;
+  bettingClosesAt: bigint;
+  /** Each version's own deadline: without the figure by then, everybody gets their stake back. */
+  first: { resolveBy: bigint };
+  revised: { label: string; resolveBy: bigint };
+}
+
 /**
- * One question under two rules. Both markets close a minute before the first figure is out, so the
- * gap between their odds is what the bettors expect the revision to change. Each waits a week for
- * its figure, then refunds everyone.
+ * One question under two rules. Betting on both ends at the same moment, before the first figure is
+ * out, so the gap between their odds is what the bettors expect the revision to change.
  */
-export function pair(
-  q: { name: string; question: string; scale: number; threshold: bigint },
-  first: Release,
-  revised: Release,
-): MarketSpec[] {
+export function pair({ name, first, revised, ...question }: Question): MarketSpec[] {
   const common = {
-    question: q.question,
-    series: first.series,
-    period: first.period,
+    ...question,
     cmp: "Gt" as const,
-    threshold: q.threshold,
-    scale: q.scale,
-    bettingClosesAt: BigInt(unixSeconds(first.released_at) - 60),
     bets: [
       { role: "bettor-yes" as const, side: "Yes" as const, amount: START },
       { role: "bettor-no" as const, side: "No" as const, amount: START },
     ],
   };
-  const deadline = (r: Release) => BigInt(unixSeconds(r.released_at) + 7 * DAY);
   return [
     {
       ...common,
-      name: `${q.name}-first`,
+      name: `${name}-first`,
       policy: { tag: "FirstPrint", values: undefined },
-      resolveBy: deadline(first),
+      resolveBy: first.resolveBy,
     },
     {
       ...common,
-      name: `${q.name}-revised`,
+      name: `${name}-revised`,
       policy: { tag: "Label", values: [revised.label] },
-      resolveBy: deadline(revised),
+      resolveBy: revised.resolveBy,
     },
   ];
 }
+
+/** Betting ends a minute before the first figure is out. Each market waits a week for its own. */
+const between = (first: Release, revised: Release) => {
+  const deadline = (r: Release) => BigInt(unixSeconds(r.released_at) + 7 * DAY);
+  return {
+    series: first.series,
+    period: first.period,
+    bettingClosesAt: BigInt(unixSeconds(first.released_at) - 60),
+    first: { resolveBy: deadline(first) },
+    revised: { label: revised.label, resolveBy: deadline(revised) },
+  };
+};
 
 /**
  * The four live markets: December's jobs report and fourth-quarter growth, each on its first figure
@@ -78,25 +93,19 @@ export function nextMarkets(releases: readonly Release[]): MarketSpec[] {
   };
   const { US_PAYEMS_CHG: jobs, US_REAL_GDP_SAAR: growth } = SERIES;
   return [
-    ...pair(
-      {
-        name: "us-jobs-2026-12-gt-75",
-        question: "Did the US add more than 75,000 jobs in December 2026?",
-        scale: jobs.scale,
-        threshold: 75n,
-      },
-      release(jobs.id, "FIRST"),
-      release(jobs.id, "REV1"),
-    ),
-    ...pair(
-      {
-        name: "us-gdp-2026q4-gt-1.5",
-        question: "Was Q4 2026 US real GDP growth above 1.5%?",
-        scale: growth.scale,
-        threshold: 15n,
-      },
-      release(growth.id, "ADV"),
-      release(growth.id, "SECOND"),
-    ),
+    ...pair({
+      name: "us-jobs-2026-12-gt-75",
+      question: "Did the US add more than 75,000 jobs in December 2026?",
+      scale: jobs.scale,
+      threshold: 75n,
+      ...between(release(jobs.id, "FIRST"), release(jobs.id, "REV1")),
+    }),
+    ...pair({
+      name: "us-gdp-2026q4-gt-1.5",
+      question: "Was Q4 2026 US real GDP growth above 1.5%?",
+      scale: growth.scale,
+      threshold: 15n,
+      ...between(release(growth.id, "ADV"), release(growth.id, "SECOND")),
+    }),
   ];
 }

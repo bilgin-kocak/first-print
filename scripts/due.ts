@@ -57,7 +57,7 @@ export interface DueSteps {
 const ALARM_HOURS = [14, 15];
 
 /** The figure isn't out or doesn't check out yet, or a server is down: the next pass may get it. */
-const canWait = (e: unknown): boolean =>
+export const canWait = (e: unknown): boolean =>
   e instanceof RefusedError || e instanceof FetchError || (e instanceof Error && canWait(e.cause));
 
 const names = (figures: readonly VersionKey[]) => figures.map(versionName).join(", ");

@@ -31,14 +31,14 @@ export interface Run {
   lastLine?: string;
 }
 
-/**
- * Every run on the live deployment, oldest first. Probes only check the connections and are left
- * out.
- */
+/** Probes only check the connections, and the weather's runs have nothing to do with the capture. */
+const LEFT_OUT = ["probe", "houston", "weather"];
+
+/** Every run on the live deployment but these, oldest first. */
 export function runs(logs: LogFile[]): Array<Run & { lines: Array<[string, string]> }> {
   return logs
     .map((l) => ({ l, m: NAME.exec(l.name) }))
-    .filter(({ m }) => m && m[2] !== "probe")
+    .filter(({ m }) => m && !LEFT_OUT.includes(m[2]!))
     .sort((a, b) => a.l.name.localeCompare(b.l.name))
     .map(({ l, m }) => {
       const lines = l.text
