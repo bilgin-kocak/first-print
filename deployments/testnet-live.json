@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-25T02:47:19.842Z",
+  "updated_at": "2026-12-27T11:47:02.453Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -893,6 +893,55 @@
       "ledger": 6428636,
       "at": "2026-12-25T02:47:19.842Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/20ab6a74815194ee9611110a913a6358e5603da5f17df7c8546b43a0cdc306fa"
+    },
+    {
+      "label": "upload cover wasm",
+      "hash": "69b00b8fb1be77992b4290e910ed6659f89c0929b10f130123dddc103fc10c99",
+      "ledger": 6469666,
+      "at": "2026-12-27T11:46:31.630Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/69b00b8fb1be77992b4290e910ed6659f89c0929b10f130123dddc103fc10c99"
+    },
+    {
+      "label": "deploy cover",
+      "hash": "147b4270d2bccb3cc7584dc6c731a3783cc54c517f8cb3cb793e70c998491f1d",
+      "ledger": 6469667,
+      "at": "2026-12-27T11:46:37.074Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/147b4270d2bccb3cc7584dc6c731a3783cc54c517f8cb3cb793e70c998491f1d"
+    },
+    {
+      "label": "open cover june-2025-jobs",
+      "hash": "789ffbe81f815edb9046f31d8a81fb74b5066a0cd32fd4195d548aa4485391fe",
+      "ledger": 6469668,
+      "at": "2026-12-27T11:46:42.721Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/789ffbe81f815edb9046f31d8a81fb74b5066a0cd32fd4195d548aa4485391fe"
+    },
+    {
+      "label": "buy cover june-2025-jobs",
+      "hash": "1cba4a0dceee48d8302bf84e0d5590aadbbcd5715517174a4a78cfb72e2058c1",
+      "ledger": 6469669,
+      "at": "2026-12-27T11:46:48.238Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1cba4a0dceee48d8302bf84e0d5590aadbbcd5715517174a4a78cfb72e2058c1"
+    },
+    {
+      "label": "settle cover june-2025-jobs",
+      "hash": "78becc4910f1dbcffd8be8cb8eafb967c9deacfc601e3116a38909cf4cd29f17",
+      "ledger": 6469670,
+      "at": "2026-12-27T11:46:51.423Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/78becc4910f1dbcffd8be8cb8eafb967c9deacfc601e3116a38909cf4cd29f17"
+    },
+    {
+      "label": "pay buyer june-2025-jobs",
+      "hash": "c021db6b917a53668472bc26e8b0b48d94fd16dd0e66c3629f66d20a77c4c9f1",
+      "ledger": 6469671,
+      "at": "2026-12-27T11:46:56.954Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c021db6b917a53668472bc26e8b0b48d94fd16dd0e66c3629f66d20a77c4c9f1"
+    },
+    {
+      "label": "pay writer june-2025-jobs",
+      "hash": "3184657b43574c40cc05263e68deb0ec2ea6e76e67044ad04acac44d74ffb4a6",
+      "ledger": 6469672,
+      "at": "2026-12-27T11:47:02.453Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3184657b43574c40cc05263e68deb0ec2ea6e76e67044ad04acac44d74ffb4a6"
     }
   ],
   "wasm": {
@@ -907,6 +956,10 @@
     "feed": {
       "sha256": "b9039ebfcbad6203702f8ba3475b5ec25246bece1f9f27038ce139650d3b69d6",
       "upload_tx": "4e6fbd55727da65eb0f68cdf6a1dd6ad31e3e6a55c4827df43226c28fbdd839c"
+    },
+    "cover": {
+      "sha256": "7c23f2c03a028318a437624939bc1d7232264ae1b81218f8b3fd878ddae21e84",
+      "upload_tx": "69b00b8fb1be77992b4290e910ed6659f89c0929b10f130123dddc103fc10c99"
     }
   },
   "contracts": {
@@ -926,6 +979,10 @@
       "deploy_tx": "f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151",
       "series": "US_REAL_GDP_SAAR",
       "first_period": 20254
+    },
+    "cover": {
+      "id": "CA42G2K5ZAH745VJDZTUMGX5NASWQWHZ72WU747ASTA7Z5IVHQQGNRAU",
+      "deploy_tx": "147b4270d2bccb3cc7584dc6c731a3783cc54c517f8cb3cb793e70c998491f1d"
     }
   },
   "attestors": {
@@ -980,6 +1037,53 @@
         "REPORT"
       ],
       "tx": "eee496d64f208aa7754e4eea2aa708d3a4a0968f574cac38c3ede473c6eda03a"
+    }
+  ],
+  "covers": [
+    {
+      "name": "june-2025-jobs",
+      "id": 0,
+      "question": "Did the US add more than 100,000 jobs in June 2025?",
+      "series": "US_PAYEMS_CHG",
+      "period": 202506,
+      "cmp": "Gt",
+      "threshold": "100",
+      "scale": 0,
+      "paid_on": "FirstPrint",
+      "later": [
+        "Label(REV1)",
+        "Label(REV2)"
+      ],
+      "writer": "bettor-no",
+      "limit": "1000000000",
+      "price_bps": 3300,
+      "sales_close_at": 1798375595,
+      "fallback_at": 1798375595,
+      "open_tx": "789ffbe81f815edb9046f31d8a81fb74b5066a0cd32fd4195d548aa4485391fe",
+      "bought": [
+        {
+          "role": "bettor-yes",
+          "amount": "1000000000",
+          "premium": "330000000",
+          "tx": "1cba4a0dceee48d8302bf84e0d5590aadbbcd5715517174a4a78cfb72e2058c1"
+        }
+      ],
+      "paid": [
+        {
+          "role": "bettor-yes",
+          "amount": "1000000000",
+          "tx": "c021db6b917a53668472bc26e8b0b48d94fd16dd0e66c3629f66d20a77c4c9f1"
+        },
+        {
+          "role": "bettor-no",
+          "amount": "330000000",
+          "tx": "3184657b43574c40cc05263e68deb0ec2ea6e76e67044ad04acac44d74ffb4a6"
+        }
+      ],
+      "settle": {
+        "outcome": "Changed",
+        "tx": "78becc4910f1dbcffd8be8cb8eafb967c9deacfc601e3116a38909cf4cd29f17"
+      }
     }
   ]
 }
