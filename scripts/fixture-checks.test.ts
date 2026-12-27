@@ -17,10 +17,11 @@ import {
   type PostingsFile,
 } from "@first-print/watcher";
 import { afterEach, describe, expect, it } from "vitest";
-import { GOV_ANCHORED, checkBea, checkLabor, checkStorms } from "./fixture-checks";
+import { GOV_ANCHORED, checkBea, checkLabor, checkStorms, checkWeather } from "./fixture-checks";
 import type { LaborIndexFile } from "./labor-fixtures";
 import { checkReleasePages, type ReleasePagesFile } from "./release-pages";
 import type { StormIndexFile } from "./storm-fixtures";
+import { weatherHash, type WeatherIndexFile } from "./weather-fixtures";
 
 const repo = resolve(__dirname, "..");
 const ADV = "gdp3q26-adv.pdf";
@@ -38,7 +39,7 @@ function copyOf(...pdfs: string[]): string {
   writeFileSync(join(root, "pnpm-workspace.yaml"), "");
   for (const dir of ["bea", "bea-html", "commerce"])
     mkdirSync(join(root, "fixtures", dir), { recursive: true });
-  for (const dir of ["labor", "storms"])
+  for (const dir of ["labor", "storms", "weather"])
     cpSync(join(repo, "fixtures", dir), join(root, "fixtures", dir), { recursive: true });
   cpSync(from.beaSources, to.beaSources);
 
@@ -179,14 +180,35 @@ describe("BEA's documents", () => {
 describe("the attested-only documents", () => {
   it("pass as they are", async () => {
     const root = copyOf();
-    const rows = [...checkLabor(root), ...(await checkStorms(root))];
+    const rows = [...checkLabor(root), ...(await checkStorms(root)), ...checkWeather(root)];
     expect(rows.map((r) => [r.value, r.finding, r.problems])).toEqual(
-      ["+147K", "+14K", "-13K", "-20K", "920 mb", "932 mb"].map((v) => [
-        v,
-        "verified: attested-only",
-        [],
-      ]),
+      [
+        ...["+147K", "+14K", "-13K", "-20K", "920 mb", "932 mb"],
+        ...["98°F", "99°F", "95°F", "47°F", "47°F"],
+      ].map((v) => [v, "verified: attested-only", []]),
     );
+  });
+
+  it("fail when a temperature, or the bulletin it is in, changes", () => {
+    const root = copyOf();
+    const index = join(root, "fixtures/weather/index.json");
+    const { entries } = readJson<WeatherIndexFile>(index);
+    const report = join(root, "fixtures/weather", entries[1]!.file);
+    const text = readFileSync(report, "utf8").replace(/(MAXIMUM +)99/, "$196");
+    writeFileSync(report, text);
+    changeJson<WeatherIndexFile>(index, (f) => {
+      f.entries[0]!.value = "97";
+      f.entries[1]!.sha256 = sha256Hex(Buffer.from(text));
+      f.entries[2]!.doc_sha256 = weatherHash(text);
+      f.entries[3]!.label = "MORNING";
+    });
+    expect(checkWeather(root).map((r) => r.problems)).toEqual([
+      [expect.stringMatching(/^reads 98 .+, the index says 97 /)],
+      ["the bulletin's hash isn't the index's", expect.stringMatching(/average/)],
+      ["the bulletin's hash isn't the index's"],
+      [expect.stringMatching(/refused: it reads 20261226 EVENING, not 20261226 MORNING/)],
+      [],
+    ]);
   });
 
   it("fail when a payroll figure or its label changes", () => {

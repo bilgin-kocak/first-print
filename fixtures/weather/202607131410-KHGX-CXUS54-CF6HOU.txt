@@ -1,0 +1,81 @@
+667 
+CXUS54 KHGX 131410
+CF6HOU
+PRELIMINARY LOCAL CLIMATOLOGICAL DATA (WS FORM: F-6)
+
+                                          STATION:   HOUSTON/HOBBY AIRPORT
+                                          MONTH:     JULY
+                                          YEAR:      2026
+                                          LATITUDE:   29 38 N      
+                                          LONGITUDE:  95 17 W    
+
+  TEMPERATURE IN F:       :PCPN:    SNOW:  WIND      :SUNSHINE: SKY     :PK WND 
+================================================================================
+1   2   3   4   5  6A  6B    7    8   9   10  11  12  13   14  15   16   17  18
+                                     12Z  AVG MX 2MIN
+DY MAX MIN AVG DEP HDD CDD  WTR  SNW DPTH SPD SPD DIR MIN PSBL S-S WX    SPD DR
+================================================================================
+
+ 1  96  79  88   4   0  23 0.00  0.0    0  7.6 16 170   M    M   4        23 140
+ 2  92  77  85   1   0  20 0.42  0.0    0  5.2 25 160   M    M   5 38     32 160
+ 3  95  77  86   2   0  21 0.01  0.0    0  5.7 17 190   M    M   4        22 190
+ 4  95  78  87   3   0  22 0.00  0.0    0  6.1 17 160   M    M   4 8      24 180
+ 5  96  78  87   3   0  22 0.00  0.0    0  6.4 15 180   M    M   6 13     20 170
+ 6  96  79  88   4   0  23 0.00  0.0    0  6.4 17 200   M    M   5 3      24 160
+ 7  94  75  85   1   0  20 0.10  0.0    0  6.9 31  30   M    M   6 138    42  30
+ 8  95  76  86   2   0  21 0.00  0.0    0  6.0 20 230   M    M   5 3      27 180
+ 9  95  78  87   3   0  22 0.00  0.0    0  8.2 20 170   M    M   4        25 160
+10  92  77  85   1   0  20 0.40  0.0    0  6.6 26 160   M    M   6 3      36 130
+11  91  76  84   0   0  19 0.08  0.0    0  4.3 23 190   M    M   5 13     30 180
+12  94  78  86   2   0  21 0.34  0.0    0  4.9 18 200   M    M   8 138    25 160
+================================================================================
+SM 1131  928         0 254  1.35  0.0     74.3          M       62              
+================================================================================
+AV 94.3 77.3                               6.2 FASTST   M    M   5    MAX(MPH)  
+                                 MISC ---->    31  30                 42  30   
+================================================================================
+NOTES:
+# LAST OF SEVERAL OCCURRENCES
+
+COLUMN 17 PEAK WIND IN M.P.H.
+
+PRELIMINARY LOCAL CLIMATOLOGICAL DATA (WS FORM: F-6) , PAGE 2
+
+                                          STATION:   HOUSTON/HOBBY AIRPORT
+                                          MONTH:     JULY
+                                          YEAR:      2026
+                                          LATITUDE:   29 38 N      
+                                          LONGITUDE:  95 17 W                   
+
+[TEMPERATURE DATA]      [PRECIPITATION DATA]       SYMBOLS USED IN COLUMN 16    
+
+AVERAGE MONTHLY: 85.8   TOTAL FOR MONTH:   1.35    1 = FOG OR MIST              
+DPTR FM NORMAL:   1.8   DPTR FM NORMAL:   -0.75    2 = FOG REDUCING VISIBILITY  
+HIGHEST:    96 ON  6, 5  GRTST 24HR  0.48 ON 10-11      TO 1/4 MILE OR LESS      
+LOWEST:     75 ON  7                               3 = THUNDER                  
+                        SNOW, ICE PELLETS, HAIL    4 = ICE PELLETS              
+                        TOTAL MONTH:   0.0 INCH    5 = HAIL                     
+                        GRTST 24HR  0.0            6 = FREEZING RAIN OR DRIZZLE 
+                        GRTST DEPTH:  0            7 = DUSTSTORM OR SANDSTORM:  
+                                                       VSBY 1/2 MILE OR LESS    
+                                                   8 = SMOKE OR HAZE            
+[NO. OF DAYS WITH]      [WEATHER - DAYS WITH]      9 = BLOWING SNOW             
+                                                   X = TORNADO                  
+MAX 32 OR BELOW:   0    0.01 INCH OR MORE:   6                      
+MAX 90 OR ABOVE:  12    0.10 INCH OR MORE:   4                      
+MIN 32 OR BELOW:   0    0.50 INCH OR MORE:   0                      
+MIN  0 OR BELOW:   0    1.00 INCH OR MORE:   0                        
+
+[HDD (BASE 65) ]                                                                
+TOTAL THIS MO.     0    CLEAR  (SCALE 0-3)   0                                  
+DPTR FM NORMAL     0    PTCLDY (SCALE 4-7)  12                                  
+TOTAL FM JUL 1     0    CLOUDY (SCALE 8-10)  0                                  
+DPTR FM NORMAL     0                                                            
+
+[CDD (BASE 65) ]                                                                
+TOTAL THIS MO.   254                                                            
+DPTR FM NORMAL    24    [PRESSURE DATA]                                         
+TOTAL FM JAN 1  1851    HIGHEST SLP M ON M        
+DPTR FM NORMAL   361    LOWEST  SLP 29.89 ON  5        
+
+[REMARKS]

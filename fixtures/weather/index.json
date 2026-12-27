@@ -1,0 +1,97 @@
+{
+  "description": "US National Weather Service documents that give a day's highest temperature, as Iowa State University's archive serves them. Attested-only: the service posts no hash of them. doc_sha256 is the hash of the bulletin alone, from its heading to its last word without spaces at the ends of lines, because each archive puts something else around it.",
+  "generated_by": "scripts/fetch-weather.ts",
+  "extractor": "nws-daily-high/1",
+  "entries": [
+    {
+      "file": "202607042127-KHGX-CDUS44-CLIHOU.txt",
+      "url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202607042127-KHGX-CDUS44-CLIHOU",
+      "retrieved_at": "2026-12-27T13:10:54Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "last_modified": null
+      },
+      "size": 4104,
+      "sha256": "e037470228620521728bd2c29c0c76b2624fa841d0ea18ef055f65f25146088d",
+      "doc_sha256": "91c392f5016df9e95b6e057bdaf38d605303f3e04b79bc2f3cb18eb54ca5312d",
+      "station": "HOU",
+      "period": 20260704,
+      "label": "EVENING",
+      "value": "98",
+      "released_at": "2026-07-04T21:27:00Z"
+    },
+    {
+      "file": "202607050700-KHGX-CDUS44-CLIHOU.txt",
+      "url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202607050700-KHGX-CDUS44-CLIHOU",
+      "retrieved_at": "2026-12-27T13:10:54Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "last_modified": null
+      },
+      "size": 4061,
+      "sha256": "e10eef9d40b0e55c71b9ff462af0f65fe670e1385da997d65f0ea33e1c9e0f54",
+      "doc_sha256": "1ad053bf4871069211a1bc918924abdb201c47b5e46f0d05b3d237b5c070e0ab",
+      "station": "HOU",
+      "period": 20260704,
+      "label": "MORNING",
+      "value": "99",
+      "released_at": "2026-07-05T07:00:00Z"
+    },
+    {
+      "file": "202607131410-KHGX-CXUS54-CF6HOU.txt",
+      "url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202607131410-KHGX-CXUS54-CF6HOU",
+      "retrieved_at": "2026-12-27T13:10:54Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "last_modified": null
+      },
+      "size": 4901,
+      "sha256": "5314548a36c3060c92fc95627a0a103248a382db6a3b572374ae6cb171cdef35",
+      "doc_sha256": "c8fca7a7f740bdeb0668857db61acca3b40ce1cf6adebf6e067c36a9cec3d3b8",
+      "station": "HOU",
+      "period": 20260704,
+      "label": "CORRECTED",
+      "value": "95",
+      "released_at": "2026-07-13T14:10:00Z"
+    },
+    {
+      "file": "202612262135-KOKX-CDUS41-CLINYC.txt",
+      "url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612262135-KOKX-CDUS41-CLINYC",
+      "retrieved_at": "2026-12-27T13:10:55Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "last_modified": null
+      },
+      "size": 4223,
+      "sha256": "effe3f4efcd83d9362f67b6563c8968e0387d2f4d0a12947ecf4edeb8f379043",
+      "doc_sha256": "feee487660188b9b17b06574884b0d32505010a939b87b3346bc93b6e17f36f9",
+      "station": "NYC",
+      "period": 20261226,
+      "label": "EVENING",
+      "value": "47",
+      "released_at": "2026-12-26T21:35:00Z"
+    },
+    {
+      "file": "202612270635-KOKX-CDUS41-CLINYC.txt",
+      "url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612270635-KOKX-CDUS41-CLINYC",
+      "retrieved_at": "2026-12-27T13:10:55Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "last_modified": null
+      },
+      "size": 4182,
+      "sha256": "e5b55080e28d9950225b60ecfa59a2b9432636a7385e62827180d7293dc4ce01",
+      "doc_sha256": "ca0bc0ac94d7203984d8bfa89ea7d111cc440eeff9a43ef37faee335e0f9b86e",
+      "station": "NYC",
+      "period": 20261226,
+      "label": "MORNING",
+      "value": "47",
+      "released_at": "2026-12-27T06:35:00Z"
+    }
+  ]
+}

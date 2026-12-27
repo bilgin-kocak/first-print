@@ -6,13 +6,20 @@
  *     (fixtures/commerce/postings.json). One release was replaced by BEA after its hash was posted:
  *     there the mismatch has to be found.
  *  3. Every official posting belongs to a PDF.
- *  4. The attested-only documents, payrolls in fixtures/labor/ and a hurricane in fixtures/storms/,
- *     still have their hashes and give their figures.
+ *  4. The attested-only documents, payrolls in fixtures/labor/, a hurricane in fixtures/storms/ and
+ *     temperatures in fixtures/weather/, still have their hashes and give their figures.
  *  5. BEA's web page for each release (fixtures/bea-html/) gives the same figures as its PDF.
  * Prints a table and exits with 1 on any unexpected result. The checks are in fixture-checks.ts.
  */
 import { repoRoot } from "@first-print/watcher";
-import { GOV_ANCHORED, checkBea, checkLabor, checkStorms, type Row } from "./fixture-checks";
+import {
+  GOV_ANCHORED,
+  checkBea,
+  checkLabor,
+  checkStorms,
+  checkWeather,
+  type Row,
+} from "./fixture-checks";
 import { checkReleasePages } from "./release-pages";
 
 function print(rows: readonly Row[]): void {
@@ -46,8 +53,9 @@ const root = repoRoot();
 const bea = await checkBea(root);
 const labor = checkLabor(root);
 const storms = await checkStorms(root);
+const weather = checkWeather(root);
 const web = checkReleasePages(root, bea.figures);
-const rows = [...bea.rows, ...labor, ...storms];
+const rows = [...bea.rows, ...labor, ...storms, ...weather];
 
 print(rows);
 for (const problem of web.problems) console.log(`❌ ${problem}`);
@@ -60,7 +68,7 @@ const failed = rows.filter((r) => r.problems.length > 0).length + web.problems.l
 console.log(
   `${bea.pdfs} PDFs, ${bea.postings} official postings (${bea.account}), ` +
     `${rows.filter((r) => r.problems.length === 0 && r.finding === GOV_ANCHORED).length} government-anchored matches, ` +
-    `${labor.length} attested-only payroll vintages, ${storms.length} attested-only storm documents, ` +
+    `${labor.length} attested-only payroll vintages, ${storms.length} storm documents and ${weather.length} temperature reports, ` +
     `${failed} unexpected result(s). pdfjs-dist ${bea.pdfjs}.`,
 );
 if (failed > 0) process.exitCode = 1;

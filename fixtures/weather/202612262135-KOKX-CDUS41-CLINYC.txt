@@ -1,0 +1,99 @@
+611 
+CDUS41 KOKX 262135
+CLINYC
+
+CLIMATE REPORT 
+NATIONAL WEATHER SERVICE NEW YORK, NY
+435 PM EST SAT DEC 26 2026
+
+...................................
+
+...THE CENTRAL PARK NY CLIMATE SUMMARY FOR DECEMBER 26 2026...
+VALID TODAY AS OF 0400 PM LOCAL TIME.
+
+CLIMATE NORMAL PERIOD 1991 TO 2020
+CLIMATE RECORD PERIOD 1869 TO 2026
+
+
+WEATHER ITEM   OBSERVED TIME   RECORD YEAR NORMAL DEPARTURE LAST      
+                VALUE   (LST)  VALUE       VALUE  FROM      YEAR     
+                                                  NORMAL           
+...................................................................
+TEMPERATURE (F)                                                          
+ TODAY                                                               
+  MAXIMUM         47    307 PM  63    1936  42      5       29       
+                                      1982                           
+  MINIMUM         34    809 AM   3    1914  31      3       20       
+  AVERAGE         41                        36      5       25     
+
+PRECIPITATION (IN)                                                    
+  TODAY            0.00          2.36 1947   0.12  -0.12     0.27     
+  MONTH TO DATE    7.13                      3.74   3.39     3.08     
+  SINCE DEC 1      7.13                      3.74   3.39     3.08     
+  SINCE JAN 1     51.71                     48.88   2.83    39.27     
+
+SNOWFALL (IN)                                                              
+  TODAY            0.0          26.1  1947   0.2   -0.2      1.7      
+  MONTH TO DATE    T                         3.8   -3.8      4.6      
+  SINCE DEC 1      T                         3.8   -3.8      4.6      
+  SINCE JUL 1      T                         4.4   -4.4      4.6      
+  SNOW DEPTH       0                                                 
+
+DEGREE DAYS                                                           
+ HEATING                                                              
+  TODAY           24                        29     -5       40        
+  MONTH TO DATE  456                       659   -203      794        
+  SINCE DEC 1    456                       659   -203      794        
+  SINCE JUL 1   1040                      1443   -403     1545        
+
+ COOLING                                                              
+  TODAY            0                         0      0        0        
+  MONTH TO DATE    0                         0      0        0        
+  SINCE DEC 1      0                         0      0        0        
+  SINCE JAN 1   1269                      1222     47     1277        
+...................................................................
+
+
+WIND (MPH)                                                            
+  HIGHEST WIND SPEED    14   HIGHEST WIND DIRECTION    SW (240)       
+  HIGHEST GUST SPEED    25   HIGHEST GUST DIRECTION     W (260)       
+  AVERAGE WIND SPEED     6.7                                        
+
+
+SKY COVER                                                             
+  AVERAGE SKY COVER 0.0                                                 
+
+
+WEATHER CONDITIONS                                                    
+THE FOLLOWING WEATHER WAS RECORDED TODAY.                             
+  NO SIGNIFICANT WEATHER WAS OBSERVED.                                  
+
+
+RELATIVE HUMIDITY (PERCENT)
+ HIGHEST    51           500 AM                                      
+ LOWEST     31           300 PM                                      
+ AVERAGE    41                                                        
+
+..........................................................
+
+
+THE CENTRAL PARK NY CLIMATE NORMALS FOR TOMORROW
+                         NORMAL    RECORD    YEAR                     
+ MAXIMUM TEMPERATURE (F)   42        63      1949                      
+ MINIMUM TEMPERATURE (F)   31         6      1872                      
+
+
+SUNRISE AND SUNSET                                                    
+DECEMBER 26 2026......SUNRISE   719 AM EST   SUNSET   434 PM EST     
+DECEMBER 27 2026......SUNRISE   719 AM EST   SUNSET   435 PM EST     
+
+
+-  INDICATES NEGATIVE NUMBERS.
+R  INDICATES RECORD WAS SET OR TIED.
+MM INDICATES DATA IS MISSING.
+T  INDICATES TRACE AMOUNT.
+
+
+
+
+$$

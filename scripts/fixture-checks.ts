@@ -29,6 +29,7 @@ import {
 } from "@first-print/watcher";
 import { loadLaborIndex } from "./labor-fixtures";
 import { loadStormIndex } from "./storm-fixtures";
+import { loadWeatherIndex, readWeather, weatherHash } from "./weather-fixtures";
 
 /** One line of the table that the command prints. */
 export interface Row {
@@ -224,4 +225,29 @@ export async function checkStorms(root: string): Promise<Row[]> {
     });
   }
   return rows;
+}
+
+/** The National Weather Service's reports on a day's highest temperature. */
+export function checkWeather(root: string): Row[] {
+  return loadWeatherIndex(root).entries.map((entry) => {
+    const { bytes, problems } = readRecorded(join(root, "fixtures/weather"), entry);
+    const raw = new TextDecoder().decode(bytes);
+    if (weatherHash(raw) !== entry.doc_sha256)
+      problems.push("the bulletin's hash isn't the index's");
+    const x = readWeather(raw, entry);
+    if (!x.ok) problems.push(`extractor refused: ${x.reason}`);
+    else {
+      const read = `${x.value} ${x.releasedAt}`;
+      const recorded = `${entry.value} ${unixSeconds(entry.released_at)}`;
+      if (read !== recorded) problems.push(`reads ${read}, the index says ${recorded}`);
+    }
+    return {
+      ...ATTESTED_ONLY,
+      release: `${formatPeriod(entry.period)} ${entry.file}`,
+      label: entry.label,
+      value: x.ok ? `${x.value}°F` : NONE,
+      released: short(entry.released_at),
+      problems,
+    };
+  });
 }
