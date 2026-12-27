@@ -349,6 +349,63 @@ describe("runMarket", () => {
     expect(run.paid).toEqual({ you: om.STAKE, other: om.STAKE });
   });
 
+  it("goes on when the network drops an answer, whether the call got through or not", async () => {
+    for (const through of [false, true]) {
+      const f = fakeChain(ready(43n, "SECOND"));
+      const { create, bet, claim, settle, market, ledgerTime } = f.chain;
+      const bets = new Map<string, bigint>();
+      const claimed = new Set<string>();
+      const dropped = new Set<string>();
+      /** Loses the first answer of each call. */
+      const drops = async <T,>(name: string, call: () => Promise<T>): Promise<T> => {
+        if (dropped.has(name)) return call();
+        dropped.add(name);
+        if (through) await call();
+        throw new TypeError("Failed to fetch");
+      };
+      f.chain.ledgerTime = () => drops("time", ledgerTime);
+      f.chain.create = (...args) => drops("create", () => create(...args));
+      f.chain.bet = (kp, id, side, amount) =>
+        drops(`bet ${side.tag}`, async () => {
+          bets.set(kp.publicKey(), amount);
+          return bet(kp, id, side, amount);
+        });
+      f.chain.settle = (...args) => drops("settle", () => settle(...args));
+      f.chain.market = (id) => drops("market", () => market(id));
+      f.chain.claim = (kp, id) =>
+        drops("claim", async () => {
+          claimed.add(kp.publicKey());
+          return claim(kp, id);
+        });
+      f.chain.position = async (_id, pk) => ({
+        yes: bets.get(pk) ?? 0n,
+        no: 0n,
+        claimed: claimed.has(pk),
+      });
+      const run = await om.runMarket(f.chain, ask, () => {});
+      expect(run.error).toBeUndefined();
+      expect([...dropped].sort()).toEqual(
+        ["bet No", "bet Yes", "claim", "create", "market", "settle", "time"].sort(),
+      );
+      expect(run.steps.map((s) => s.state)).toEqual(["done", "done", "done", "done", "done"]);
+      // Nobody bets or collects twice.
+      expect(f.calls.filter((c) => c.startsWith("bet"))).toHaveLength(2);
+      expect(f.calls.filter((c) => c.startsWith("claim"))).toHaveLength(1);
+      expect(run.paid).toEqual({ you: 2n * om.STAKE, other: 0n });
+    }
+  });
+
+  it("doesn't bet again while nobody can tell whether the first bet landed", async () => {
+    const f = fakeChain(PENDING, {
+      bet: vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))),
+      position: vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))),
+    });
+    const run = await om.runMarket(f.chain, ask, () => {});
+    expect(run.error).toBe("the network gave no clear answer");
+    expect(run.steps[2]!.state).toBe("failed");
+    expect(f.chain.bet).toHaveBeenCalledTimes(2);
+  });
+
   it("never reports a secret key", async () => {
     const seen: string[] = [];
     await om.runMarket(fakeChain(ready(43n, "SECOND")).chain, ask, (r) =>

@@ -11,7 +11,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Figure } from "./figures";
 import type { MarketChain } from "./market-chain";
 import { CMP_WORDS, verdictOf, type Cmp } from "./question";
-import { trouble } from "./trouble";
+import { trouble, unclear } from "./trouble";
 
 /** 100 test XLM on each side. Friendbot gives each account 10,000. */
 export const STAKE = 1_000_000_000n;
@@ -31,6 +31,10 @@ const RESOLVE_SECONDS = 15;
 const PATIENCE_SECONDS = 90;
 /** A node can be a ledger or two behind the one that took our last transaction. */
 const BEHIND_TRIES = 6;
+/** How often to make a call when the network doesn't say what became of it. */
+const LOST_TRIES = 4;
+/** By then a call that did get through shows on the ledger. */
+const LOST_WAIT_MS = 6_000;
 
 export interface MarketAsk {
   figure: Figure;
@@ -113,6 +117,27 @@ async function after<T>(chain: MarketChain, early: string, call: () => Promise<T
   }
 }
 
+/**
+ * Makes a call again if its answer got lost, but only while the contract shows that it isn't done.
+ * Returns nothing if it is. An account's transactions are numbered, so of two that are on their way
+ * at the same time, only one can land.
+ */
+async function unlessDone<T>(
+  chain: MarketChain,
+  done: () => Promise<boolean>,
+  call: () => Promise<T>,
+): Promise<T | undefined> {
+  for (let i = 1; ; i++) {
+    try {
+      if (i > 1 && (await done())) return undefined;
+      return await call();
+    } catch (e) {
+      if (!unclear(e) || i === LOST_TRIES) throw e;
+      await chain.sleep(LOST_WAIT_MS);
+    }
+  }
+}
+
 /** True if a bet came after the close. A node refuses it, or it's sent and fails on the ledger. */
 const tooLate = (e: unknown) =>
   (e instanceof ContractCallError && e.contractError === "BettingClosed") ||
@@ -121,9 +146,9 @@ const tooLate = (e: unknown) =>
 /** The market once a node shows it settled. */
 async function settledMarket(chain: MarketChain, id: bigint): Promise<Market> {
   for (let i = 1; ; i++) {
-    const m = await chain.market(id);
-    if (m.state.tag !== "Open") return m;
-    if (i === BEHIND_TRIES) throw new Error(`market #${id} is still open`);
+    const m = await chain.market(id).catch(() => undefined);
+    if (m && m.state.tag !== "Open") return m;
+    if (i === BEHIND_TRIES) throw new Error(`no node shows market #${id} settled`);
     await chain.sleep(2_000);
   }
 }
@@ -139,7 +164,7 @@ async function settleWhenReady(
   id: bigint,
   resolveBy: number,
 ): Promise<string | undefined> {
-  for (;;) {
+  for (let lost = 0; ;) {
     // Without an answer the next try decides.
     const now = await chain.ledgerTime().catch(() => 0);
     try {
@@ -152,7 +177,8 @@ async function settleWhenReady(
       }
       const m = await chain.market(id).catch(() => undefined);
       if (why === "AlreadySettled" || (m && m.state.tag !== "Open")) return undefined;
-      throw e;
+      if (!unclear(e) || ++lost === LOST_TRIES) throw e;
+      await chain.sleep(LOST_WAIT_MS);
     }
   }
 }
@@ -192,9 +218,9 @@ export async function runMarket(
 
     const create = async (seconds: number) => {
       for (let attempt = 1; ; attempt++) {
-        const closes = (await chain.ledgerTime()) + seconds;
-        const closesAtMs = Date.now() + seconds * 1000;
         try {
+          const closes = (await chain.ledgerTime()) + seconds;
+          const closesAtMs = Date.now() + seconds * 1000;
           const created = await chain.create(you, {
             oracle: chain.oracle,
             token: chain.token,
@@ -212,13 +238,10 @@ export async function runMarket(
           set({ marketId: created.id, closesAtMs });
           return { id: created.id, resolveBy: closes + RESOLVE_SECONDS };
         } catch (e) {
-          if (
-            !(e instanceof TransactionFailedError) ||
-            e.status !== "FAILED" ||
-            attempt >= CREATE_TRIES
-          )
-            throw e;
-          landed("create", `try ${attempt} failed`, e.hash, true);
+          // If only the answer got lost, there may be a market already. It stays empty.
+          const beaten = e instanceof TransactionFailedError && e.status === "FAILED";
+          if (!(beaten || unclear(e)) || attempt >= CREATE_TRIES) throw e;
+          if (beaten) landed("create", `try ${attempt} failed`, e.hash, true);
           await chain.sleep(1_000 + Math.random() * 6_000);
         }
       }
@@ -226,12 +249,16 @@ export async function runMarket(
 
     const otherSide = ask.side === "Yes" ? "No" : "Yes";
     const bets = async (id: bigint) => {
-      const bet = async (kp: Keypair, on: Side["tag"], who: string) =>
-        landed(
-          "bets",
-          `${who}: ${on.toUpperCase()}`,
-          await after(chain, "MarketNotFound", () => chain.bet(kp, id, side(on), STAKE)),
+      const bet = async (kp: Keypair, on: Side["tag"], who: string) => {
+        const staked = async () => {
+          const p = await chain.position(id, kp.publicKey());
+          return p.yes + p.no > 0n;
+        };
+        const tx = await unlessDone(chain, staked, () =>
+          after(chain, "MarketNotFound", () => chain.bet(kp, id, side(on), STAKE)),
         );
+        if (tx) landed("bets", `${who}: ${on.toUpperCase()}`, tx);
+      };
       const both = [bet(you, ask.side, "you"), bet(other, otherSide, "other account")];
       try {
         await Promise.all(both);
@@ -266,16 +293,20 @@ export async function runMarket(
     await step("pay", async () => {
       const paid = { you: 0n, other: 0n };
       const owed = (tag: Side["tag"]) =>
-        payout(market, { yes: tag === "Yes" ? STAKE : 0n, no: tag === "No" ? STAKE : 0n }) > 0n;
-      const pay = async (who: "you" | "other", kp: Keypair, label: string) => {
-        const c = await after(chain, "NotSettled", () => chain.claim(kp, id));
-        paid[who] = c.amount;
-        landed("pay", label, c.tx);
+        payout(market, { yes: tag === "Yes" ? STAKE : 0n, no: tag === "No" ? STAKE : 0n });
+      const pay = async (who: "you" | "other", kp: Keypair, due: bigint, label: string) => {
+        const collected = async () => (await chain.position(id, kp.publicKey())).claimed;
+        const c = await unlessDone(chain, collected, () =>
+          after(chain, "NotSettled", () => chain.claim(kp, id)),
+        );
+        paid[who] = c?.amount ?? due;
+        if (c) landed("pay", label, c.tx);
       };
       const verb = verdictOf(market) === "VOID" ? "refunded" : "paid";
+      const [mine, theirs] = [owed(ask.side), owed(otherSide)];
       await Promise.all([
-        ...(owed(ask.side) ? [pay("you", you, `you: ${verb}`)] : []),
-        ...(owed(otherSide) ? [pay("other", other, `other account: ${verb}`)] : []),
+        ...(mine ? [pay("you", you, mine, `you: ${verb}`)] : []),
+        ...(theirs ? [pay("other", other, theirs, `other account: ${verb}`)] : []),
       ]);
       set({ paid });
     });

@@ -4,6 +4,10 @@ What changed for someone who uses the contracts, the commands or the site. There
 
 The code of the oracle and of the market is the same since the live ones were deployed on December 21, 2026, and that of the price feed since December 24.
 
+## December 27, 2026
+
+- **Site:** opening a market goes on when testnet loses an answer on the way. It asks the contract first, so nobody bets or collects twice.
+
 ## December 25, 2026
 
 - **Your own contract:** copy one file, [`examples/first_print.rs`](examples/first_print.rs), and make one call. It works with every major version of `soroban-sdk` since 22, and needs no crate of ours.
