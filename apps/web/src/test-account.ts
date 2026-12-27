@@ -32,6 +32,9 @@ function storage<T>(run: (s: Storage) => T): T | undefined {
 export const keptAccount = (): Keypair | undefined =>
   accountOf(storage((s) => s.getItem(KEY)) ?? "");
 
+/** One that the browser refused to store. Every part of the page has to use the same one. */
+let unstored: Keypair | undefined;
+
 /**
  * The visitor's account. One that the page's address links to is used instead, and is kept only if
  * there was none.
@@ -41,12 +44,16 @@ export function openAccount(): Keypair | undefined {
   const linked = linksAccount(hash) ? accountOf(hash.slice(LINK.length).split("/")[0]!) : undefined;
   const own = keptAccount();
   if (linked && !own) keepAccount(linked);
-  return linked ?? own;
+  return linked ?? own ?? unstored;
 }
 
 /** Stores the account, if the browser lets it. */
 export function keepAccount(kp: Keypair): void {
-  storage((s) => s.setItem(KEY, kp.secret()));
+  const stored = storage((s) => {
+    s.setItem(KEY, kp.secret());
+    return true;
+  });
+  unstored = stored ? undefined : kp;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { COVER } from "../buy-cover";
 import { useNow } from "../clock";
 import { explorer } from "../config";
@@ -51,11 +51,14 @@ function Vouched({ deployment: d }: { deployment: Deployment }) {
 export function StandingCover({
   deployment,
   standing,
+  onSoldOut,
   now: fixed,
   chainFor = coverChain,
 }: {
   deployment: Deployment;
   standing: Standing;
+  /** Tells the page whether anything is left to buy. */
+  onSoldOut?: (soldOut: boolean) => void;
   /** Tests stop the clock and pass a cover contract in memory. */
   now?: number;
   chainFor?: (d: Deployment) => CoverChain;
@@ -72,13 +75,16 @@ export function StandingCover({
   const ex = explorer(deployment);
   const { offer } = seen;
   const busy = work !== undefined;
-  const left = offer ? BigInt(record.limit) - offer.sold : COVER;
+  const soldOut = offer !== undefined && BigInt(record.limit) - offer.sold < COVER;
   const selling =
-    now < record.sales_close_at && left >= COVER && (!offer || offer.outcome.tag === "Open");
+    now < record.sales_close_at && !soldOut && (!offer || offer.outcome.tag === "Open");
+  useEffect(() => onSoldOut?.(soldOut), [onSoldOut, soldOut]);
   const price = xlm((COVER * BigInt(record.price_bps)) / 10_000n);
   const [next, last] = [revisions[0]!, revisions.at(-1)!];
+  const isOut = (r: Standing["revisions"][number]) => Date.parse(r.releasedAt) <= now * 1000;
   const due = owedOn(seen);
-  const holding = holdingOf(seen, monthDay(next.releasedAt));
+  const coming = revisions.find((r) => !isOut(r)) ?? last;
+  const holding = holdingOf(seen, monthDay(coming.releasedAt));
   const { bucket } = question;
   // The figures that have come since, once the page is built with them.
   const later = knownValues(deployment, figure.series, record.period)
@@ -114,7 +120,7 @@ export function StandingCover({
             <Button off={busy} onClick={collect}>
               Collect {xlm(due)} XLM
             </Button>
-          ) : offer?.outcome.tag === "Open" ? (
+          ) : offer?.outcome.tag === "Open" && isOut(next) ? (
             <Button className="button button-line" off={busy} onClick={settle}>
               Settle it, as anyone can
             </Button>
@@ -139,12 +145,17 @@ export function StandingCover({
       <ul className="next-facts">
         <li>
           <strong>
-            {now < record.sales_close_at
-              ? `Sales close in ${span(record.sales_close_at - now)}`
-              : "Sales are closed"}
+            {now >= record.sales_close_at
+              ? "Sales are closed"
+              : soldOut
+                ? "All of this cover is sold"
+                : `Sales close in ${span(record.sales_close_at - now)}`}
           </strong>{" "}
-          {utc(record.sales_close_at)}, a minute before the first revision. If the answer changes
-          then, it pays then. If not, it waits for {monthDay(last.releasedAt)}.
+          {soldOut
+            ? `The first revision comes on ${monthDay(next.releasedAt)}.`
+            : `${utc(record.sales_close_at)}, a minute before the first revision.`}{" "}
+          If the answer changes then, it pays then. If not, it waits for {monthDay(last.releasedAt)}
+          .
         </li>
         <li>
           <strong>Why it costs {price} XLM</strong> {bucket.changed} of {bucket.asked} answers this

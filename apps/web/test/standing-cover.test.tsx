@@ -5,14 +5,17 @@ import type { Cover, Offer, Outcome } from "@first-print/bindings/cover";
 import type { CoverRecord } from "@first-print/chain/records";
 import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import { COVER } from "../src/buy-cover";
+import { useStanding } from "../src/standing-cover";
 import { StandingCover, holdingOf } from "../src/components/StandingCover";
 import type { CoverChain } from "../src/cover-chain";
 import { standing } from "../src/covered";
 import type { Deployment } from "../src/data";
-import { accountLink, keepAccount, openAccount } from "../src/test-account";
+import { accountLink, keepAccount, openAccount, useTestAccount } from "../src/test-account";
+import { noAccount } from "./helpers";
 import { live } from "./live";
 
 const CLOSE = Date.UTC(2027, 0, 8, 13, 29) / 1000;
+const REVISED = CLOSE + 60;
 const record = {
   name: "november-2026-jobs",
   id: 1,
@@ -91,10 +94,17 @@ function fakeChain(over: (c: CoverChain) => Partial<CoverChain> = () => ({})) {
 }
 
 const offer = standing(deployment)!;
+const onSoldOut = vi.fn<(soldOut: boolean) => void>();
 const show = (chain: CoverChain, now = CLOSE - 86_400 * 3, d = deployment) => {
   const chainFor = () => chain;
   const at = (now: number) => (
-    <StandingCover deployment={d} standing={standing(d)!} now={now} chainFor={chainFor} />
+    <StandingCover
+      deployment={d}
+      standing={standing(d)!}
+      onSoldOut={onSoldOut}
+      now={now}
+      chainFor={chainFor}
+    />
   );
   const view = render(at(now));
   return { at: (now: number) => view.rerender(at(now)) };
@@ -105,8 +115,7 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 const BUY = "Buy 100 XLM of cover for 50 XLM";
 
 beforeEach(() => {
-  window.localStorage.clear();
-  window.location.hash = "";
+  noAccount();
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -209,6 +218,8 @@ describe("StandingCover", () => {
     await waitFor(() => expect(status()).toContain("You have 100 XLM"));
     page.at(CLOSE);
     expect(text()).toContain("Sales are closed");
+    expect(screen.queryByRole("button", { name: /Settle|Buy/ })).toBeNull();
+    page.at(REVISED);
     click("Settle it, as anyone can");
     await waitFor(() =>
       expect(status()).toContain("Not yet. The oracle doesn’t have the final figures it takes."),
@@ -223,16 +234,69 @@ describe("StandingCover", () => {
     expect(screen.queryByRole("button", { name: /Collect|Settle|Buy/ })).toBeNull();
   });
 
-  it("stops selling once a figure has changed the answer, or all of it is sold", async () => {
+  it("stops selling once a figure has changed the answer", async () => {
     const early = fakeChain();
     early.state.outcome = "Changed";
     show(early.chain);
     await waitFor(() => expect(screen.queryByRole("button", { name: BUY })).toBeNull());
-    cleanup();
+    expect(onSoldOut).toHaveBeenLastCalledWith(false);
+  });
+
+  it("says when all of it is sold, and has nothing to press until a revision is out", async () => {
     const full = fakeChain();
     full.sell(BigInt(record.limit) - 1n);
-    show(full.chain);
-    await waitFor(() => expect(screen.queryByRole("button", { name: BUY })).toBeNull());
+    const page = show(full.chain);
+    await waitFor(() =>
+      expect(text()).toContain(
+        "All of this cover is sold The first revision comes on Jan 8. If the answer changes then, it pays then.",
+      ),
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(onSoldOut).toHaveBeenLastCalledWith(true);
+    page.at(REVISED);
+    expect(screen.getByRole("button", { name: "Settle it, as anyone can" })).toBeTruthy();
+  });
+
+  it("names the next revision to a buyer who comes back between the two", async () => {
+    const f = fakeChain();
+    const kp = Keypair.random();
+    keepAccount(kp);
+    await f.chain.buy(kp, 1n, COVER);
+    const page = show(f.chain, REVISED);
+    await waitFor(() => expect(status()).toContain("Come back after Feb 5 to see if it pays."));
+    page.at(REVISED + 86_400 * 90);
+    expect(status()).toContain("Come back after Feb 5 to see if it pays.");
+  });
+
+  it("uses one account for the whole page when the browser stores nothing", async () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+    const f = fakeChain();
+    const buyers = new Set<string>();
+    const chain = {
+      ...f.chain,
+      buy: async (kp: Keypair, id: bigint, n: bigint) => {
+        buyers.add(kp.publicKey());
+        return f.chain.buy(kp, id, n);
+      },
+    };
+    function Part({ name }: { name: string }) {
+      const { buy } = useStanding(chain, 1, useTestAccount(), { current: null });
+      return <button onClick={buy}>{name}</button>;
+    }
+    render(
+      <>
+        <Part name="one" />
+        <Part name="two" />
+      </>,
+    );
+    click("one");
+    click("two");
+    await waitFor(() => expect(f.calls.filter((c) => c === "buy 1")).toHaveLength(2));
+    expect(buyers.size).toBe(1);
   });
 
   it("tells the later figures once they are on the oracle", () => {

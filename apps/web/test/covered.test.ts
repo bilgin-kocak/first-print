@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { changes, coverable } from "../src/covered";
+import { DEPLOYMENTS } from "../src/data";
 import { GDP_GROWTH, JOBS } from "../src/figures";
 import { growth, jobs } from "../src/revised-answers";
 import { live } from "./live";
@@ -14,6 +15,18 @@ describe("coverable", () => {
     expect(quarters.every((r) => r.figure === GDP_GROWTH)).toBe(true);
     expect(quarters.map((r) => r.period)).toContain(20263);
     expect(coverable({ ...live, vintages: [] })).toEqual([]);
+  });
+
+  it("leaves out a report whose own offer still waits for a figure", () => {
+    const november = live.covers!.find((c) => c.period === 202611)!;
+    const first = DEPLOYMENTS.find((d) => d.file === live.file)!.vintages.find(
+      (v) => v.period === 202611 && v.label === "FIRST",
+    )!;
+    const vintages = [...live.vintages, first, { ...first, label: "REV1", value: "12" }];
+    const periods = (covers: typeof live.covers) =>
+      coverable({ ...live, covers, vintages }).map((r) => r.period);
+    expect(periods([{ ...november, settle: undefined }])).not.toContain(202611);
+    expect(periods([{ ...november, settle: { outcome: "Changed" } }])[0]).toBe(202611);
   });
 
   it("counts every question of Kalshi's that a later estimate followed", () => {

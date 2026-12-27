@@ -23,6 +23,7 @@ import {
   startWith,
 } from "../src/next";
 import { accountLink, keepAccount, openAccount } from "../src/test-account";
+import { noAccount } from "./helpers";
 import { live } from "./live";
 
 const [jobs, growth] = nextPairs(live) as [
@@ -93,8 +94,7 @@ const row = (version: string) =>
   within(screen.getByRole("article", { name: new RegExp(`^${version}`) }));
 
 beforeEach(() => {
-  window.localStorage.clear();
-  window.location.hash = "";
+  noAccount();
   // The errors' own texts go to the console, not to the page.
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });

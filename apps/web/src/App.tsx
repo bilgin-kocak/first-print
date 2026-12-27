@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { useNow } from "./clock";
 import { standing } from "./covered";
 import { DEPLOYMENTS, type Deployment } from "./data";
@@ -42,7 +42,8 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
   const asked = useLinks();
   const bets = betting(deployment, now);
   const cover = deployment && standing(deployment);
-  const covering = cover !== undefined && now < cover.record.sales_close_at;
+  const [soldOut, setSoldOut] = useState(false);
+  const covering = cover !== undefined && now < cover.record.sales_close_at && !soldOut;
 
   return (
     <>
@@ -52,7 +53,7 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
           <Still.Hero deployments={deployments} betting={bets} covering={covering} />
         </Boundary>
         <Boundary id="often">
-          <Still.Often deployment={deployment} />
+          <Still.Often deployment={deployment} onSoldOut={setSoldOut} />
         </Boundary>
         <Boundary id="try">
           <TryIt deployment={deployment} asked={asked} />

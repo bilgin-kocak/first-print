@@ -77,12 +77,18 @@ export interface Coverable {
 /** How many of a report's questions to offer: those closest to its figure. */
 const SHOWN = 7;
 
-/** The reports that cover can be bought on, jobs first, then the newest. */
+/**
+ * The reports that cover can be bought on, jobs first, then the newest. One whose own offer still
+ * waits for a figure isn't among them: its answer isn't known yet.
+ */
 export function coverable(d: Deployment): Coverable[] {
+  const waits = ({ series }: Figure, period: number) =>
+    d.covers?.some((c) => !c.settle && c.series === series.id && c.period === period);
   return KINDS.flatMap(({ figure, reports, measure, far: words, period: numbered }) => {
     const history = buckets(reports, measure);
     return reports.flatMap((r) => {
       const period = numbered(r.period);
+      if (waits(figure, period)) return [];
       // Kalshi's chart follows the next two estimates, so the cover does too.
       const [first, ...rest] = knownValues(d, figure.series, period).slice(0, 3);
       if (!first || !rest.length) return [];

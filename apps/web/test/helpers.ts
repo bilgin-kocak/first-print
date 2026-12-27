@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { screen } from "@testing-library/react";
+import { Keypair } from "@stellar/stellar-sdk";
 import { vi } from "vitest";
 import { POSTINGS, type Posting } from "../src/data";
+import { keepAccount } from "../src/test-account";
 
 export const ROOT = join(import.meta.dirname, "../../..");
 
@@ -97,4 +99,11 @@ export function postingRoutes(
     (u) => (u.includes(`/transactions/${p.tx_hash}/operations`) ? json(ops) : undefined),
     (u) => (u.endsWith(`/transactions/${p.tx_hash}`) ? json(tx) : undefined),
   ];
+}
+
+/** Starts a test with a browser that has no account, also none that it refused to store before. */
+export function noAccount(): void {
+  keepAccount(Keypair.random());
+  window.localStorage.clear();
+  window.location.hash = "";
 }
