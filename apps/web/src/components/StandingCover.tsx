@@ -39,10 +39,10 @@ function Vouched({ deployment: d }: { deployment: Deployment }) {
   const { challenge_window: window } = d.contracts.oracle;
   return (
     <li>
-      <strong>Who vouches for the figures</strong> The labor bureau posts no hash. {keys.threshold}{" "}
-      of our {keys.public_keys_hex.length} keys must sign each figure, read from the St. Louis Fed’s{" "}
-      <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">archive</Ext>. Then anyone can
-      challenge it for {span(window)} before it counts.
+      <strong>Jobs figures are attested-only</strong> The labor bureau posts no hash.{" "}
+      {keys.threshold} of our {keys.public_keys_hex.length} keys must sign each figure, read from
+      the St. Louis Fed’s <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">archive</Ext>
+      . Then anyone can challenge it for {span(window)} before it counts.
     </li>
   );
 }

@@ -159,7 +159,7 @@ describe("StandingCover", () => {
       "Sales close in 3 days Jan 8, 2027, 13:29 UTC, a minute before the first revision.",
       "Why it costs 50 XLM 27 of 54 answers this close to the line changed after Kalshi had paid them. That is history and no forecast.",
       "We paid 3,000 XLM into the contract before the first sale.",
-      "The labor bureau posts no hash. 2 of our 3 keys must sign each figure",
+      "Jobs figures are attested-only The labor bureau posts no hash. 2 of our 3 keys must sign each figure",
       "Then anyone can challenge it for 60 minutes before it counts.",
     ])
       expect(text()).toContain(said);
