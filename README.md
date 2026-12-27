@@ -172,9 +172,9 @@ This is what the live oracle can be asked:
 | `US_PAYEMS_CHG` | US total nonfarm payroll change, thousands (BLS). `-6` is -6K | `202611` is Nov 2026 | `FIRST`, `REV1`, `REV2`, `BENCH` | Jun 2025, Nov 2026 | BLS figures from the St. Louis Fed's archive. **Attested-only** |
 | `NHC_LANDFALL_MB` | Central pressure of a hurricane at landfall, millibars (US National Hurricane Center). `920` is 920 mb | `2015220` is EP202015, Hurricane Patricia | `UPDATE`, `REPORT` | Hurricane Patricia | The hurricane center's bulletin and final report. **Attested-only** |
 | `HOU_HIGH_TEMP_F` | Highest temperature of the day at Hobby Airport, Houston, °F (US National Weather Service). `98` is 98°F | `20260704` is Jul 4, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Jul 4, 2026 | The weather service's reports. **Attested-only** |
-| `NYC_HIGH_TEMP_F` | Highest temperature of the day in Central Park, New York, °F (US National Weather Service). `47` is 47°F | `20261226` is Dec 26, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Dec 21, 2026 to Dec 26, 2026 | The weather service's reports. **Attested-only** |
+| `NYC_HIGH_TEMP_F` | Highest temperature of the day in Central Park, New York, °F (US National Weather Service). `47` is 47°F | `20261227` is Dec 27, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Dec 21, 2026 to Dec 27, 2026 | The weather service's reports. **Attested-only** |
 
-That is **44 versions**. Any other period answers `Pending`.
+That is **45 versions**. Any other period answers `Pending`.
 
 <!-- END generated:series -->
 
@@ -316,11 +316,11 @@ The same run tried to cheat, and the network ran each of these calls for real:
 |---|---|---|---|---|
 | Dec 29, 2026 | Warmer than 46°F? | 2026-12-29 05:00 UTC | not recorded yet | not recorded yet |
 | Dec 28, 2026 | Warmer than 49°F? | 2026-12-28 05:00 UTC | not recorded yet | not recorded yet |
+| Dec 27, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/0d9ec3d5bfba1800387fc5aac7f690a1ea977acdf90abc34ad45018cd71b5e5b) | not recorded yet |
 | Dec 26, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/671a092ea870c464c4b407ef5aadb51a7e1fbb61b002aa21b3fd78717f3ca10a) | [47°F](https://stellar.expert/explorer/testnet/tx/f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f) |
 | Dec 25, 2026 | no market | — | [55°F](https://stellar.expert/explorer/testnet/tx/42f87e9ed00b6863df17383651fc1fd18e5f0c7b081c2470b31dee8fc6578348) | [55°F](https://stellar.expert/explorer/testnet/tx/1a96e78a2811ad3658d7680eb83bab069cf6b462ba210b06f62831defb38e7dc) |
 | Dec 24, 2026 | no market | — | [65°F](https://stellar.expert/explorer/testnet/tx/f5a34aeb084268a52b81bad1c50a465a5f745d393889bd7dce6d1878ea947929) | [65°F](https://stellar.expert/explorer/testnet/tx/48c7b1e0255fbaf23f3d564062089643e97edb18f9fc500ec7362414a400a2d7) |
 | Dec 23, 2026 | no market | — | [62°F](https://stellar.expert/explorer/testnet/tx/bc5b50155fc7687a80534d7a626fb4e1da1d124d248e76c6358265a732a46c00) | [62°F](https://stellar.expert/explorer/testnet/tx/ddc848c730788e60d0175f00d9124a1cb0e63d012a9856d2468603e6e09d815f) |
-| Dec 22, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/59e92dcd9d84330570ff96c3de4c21d753b65fe0d3a94146159352c126920444) | [47°F](https://stellar.expert/explorer/testnet/tx/774c55b04cd407aad2add3c26f90b2722bf1918b15bbfb913d7d15699c64879c) |
 
 An hourly job records the reports, settles the days that are over and opens the next ones until 2027-01-31. A day without a readable report refunds everyone. [Every day so far](docs/DEPLOYMENTS.md#new-yorks-daily-high-attested-only).
 

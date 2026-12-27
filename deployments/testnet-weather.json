@@ -33,7 +33,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-27T13:46:06.149Z",
+  "updated_at": "2026-12-27T22:24:46.335Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -214,6 +214,18 @@
       "tier": "AttestedOnly",
       "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612270635-KOKX-CDUS41-CLINYC",
       "propose_tx": "f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261227,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "47",
+      "released_at": 1798407540,
+      "doc_sha256": "500cdc5f92b3d30431280c21e481e0c14a1fa5e0cd00fcbf640b37f68b354943",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612272139-KOKX-CDUS41-CLINYC",
+      "propose_tx": "0d9ec3d5bfba1800387fc5aac7f690a1ea977acdf90abc34ad45018cd71b5e5b"
     }
   ],
   "markets": [
@@ -533,6 +545,13 @@
       "ledger": 6471101,
       "at": "2026-12-27T13:46:06.149Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261227 EVENING",
+      "hash": "0d9ec3d5bfba1800387fc5aac7f690a1ea977acdf90abc34ad45018cd71b5e5b",
+      "ledger": 6477325,
+      "at": "2026-12-27T22:24:46.334Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0d9ec3d5bfba1800387fc5aac7f690a1ea977acdf90abc34ad45018cd71b5e5b"
     }
   ],
   "series": [
