@@ -33,7 +33,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-27T13:19:37.231Z",
+  "updated_at": "2026-12-27T13:22:21.915Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -70,9 +70,182 @@
       "tier": "AttestedOnly",
       "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202607131410-KHGX-CXUS54-CF6HOU",
       "propose_tx": "bdb1d240a08a0bbec36734038827d8ef01f86fd59618941b61a74dc1e2089da5"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261221,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "52",
+      "released_at": 1797892620,
+      "doc_sha256": "e699d372478d86d9bbc55c844e9df89dfdd773b03657d8b960df268f093df446",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612212237-KOKX-CDUS41-CLINYC",
+      "propose_tx": "7dde91f84bd4c936071b348ca400a6b9dbb8ac61e510539c779f5bc9aae633c7"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261221,
+      "label": "MORNING",
+      "attempt": 0,
+      "value": "52",
+      "released_at": 1797921360,
+      "doc_sha256": "77c939ae5e80f39048b925c7def451b2636d4f083e6cd97f41326ce2f7cb0511",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612220636-KOKX-CDUS41-CLINYC",
+      "propose_tx": "db02fd2a088524367e6af1a73cbea5dadfb5adff9f5f696d3a2c352c700da87b"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261222,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "47",
+      "released_at": 1797975360,
+      "doc_sha256": "e2accee21ae60cac35513dc596c7d8e7cee76c6fe598d969e7a472920330bb3b",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612222136-KOKX-CDUS41-CLINYC",
+      "propose_tx": "59e92dcd9d84330570ff96c3de4c21d753b65fe0d3a94146159352c126920444"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261223,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "62",
+      "released_at": 1798061880,
+      "doc_sha256": "fd031499829bdc12d99c9589bf5d67b791c44a6522c3fd2540ce5b4d14364df6",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612232138-KOKX-CDUS41-CLINYC",
+      "propose_tx": "bc5b50155fc7687a80534d7a626fb4e1da1d124d248e76c6358265a732a46c00"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261223,
+      "label": "MORNING",
+      "attempt": 0,
+      "value": "62",
+      "released_at": 1798094640,
+      "doc_sha256": "eb998bd382ca78b47ac082be48c91ac651228f3a8cad7b0cd60dd38b225e5978",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612240644-KOKX-CDUS41-CLINYC",
+      "propose_tx": "ddc848c730788e60d0175f00d9124a1cb0e63d012a9856d2468603e6e09d815f"
     }
   ],
-  "markets": [],
+  "markets": [
+    {
+      "name": "nyc-high-2026-12-28-first",
+      "id": 29,
+      "question": "Will New York be warmer than 49°F on December 28, 2026?",
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261228,
+      "policy": "FirstPrint",
+      "cmp": "Gt",
+      "threshold": "49",
+      "betting_closes_at": 1798434000,
+      "resolve_by": 1798693200,
+      "create_tx": "93aae7a16dc8473f5c70295ae10956832f5848ec7ce15d708085d6e47f13f3b8",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "b0d46499a87165596e9f357488917ac1a3a9f808c20a785cc944bcd16e702775"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "fefbfbbdb0c0b587d1b505f28f7b69e94ba9cfb642d7b5768b728d4cbaa0dcc0"
+        }
+      ],
+      "claims": []
+    },
+    {
+      "name": "nyc-high-2026-12-28-revised",
+      "id": 30,
+      "question": "Will New York be warmer than 49°F on December 28, 2026?",
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261228,
+      "policy": "Label(MORNING)",
+      "cmp": "Gt",
+      "threshold": "49",
+      "betting_closes_at": 1798434000,
+      "resolve_by": 1798693200,
+      "create_tx": "aa51aae2f4c542624f8229c297f0c531392995c561cbd990b5189a9b16b693bf",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "766ff837f37a5854d7ba5ebd5689aa9ea314ae7ade711cd0634b9e64fba66496"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "9b5df7231a98c5ba3ae82353b9d5eb70ad37aac372a508a21df7bb4585234328"
+        }
+      ],
+      "claims": []
+    },
+    {
+      "name": "nyc-high-2026-12-29-first",
+      "id": 31,
+      "question": "Will New York be warmer than 46°F on December 29, 2026?",
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261229,
+      "policy": "FirstPrint",
+      "cmp": "Gt",
+      "threshold": "46",
+      "betting_closes_at": 1798520400,
+      "resolve_by": 1798779600,
+      "create_tx": "59e1427f9305cbc3df04ef1c0d2ecc3b6bf534ad1325bae720f48d6075788bd1",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "7b9056127e93833c32d6196100613f078c4aa00568695c14e83a7dc556e751da"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "dcf8c66149216cffee1cbb72a2492d0e1524f902c36f6093d04f3a8e96978b25"
+        }
+      ],
+      "claims": []
+    },
+    {
+      "name": "nyc-high-2026-12-29-revised",
+      "id": 32,
+      "question": "Will New York be warmer than 46°F on December 29, 2026?",
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261229,
+      "policy": "Label(MORNING)",
+      "cmp": "Gt",
+      "threshold": "46",
+      "betting_closes_at": 1798520400,
+      "resolve_by": 1798779600,
+      "create_tx": "815df11482e12a948041ce125cc95984617dc0301b51b856664101772214ad00",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "ea3d00072eaafe565eb0243a4e426ed7f8899eefdfec1784ca6261c3c693fd03"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "6d7396141f70ad6f75826db2164af37692b6e07e7ecd4d698c54b7a19e228bf4"
+        }
+      ],
+      "claims": []
+    }
+  ],
   "txs": [
     {
       "label": "register HOU_HIGH_TEMP_F",
@@ -101,6 +274,132 @@
       "ledger": 6470783,
       "at": "2026-12-27T13:19:37.231Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/bdb1d240a08a0bbec36734038827d8ef01f86fd59618941b61a74dc1e2089da5"
+    },
+    {
+      "label": "register NYC_HIGH_TEMP_F",
+      "hash": "d573b543fc7f1a151e3d76bbe38d2d119790a1649d4345bad4932d2df85e2862",
+      "ledger": 6470788,
+      "at": "2026-12-27T13:20:03.655Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d573b543fc7f1a151e3d76bbe38d2d119790a1649d4345bad4932d2df85e2862"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261221 EVENING",
+      "hash": "7dde91f84bd4c936071b348ca400a6b9dbb8ac61e510539c779f5bc9aae633c7",
+      "ledger": 6470790,
+      "at": "2026-12-27T13:20:11.582Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7dde91f84bd4c936071b348ca400a6b9dbb8ac61e510539c779f5bc9aae633c7"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261221 MORNING",
+      "hash": "db02fd2a088524367e6af1a73cbea5dadfb5adff9f5f696d3a2c352c700da87b",
+      "ledger": 6470791,
+      "at": "2026-12-27T13:20:16.510Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db02fd2a088524367e6af1a73cbea5dadfb5adff9f5f696d3a2c352c700da87b"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261222 EVENING",
+      "hash": "59e92dcd9d84330570ff96c3de4c21d753b65fe0d3a94146159352c126920444",
+      "ledger": 6470793,
+      "at": "2026-12-27T13:20:26.261Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/59e92dcd9d84330570ff96c3de4c21d753b65fe0d3a94146159352c126920444"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261223 EVENING",
+      "hash": "bc5b50155fc7687a80534d7a626fb4e1da1d124d248e76c6358265a732a46c00",
+      "ledger": 6470796,
+      "at": "2026-12-27T13:20:41.476Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bc5b50155fc7687a80534d7a626fb4e1da1d124d248e76c6358265a732a46c00"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261223 MORNING",
+      "hash": "ddc848c730788e60d0175f00d9124a1cb0e63d012a9856d2468603e6e09d815f",
+      "ledger": 6470797,
+      "at": "2026-12-27T13:20:46.702Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ddc848c730788e60d0175f00d9124a1cb0e63d012a9856d2468603e6e09d815f"
+    },
+    {
+      "label": "create market nyc-high-2026-12-28-first",
+      "hash": "93aae7a16dc8473f5c70295ae10956832f5848ec7ce15d708085d6e47f13f3b8",
+      "ledger": 6470809,
+      "at": "2026-12-27T13:21:46.080Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/93aae7a16dc8473f5c70295ae10956832f5848ec7ce15d708085d6e47f13f3b8"
+    },
+    {
+      "label": "bet bettor-yes Yes on nyc-high-2026-12-28-first",
+      "hash": "b0d46499a87165596e9f357488917ac1a3a9f808c20a785cc944bcd16e702775",
+      "ledger": 6470810,
+      "at": "2026-12-27T13:21:51.015Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b0d46499a87165596e9f357488917ac1a3a9f808c20a785cc944bcd16e702775"
+    },
+    {
+      "label": "bet bettor-no No on nyc-high-2026-12-28-first",
+      "hash": "fefbfbbdb0c0b587d1b505f28f7b69e94ba9cfb642d7b5768b728d4cbaa0dcc0",
+      "ledger": 6470810,
+      "at": "2026-12-27T13:21:51.033Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fefbfbbdb0c0b587d1b505f28f7b69e94ba9cfb642d7b5768b728d4cbaa0dcc0"
+    },
+    {
+      "label": "create market nyc-high-2026-12-28-revised",
+      "hash": "aa51aae2f4c542624f8229c297f0c531392995c561cbd990b5189a9b16b693bf",
+      "ledger": 6470811,
+      "at": "2026-12-27T13:21:55.957Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/aa51aae2f4c542624f8229c297f0c531392995c561cbd990b5189a9b16b693bf"
+    },
+    {
+      "label": "bet bettor-yes Yes on nyc-high-2026-12-28-revised",
+      "hash": "766ff837f37a5854d7ba5ebd5689aa9ea314ae7ade711cd0634b9e64fba66496",
+      "ledger": 6470812,
+      "at": "2026-12-27T13:22:00.880Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/766ff837f37a5854d7ba5ebd5689aa9ea314ae7ade711cd0634b9e64fba66496"
+    },
+    {
+      "label": "bet bettor-no No on nyc-high-2026-12-28-revised",
+      "hash": "9b5df7231a98c5ba3ae82353b9d5eb70ad37aac372a508a21df7bb4585234328",
+      "ledger": 6470812,
+      "at": "2026-12-27T13:22:00.914Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9b5df7231a98c5ba3ae82353b9d5eb70ad37aac372a508a21df7bb4585234328"
+    },
+    {
+      "label": "create market nyc-high-2026-12-29-first",
+      "hash": "59e1427f9305cbc3df04ef1c0d2ecc3b6bf534ad1325bae720f48d6075788bd1",
+      "ledger": 6470813,
+      "at": "2026-12-27T13:22:05.955Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/59e1427f9305cbc3df04ef1c0d2ecc3b6bf534ad1325bae720f48d6075788bd1"
+    },
+    {
+      "label": "bet bettor-yes Yes on nyc-high-2026-12-29-first",
+      "hash": "7b9056127e93833c32d6196100613f078c4aa00568695c14e83a7dc556e751da",
+      "ledger": 6470814,
+      "at": "2026-12-27T13:22:14.272Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7b9056127e93833c32d6196100613f078c4aa00568695c14e83a7dc556e751da"
+    },
+    {
+      "label": "bet bettor-no No on nyc-high-2026-12-29-first",
+      "hash": "dcf8c66149216cffee1cbb72a2492d0e1524f902c36f6093d04f3a8e96978b25",
+      "ledger": 6470814,
+      "at": "2026-12-27T13:22:14.289Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dcf8c66149216cffee1cbb72a2492d0e1524f902c36f6093d04f3a8e96978b25"
+    },
+    {
+      "label": "create market nyc-high-2026-12-29-revised",
+      "hash": "815df11482e12a948041ce125cc95984617dc0301b51b856664101772214ad00",
+      "ledger": 6470815,
+      "at": "2026-12-27T13:22:16.950Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/815df11482e12a948041ce125cc95984617dc0301b51b856664101772214ad00"
+    },
+    {
+      "label": "bet bettor-yes Yes on nyc-high-2026-12-29-revised",
+      "hash": "ea3d00072eaafe565eb0243a4e426ed7f8899eefdfec1784ca6261c3c693fd03",
+      "ledger": 6470816,
+      "at": "2026-12-27T13:22:21.886Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ea3d00072eaafe565eb0243a4e426ed7f8899eefdfec1784ca6261c3c693fd03"
+    },
+    {
+      "label": "bet bettor-no No on nyc-high-2026-12-29-revised",
+      "hash": "6d7396141f70ad6f75826db2164af37692b6e07e7ecd4d698c54b7a19e228bf4",
+      "ledger": 6470816,
+      "at": "2026-12-27T13:22:21.915Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6d7396141f70ad6f75826db2164af37692b6e07e7ecd4d698c54b7a19e228bf4"
     }
   ],
   "series": [
@@ -114,6 +413,31 @@
         "CORRECTED"
       ],
       "tx": "0751397ee05f67ae56eb83e339e4da40ee2cefe0e48e758e756a0d5274a0b4a0"
+    },
+    {
+      "id": "NYC_HIGH_TEMP_F",
+      "unit": "degF",
+      "scale": 0,
+      "labels": [
+        "EVENING",
+        "MORNING",
+        "CORRECTED"
+      ],
+      "tx": "d573b543fc7f1a151e3d76bbe38d2d119790a1649d4345bad4932d2df85e2862"
+    }
+  ],
+  "forecasts": [
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261228,
+      "high": "49",
+      "read_at": "2026-12-27T13:21:43Z"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261229,
+      "high": "46",
+      "read_at": "2026-12-27T13:22:01Z"
     }
   ]
 }
