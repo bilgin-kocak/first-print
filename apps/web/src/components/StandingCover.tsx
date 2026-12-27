@@ -155,7 +155,7 @@ export function StandingCover({
           contract before the first sale.{" "}
           {offer &&
             (offer.sold > 0n
-              ? `So far ${xlm(offer.sold)} XLM of cover is sold.`
+              ? `So far ${xlm(offer.sold)} XLM of cover is sold, our own tests included.`
               : "Nobody has bought any yet.")}
         </li>
         <Vouched deployment={deployment} />

@@ -166,6 +166,6 @@ button[aria-disabled="true"] {
 }
 
 /* A part of the page that a link went to. */
-:is(section, article, details):focus-visible {
+:is(section, article, details, div):focus-visible {
   outline: none;
 }

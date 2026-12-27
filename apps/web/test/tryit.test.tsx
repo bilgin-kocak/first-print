@@ -237,26 +237,18 @@ describe("Hero", () => {
     ).toEqual(["#timeline"]);
   });
 
-  it("names what else settled, with the amounts the run recorded, and says whose copy of the other contract that was", () => {
-    render(<Hero deployments={DEPLOYMENTS} />);
-    const also = screen.getByText("Also settled on testnet:").parentElement!;
-    const [first, second] = DEPLOYMENTS.find((d) => d.kind === "demo")!.notes!.map(
-      (n) => Number(n.pay!.amount) / 1e7,
-    );
-    expect(also.textContent).toContain(`paid ${first} and ${second} XLM`);
-    expect(also.textContent).toContain(`the ${second! - first!} XLM between them`);
-    expect(also.textContent).toContain("our own copy of another author’s market");
-    expect(
-      within(also)
+  it("leads to the cover while that is on sale, then to the open markets", () => {
+    const offers = () =>
+      screen
         .getAllByRole("link")
-        .map((a) => a.getAttribute("href")),
-    ).toEqual(["#note", "#swap", "#outside"]);
-  });
-
-  it("leaves that out when one of them didn't settle", () => {
-    const demo = DEPLOYMENTS.find((d) => d.kind === "demo")!;
-    render(<Hero deployments={[{ ...demo, swaps: [] }]} />);
-    expect(screen.queryByText("Also settled on testnet:")).toBeNull();
+        .map((a) => a.getAttribute("href"))
+        .filter((href) => href === "#cover-next" || href === "#next");
+    const { rerender } = render(<Hero deployments={DEPLOYMENTS} betting="open" covering />);
+    expect(offers()).toEqual(["#cover-next"]);
+    rerender(<Hero deployments={DEPLOYMENTS} betting="open" />);
+    expect(offers()).toEqual(["#next"]);
+    rerender(<Hero deployments={DEPLOYMENTS} betting="closed" />);
+    expect(offers()).toEqual([]);
   });
 
   it("claims no settlement when the build has no demo run", () => {

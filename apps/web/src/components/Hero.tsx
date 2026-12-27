@@ -1,8 +1,7 @@
 import { commerceTx, explorer } from "../config";
 import { GDP, type Deployment } from "../data";
 import { BONDS, POLYMARKET } from "../demand";
-import { day, labelName, periodName, scaled, xlm } from "../format";
-import { closingSwap, paidNotes } from "../notes";
+import { day, labelName, periodName, scaled } from "../format";
 import { CMP_WORDS, HEADLINE, headline } from "../question";
 import { jobs } from "../revised-answers";
 import { Ext, Stamp } from "./ui";
@@ -13,25 +12,6 @@ import { Watch } from "./Watch";
  * start.
  */
 const nameOf = (label: string) => (label === "ADV" ? "First print" : labelName(label));
-
-/**
- * What else the demo run settled, from the payouts it recorded. It says nothing unless all of it
- * happened.
- */
-function AlsoSettled({ demo }: { demo: Deployment | undefined }) {
-  const notes = paidNotes(demo);
-  const swap = demo && closingSwap(demo, notes);
-  if (notes.length !== 2 || !swap || !demo.hedge?.markets.some((m) => m.resolve)) return null;
-  const [first, second] = notes.map((n) => xlm(n.pay.amount));
-  return (
-    <p>
-      <strong>Also settled on testnet:</strong> <a href="#note">two GDP-linked notes</a> that paid{" "}
-      {first} and {second} XLM, <a href="#swap">a swap</a> that paid the {xlm(swap.settle.amount)}{" "}
-      XLM between them, and <a href="#outside">our own copy of another author’s market</a>, with its
-      code unchanged.
-    </p>
-  );
-}
 
 /**
  * The opening example: one question, and an official figure on each side of its threshold. The
@@ -136,7 +116,6 @@ export function Hero({
           <strong>Why not a price feed?</strong> It gives the latest value and doesn’t say which
           estimate that is. <a href="#feed">Every answer of Chainlink’s US GDP feed</a>
         </p>
-        <AlsoSettled demo={demo} />
         <p>
           <strong>Check it yourself,</strong> <a href="#timeline">in your browser</a> or with one
           command: <code>pnpm fp verify 2026-11-25</code> compares BEA’s report with the

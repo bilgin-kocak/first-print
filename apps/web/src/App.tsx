@@ -51,23 +51,23 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         <Boundary>
           <Still.Hero deployments={deployments} betting={bets} covering={covering} />
         </Boundary>
-        <Boundary id="try">
-          <TryIt deployment={deployment} asked={asked} />
-        </Boundary>
         <Boundary id="often">
           <Still.Often deployment={deployment} />
         </Boundary>
-        <Boundary id="cases">
-          <Still.Cases deployments={deployments} />
+        <Boundary id="try">
+          <TryIt deployment={deployment} asked={asked} />
         </Boundary>
         <Boundary id="next">
           <Next deployment={deployment} now={now} />
         </Boundary>
-        <Boundary id="timeline">
-          <Timeline deployment={deployment} now={now} />
+        <Boundary id="cases">
+          <Still.Cases deployments={deployments} />
         </Boundary>
         <Boundary id="attack">
           <Attack deployment={deployment} demo={deployments.find((d) => d.kind === "demo")} />
+        </Boundary>
+        <Boundary id="timeline">
+          <Timeline deployment={deployment} now={now} />
         </Boundary>
         <Boundary id="build">
           <Build deployment={deployment} />

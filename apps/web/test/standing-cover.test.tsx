@@ -176,7 +176,7 @@ describe("StandingCover", () => {
       ),
     );
     expect(f.calls).toEqual(["fund", "buy 1"]);
-    expect(text()).toContain("So far 100 XLM of cover is sold.");
+    expect(text()).toContain("So far 100 XLM of cover is sold, our own tests included.");
     const kp = openAccount()!;
     expect((await f.chain.cover(1n, kp.publicKey())).amount).toBe(COVER);
     expect(screen.getByRole("link", { name: "the link to it" }).getAttribute("href")).toBe(

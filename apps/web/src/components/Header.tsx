@@ -9,14 +9,17 @@ export function Header({ betting }: { betting?: "open" | "closed" }) {
           First Print
         </a>
         <nav aria-label="Sections">
-          <a className="wide-only" href="#cases">
-            Who needs it
+          <a className="wide-only" href="#often">
+            Cover
           </a>
           {betting && (
             <a className="wide-only" href="#next">
               {betting === "open" ? "Open markets" : "Markets"}
             </a>
           )}
+          <a className="wide-only" href="#cases">
+            Who needs it
+          </a>
           <a className="wide-only" href="#timeline">
             Proof
           </a>
