@@ -10,7 +10,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { CoverChain } from "./cover-chain";
 import type { Coverable, CoverQuestion } from "./covered";
 import { BEHIND_TRIES, after, newSteps, track, unlessDone, type Steps } from "./run";
-import { unclear } from "./trouble";
+import { NotFinal, unclear } from "./trouble";
 
 const XLM = 10_000_000n;
 /** What a run covers, in stroops. */
@@ -43,6 +43,8 @@ export interface CoverRun extends Steps<CoverStep> {
 
 /** What 100 XLM of cover on this question costs, in basis points of it. */
 export const priceBps = (q: CoverQuestion) => BigInt(coverPrice(q.bucket) * 100);
+/** The same in stroops. The price is a whole percentage, so nothing is rounded. */
+const priceOf = (q: CoverQuestion) => (COVER * priceBps(q)) / 10_000n;
 
 export const newCoverRun = (ask: CoverAsk): CoverRun => ({ ask, steps: newSteps(STEPS) });
 
@@ -64,10 +66,13 @@ export async function runCover(
 ): Promise<CoverRun> {
   const t = track<CoverStep, CoverRun>(newCoverRun(ask), report);
   const { figure, period, first, later } = ask.report;
+  const premium = priceOf(ask.question);
   try {
     const you = Keypair.random();
     const writer = Keypair.random();
     await t.step("accounts", async () => {
+      const final = await chain.finalLabels(figure.series.id, period);
+      if (![first, ...later].every((v) => final.includes(v.label))) throw new NotFinal();
       await Promise.all([chain.fund(you.publicKey()), chain.fund(writer.publicKey())]);
       t.set({ you: you.publicKey(), writer: writer.publicKey() });
     });
@@ -107,14 +112,13 @@ export async function runCover(
     });
 
     await t.step("buy", async () => {
-      const mine = () => chain.cover(id, you.publicKey());
       const bought = await unlessDone(
         chain,
-        async () => (await mine()).amount > 0n,
+        async () => (await chain.cover(id, you.publicKey())).amount > 0n,
         () => after(chain, "OfferUnknown", () => chain.buy(you, id, COVER)),
       );
       if (bought) t.landed("buy", "you: paid", bought.tx);
-      t.set({ premium: bought?.amount ?? (await mine()).premium });
+      t.set({ premium });
     });
 
     const outcome = await t.step("settle", async () => {
@@ -123,6 +127,7 @@ export async function runCover(
         async () => (await chain.offer(id)).outcome.tag !== "Open",
         // A node that hasn't seen the purchase still finds something to sell.
         () => after(chain, "SalesOpen", () => chain.settle(you, id)),
+        "AlreadySettled",
       );
       if (tx) t.landed("settle", "settled", tx);
       const tag = await settledOutcome(chain, id);
@@ -131,7 +136,6 @@ export async function runCover(
     });
 
     await t.step("pay", async () => {
-      const premium = t.now().premium ?? 0n;
       const paid = {
         you: outcome === "Changed" ? COVER : outcome === "Refund" ? premium : 0n,
         writer: outcome === "Changed" ? premium : outcome === "Refund" ? COVER : COVER + premium,
@@ -142,7 +146,12 @@ export async function runCover(
         done: () => Promise<boolean>,
         call: () => Promise<{ tx: string }>,
       ) => {
-        const sent = await unlessDone(chain, done, () => after(chain, "NotSettled", call));
+        const sent = await unlessDone(
+          chain,
+          done,
+          () => after(chain, "NotSettled", call),
+          "NothingToPay",
+        );
         if (sent) t.landed("pay", name, sent.tx);
       };
       // Each account sends its own, so that neither waits for the other's.

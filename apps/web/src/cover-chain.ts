@@ -3,7 +3,7 @@ import type { Cover, Offer, Terms } from "@first-print/bindings/cover";
 import { coverClient } from "@first-print/chain/clients";
 import { fund, ledgerTime, nativeSac, read, send } from "@first-print/chain/tx";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { idOf, netOf } from "./chain";
+import { idOf, netOf, readPeriod } from "./chain";
 import type { Deployment } from "./data";
 
 export interface CoverChain {
@@ -12,6 +12,8 @@ export interface CoverChain {
   /** Close time of the latest ledger, in unix seconds. The visitor's clock may be wrong. */
   ledgerTime(): Promise<number>;
   fund(publicKey: string): Promise<void>;
+  /** The estimates of a period that nobody can challenge any more, by their labels. */
+  finalLabels(series: string, period: number): Promise<string[]>;
   open(writer: Keypair, terms: Terms): Promise<{ id: bigint; tx: string }>;
   /** Returns what the cover cost. */
   buy(buyer: Keypair, id: bigint, amount: bigint): Promise<{ amount: bigint; tx: string }>;
@@ -39,6 +41,10 @@ export function coverChain(d: Deployment): CoverChain {
     fund: async (pk) => {
       await fund(net, pk, { attempts: 4, delayMs: 2_000 });
     },
+    finalLabels: async (series, period) =>
+      (await readPeriod(d, series, period)).vintages
+        .filter((v) => v.status.tag === "Final")
+        .map((v) => v.input.label),
     open: async (kp, terms) => {
       const r = await send(net, "open", client(kp).open({ terms }));
       return { id: r.result, tx: r.record.hash };

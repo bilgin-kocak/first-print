@@ -84,20 +84,29 @@ export async function after<T>(chain: Sleeper, early: string, call: () => Promis
 
 /**
  * Makes a call again if its answer got lost, but only while the contract shows that it isn't done.
- * Returns nothing if it is. An account's transactions are numbered, so of two that are on their way
- * at the same time, only one can land.
+ * Returns nothing if it is, also when somebody else has done it: then the contract refuses the call
+ * with `already`. An account's transactions are numbered, so of two that are on their way at the
+ * same time, only one can land.
  */
 export async function unlessDone<T>(
   chain: Sleeper,
   done: () => Promise<boolean>,
   call: () => Promise<T>,
+  already?: string,
 ): Promise<T | undefined> {
   for (let i = 1; ; i++) {
     try {
       if (i > 1 && (await done())) return undefined;
       return await call();
     } catch (e) {
-      if (!unclear(e) || i === LOST_TRIES) throw e;
+      if (already && e instanceof ContractCallError && e.contractError === already)
+        return undefined;
+      if (!unclear(e)) {
+        // Somebody else's transaction may have got ahead of ours in the same ledger.
+        if (await done().catch(() => false)) return undefined;
+        throw e;
+      }
+      if (i === LOST_TRIES) throw e;
       await chain.sleep(LOST_WAIT_MS);
     }
   }

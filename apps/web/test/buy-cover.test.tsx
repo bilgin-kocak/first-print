@@ -36,6 +36,7 @@ function fakeChain(ask: CoverAsk, over: (c: CoverChain) => Partial<CoverChain> =
     token: "CTOKEN",
     ledgerTime: async () => 1_000,
     fund: async (pk) => void calls.push(`fund ${pk[0]}`),
+    finalLabels: async () => [...values.keys()],
     open: async (_kp, t) => {
       terms = t;
       calls.push("open");
@@ -182,6 +183,43 @@ describe("runCover", () => {
       "pay writer",
     ]);
     expect(run).toMatchObject({ premium: 330_000_000n, outcome: "Changed" });
+  });
+
+  it("goes on when somebody else has settled the offer or made the payments", async () => {
+    const f = fakeChain(JUNE, (c) => ({
+      // Theirs came first, once before ours was sent and once in the same ledger.
+      settle: async (kp, id) => {
+        await c.settle(kp, id);
+        throw new ContractCallError("settle", "AlreadySettled");
+      },
+      payBuyer: async (kp, id, buyer) => {
+        await c.payBuyer(kp, id, buyer);
+        throw new TransactionFailedError("pay buyer", "h-second", "FAILED");
+      },
+      payWriter: async (kp, id) => {
+        await c.payWriter(kp, id);
+        throw new ContractCallError("pay writer", "NothingToPay");
+      },
+    }));
+    const run = await runCover(f.chain, JUNE, () => {});
+    expect(run.error).toBeUndefined();
+    expect(run.paid).toEqual({ you: COVER, writer: 330_000_000n });
+  });
+
+  it("names the price also when the node that is asked hasn't seen the purchase", async () => {
+    const f = fakeChain(JUNE, (c) => ({ buy: losing(c.buy) }));
+    let asked = 0;
+    const cover = f.chain.cover;
+    f.chain.cover = async (id, buyer) =>
+      asked++ === 1 ? { amount: 0n, premium: 0n, paid: false } : cover(id, buyer);
+    expect((await runCover(f.chain, JUNE, () => {})).premium).toBe(330_000_000n);
+  });
+
+  it("takes no money on a figure that can still be challenged", async () => {
+    const f = fakeChain(JUNE, () => ({ finalLabels: async () => ["FIRST", "REV1"] }));
+    const run = await runCover(f.chain, JUNE, () => {});
+    expect(run.error).toBe("one of these figures isn’t final on the oracle yet");
+    expect(f.calls).toEqual([]);
   });
 
   it("opens again when another visitor took the number, and shows the failed try", async () => {

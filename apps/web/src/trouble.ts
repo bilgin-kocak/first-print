@@ -5,6 +5,9 @@
 import { ContractCallError, FriendbotError, TransactionFailedError } from "@first-print/chain/tx";
 import { HorizonNotFound } from "./horizon";
 
+/** A figure that can still be challenged. Nothing should be sold on it. */
+export class NotFinal extends Error {}
+
 /** What went wrong, to stand inside a sentence. */
 export function trouble(e: unknown): string {
   console.warn(e);
@@ -12,6 +15,7 @@ export function trouble(e: unknown): string {
   if (e instanceof ContractCallError) return `the contract answered ${e.contractError}`;
   if (e instanceof TransactionFailedError && e.status === "FAILED")
     return "the transaction failed on the ledger";
+  if (e instanceof NotFinal) return "one of these figures isn’t final on the oracle yet";
   if (e instanceof HorizonNotFound) return "Horizon has no record of that transaction";
   return "the network gave no clear answer";
 }
@@ -22,5 +26,5 @@ export function trouble(e: unknown): string {
  */
 export function unclear(e: unknown): boolean {
   if (e instanceof TransactionFailedError) return e.status !== "FAILED";
-  return !(e instanceof FriendbotError || e instanceof ContractCallError);
+  return !(e instanceof FriendbotError || e instanceof ContractCallError || e instanceof NotFinal);
 }

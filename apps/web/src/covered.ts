@@ -63,7 +63,7 @@ export interface CoverQuestion {
 export interface Coverable {
   figure: Figure;
   period: number;
-  /** The figure that Kalshi paid on, and the later ones that are final on the oracle. */
+  /** The figure that Kalshi paid on, and the later ones on the oracle. */
   first: KnownValue;
   later: KnownValue[];
   history: Bucket[];
