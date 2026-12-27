@@ -41,21 +41,6 @@
   margin-bottom: 12px;
 }
 
-/* The three settings stand level, however long the text above each is. */
-.by-hand > div {
-  display: flex;
-  flex-direction: column;
-}
-
-.by-hand-policy {
-  margin-top: auto;
-  padding-top: 10px;
-}
-
-.by-hand-policy code {
-  font-weight: 640;
-}
-
 .on-stellar {
   margin-bottom: clamp(32px, 3.6vw, 52px);
 }

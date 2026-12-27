@@ -5,17 +5,17 @@ import { xlm } from "../format";
 import { marketChain, type MarketChain } from "../market-chain";
 import {
   STAKE,
-  finished,
   marketQuestion,
   newRun,
   runMarket,
   type MarketAsk,
   type Run,
-  type Step,
   type StepId,
 } from "../open-market";
+import { finished } from "../run";
 import { settledOn, verdictOf, yesNo, type Verdict } from "../question";
-import { Button, Ext, Icon, Segments, Stamp } from "./ui";
+import { RunSteps } from "./RunSteps";
+import { Button, Icon, Segments, Stamp } from "./ui";
 
 const SIDES = ["Yes", "No"] as const satisfies ReadonlyArray<MarketAsk["side"]>;
 
@@ -26,13 +26,6 @@ const TITLES: Record<StepId, string> = {
   settle: "Close betting and ask the oracle",
   pay: "Pay out",
 };
-const MARKS = {
-  todo: "waiting",
-  doing: "running",
-  done: "passed",
-  failed: "failed",
-} as const satisfies Record<Step["state"], string>;
-
 function useTick(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -72,6 +65,7 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
   const now = useTick(!finished(run));
   const left = run.closesAtMs === undefined ? 0 : Math.ceil((run.closesAtMs - now) / 1000);
   const result = resultText(run);
+  const settling = run.steps.some((s) => s.id === "settle" && s.state === "doing");
   return (
     <article
       className="run"
@@ -80,43 +74,21 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
       <p>
         <strong>{run.question}</strong> Rule: {run.ask.rule}. You bet {run.ask.side.toUpperCase()}.
       </p>
-      <ol className="run-steps">
-        {run.steps.map((s) => (
-          <li key={s.id} className={`step-${s.state}`}>
-            <Icon mark={MARKS[s.state]} />
-            <span>{TITLES[s.id]}</span>
-            {s.id === "settle" && s.state === "doing" && (
-              <span className="run-note">
-                {left > 0 ? `Betting closes in ${left} s` : "Asking the contract"}
-              </span>
-            )}
-            {s.id === "create" && run.late !== undefined && (
-              <span className="run-note">
-                Testnet was slow: market #{String(run.late)} closed before both bets were in. The
-                next one has twice the time.
-              </span>
-            )}
-            {s.txs.some((t) => t.lost) && (
-              <span className="run-note">
-                A try can fail when two markets open at the same moment, so it tries again.
-              </span>
-            )}
-            <span className="run-links">
-              {s.id === "accounts" && run.you && run.other && (
-                <>
-                  <Ext href={ex.account(run.you)}>you</Ext>
-                  <Ext href={ex.account(run.other)}>other account</Ext>
-                </>
-              )}
-              {s.txs.map((t) => (
-                <Ext key={t.hash} href={ex.tx(t.hash)}>
-                  {t.label}
-                </Ext>
-              ))}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <RunSteps
+        steps={run.steps}
+        titles={TITLES}
+        ex={ex}
+        accounts={[
+          ["you", run.you],
+          ["other account", run.other],
+        ]}
+        notes={{
+          create:
+            run.late !== undefined &&
+            `Testnet was slow: market #${run.late} closed before both bets were in. The next one has twice the time.`,
+          settle: settling && (left > 0 ? `Betting closes in ${left} s` : "Asking the contract"),
+        }}
+      />
       <div role="status">
         {result && (
           <p className="run-result">

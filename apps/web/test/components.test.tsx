@@ -543,9 +543,8 @@ describe("App", () => {
         "Reading the oracle",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("2.0%")).toBeTruthy();
-    expect(screen.getByText("1.6%")).toBeTruthy();
-    expect(screen.getByText("2.1%")).toBeTruthy();
+    const timeline = within(document.querySelector<HTMLElement>("#timeline")!);
+    for (const value of ["2.0%", "1.6%", "2.1%"]) expect(timeline.getByText(value)).toBeTruthy();
   });
 
   it("goes to the newest quarter when the picked one isn't on record", () => {

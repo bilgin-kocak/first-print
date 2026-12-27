@@ -8,6 +8,7 @@ import { type Deployment } from "../src/data";
 import { GDP_GROWTH, JOBS } from "../src/figures";
 import type { MarketChain } from "../src/market-chain";
 import * as om from "../src/open-market";
+import { finished } from "../src/run";
 import { live } from "./live";
 
 const ask: om.MarketAsk = {
@@ -215,7 +216,7 @@ describe("runMarket", () => {
     );
     expect(n).toBe(5);
     expect(lost.error).toBe("the transaction failed on the ledger");
-    expect(om.finished(lost)).toBe(true);
+    expect(finished(lost)).toBe(true);
     const refused = await om.runMarket(
       fakeChain(PENDING, {
         create: async () => Promise.reject(new ContractCallError("create", "InvalidTerms")),
@@ -450,7 +451,7 @@ describe("OpenMarket", () => {
     );
     expect(
       within(card).getByText(
-        "A try can fail when two markets open at the same moment, so it tries again.",
+        "A try can fail when two visitors do this at the same moment, so it tries again.",
       ),
     ).toBeTruthy();
   });

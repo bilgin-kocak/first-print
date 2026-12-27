@@ -6,10 +6,9 @@ import correction from "../../../../fixtures/cases/us-cpi-error-2000.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
-import { target, worth, wrong } from "../ampleforth";
 import { REPO_URL } from "../config";
 import { GDP, STORM_DOCS, release, type Deployment } from "../data";
-import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, STELLAR_DEBT } from "../demand";
+import { BONDS, KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
 import { day, oneLine, scaled, xlm } from "../format";
 import { askLink } from "../links";
@@ -18,7 +17,7 @@ import { askablePeriods } from "../question";
 import { Evidence } from "./Evidence";
 import { Revision } from "./Revision";
 import { Rules } from "./Rules";
-import { Ext, Section, Stamp } from "./ui";
+import { Ext, Fold, Section, Stamp } from "./ui";
 
 interface Side {
   name: string;
@@ -46,7 +45,6 @@ interface Case {
 function cases(deployments: readonly Deployment[]): Case[] {
   const { kalshi } = cancelled;
   const first = release(20253, "INITIAL")!.extraction;
-  const { increase, law, payment: later } = correction.pensions;
   const { growth, target_argentina, target_courts, payment } = court.figures;
   const notes = paidNotes(deployments.find((d) => d.kind === "demo")).map((n) => xlm(n.pay.amount));
   const [bulletin, report] = STORM_DOCS as [
@@ -54,31 +52,6 @@ function cases(deployments: readonly Deployment[]): Case[] {
     (typeof STORM_DOCS)[number],
   ];
   return [
-    {
-      who: "Pensions and savings bonds",
-      size: `About ${later.people} people paid by US Social Security`,
-      question: "How much should US pensions have risen in January 2000?",
-      sides: [
-        { name: "Price index as published", figure: increase.paid, so: "Paid first" },
-        {
-          name: `Corrected, ${oneLine(day(law.date))}`,
-          figure: increase.corrected,
-          so: "Paid after a law",
-        },
-      ],
-      text: "The US had found an error in its consumer price index. Bonds that follow it stayed on the first figures, because their rules said so. For pensions, it took an act of Congress to pay the difference.",
-      rule: (
-        <>
-          the bonds’ rule is one setting, and <a href="#swap">a swap</a> pays the difference between
-          two versions by itself.
-        </>
-      ),
-      links: (
-        <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`}>
-          The sources
-        </Ext>
-      ),
-    },
     {
       who: "Prediction markets",
       size: `${KALSHI_CONTRACTS.both} contracts traded on Kalshi’s US growth and jobs markets`,
@@ -98,51 +71,6 @@ function cases(deployments: readonly Deployment[]): Case[] {
       text: `The estimate its rule named was cancelled. The market settled anyway, on the ${kalshi.settled_on}% of the quarter before.`,
       rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
       links: <a href="#evidence">Day by day, with the replay</a>,
-    },
-    {
-      who: "Contracts that follow an index",
-      size: `Ampleforth’s token on Ethereum, then worth about ${worth}`,
-      question: `What was the token’s dollar target on ${day(wrong.from)}?`,
-      sides: [
-        {
-          name: "New index, old base",
-          figure: target(wrong.target),
-          so: `Wrong for ${wrong.runs} days`,
-        },
-        { name: "Both on one scale", figure: target(wrong.corrected), so: "Fixed by a vote" },
-      ],
-      text: "BEA revised its price index and moved the base year. The contract kept the old base as a constant.",
-      rule: "a contract that asks for both months as of the same date gets two figures on one scale.",
-      links: <a href="#revision">Run by run</a>,
-    },
-    {
-      who: "Storm insurance",
-      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
-      question: "What did Mexico’s bond pay after Hurricane Patricia?",
-      sides: [
-        {
-          name: `Bulletin, ${oneLine(day(bulletin.released_at))}`,
-          figure: `${bulletin.value} mb`,
-          so: `Would be $${bond.usd_millions} million`,
-        },
-        {
-          name: `Final report, ${oneLine(day(report.released_at))}`,
-          figure: `${report.value} mb`,
-          so: `Paid $${bond.usd_millions_paid} million`,
-        },
-      ],
-      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only: no government hash backs them.",
-      rule: "a contract that names the final report waits for it, as the bond did.",
-      links: (
-        <>
-          {deployments[0] &&
-            askablePeriods(deployments[0], STORM.series).includes(bulletin.period) && (
-              <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
-            )}
-          <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
-          <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
-        </>
-      ),
     },
     {
       who: "Bonds linked to growth or inflation",
@@ -173,50 +101,57 @@ function cases(deployments: readonly Deployment[]): Case[] {
         </>
       ),
     },
+    {
+      who: "Storm insurance",
+      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
+      question: "What did Mexico’s bond pay after Hurricane Patricia?",
+      sides: [
+        {
+          name: `Bulletin, ${oneLine(day(bulletin.released_at))}`,
+          figure: `${bulletin.value} mb`,
+          so: `Would be $${bond.usd_millions} million`,
+        },
+        {
+          name: `Final report, ${oneLine(day(report.released_at))}`,
+          figure: `${report.value} mb`,
+          so: `Paid $${bond.usd_millions_paid} million`,
+        },
+      ],
+      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only: no government hash backs them.",
+      rule: "a contract that names the final report waits for it, as the bond did.",
+      links: (
+        <>
+          {deployments[0] &&
+            askablePeriods(deployments[0], STORM.series).includes(bulletin.period) && (
+              <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
+            )}
+          <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
+          <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
+        </>
+      ),
+    },
   ];
 }
 
-/**
- * The three rules of First Print, each with who writes it into a contract by hand and how much
- * depends on it.
- */
-function ByHand() {
-  const rules = [
-    {
-      size: BONDS,
-      who: "of US inflation-protected bonds keep the figure they first used, even if it is revised.",
-      policy: "FirstPrint",
-    },
-    {
-      size: KALSHI_CONTRACTS.gdp,
-      who: "contracts on Kalshi’s US growth markets pay on the advance estimate.",
-      policy: "Label(ADV)",
-    },
-    {
-      size: KALSHI_TERMS.share,
-      who: "of everything traded on Kalshi, from sports to crypto, pays on what stood when the contract ended.",
-      policy: "AsOf(date)",
-    },
-  ];
+/** One correction with two answers: the bonds kept the first figure, and the pensions got the rest. */
+function Pensions() {
+  const { increase, law, payment } = correction.pensions;
   return (
-    <div id="by-hand" className="wide-card by-hand" role="group" aria-labelledby="by-hand-h">
-      <div>
-        <h3 id="by-hand-h">People write the same rules by hand</h3>
-        <p>
-          Each is <a href="#rules">a sentence</a> that somebody has to read. On First Print it is a
-          setting that the contract enforces.
-        </p>
-      </div>
-      {rules.map((r) => (
-        <div key={r.policy}>
-          <p className="case-figure">{r.size}</p>
-          <p>{r.who}</p>
-          <p className="by-hand-policy">
-            <code>{r.policy}</code>
-          </p>
-        </div>
-      ))}
-    </div>
+    <Fold
+      id="pensions"
+      title="In 2000 the US paid pensioners the difference"
+      say={`About ${payment.people} people, after an act of Congress`}
+    >
+      <p className="fold-say">
+        The US found an error in its consumer price index. Pensions had risen by {increase.paid},
+        and with the corrected index it would have been {increase.corrected}. Bonds that follow the
+        same index stayed on the first figures, because their rules said so. For pensions, a law of{" "}
+        {day(law.date)} paid the difference. <a href="#swap">A swap</a> does that by itself.{" "}
+        <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`}>
+          The sources
+        </Ext>
+      </p>
+    </Fold>
   );
 }
 
@@ -311,12 +246,12 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
           </li>
         ))}
       </ul>
-      <ByHand />
       <OnStellar />
       <div className="folds">
         <Evidence deployments={deployments} />
-        <Revision />
         <Rules />
+        <Revision />
+        <Pensions />
       </div>
     </Section>
   );

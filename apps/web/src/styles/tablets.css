@@ -12,6 +12,7 @@
   .cases,
   .build,
   .often,
+  .near,
   .payrolls,
   .bottom-row {
     grid-template-columns: minmax(0, 1fr);

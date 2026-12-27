@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Often } from "../src/components/Often";
+import { live } from "./live";
 import { growth, jobs, published, told } from "../src/revised-answers";
 
 afterEach(cleanup);
@@ -8,17 +9,40 @@ afterEach(cleanup);
 const plain = (n: string) => n;
 
 describe("Often", () => {
-  it("leads with the count and says what was compared", () => {
+  it("leads with how often a close answer changed, and says what was compared", () => {
     render(<Often />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
-      "After 30 of 44 jobs reports, a revision changed an answer that was already paid",
+      "When it’s close, half of the paid answers change",
     );
     const text = document.body.textContent;
-    expect(text).toContain(
-      "For 74 of the 601 (12%), at least one of them gives the other answer. 5.9 million contracts were traded on those.",
-    );
     expect(text).toContain("Kalshi pays on the first figure, as its rules say.");
-    expect(text).toContain("A contract that settles by itself needs the version on chain.");
+    expect(text).toContain(
+      "When the first jobs figure came within 25,000 of the line, 27 of 54 answers changed.",
+    );
+    expect(text).toContain("After 30 of 44 jobs reports, a paid answer changed");
+    expect(text).toContain(
+      "For 74 of the 601 questions (12%), at least one of the next two estimates gives the other answer. 5.9 million contracts were traded on those.",
+    );
+  });
+
+  it("lets the visitor pick a report and a line, and marks how close it was", () => {
+    render(<Often deployment={live} />);
+    const here = () => document.querySelector(".near-bars .is-here")!.textContent;
+    const said = () => document.querySelector(".near-first")!.textContent;
+    expect(screen.getByRole("heading", { level: 3, name: /June 2025 above 100,000/ })).toBeTruthy();
+    expect(here()).toBe("25,000 to 50,000 away (this question)33% 18 of 54");
+    expect(said()).toBe(
+      "The first figure was +147K, so Kalshi paid YES. The line was 47,000 jobs away. Jobs figures are attested-only.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "150,000" }));
+    expect(here()).toBe("Within 25,000 of the line (this question)50% 27 of 54");
+    expect(said()).toContain("so Kalshi paid NO");
+
+    fireEvent.click(screen.getByRole("button", { name: "GDP, Q1 2026" }));
+    expect(screen.getByRole("heading", { level: 3, name: /GDP growth above 2\.0%/ })).toBeTruthy();
+    expect(said()).toBe(
+      "The first figure was 2.0%, so Kalshi paid NO. It stood right on the line.",
+    );
   });
 
   it("draws a column for each report that a later estimate followed, and colours the ones with a changed answer", () => {

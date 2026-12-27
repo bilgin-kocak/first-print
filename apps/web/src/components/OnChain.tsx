@@ -19,6 +19,7 @@ const CONTRACTS = [
   ["market", "Market"],
   ["feed", "Price feed"],
   ["swap", "Swap"],
+  ["cover", "Revision cover"],
 ] as const;
 
 function DemoRun({ d }: { d: Deployment }) {

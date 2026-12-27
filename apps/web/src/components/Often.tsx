@@ -1,9 +1,13 @@
-import { useState, type CSSProperties, type PointerEvent } from "react";
+import { useMemo, useState, type CSSProperties, type PointerEvent } from "react";
 import { millions } from "@first-print/core";
 import { REPO_URL } from "../config";
-import { monthName } from "../format";
+import { CLOSEST_JOBS, coverable, type Coverable, type CoverQuestion } from "../covered";
+import type { Deployment } from "../data";
+import { JOBS } from "../figures";
+import { monthName, oneLine } from "../format";
 import { growth, jobs, told, type Answers } from "../revised-answers";
-import { Ext, Section } from "./ui";
+import { BuyCover } from "./BuyCover";
+import { Ext, Fold, Section, Segments } from "./ui";
 
 const minus = (s: string) => s.replace("-", "−");
 
@@ -144,58 +148,136 @@ function Chart({ kind }: { kind: Kind }) {
   );
 }
 
+/** How often a later figure changed the answer, by how close the first one was. */
+function Closeness({ report, question }: { report: Coverable; question: CoverQuestion }) {
+  return (
+    <div className="near-bars">
+      <h4>How often a later figure changed the answer</h4>
+      <dl>
+        {report.history.map((b) => (
+          <div key={b.upTo} className={b === question.bucket ? "is-here" : undefined}>
+            <dt>
+              {b.words}
+              {b === question.bucket && " (this question)"}
+            </dt>
+            <dd>
+              <i style={{ width: `${(100 * b.changed) / b.asked}%` }} />
+              <span>
+                <strong>{Math.round((100 * b.changed) / b.asked)}%</strong> {b.changed} of {b.asked}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** Pick a question that Kalshi has settled, see how close it was, and buy cover on it. */
+function Check({ deployment, reports }: { deployment: Deployment; reports: readonly Coverable[] }) {
+  const [report, setReport] = useState(reports[0]!);
+  const [picked, setPicked] = useState<CoverQuestion>();
+  const question = picked && report.questions.includes(picked) ? picked : report.opens;
+  const { figure, period, first } = report;
+  return (
+    <>
+      <div className="near">
+        <div>
+          <Segments
+            aria-label="Report"
+            options={reports}
+            chosen={report}
+            name={(r) => `${r.figure === JOBS ? "Jobs" : "GDP"}, ${r.figure.period(r.period)}`}
+            onChoose={setReport}
+          />
+          <h3>
+            {figure.ask(period)} above {oneLine(figure.threshold(question.above))}?
+          </h3>
+          <p id="near-lines" className="quiet">
+            Kalshi’s questions on this report, by their line
+          </p>
+          <Segments
+            aria-labelledby="near-lines"
+            options={report.questions}
+            chosen={question}
+            name={(q) => figure.threshold(q.above)}
+            onChoose={setPicked}
+          />
+          <p className="near-first">
+            The first figure was <strong>{figure.value(first.value)}</strong>, so Kalshi paid{" "}
+            <strong>{question.paid}</strong>.{" "}
+            {question.far ? `The line was ${question.far} away.` : "It stood right on the line."}
+            {figure.note && ` ${figure.note.lead}.`}
+          </p>
+        </div>
+        <Closeness report={report} question={question} />
+      </div>
+      <BuyCover deployment={deployment} ask={{ report, question }} />
+    </>
+  );
+}
+
 /**
  * How often the version decides: every question Kalshi has settled on US jobs and growth, next to
  * the estimates that followed.
  */
-export function Often() {
-  const changed = jobs.changed.questions + growth.changed.questions;
+export function Often({ deployment }: { deployment?: Deployment }) {
+  const reports = useMemo(() => (deployment ? coverable(deployment) : []), [deployment]);
   const followed = jobs.followed.questions + growth.followed.questions;
+  const changed = jobs.changed.questions + growth.changed.questions;
   const contracts = millions(Number(jobs.changed.contracts) + Number(growth.changed.contracts));
+  const closest = CLOSEST_JOBS;
   return (
     <Section
       id="often"
-      title={
-        <>
-          After {jobs.changed.reports} of {jobs.followed.reports} jobs reports, a revision changed
-          an answer that was already paid
-        </>
-      }
+      title="When it’s close, half of the paid answers change"
       say={
         <>
-          Kalshi pays on the first figure, as its rules say. We compared every question it has
-          settled on US jobs and growth with the next two official estimates. For {changed} of the{" "}
-          {followed} ({Math.round((100 * changed) / followed)}%), at least one of them gives the
-          other answer. {contracts} contracts were traded on those. A sentence in the rules is
-          enough where people settle a market. A contract that settles by itself needs the version
-          on chain.
+          Kalshi pays on the first figure, as its rules say. We compared the {followed} questions it
+          has settled on US jobs and growth with the next two official estimates. When the first
+          jobs figure came within 25,000 of the line, {closest.changed} of {closest.asked} answers
+          changed.
         </>
       }
     >
-      <p className="often-key">
-        <span className="is-changed">
-          <i className="often-ring" /> The figure Kalshi paid on
-        </span>
-        <span className="is-changed">
-          <i className="often-dot" /> The next two official estimates
-        </span>
-        <span>
-          <i className="often-dot" /> In grey, every answer stood
-        </span>
-      </p>
-      <div className="often">
-        <Chart kind={JOBS_CHART} />
-        <Chart kind={GROWTH_CHART} />
+      {deployment && reports.length > 0 && <Check deployment={deployment} reports={reports} />}
+      <div className="folds">
+        <Fold
+          id="reports"
+          title={`After ${jobs.changed.reports} of ${jobs.followed.reports} jobs reports, a paid answer changed`}
+          say="Every report, with the figures that followed"
+        >
+          <p className="often-say">
+            For {changed} of the {followed} questions ({Math.round((100 * changed) / followed)}%),
+            at least one of the next two estimates gives the other answer. {contracts} contracts
+            were traded on those.
+          </p>
+          <p className="often-key">
+            <span className="is-changed">
+              <i className="often-ring" /> The figure Kalshi paid on
+            </span>
+            <span className="is-changed">
+              <i className="often-dot" /> The next two official estimates
+            </span>
+            <span>
+              <i className="often-dot" /> In grey, every answer stood
+            </span>
+          </p>
+          <div className="often">
+            <Chart kind={JOBS_CHART} />
+            <Chart kind={GROWTH_CHART} />
+          </div>
+          <p className="quiet links often-links">
+            <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>
+              Every question and figure
+            </Ext>
+            <Ext href={jobs.questions_url}>Kalshi’s API</Ext>
+            <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">
+              Past versions, from the St. Louis Fed
+            </Ext>
+          </p>
+        </Fold>
       </div>
-      <p className="quiet links often-links">
-        <Ext href={`${REPO_URL}/blob/main/fixtures/markets/revised-answers.json`}>
-          Every question and figure
-        </Ext>
-        <Ext href={jobs.questions_url}>Kalshi’s API</Ext>
-        <Ext href="https://alfred.stlouisfed.org/series?seid=PAYEMS">
-          Past versions, from the St. Louis Fed
-        </Ext>
-      </p>
     </Section>
   );
 }

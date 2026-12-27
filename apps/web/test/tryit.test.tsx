@@ -204,7 +204,7 @@ describe("Hero", () => {
     const { container } = render(<Hero deployments={[]} />);
     const stakes = [...container.querySelectorAll<HTMLElement>(".stakes li")];
     expect(stakes.map((li) => li.textContent)).toEqual([
-      "30 of 44 US jobs reports were followed by a figure that changes an answer Kalshi had already paid.",
+      "30 of 44 US jobs reports were followed by a figure that changes an answer Kalshi had already paid. See how close it was and buy cover.",
       "$3.8 billion was traded on Polymarket events of the past year whose rules say if a later correction counts. They pay out on chain.",
       "$2.19 trillion of US inflation-protected bonds say which version they pay on, in a sentence of their terms.",
     ]);
@@ -234,10 +234,7 @@ describe("Hero", () => {
       within(check)
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
-    ).toEqual([
-      "#timeline",
-      "https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml",
-    ]);
+    ).toEqual(["#timeline"]);
   });
 
   it("names what else settled, with the amounts the run recorded, and says whose copy of the other contract that was", () => {

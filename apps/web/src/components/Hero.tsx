@@ -1,4 +1,4 @@
-import { REPO_URL, commerceTx, explorer } from "../config";
+import { commerceTx, explorer } from "../config";
 import { GDP, type Deployment } from "../data";
 import { BONDS, POLYMARKET } from "../demand";
 import { day, labelName, periodName, scaled, xlm } from "../format";
@@ -112,8 +112,8 @@ export function Hero({
           <strong>
             {jobs.changed.reports} of {jobs.followed.reports}
           </strong>{" "}
-          US jobs reports were followed by a figure that changes an answer{" "}
-          <a href="#often">Kalshi had already paid</a>.
+          US jobs reports were followed by a figure that changes an answer Kalshi had already paid.{" "}
+          <a href="#often">See how close it was and buy cover</a>.
         </li>
         <li>
           <strong>{POLYMARKET.volume}</strong> was traded on Polymarket events of the past year
@@ -133,9 +133,7 @@ export function Hero({
         <p>
           <strong>Check it yourself,</strong> <a href="#timeline">in your browser</a> or with one
           command: <code>pnpm fp verify 2026-11-25</code> compares BEA’s report with the
-          government’s hash and our live oracle. GitHub runs more than 1,500 tests, which reach
-          every line of the contracts, and the whole demo on a local network, on every change to the
-          code (<Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>).
+          government’s hash and our live oracle.
         </p>
       </div>
     </section>

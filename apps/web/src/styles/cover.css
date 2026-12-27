@@ -1,0 +1,83 @@
+/* How close a question was, and cover on its answer: Often.tsx, BuyCover.tsx. */
+
+.near {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+  gap: 32px clamp(32px, 5vw, 72px);
+}
+
+.near h3 {
+  margin-block: 26px 22px;
+  font-size: clamp(26px, 2.8vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.near .quiet {
+  margin-bottom: 10px;
+}
+
+.near-first {
+  max-width: 34em;
+  margin-top: 22px;
+}
+
+.near-bars h4 {
+  margin-bottom: 18px;
+  font-size: 17px;
+}
+
+.near-bars dl {
+  display: grid;
+  gap: 16px;
+}
+
+.near-bars dt {
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.near-bars dd {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+}
+
+.near-bars i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  min-width: 3px;
+  border-radius: 6px;
+  background: var(--unchanged);
+}
+
+.near-bars dd span {
+  position: relative;
+  margin-left: auto;
+  padding-right: 14px;
+  font-size: 15px;
+}
+
+.near-bars .is-here dt {
+  color: var(--ink);
+  font-weight: 640;
+}
+
+.near-bars .is-here i {
+  background: var(--red);
+}
+
+.near + .open {
+  margin-block: 44px 28px;
+}
+
+.often-say {
+  max-width: 46em;
+  margin-bottom: 22px;
+}

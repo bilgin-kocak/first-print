@@ -61,7 +61,7 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
           <TryIt deployment={deployment} asked={asked} />
         </Boundary>
         <Boundary id="often">
-          <Still.Often />
+          <Still.Often deployment={deployment} />
         </Boundary>
         <Boundary id="cases">
           <Still.Cases deployments={deployments} />

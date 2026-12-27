@@ -10,13 +10,7 @@ import { DEPLOYMENTS, STORM_DOCS } from "../src/data";
 afterEach(cleanup);
 
 const card = (who: string) => screen.getByRole("listitem", { name: who });
-const WHO = [
-  "Pensions and savings bonds",
-  "Prediction markets",
-  "Contracts that follow an index",
-  "Storm insurance",
-  "Bonds linked to growth or inflation",
-];
+const WHO = ["Prediction markets", "Bonds linked to growth or inflation", "Storm insurance"];
 
 describe("Cases", () => {
   it("shows one real case for each kind of contract: two figures, and what each meant for the money", () => {
@@ -26,19 +20,14 @@ describe("Cases", () => {
         [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent),
       ),
     ).toEqual([
-      [
-        "Price index as published2.4%Paid first",
-        "Corrected, Dec\u00a021,\u00a020002.5%Paid after a law",
-      ],
       ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
-      ["New index, old base$1.104Wrong for 11 days", "Both on one scale$1.166Fixed by a vote"],
-      [
-        "Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million",
-        "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million",
-      ],
       [
         "Target as Argentina read it3.22%Nothing owed",
         "Target as the courts read it1.26%€1.33 billion owed",
+      ],
+      [
+        "Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million",
+        "Final report, Feb\u00a04,\u00a02016932 mbPaid $50 million",
       ],
     ]);
     expect(screen.getByText(/None of them used First Print\./)).toBeTruthy();
@@ -58,10 +47,6 @@ describe("Cases", () => {
       within(card(who))
         .getAllByRole("link")
         .map((a) => a.getAttribute("href"));
-    expect(links("Pensions and savings bonds")).toEqual([
-      "#swap",
-      `${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`,
-    ]);
     expect(links("Prediction markets")).toEqual(["#evidence"]);
     expect(links("Bonds linked to growth or inflation")).toEqual(["#note", "#court", "#rules"]);
     expect(links("Storm insurance")).toEqual([
@@ -69,20 +54,25 @@ describe("Cases", () => {
       bond.terms.version.source_url,
       bond.paid.confirmed.source_url,
     ]);
-    expect(links("Contracts that follow an index")).toEqual(["#revision"]);
-    for (const id of ["by-hand", "evidence", "court", "rules", "revision"])
+    for (const id of ["evidence", "court", "rules", "revision", "pensions"])
       expect(document.getElementById(id)).toBeTruthy();
   });
 
-  it("puts each of the three rules next to who writes it by hand, and how much depends on it", () => {
+  it("tells how a correction was paid to pensioners, and what does that by itself", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
-    const group = screen.getByRole("group", { name: "People write the same rules by hand" });
-    expect([...group.children].slice(1).map((c) => c.textContent)).toEqual([
-      "$2.19 trillionof US inflation-protected bonds keep the figure they first used, even if it is revised.FirstPrint",
-      "14.6 millioncontracts on Kalshi’s US growth markets pay on the advance estimate.Label(ADV)",
-      "98.8%of everything traded on Kalshi, from sports to crypto, pays on what stood when the contract ended.AsOf(date)",
+    const story = document.getElementById("pensions")!;
+    expect(story.textContent).toContain("About 50 million people, after an act of Congress");
+    expect(story.textContent).toMatch(
+      /Pensions had risen by 2\.4%, and with the corrected index it would have been 2\.5%\./,
+    );
+    expect(
+      within(story)
+        .getAllByRole("link", { hidden: true })
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([
+      "#swap",
+      `${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`,
     ]);
-    expect(within(group).getByRole("link").getAttribute("href")).toBe("#rules");
   });
 
   it("says what is on Stellar already, in words its sources use", () => {

@@ -196,7 +196,7 @@ export function Rules() {
     <Fold
       id="rules"
       title="Today the rule is a sentence in the terms"
-      say="Six of them, and what an unclear one cost"
+      say={`${KALSHI_TERMS.share} of everything traded on Kalshi pays by one`}
     >
       <p className="fold-say">
         Contracts on official statistics already say which figure counts. Someone has to read the

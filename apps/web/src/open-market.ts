@@ -11,7 +11,17 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Figure } from "./figures";
 import type { MarketChain } from "./market-chain";
 import { CMP_WORDS, verdictOf, type Cmp } from "./question";
-import { trouble, unclear } from "./trouble";
+import {
+  BEHIND_TRIES,
+  LOST_TRIES,
+  LOST_WAIT_MS,
+  after,
+  newSteps,
+  track,
+  unlessDone,
+  type Steps,
+} from "./run";
+import { unclear } from "./trouble";
 
 /** 100 test XLM on each side. Friendbot gives each account 10,000. */
 export const STAKE = 1_000_000_000n;
@@ -29,12 +39,6 @@ const CREATE_TRIES = 5;
 const RESOLVE_SECONDS = 15;
 /** Give up on settling this long after the deadline. */
 const PATIENCE_SECONDS = 90;
-/** A node can be a ledger or two behind the one that took our last transaction. */
-const BEHIND_TRIES = 6;
-/** How often to make a call when the network doesn't say what became of it. */
-const LOST_TRIES = 4;
-/** By then a call that did get through shows on the ledger. */
-const LOST_WAIT_MS = 6_000;
 
 export interface MarketAsk {
   figure: Figure;
@@ -49,17 +53,9 @@ export interface MarketAsk {
 
 export type StepId = "accounts" | "create" | "bets" | "settle" | "pay";
 
-export interface Step {
-  id: StepId;
-  state: "todo" | "doing" | "done" | "failed";
-  /** `lost`: a create that another market got ahead of, so it was tried again. */
-  txs: Array<{ label: string; hash: string; lost?: boolean }>;
-}
-
-export interface Run {
+export interface Run extends Steps<StepId> {
   question: string;
   ask: MarketAsk;
-  steps: Step[];
   /** Public keys only. */
   you?: string;
   other?: string;
@@ -72,8 +68,6 @@ export interface Run {
   market?: Market;
   /** What the contract paid the visitor and the other account, in stroops. */
   paid?: { you: bigint; other: bigint };
-  /** What stopped the run, in words. */
-  error?: string;
 }
 
 const STEPS: readonly StepId[] = ["accounts", "create", "bets", "settle", "pay"];
@@ -91,52 +85,11 @@ export function newRun(ask: MarketAsk): Run {
   return {
     ask,
     question: marketQuestion(ask),
-    steps: STEPS.map((id) => ({ id, state: "todo", txs: [] })),
+    steps: newSteps(STEPS),
   };
 }
 
-/** True once a run has nothing more to do. */
-export const finished = (r: Run) =>
-  r.error !== undefined || r.steps.every((s) => s.state === "done");
-
 const side = (tag: Side["tag"]): Side => ({ tag, values: undefined });
-
-/**
- * Makes a call that needs what our last transaction changed. A node that is behind still refuses it
- * with `early`, before anything is sent.
- */
-async function after<T>(chain: MarketChain, early: string, call: () => Promise<T>): Promise<T> {
-  for (let i = 1; ; i++) {
-    try {
-      return await call();
-    } catch (e) {
-      if (!(e instanceof ContractCallError) || e.contractError !== early || i === BEHIND_TRIES)
-        throw e;
-      await chain.sleep(2_000);
-    }
-  }
-}
-
-/**
- * Makes a call again if its answer got lost, but only while the contract shows that it isn't done.
- * Returns nothing if it is. An account's transactions are numbered, so of two that are on their way
- * at the same time, only one can land.
- */
-async function unlessDone<T>(
-  chain: MarketChain,
-  done: () => Promise<boolean>,
-  call: () => Promise<T>,
-): Promise<T | undefined> {
-  for (let i = 1; ; i++) {
-    try {
-      if (i > 1 && (await done())) return undefined;
-      return await call();
-    } catch (e) {
-      if (!unclear(e) || i === LOST_TRIES) throw e;
-      await chain.sleep(LOST_WAIT_MS);
-    }
-  }
-}
 
 /** True if a bet came after the close. A node refuses it, or it's sent and fails on the ledger. */
 const tooLate = (e: unknown) =>
@@ -192,21 +145,8 @@ export async function runMarket(
   ask: MarketAsk,
   report: (r: Run) => void,
 ): Promise<Run> {
-  let run = newRun(ask);
-  const set = (change: Partial<Run>) => {
-    run = { ...run, ...change };
-    report(run);
-  };
-  const setStep = (id: StepId, change: Partial<Step>) =>
-    set({ steps: run.steps.map((s) => (s.id === id ? { ...s, ...change } : s)) });
-  const landed = (id: StepId, label: string, hash: string, lost?: boolean) =>
-    setStep(id, { txs: [...run.steps.find((s) => s.id === id)!.txs, { label, hash, lost }] });
-  async function step<T>(id: StepId, work: () => Promise<T>): Promise<T> {
-    setStep(id, { state: "doing" });
-    const v = await work();
-    setStep(id, { state: "done" });
-    return v;
-  }
+  const t = track<StepId, Run>(newRun(ask), report);
+  const { set, setStep, landed, step } = t;
 
   try {
     const you = Keypair.random();
@@ -232,7 +172,7 @@ export async function runMarket(
             scale: ask.figure.series.scale,
             betting_closes_at: BigInt(closes),
             resolve_by: BigInt(closes + RESOLVE_SECONDS),
-            question: run.question,
+            question: t.now().question,
           });
           landed("create", `market #${created.id}`, created.tx);
           set({ marketId: created.id, closesAtMs });
@@ -274,7 +214,7 @@ export async function runMarket(
       await step("bets", () => bets(id));
     } catch (e) {
       if (!tooLate(e)) throw e;
-      const landedLate = run.steps.find((s) => s.id === "bets")!.txs;
+      const landedLate = t.now().steps.find((s) => s.id === "bets")!.txs;
       const txs = landedLate.map((t) => ({ ...t, label: `${t.label}, market #${id}` }));
       setStep("bets", { state: "todo", txs });
       set({ late: id });
@@ -311,10 +251,7 @@ export async function runMarket(
       set({ paid });
     });
   } catch (e) {
-    set({
-      error: trouble(e),
-      steps: run.steps.map((s) => (s.state === "doing" ? { ...s, state: "failed" } : s)),
-    });
+    t.stop(e);
   }
-  return run;
+  return t.now();
 }
