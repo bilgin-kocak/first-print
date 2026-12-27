@@ -101,6 +101,26 @@ export const SERIES = {
     description:
       "Central pressure of a hurricane at landfall, millibars (US National Hurricane Center); attested-only, no government hash exists",
   },
+  NYC_HIGH_TEMP_F: {
+    id: "NYC_HIGH_TEMP_F",
+    name: "New York’s high",
+    unit: "degF",
+    scale: 0,
+    labels: ["EVENING", "MORNING", "CORRECTED"],
+    maxTier: "AttestedOnly",
+    description:
+      "Highest temperature of the day in Central Park, New York, °F (US National Weather Service); attested-only, no government hash exists",
+  },
+  HOU_HIGH_TEMP_F: {
+    id: "HOU_HIGH_TEMP_F",
+    name: "Houston’s high",
+    unit: "degF",
+    scale: 0,
+    labels: ["EVENING", "MORNING", "CORRECTED"],
+    maxTier: "AttestedOnly",
+    description:
+      "Highest temperature of the day at Hobby Airport, Houston, °F (US National Weather Service); attested-only, no government hash exists",
+  },
 } as const satisfies Record<string, SeriesDefinition>;
 
 /** The series that takes a BEA estimate with this label. */

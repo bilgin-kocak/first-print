@@ -8,4 +8,5 @@ export * from "./claim";
 export * from "./policy";
 export * from "./payems";
 export * from "./nhc";
+export * from "./nws";
 export * from "./closeness";

@@ -1,5 +1,8 @@
-/** How the oracle numbers its periods: a quarter is YYYYQ, a month YYYYMM, and a storm YYYYBNN. */
-import { MONTHS } from "./calendar";
+/**
+ * How the oracle numbers its periods: a quarter is YYYYQ, a month YYYYMM, a day YYYYMMDD, and a
+ * storm YYYYBNN.
+ */
+import { MONTHS, isoSeconds, utcDay } from "./calendar";
 
 /** Q3 2026 → 20263. */
 export function quarterPeriod(year: number, quarter: number): number {
@@ -9,7 +12,18 @@ export function quarterPeriod(year: number, quarter: number): number {
   return year * 10 + quarter;
 }
 
-/** The quarter or month after this one. Storms are numbered, so none comes after another. */
+/** Midnight UTC of a date, in milliseconds → its number: Dec 29, 2026 → 20261229. */
+export const dayPeriod = (midnight: number): number =>
+  Number(isoSeconds(midnight).slice(0, 10).replaceAll("-", ""));
+
+/** The other way round, or nothing when there is no such day. */
+export const periodDay = (period: number): number | undefined =>
+  utcDay(Math.floor(period / 10_000), (Math.floor(period / 100) % 100) - 1, period % 100);
+
+/**
+ * The quarter or month after this one, for the feed. Storms are numbered, so none comes after
+ * another, and the feed has no series of days.
+ */
 export function nextPeriod(period: number): number | undefined {
   if (period > 999_999) return undefined;
   const [unit, last] = period < 100_000 ? [10, 4] : [100, 12];
@@ -36,9 +50,14 @@ export function formatQuarterPeriod(period: number): string {
 
 /**
  * A period of any kind, told apart by its length: 20263 → "Q3 2026", 202506 → "Jun 2025", 2015220 →
- * "EP202015".
+ * "EP202015", 20261229 → "Dec 29, 2026".
  */
 export function formatPeriod(period: number): string {
+  if (period >= 10_000_000 && period <= 99_999_999) {
+    if (periodDay(period) === undefined) throw new Error(`bad daily period ${period}`);
+    const month = MONTHS[(Math.floor(period / 100) % 100) - 1]!;
+    return `${month.slice(0, 3)} ${period % 100}, ${Math.floor(period / 10_000)}`;
+  }
   if (period >= 1_000_000 && period <= 9_999_999) {
     const basin = BASINS[(Math.floor(period / 100) % 10) - 1];
     const number = period % 100;

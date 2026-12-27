@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPeriod, nextPeriod, quarterPeriod, stormPeriod } from "../src";
+import { dayPeriod, formatPeriod, nextPeriod, periodDay, quarterPeriod, stormPeriod } from "../src";
 
 describe("quarterPeriod", () => {
   it("numbers the four quarters of any year it can write", () => {
@@ -40,6 +40,15 @@ describe("stormPeriod", () => {
   );
 });
 
+describe("days", () => {
+  it("are numbered by their date, and read back", () => {
+    const day = Date.UTC(2026, 11, 29);
+    expect(dayPeriod(day)).toBe(20261229);
+    expect(periodDay(20261229)).toBe(day);
+    expect(periodDay(20261232)).toBeUndefined();
+  });
+});
+
 describe("formatPeriod", () => {
   it.each([
     [20261, "Q1 2026"],
@@ -47,6 +56,8 @@ describe("formatPeriod", () => {
     [202501, "Jan 2025"],
     [202506, "Jun 2025"],
     [202612, "Dec 2026"],
+    [20261229, "Dec 29, 2026"],
+    [20280229, "Feb 29, 2028"],
   ])("names %i as %s", (period, name) => {
     expect(formatPeriod(period)).toBe(name);
   });
@@ -55,7 +66,8 @@ describe("formatPeriod", () => {
     ["no quarter", [20260, 20265], "bad period"],
     ["no month", [202500, 202513], "bad monthly period"],
     ["no storm", [2015020, 2015420, 2015200], "bad storm period"],
-    ["neither length", [2026, 9_991, 10_202_601, 0, -1], "bad period"],
+    ["no day", [20261200, 20261232, 20260229, 20261301], "bad daily period"],
+    ["none of these lengths", [2026, 9_991, 102_026_010, 0, -1], "bad period"],
   ])("refuses a number with %s", (_what, periods, reason) => {
     for (const p of periods) expect(() => formatPeriod(p)).toThrow(`${reason} ${p}`);
   });
