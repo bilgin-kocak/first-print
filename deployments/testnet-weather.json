@@ -1,0 +1,119 @@
+{
+  "kind": "live",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "key_source": "master-seed",
+  "accounts": {
+    "admin": "GBBLB7QPLJVIL6XH2JS4VNQWRDJERJ264WPM6JRWAM6JWJJVUHHCJ4MK",
+    "bettor-yes": "GD7WZF5K7QRO2ZP7PMBJG3P4N6RYVZLNNVDURU7INZIYCI6Q3A6FHAPB",
+    "bettor-no": "GA47SINVZZWIOKJWIJLVBLNX2NH7J6O5WTRIPNB253YC6UICTFBKZ23Q",
+    "challenger": "GAKMWS2Z7YDG4QWRA4XPN2I4OWRMPFWOKEXL4S3CSPGAD3YL73HK47ZR"
+  },
+  "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "attestors": {
+    "threshold": 2,
+    "public_keys_hex": [
+      "70f141a72962f3258a37805aff85d4e9c733102ace95797bbeef5d8ec882e2e2",
+      "a4c394ef8bdc0feb84f8e2dfd47c5a1022ca88182b0e866bcacb8231bb197104",
+      "f9cafd7bc6171440b6399d626c383da712747df3bca8bd0d9010dc635de299db"
+    ]
+  },
+  "contracts": {
+    "oracle": {
+      "id": "CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR",
+      "deploy_tx": "3352c9f723699f3a8b03cf10666ddfeb5934400cf957af9dbfd67fe14e925741",
+      "challenge_window": 3600,
+      "bond_amount": "100000000",
+      "as_of_grace": 172800
+    },
+    "market": {
+      "id": "CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV",
+      "deploy_tx": "01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63"
+    }
+  },
+  "created_at": "2026-12-27T13:19:19.419Z",
+  "updated_at": "2026-12-27T13:19:37.231Z",
+  "vintages": [
+    {
+      "series": "HOU_HIGH_TEMP_F",
+      "period": 20260704,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "98",
+      "released_at": 1783200420,
+      "doc_sha256": "91c392f5016df9e95b6e057bdaf38d605303f3e04b79bc2f3cb18eb54ca5312d",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202607042127-KHGX-CDUS44-CLIHOU",
+      "propose_tx": "cdd9fab879e4ddc06ba9048b1fcc275593622a5e323e77437558eca4fcc23799"
+    },
+    {
+      "series": "HOU_HIGH_TEMP_F",
+      "period": 20260704,
+      "label": "MORNING",
+      "attempt": 0,
+      "value": "99",
+      "released_at": 1783234800,
+      "doc_sha256": "1ad053bf4871069211a1bc918924abdb201c47b5e46f0d05b3d237b5c070e0ab",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202607050700-KHGX-CDUS44-CLIHOU",
+      "propose_tx": "dcf6c658a18fbf1a1ce5d271f3c95532433490a1b283c49417dbb615fead04ed"
+    },
+    {
+      "series": "HOU_HIGH_TEMP_F",
+      "period": 20260704,
+      "label": "CORRECTED",
+      "attempt": 0,
+      "value": "95",
+      "released_at": 1783951800,
+      "doc_sha256": "c8fca7a7f740bdeb0668857db61acca3b40ce1cf6adebf6e067c36a9cec3d3b8",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202607131410-KHGX-CXUS54-CF6HOU",
+      "propose_tx": "bdb1d240a08a0bbec36734038827d8ef01f86fd59618941b61a74dc1e2089da5"
+    }
+  ],
+  "markets": [],
+  "txs": [
+    {
+      "label": "register HOU_HIGH_TEMP_F",
+      "hash": "0751397ee05f67ae56eb83e339e4da40ee2cefe0e48e758e756a0d5274a0b4a0",
+      "ledger": 6470780,
+      "at": "2026-12-27T13:19:22.277Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0751397ee05f67ae56eb83e339e4da40ee2cefe0e48e758e756a0d5274a0b4a0"
+    },
+    {
+      "label": "propose HOU_HIGH_TEMP_F 20260704 EVENING",
+      "hash": "cdd9fab879e4ddc06ba9048b1fcc275593622a5e323e77437558eca4fcc23799",
+      "ledger": 6470781,
+      "at": "2026-12-27T13:19:27.317Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cdd9fab879e4ddc06ba9048b1fcc275593622a5e323e77437558eca4fcc23799"
+    },
+    {
+      "label": "propose HOU_HIGH_TEMP_F 20260704 MORNING",
+      "hash": "dcf6c658a18fbf1a1ce5d271f3c95532433490a1b283c49417dbb615fead04ed",
+      "ledger": 6470782,
+      "at": "2026-12-27T13:19:32.283Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dcf6c658a18fbf1a1ce5d271f3c95532433490a1b283c49417dbb615fead04ed"
+    },
+    {
+      "label": "propose HOU_HIGH_TEMP_F 20260704 CORRECTED",
+      "hash": "bdb1d240a08a0bbec36734038827d8ef01f86fd59618941b61a74dc1e2089da5",
+      "ledger": 6470783,
+      "at": "2026-12-27T13:19:37.231Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bdb1d240a08a0bbec36734038827d8ef01f86fd59618941b61a74dc1e2089da5"
+    }
+  ],
+  "series": [
+    {
+      "id": "HOU_HIGH_TEMP_F",
+      "unit": "degF",
+      "scale": 0,
+      "labels": [
+        "EVENING",
+        "MORNING",
+        "CORRECTED"
+      ],
+      "tx": "0751397ee05f67ae56eb83e339e4da40ee2cefe0e48e758e756a0d5274a0b4a0"
+    }
+  ]
+}
