@@ -33,7 +33,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-27T13:22:21.915Z",
+  "updated_at": "2026-12-27T13:46:06.149Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -130,6 +130,90 @@
       "tier": "AttestedOnly",
       "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612240644-KOKX-CDUS41-CLINYC",
       "propose_tx": "ddc848c730788e60d0175f00d9124a1cb0e63d012a9856d2468603e6e09d815f"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261222,
+      "label": "MORNING",
+      "attempt": 0,
+      "value": "47",
+      "released_at": 1798006620,
+      "doc_sha256": "976b4178d95956f2f3ed73c57b078c2dc2ce726b10459be1bcc4ff72ff961f56",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612230617-KOKX-CDUS41-CLINYC",
+      "propose_tx": "774c55b04cd407aad2add3c26f90b2722bf1918b15bbfb913d7d15699c64879c"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261224,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "65",
+      "released_at": 1798148580,
+      "doc_sha256": "72ae487b1a5840bdb4842ce1f1fd3ac58f30e42cad71fb32a203d021f3354eef",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612242143-KOKX-CDUS41-CLINYC",
+      "propose_tx": "f5a34aeb084268a52b81bad1c50a465a5f745d393889bd7dce6d1878ea947929"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261224,
+      "label": "MORNING",
+      "attempt": 0,
+      "value": "65",
+      "released_at": 1798179780,
+      "doc_sha256": "68b876fab9e8336e75c03fa4183500f0c8227a41c005fe2a11087ec2284ad20b",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612250623-KOKX-CDUS41-CLINYC",
+      "propose_tx": "48c7b1e0255fbaf23f3d564062089643e97edb18f9fc500ec7362414a400a2d7"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261225,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "55",
+      "released_at": 1798234800,
+      "doc_sha256": "b0de39eb9a5f937121e037430de0021dcc35ea81582a73ab275e0c7ed1f76ddd",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612252140-KOKX-CDUS41-CLINYC",
+      "propose_tx": "42f87e9ed00b6863df17383651fc1fd18e5f0c7b081c2470b31dee8fc6578348"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261225,
+      "label": "MORNING",
+      "attempt": 0,
+      "value": "55",
+      "released_at": 1798267620,
+      "doc_sha256": "503940f328be61e1263ffef941d8576dad8e241f3c274e077ef420e0ee1ef0b4",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612260647-KOKX-CDUS41-CLINYC",
+      "propose_tx": "1a96e78a2811ad3658d7680eb83bab069cf6b462ba210b06f62831defb38e7dc"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261226,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "47",
+      "released_at": 1798320900,
+      "doc_sha256": "feee487660188b9b17b06574884b0d32505010a939b87b3346bc93b6e17f36f9",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612262135-KOKX-CDUS41-CLINYC",
+      "propose_tx": "671a092ea870c464c4b407ef5aadb51a7e1fbb61b002aa21b3fd78717f3ca10a"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261226,
+      "label": "MORNING",
+      "attempt": 0,
+      "value": "47",
+      "released_at": 1798353300,
+      "doc_sha256": "ca0bc0ac94d7203984d8bfa89ea7d111cc440eeff9a43ef37faee335e0f9b86e",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612270635-KOKX-CDUS41-CLINYC",
+      "propose_tx": "f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f"
     }
   ],
   "markets": [
@@ -400,6 +484,55 @@
       "ledger": 6470816,
       "at": "2026-12-27T13:22:21.915Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/6d7396141f70ad6f75826db2164af37692b6e07e7ecd4d698c54b7a19e228bf4"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261222 MORNING",
+      "hash": "774c55b04cd407aad2add3c26f90b2722bf1918b15bbfb913d7d15699c64879c",
+      "ledger": 6471094,
+      "at": "2026-12-27T13:45:32.052Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/774c55b04cd407aad2add3c26f90b2722bf1918b15bbfb913d7d15699c64879c"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261224 EVENING",
+      "hash": "f5a34aeb084268a52b81bad1c50a465a5f745d393889bd7dce6d1878ea947929",
+      "ledger": 6471095,
+      "at": "2026-12-27T13:45:36.628Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f5a34aeb084268a52b81bad1c50a465a5f745d393889bd7dce6d1878ea947929"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261224 MORNING",
+      "hash": "48c7b1e0255fbaf23f3d564062089643e97edb18f9fc500ec7362414a400a2d7",
+      "ledger": 6471096,
+      "at": "2026-12-27T13:45:41.642Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/48c7b1e0255fbaf23f3d564062089643e97edb18f9fc500ec7362414a400a2d7"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261225 EVENING",
+      "hash": "42f87e9ed00b6863df17383651fc1fd18e5f0c7b081c2470b31dee8fc6578348",
+      "ledger": 6471097,
+      "at": "2026-12-27T13:45:47.091Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/42f87e9ed00b6863df17383651fc1fd18e5f0c7b081c2470b31dee8fc6578348"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261225 MORNING",
+      "hash": "1a96e78a2811ad3658d7680eb83bab069cf6b462ba210b06f62831defb38e7dc",
+      "ledger": 6471098,
+      "at": "2026-12-27T13:45:52.183Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1a96e78a2811ad3658d7680eb83bab069cf6b462ba210b06f62831defb38e7dc"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261226 EVENING",
+      "hash": "671a092ea870c464c4b407ef5aadb51a7e1fbb61b002aa21b3fd78717f3ca10a",
+      "ledger": 6471100,
+      "at": "2026-12-27T13:46:01.067Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/671a092ea870c464c4b407ef5aadb51a7e1fbb61b002aa21b3fd78717f3ca10a"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261226 MORNING",
+      "hash": "f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f",
+      "ledger": 6471101,
+      "at": "2026-12-27T13:46:06.149Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f"
     }
   ],
   "series": [
