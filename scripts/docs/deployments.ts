@@ -17,6 +17,7 @@ import {
   DEMO_PATH,
   ESTIMATES,
   LIVE_PATH,
+  WEATHER_PATH,
   answer,
   contract,
   duration,
@@ -195,6 +196,17 @@ export function liveBlock(i: Inputs): string {
       coversTable(d, d.covers),
     );
   return parts.join("\n");
+}
+
+/** New York's daily highs, and Houston's corrected one: the versions and the markets. */
+export function weatherBlock(i: Inputs): string {
+  const d = i.days;
+  if (!d) return "No weather markets yet.";
+  return [
+    sourceLine("the weather on the live oracle", WEATHER_PATH, d),
+    marketsTable(d, d.markets),
+    vintagesTable(d, d.vintages),
+  ].join("\n\n");
 }
 
 export function demoBlock(i: Inputs): string {
@@ -376,6 +388,7 @@ export function costsBlock(i: Inputs): { text: string; stale: boolean } {
 
 export const deploymentBlocks = (i: Inputs): Record<string, string> => ({
   live: liveBlock(i),
+  weather: weatherBlock(i),
   demo: demoBlock(i),
   documents: documentsBlock(i),
   labor: laborBlock(i),

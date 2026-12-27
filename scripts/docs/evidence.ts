@@ -14,6 +14,7 @@ import {
 import type { FeedRound } from "../feed-history";
 import type { SeriesAnswers, Tally } from "../revised-answers";
 import type { Counts } from "../revision-rules";
+import { paidAnother } from "../weather-evidence";
 import {
   ESTIMATES,
   answer,
@@ -85,6 +86,63 @@ export function answersBlock(i: Inputs): string {
       }),
     ),
     `_${fetched(retrieved_at, ["fixtures/markets/revised-answers.json"])} The file holds every question with what Kalshi paid, and the figures from ALFRED, the St. Louis Fed's archive of past versions. A report counts once a later estimate has followed it._`,
+  ].join("\n\n");
+}
+
+/**
+ * How much is bet on the weather, how often a day's official high changed, and the days on which
+ * Kalshi had paid another range than the one the record is in now.
+ */
+export function weatherBlock(i: Inputs): string {
+  const { kalshi: k, polymarket: p, highs: h, corrected, retrieved_at } = i.weather;
+  const degrees = (n: number | null) => (n === null ? "" : `${n}°F`);
+  const settled = corrected.filter((d) => d.kalshi);
+  const another = settled.filter(paidAnother).sort((a, b) => b.period - a.period);
+  const count = (n: number) => thousands(String(n));
+  return [
+    table(
+      ["Where", "Markets on the weather", "Traded"],
+      [
+        ["Kalshi", `${count(k.series)} series, all time`, `${billions(k.contracts)} contracts`],
+        [
+          "Polymarket, which pays out on chain",
+          `${count(p.events)} settled events on a day's temperature, ${p.from} to ${p.to}`,
+          `$${millions(p.volume_usd)}`,
+        ],
+      ],
+    ),
+    `**${count(p.with_sentence)} of the ${count(p.events)} events on Polymarket have the same sentence on later corrections:**`,
+    `> “${p.sentence}”`,
+    `The US National Weather Service gives a day's high twice, in the evening and in the full report of the next morning. After that the climate record can still correct it. In ${h.cities.length} US cities that Kalshi has markets on, from ${h.from} to ${h.to}:`,
+    table(
+      ["Compared", "Days", "Different"],
+      [
+        [
+          "The last report of the evening and the first of the next morning",
+          count(h.days),
+          `**${count(h.changed_by_morning)}**, ${percent(h.changed_by_morning, h.days)}`,
+        ],
+        [
+          "That report of the morning and the record now",
+          count(h.recorded),
+          `**${count(h.changed_later)}**, ${percent(h.changed_later, h.recorded)}`,
+        ],
+      ],
+    ),
+    `Kalshi had markets on ${settled.length} of those ${corrected.length} corrected days. On ${another.length} of them it had paid another range than the one the record is in now, as its rules say:`,
+    table(
+      ["Day", "Evening", "Morning", "Record now", "Kalshi paid", "The record is in", "Contracts"],
+      another.map((d) => [
+        `${d.city}, ${formatPeriod(d.period)}`,
+        degrees(d.evening),
+        degrees(d.morning),
+        `**${degrees(d.record)}**`,
+        link(d.kalshi!.paid, d.kalshi!.source_url),
+        d.kalshi!.record_is_in,
+        thousands(d.kalshi!.contracts),
+      ]),
+    ),
+    `_${fetched(retrieved_at, ["fixtures/markets/weather.json"])} The reports come from [Iowa State University's archive](https://mesonet.agron.iastate.edu/wx/afos/) and the record from the [regional climate centers](https://www.rcc-acis.org/). The file has the counts of each city and every corrected day._`,
   ].join("\n\n");
 }
 
@@ -486,6 +544,7 @@ export function buildersBlock(i: Inputs): string {
 }
 
 export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
+  weather: weatherBlock(i),
   answers: answersBlock(i),
   terms: termsBlock(i),
   correction: correctionBlock(i),

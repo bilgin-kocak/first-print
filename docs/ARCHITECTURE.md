@@ -66,8 +66,9 @@ One page without a server. The figures and links come from committed files (`fix
 | 1. Read the committed records and documents | [`apps/web/src/data.ts`](../apps/web/src/data.ts) |
 | 2. Ask the contracts by simulated calls, without a signature or a fee | [`chain.ts`](../apps/web/src/chain.ts), kept under each question by [`readings.ts`](../apps/web/src/readings.ts) |
 | 3. Turn an answer into an outcome: YES, NO, refund or wait | [`question.ts`](../apps/web/src/question.ts) |
-| 4. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
-| 5. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
+| 4. Pair the markets on the same number | [`next.ts`](../apps/web/src/next.ts) for growth and jobs, [`weather.ts`](../apps/web/src/weather.ts) for New York's days |
+| 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
+| 6. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
 
 Each section of the page is a component in [`apps/web/src/components`](../apps/web/src/components) with a stylesheet of its own. If one fails, a sentence stands in its place and the others stay.
 

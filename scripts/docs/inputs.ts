@@ -20,7 +20,9 @@ import type { StormDocument } from "../storm-fixtures";
 import type { StellarDemand } from "../stellar-demand";
 import type { SwapIndices } from "../swap-indices";
 import type { TreasuryRule } from "../treasury-rule";
-import { DEMO_PATH, LIVE_PATH } from "./format";
+import type { Season } from "../weather";
+import type { WeatherEvidence } from "../weather-evidence";
+import { DEMO_PATH, LIVE_PATH, WEATHER_PATH } from "./format";
 
 export interface FixtureEntry {
   file: string;
@@ -95,6 +97,10 @@ export interface Inputs {
   demo?: Deployment;
   /** deployments/testnet-live.json, written by `pnpm live bootstrap` and the watcher. */
   live?: Deployment;
+  /** deployments/testnet-weather.json: New York's daily highs on the live oracle and market. */
+  days?: Deployment;
+  /** ops/live/weather.json: the days that get markets. */
+  season: Season;
   /**
    * fixtures/markets/gdp-q3-2026.json, written by `pnpm fetch:evidence` like the files below except
    * where it says otherwise.
@@ -104,6 +110,8 @@ export interface Inputs {
   answers: RevisedAnswers;
   /** fixtures/markets/revision-rules.json */
   terms: RevisionRules;
+  /** fixtures/markets/weather.json */
+  weather: WeatherEvidence;
   /** fixtures/markets/gdp-q3-2025.json */
   cancelled: CancelledEstimate;
   /** fixtures/markets/jobs-june-2025.json */
@@ -157,7 +165,7 @@ export function readInputs(root: string): Inputs {
   const read = <K extends keyof Inputs>(path: string) => JSON.parse(text(path)) as Inputs[K];
   const entries = <K extends keyof Inputs>(path: string) =>
     (JSON.parse(text(path)) as { entries: Inputs[K] }).entries;
-  const written = <K extends "demo" | "live" | "costs">(path: string) =>
+  const written = <K extends "demo" | "live" | "days" | "costs">(path: string) =>
     existsSync(join(root, path)) ? read<K>(path) : undefined;
   return {
     fixtures: entries<"fixtures">("fixtures/bea/index.json"),
@@ -165,9 +173,12 @@ export function readInputs(root: string): Inputs {
     storms: entries<"storms">("fixtures/storms/index.json"),
     demo: written<"demo">(DEMO_PATH),
     live: written<"live">(LIVE_PATH),
+    days: written<"days">(WEATHER_PATH),
     markets: read<"markets">("fixtures/markets/gdp-q3-2026.json"),
     answers: read<"answers">("fixtures/markets/revised-answers.json"),
     terms: read<"terms">("fixtures/markets/revision-rules.json"),
+    weather: read<"weather">("fixtures/markets/weather.json"),
+    season: read<"season">("ops/live/weather.json"),
     cancelled: read<"cancelled">("fixtures/markets/gdp-q3-2025.json"),
     jobs: read<"jobs">("fixtures/markets/jobs-june-2025.json"),
     totals: read<"totals">("fixtures/markets/kalshi-totals.json"),

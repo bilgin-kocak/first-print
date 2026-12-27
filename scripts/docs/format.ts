@@ -24,6 +24,7 @@ export { billions, formatPeriod, millions, percent, scaled, trillions, xlm };
 export const DEMO_PATH = "deployments/testnet.json";
 
 export const LIVE_PATH = "deployments/testnet-live.json";
+export const WEATHER_PATH = "deployments/testnet-weather.json";
 
 export const ESTIMATES: Record<string, string> = {
   ADV: "Advance",
@@ -69,9 +70,12 @@ export const isAttestedOnly = (series: string): boolean =>
 export const seriesMeaning = (series: string): string =>
   definition(series).description.split(";")[0]!;
 
+/** What stands behind a value; a unit without a sign is written out. */
+const UNIT_SIGNS: Record<string, string> = { pct: "%", thousands: "K", degF: "°F" };
+
 export function formatValue(series: string, value: string): string {
   const { scale, unit } = definition(series);
-  return `${scaled(value, scale)}${unit === "pct" ? "%" : unit === "thousands" ? "K" : ` ${unit}`}`;
+  return `${scaled(value, scale)}${UNIT_SIGNS[unit] ?? ` ${unit}`}`;
 }
 
 export const short = (hash: string) => `${hash.slice(0, 10)}…`;

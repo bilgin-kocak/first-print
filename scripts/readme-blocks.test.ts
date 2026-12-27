@@ -25,13 +25,13 @@ const files = readInputs(resolve(__dirname, ".."));
 const demo = files.demo!;
 /**
  * With the figures that were out by December 1, 2026: the hourly job adds the next ones to the file
- * (due.ts).
+ * (due.ts). The weather has a test of its own (docs/weather.test.ts).
  */
 const live = {
   ...files.live!,
   vintages: files.live!.vintages.filter((v) => v.released_at < Date.UTC(2026, 11, 1) / 1000),
 };
-const inputs = { ...files, live };
+const inputs = { ...files, live, days: undefined };
 /** A table's rows without its head. */
 const rowsOf = (block: string) =>
   block

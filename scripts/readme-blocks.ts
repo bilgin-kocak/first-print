@@ -4,7 +4,7 @@
  * to this file, in docs/.
  */
 import { isVersion, type Deployment, type VintageRecord } from "@first-print/chain";
-import { SERIES, nextPeriod } from "@first-print/core";
+import { SERIES, dayPeriod, nextPeriod, periodDay } from "@first-print/core";
 import { HEDGE_OUTCOMES, coverOutcome, feedFigure, snippet } from "./docs/examples";
 import {
   isAttestedOnly,
@@ -34,6 +34,7 @@ import {
   problemBlock,
   stellarBlock,
 } from "./docs/overview";
+import { bettorsBlock, daysBlock } from "./docs/weather";
 
 const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 
@@ -41,14 +42,20 @@ const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 const ATTESTED_SOURCES: Record<string, string> = {
   US_PAYEMS_CHG: "BLS figures from the St. Louis Fed's archive",
   NHC_LANDFALL_MB: "The hurricane center's bulletin and final report",
+  HOU_HIGH_TEMP_F: "The weather service's reports",
+  NYC_HIGH_TEMP_F: "The weather service's reports",
 };
+
+/** The quarter, the month or the day after this one. */
+const following = (period: number) =>
+  period > 9_999_999 ? dayPeriod(periodDay(period)! + 86_400_000) : nextPeriod(period);
 
 /** "Q4 2025 to Q3 2026", or "Jun 2025, Dec 2026" when periods are missing in between. */
 function periodList(ascending: readonly number[]): string {
   const runs: number[][] = [];
   for (const p of ascending) {
     const run = runs.at(-1);
-    if (run && nextPeriod(run.at(-1)!) === p) run.push(p);
+    if (run && following(run.at(-1)!) === p) run.push(p);
     else runs.push([p]);
   }
   return runs
@@ -61,8 +68,12 @@ function periodList(ascending: readonly number[]): string {
  * and what is on record.
  */
 export function seriesBlock(i: Inputs): string {
-  const d = i.live;
-  if (!d?.series) return "No live oracle yet.";
+  if (!i.live?.series) return "No live oracle yet.";
+  // The weather has a file of its own, on the same oracle.
+  const d = {
+    series: [...i.live.series, ...(i.days?.series ?? [])],
+    vintages: [...i.live.vintages, ...(i.days?.vintages ?? [])],
+  };
   const attested = (series: string) =>
     d.vintages.some((v) => v.series === series && v.tier === "AttestedOnly");
   // The ones with a government hash first.
@@ -323,6 +334,7 @@ export function feesBlock(i: Inputs): string {
 }
 
 export const readmeBlocks = (i: Inputs): Record<string, string> => ({
+  bettors: bettorsBlock(i),
   problem: problemBlock(i),
   coupons: couponsBlock(i),
   often: oftenBlock(i),
@@ -336,6 +348,7 @@ export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   contracts: contractsBlock(i),
   settled: settledBlock(i),
   refused: refusedBlock(i),
+  days: daysBlock(i),
   open: openBlock(i),
   code: codeBlock(i),
 });

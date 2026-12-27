@@ -10,22 +10,32 @@ It runs on Stellar testnet. In this version one developer holds every key, and a
 
 > *When reality gets revised, which version should your smart contract believe?*
 
-[![One question, two official answers: the first print of 3.4% settles NO, the second estimate of 4.3% settles YES](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
+[![How hot was it in Houston on July 4, 2026? The morning report said 99°F, and Kalshi paid 99° to 100°. The record today says 95°F, which would pay 95° to 96°](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
 
 **[Watch the 90-second demo](https://youtu.be/Be2tVrXFwQE)** ([every scene, and where to check it](docs/DEMO.md)), or try it yourself:
 
-**[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Buy cover against a revision](https://bilgin-kocak.github.io/first-print/#cover-next)** · **[Bet on a number that isn't out yet](https://bilgin-kocak.github.io/first-print/#next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
+**[Bet on tomorrow's high in New York](https://bilgin-kocak.github.io/first-print/#weather)** · **[Ask the live oracle](https://bilgin-kocak.github.io/first-print/#try)** · **[Buy cover against a revision](https://bilgin-kocak.github.io/first-print/#cover-next)** · **[Try to cheat it](https://bilgin-kocak.github.io/first-print/#attack)** · **[Use it in your contract](#use-it-in-your-contract)**
 
 The first four run against the live contracts from your browser, and you need no wallet.
 
-- **The oracle** keeps every version of an official figure as a record of its own and never overwrites one. For US growth and inflation, each record carries the hash that the US Department of Commerce itself posted on Stellar mainnet.
+- **The oracle** keeps every version of an official figure as a record of its own and never overwrites one. For US growth and inflation, each record carries the hash that the US Department of Commerce itself posted on Stellar mainnet. The weather, jobs figures and storms are attested-only.
 - **A contract** names its version when it is created: the *first print* (the first figure the agency publishes), a *named estimate* such as the second, or the value *as of a date*.
 - **Our demo has settled** markets, two GDP-linked notes, a swap on the revision between them, cover that paid out when a jobs figure was revised (jobs data is attested-only), and our own copy of a market that another author wrote for token prices. [Every transaction](#deployed-contracts-and-transactions) is linked.
 - **You can check it yourself.** `pnpm fp verify 2026-11-25` compares BEA's report with the government's hash and our live oracle, and needs no keys. GitHub runs more than 1,500 tests and the whole demo on a local network [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml). The tests reach every line of the contracts, and they noticed all 534 mistakes that [a tool](https://github.com/bilgin-kocak/first-print/actions/workflows/mutants.yml) put into them, one at a time.
 
 ## The problem
 
-**Two contracts asked the same question. One paid NO, the other paid YES, and both were right.** The US Bureau of Economic Analysis (BEA) normally estimates each quarter's growth three times. For Q3 2026 its first two estimates fall on opposite sides of 4.0%:
+<!-- BEGIN generated:bettors -->
+
+**People who bet on the weather meet this every day.** From 2026-12-01 to 2026-12-25, **$34.7 million** was traded on Polymarket on 1,935 questions about one day's temperature, and Polymarket pays out on chain. On Kalshi, weather markets have traded 1.5 billion contracts. The number they pay on isn't final when it comes out. In 20 US cities, the high in the next morning's report differed from the evening's on **975 of 14,254 days**, or 6.8%.
+
+The record can change later still. For Jul 4, 2026, Houston's report said 99°F, and Kalshi paid “99° to 100°”, as its rules say. The record now says 95°F ([the reports, and every such day](docs/EVIDENCE.md#bets-on-the-weather)).
+
+On First Print the version is part of the bet. Until 2027-01-31, two markets open every day on New York's next high, one on the evening's report and one on the next morning's: **[bet on tomorrow's](https://bilgin-kocak.github.io/first-print/#weather)**. The weather service posts no hash of its reports, so these figures are attested-only.
+
+<!-- END generated:bettors -->
+
+**US growth shows it best, because the government itself stands behind both numbers.** Two contracts asked the same question. One paid NO, the other paid YES, and both were right. The US Bureau of Economic Analysis (BEA) normally estimates each quarter's growth three times. For Q3 2026 its first two estimates fall on opposite sides of 4.0%:
 
 <!-- BEGIN generated:problem -->
 
@@ -122,7 +132,7 @@ A market pays on `value > threshold` (or ≥, <, ≤). It **refunds every stake*
 | Trust tier | What stands behind the value |
 |---|---|
 | `GovAnchored` | The document's SHA-256 equals the memo of an official Commerce posting. The posting is stored with the version and covered by the signatures, and anyone can repeat the check with `fp verify`. |
-| `AttestedOnly` | Only the attestors' signatures, because the agency posts no hash. US jobs figures and hurricane pressures are attested-only. The site and these documents say so next to each figure. A contract sees the tier in `vintages`; `resolve` returns the value without it. |
+| `AttestedOnly` | Only the attestors' signatures, because the agency posts no hash. US jobs figures, temperatures and hurricane pressures are attested-only. The site and these documents say so next to each figure. A contract sees the tier in `vintages`; `resolve` returns the value without it. |
 
 ### Use it in your contract
 
@@ -161,8 +171,10 @@ This is what the live oracle can be asked:
 | `US_PCE_PRICES_SAAR` | US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA). `21` is 2.1% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
 | `US_PAYEMS_CHG` | US total nonfarm payroll change, thousands (BLS). `-6` is -6K | `202611` is Nov 2026 | `FIRST`, `REV1`, `REV2`, `BENCH` | Jun 2025, Nov 2026 | BLS figures from the St. Louis Fed's archive. **Attested-only** |
 | `NHC_LANDFALL_MB` | Central pressure of a hurricane at landfall, millibars (US National Hurricane Center). `920` is 920 mb | `2015220` is EP202015, Hurricane Patricia | `UPDATE`, `REPORT` | Hurricane Patricia | The hurricane center's bulletin and final report. **Attested-only** |
+| `HOU_HIGH_TEMP_F` | Highest temperature of the day at Hobby Airport, Houston, °F (US National Weather Service). `98` is 98°F | `20260704` is Jul 4, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Jul 4, 2026 | The weather service's reports. **Attested-only** |
+| `NYC_HIGH_TEMP_F` | Highest temperature of the day in Central Park, New York, °F (US National Weather Service). `47` is 47°F | `20261226` is Dec 26, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Dec 21, 2026 to Dec 26, 2026 | The weather service's reports. **Attested-only** |
 
-That is **29 versions**. Any other period answers `Pending`.
+That is **44 versions**. Any other period answers `Pending`.
 
 <!-- END generated:series -->
 
@@ -204,7 +216,7 @@ In the last `pnpm demo` run, the network charged at most **0.14 XLM** to record 
 - **Extraction is open source and deterministic.** `pnpm verify:fixtures` reruns it offline on every committed PDF. `pnpm fp verify <commerce-tx>` reruns it against mainnet, BEA and the oracle.
 - **In this version the author runs every attestor key and the admin key.** The admin rules on disputes. They are testnet keys.
 - **None of our contracts can be upgraded**, and the market, the notes, the swap and the cover have no admin at all.
-- **Jobs and storm data are attested-only.** Neither the Bureau of Labor Statistics nor the National Hurricane Center posts a hash.
+- **Weather, jobs and storm data are attested-only.** None of the agencies behind them posts a hash.
 - **Next:** independent attestors, a council instead of one admin for disputes, and zkTLS proofs for agencies that don't post hashes.
 
 Every check the contract makes, and what each party can and can't do: [docs/TRUST_MODEL.md](docs/TRUST_MODEL.md).
@@ -227,11 +239,11 @@ Without a network, `pnpm verify:fixtures` hashes and extracts all 16 BEA PDFs, a
 
 The web explorer is live at **https://bilgin-kocak.github.io/first-print/**, built from `main`, and runs locally with `pnpm web`:
 
-| Ask the live oracle under four rules | Bet on a number that isn't out yet |
+| Ask the live oracle under four rules | Bet on tomorrow's high in New York |
 |---|---|
-| [![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)](https://bilgin-kocak.github.io/first-print/#try) | [![Two markets on the December 2026 jobs figure, one on the first print and one on the first revision](docs/screenshots/next.png)](https://bilgin-kocak.github.io/first-print/#next) |
+| [![One question asked of the live oracle under four settlement rules](docs/screenshots/try.png)](https://bilgin-kocak.github.io/first-print/#try) | [![Two markets on New York's high on December 28, 2026, one on the evening report and one on the next morning's](docs/screenshots/weather.png)](https://bilgin-kocak.github.io/first-print/#weather) |
 | **Try to cheat the live contracts.** Each refusal is the contract's own, and you can put it on the ledger. | **Check any version yourself.** The browser hashes BEA's PDF and compares it with the memo on mainnet. |
-| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) | [![Q3 2026 versions, each with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
+| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) | [![Growth in Q3 2026: 3.4% in the first print and 4.3% in the second estimate, each version with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
 
 [Opening a market](https://bilgin-kocak.github.io/first-print/#open) or [seeing cover pay out](https://bilgin-kocak.github.io/first-print/#cover) yourself takes about a minute: the page makes two throwaway accounts, one for each side, and the contract settles and pays. No wallet is needed for any of this.
 
@@ -296,7 +308,25 @@ The same run tried to cheat, and the network ran each of these calls for real:
 
 ### Live markets
 
-Market 0 opened two days before BEA's third estimate of Q3 2026. The [watcher's log](docs/LIVE_CAPTURE.md) shows how it goes. The other four opened on Dec 24, 2026, before the figures they ask about were out. Until the time in the table, **[anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next)** from a browser. Each question has two markets, one on the first print and one on the estimate that follows. The two on growth may end in refunds, because [BEA's PDF is ending](#limitations-and-roadmap):
+**New York's next high.** Two markets a day, and [anyone can bet](https://bilgin-kocak.github.io/first-print/#weather) from a browser until the day begins in New York:
+
+<!-- BEGIN generated:days -->
+
+| New York's day | Question | Betting closes | Evening report | Morning report |
+|---|---|---|---|---|
+| Dec 29, 2026 | Warmer than 46°F? | 2026-12-29 05:00 UTC | not recorded yet | not recorded yet |
+| Dec 28, 2026 | Warmer than 49°F? | 2026-12-28 05:00 UTC | not recorded yet | not recorded yet |
+| Dec 26, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/671a092ea870c464c4b407ef5aadb51a7e1fbb61b002aa21b3fd78717f3ca10a) | [47°F](https://stellar.expert/explorer/testnet/tx/f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f) |
+| Dec 25, 2026 | no market | — | [55°F](https://stellar.expert/explorer/testnet/tx/42f87e9ed00b6863df17383651fc1fd18e5f0c7b081c2470b31dee8fc6578348) | [55°F](https://stellar.expert/explorer/testnet/tx/1a96e78a2811ad3658d7680eb83bab069cf6b462ba210b06f62831defb38e7dc) |
+| Dec 24, 2026 | no market | — | [65°F](https://stellar.expert/explorer/testnet/tx/f5a34aeb084268a52b81bad1c50a465a5f745d393889bd7dce6d1878ea947929) | [65°F](https://stellar.expert/explorer/testnet/tx/48c7b1e0255fbaf23f3d564062089643e97edb18f9fc500ec7362414a400a2d7) |
+| Dec 23, 2026 | no market | — | [62°F](https://stellar.expert/explorer/testnet/tx/bc5b50155fc7687a80534d7a626fb4e1da1d124d248e76c6358265a732a46c00) | [62°F](https://stellar.expert/explorer/testnet/tx/ddc848c730788e60d0175f00d9124a1cb0e63d012a9856d2468603e6e09d815f) |
+| Dec 22, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/59e92dcd9d84330570ff96c3de4c21d753b65fe0d3a94146159352c126920444) | [47°F](https://stellar.expert/explorer/testnet/tx/774c55b04cd407aad2add3c26f90b2722bf1918b15bbfb913d7d15699c64879c) |
+
+An hourly job records the reports, settles the days that are over and opens the next ones until 2027-01-31. A day without a readable report refunds everyone. [Every day so far](docs/DEPLOYMENTS.md#new-yorks-daily-high-attested-only).
+
+<!-- END generated:days -->
+
+**US growth and jobs.** Market 0 opened two days before BEA's third estimate of Q3 2026. The [watcher's log](docs/LIVE_CAPTURE.md) shows how it goes. The other four opened on Dec 24, 2026, before the figures they ask about were out. Until the time in the table, **[anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next)** from a browser. Each question has two markets, one on the first print and one on the estimate that follows. The two on growth may end in refunds, because [BEA's PDF is ending](#limitations-and-roadmap):
 
 <!-- BEGIN generated:open -->
 
@@ -343,10 +373,11 @@ The live market and our contracts in the `pnpm demo` run can be checked the same
 
 ## Who it's for
 
-- **Prediction markets** on official statistics, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which estimate counts. They come first: [dozens are being built for Stellar](docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them), and [another author's market](docs/EXAMPLES.md#a-market-built-for-token-prices) settled on First Print's price feed without a change to its code.
+- **Weather markets.** They come first, because they pay every day on a number that is given twice and sometimes corrected later. A bettor sees which report counts before betting. A market builder gets both reports on chain, and asks for one with one call: `resolve(NYC_HIGH_TEMP_F, 20261229, Label(MORNING))`. New York is the first city.
+- **Prediction markets** on official statistics, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which estimate counts. [Dozens are being built for Stellar](docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them), and [another author's market](docs/EXAMPLES.md#a-market-built-for-token-prices) settled on First Print's price feed without a change to its code.
 - **People on the wrong side of a revision.** Kalshi pays on the first figure. Someone who needs the final one can buy [cover](docs/EXAMPLES.md#cover-against-a-revision), which pays if a later figure changes the answer.
 - **Notes and swaps linked to growth or inflation.** [The note](docs/EXAMPLES.md#a-gdp-linked-note) and [the swap](docs/EXAMPLES.md#a-swap-on-the-revision) carry the version in their terms.
-- **Parametric insurance.** A storm's pressure at landfall is estimated twice too.
+- **Parametric insurance**, which pays by a measured number without a claim. A storm's pressure at landfall is estimated twice too.
 - **Contracts with a price adjustment clause.** The US statistics agency tells their writers to [name the version](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) of the price index they follow. First Print has no producer price series yet.
 - **Tokenized funds** that need a trail from an agency's document to the value on chain. A fund of US inflation-protected bonds is [already a token on Stellar mainnet](docs/EVIDENCE.md#the-rule-is-usually-a-sentence).
 

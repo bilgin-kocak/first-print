@@ -24,6 +24,8 @@ describe("formatting", () => {
     expect(formatValue("US_REAL_GDP_SAAR", "43")).toBe("4.3%");
     expect(formatValue("US_REAL_GDP_SAAR", "-3")).toBe("-0.3%");
     expect(formatValue("US_PAYEMS_CHG", "-13")).toBe("-13K");
+    expect(formatValue("NYC_HIGH_TEMP_F", "-3")).toBe("-3°F");
+    expect(formatValue("NHC_LANDFALL_MB", "920")).toBe("920 mb");
     expect(() => formatValue("NOPE", "1")).toThrow(/unknown series/);
   });
 

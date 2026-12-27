@@ -6,6 +6,9 @@ The code of the oracle and of the market is the same since the live ones were de
 
 ## December 27, 2026
 
+- **New York's daily high:** two new series on the live oracle, the high temperature of New York and of Houston, with the evening's report, the next morning's and a corrected figure (attested-only). Every day two markets open on New York's next high, one on each report. An hourly job records the reports and settles them.
+- **Site:** opens with a high that was corrected after the bets on it had been paid, and lets you bet on tomorrow's. The example on US growth stands with its versions.
+- **Evidence:** how much is bet on the weather, how often a day's official high changed, and what Kalshi had paid on the days it did.
 - **Revision cover:** a new contract, [`examples/cover`](examples/cover/src/lib.rs). Pay a price now, and it pays you in full if a later official figure changes an answer that was already paid. `pnpm demo` sells and settles one, and so did the live deployment.
 - **Site:** pick a question that Kalshi has settled on US jobs or growth, see how close it was and how often such an answer changed, and buy cover on it on testnet.
 - **Cover on a figure that isn't revised yet:** the live deployment sells cover on "Did the US add jobs in November 2026?" until January 8, 2027. The hourly job records the two revisions and settles it.
