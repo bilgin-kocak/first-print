@@ -60,7 +60,8 @@ export function Build({ deployment }: { deployment?: Deployment }) {
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
             your Soroban contract and make one call. This is how a{" "}
             <a href="#note">GDP-linked note</a> works out its coupon, and the highlighted line is
-            that call.
+            that call. A weather market asks the same way for the next morning’s report:{" "}
+            <code>resolve(NYC_HIGH_TEMP_F, 20261229, Label(MORNING))</code>
           </p>
           <p>
             <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, does it too.{" "}

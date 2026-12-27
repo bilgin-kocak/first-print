@@ -1,9 +1,10 @@
 import type { Market, Side } from "@first-print/bindings/market";
 import type { Deeds } from "../deeds";
-import { utc, xlm } from "../format";
+import type { Figure } from "../figures";
+import { oneLine, utc, xlm } from "../format";
 import { BET, about, chance, holding, owed, pays, type Contest } from "../next";
 import type { Seen } from "../pools";
-import { verdictOf } from "../question";
+import { settledOn, verdictOf } from "../question";
 import { Button, Ext, Stamp, useHandover } from "./ui";
 
 /** Both pools as one bar. */
@@ -22,23 +23,25 @@ function Odds({ market }: { market?: Market }) {
 
 /** One of the two markets: its odds, what the visitor can do in it now, and what became of that. */
 export function ContestRow({
-  contest: { record, version, releasedAt },
+  contest: { record, version, releasedAt, about: roughly },
+  figure,
   seen,
   user,
   open,
-  out,
+  due,
   slope,
   deeds,
   href,
 }: {
   contest: Contest;
+  figure: Figure;
   seen: Seen;
   /** The visitor's account. */
   user?: string;
   /** Whether it still takes bets. */
   open: boolean;
-  /** Whether the figure's release time has passed. */
-  out: boolean;
+  /** Whether it can be settled by now, if all went as usual. */
+  due: boolean;
   /** Whether a line leads from its bar to the one below. */
   slope: boolean;
   deeds: Deeds;
@@ -51,7 +54,8 @@ export function ContestRow({
   const { work } = deeds;
   const busy = work !== undefined;
   const is = market && verdictOf(market);
-  const due = market && position ? owed(market, position) : 0n;
+  const won = market && position ? owed(market, position) : 0n;
+  const on = market && settledOn(market);
   const said = deeds.said[record.id];
   const last = said?.late?.(own) ?? said;
   const mine = last?.enough?.(own) ? "" : holding(position, market);
@@ -67,18 +71,22 @@ export function ContestRow({
     <article className="next-row" aria-label={`${version}, market ${record.id}`} {...around}>
       <div className="next-name">
         <h3>{version}</h3>
-        <p className="quiet">Out {utc(releasedAt)}</p>
+        <p className="quiet">
+          {on
+            ? `Settled on ${oneLine(figure.value(on[0]))}, out ${utc(on[2])}`
+            : `Out ${roughly ? "about " : ""}${utc(releasedAt)}`}
+        </p>
       </div>
       {open ? side("Yes") : <Stamp is={is} failed={seen.failed} />}
       <Odds market={market} />
       {open ? (
         side("No")
-      ) : due > 0n && said?.did !== "collect" ? (
+      ) : won > 0n && said?.did !== "collect" ? (
         <Button className="button next-bet" off={busy} onClick={() => deeds.collect(record.id)}>
           <strong>Collect</strong>
-          <span>{about(due)} XLM</span>
+          <span>{about(won)} XLM</span>
         </Button>
-      ) : is === "WAIT" && out && said?.did !== "settle" ? (
+      ) : is === "WAIT" && due && said?.did !== "settle" ? (
         <Button
           className="button button-line next-bet"
           off={busy}

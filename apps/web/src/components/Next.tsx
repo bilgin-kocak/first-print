@@ -1,29 +1,19 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { explorer } from "../config";
+import { useMemo, useRef, useState } from "react";
 import { PAYEMS, type Deployment } from "../data";
-import { useDeeds } from "../deeds";
 import { monthDay, span, utc, xlm } from "../format";
 import { marketChain, type MarketChain } from "../market-chain";
-import { chance, fromVisitors, gap, nextPairs, startWith, type Pair } from "../next";
-import { usePools } from "../pools";
-import { useTestAccount } from "../test-account";
-import { AccountNote } from "./AccountNote";
-import { ContestRow } from "./ContestRow";
+import { nextPairs, startWith, type Pair } from "../next";
+import { Board, type Standing } from "./Board";
 import { Ext, Section, Segments } from "./ui";
 
-/**
- * What to know before betting. `visitors` is what they have staked, and `settled` how many of the
- * two markets have an outcome.
- */
+/** What to know before betting. */
 function NextFacts({
   pair,
   visitors,
   settled,
   now,
-}: {
+}: Standing & {
   pair: Pair;
-  visitors: bigint;
-  settled: number;
   now: number;
 }) {
   const { note } = pair.figure;
@@ -37,6 +27,9 @@ function NextFacts({
             : "Betting is closed"}
         </strong>{" "}
         {utc(pair.closesAt)}, a minute before the first print.
+        {now >= pair.closesAt &&
+          settled < 2 &&
+          " Once a version is final on the oracle, anyone can settle its market."}
       </li>
       <li>
         <strong>Winners share the pool</strong> Every later bet changes what yours pays. Each market
@@ -77,32 +70,17 @@ export function Next({
 }) {
   const now = Number(clock);
   const pairs = useMemo(() => (deployment ? nextPairs(deployment) : []), [deployment]);
-  const chain = useMemo(
-    () => (deployment && pairs.length ? chainFor(deployment) : undefined),
-    [deployment, pairs, chainFor],
-  );
   const [picked, setPicked] = useState(() => pairs[startWith(pairs, now)]?.figure);
   const pair = pairs.find((p) => p.figure === picked) ?? pairs[0];
   const box = useRef<HTMLElement>(null);
-  const visitor = useTestAccount();
-  const { seen, look } = usePools(chain, pair, visitor.user, box);
-  const deeds = useDeeds(chain, visitor, look);
   if (!deployment || !pair) return null;
-
-  const ex = explorer(deployment);
   const anyOpen = pairs.some((p) => now < p.closesAt);
-  const [first, later] = pair.contests;
-  const markets = pair.contests.map((c) => seen[c.record.id]?.market);
-  const settled = markets.filter((m) => m && m.state.tag !== "Open").length;
-  const [onFirst, onLater] = markets;
-  /** YES in both markets, in percent, once the contract has given both. */
-  const odds = onFirst && onLater ? ([chance(onFirst), chance(onLater)] as const) : undefined;
 
   return (
     <Section
       id="next"
       title={
-        anyOpen ? "Now bet on a number that isn’t out yet" : "One number, a market on each version"
+        anyOpen ? "Bet on the next jobs and GDP figures" : "One number, a market on each version"
       }
       say={
         <>
@@ -111,7 +89,7 @@ export function Next({
           first version only. Here each version has its own market, on {deployment.network}.{" "}
           {anyOpen
             ? "You don’t need a wallet: your first bet makes a test account in this browser."
-            : `Betting has closed.${settled < 2 ? " Once a version is final on the oracle, anyone can settle its market." : ""}`}
+            : "Betting has closed."}
         </>
       }
       ref={box}
@@ -123,35 +101,16 @@ export function Next({
         name={(p) => `${p.figure.name}, ${monthDay(p.contests[0].releasedAt)}`}
         onChoose={(p) => setPicked(p.figure)}
       />
-      <p className="question">{pair.question}</p>
-
-      <div
-        className="next-board"
-        style={odds && ({ "--first": `${odds[0]}%`, "--later": `${odds[1]}%` } as CSSProperties)}
+      <Board
+        deployment={deployment}
+        pair={pair}
+        now={now}
+        part="next"
+        chainFor={chainFor}
+        box={box}
       >
-        {pair.contests.map((c) => (
-          <ContestRow
-            key={c.record.id}
-            contest={c}
-            seen={seen[c.record.id] ?? {}}
-            user={visitor.user}
-            open={now < pair.closesAt}
-            out={now * 1000 >= Date.parse(c.releasedAt)}
-            slope={odds !== undefined && c === first}
-            deeds={deeds}
-            href={ex.tx}
-          />
-        ))}
-      </div>
-      <p className="next-gap">
-        {odds
-          ? settled === 0 && gap(odds[0], odds[1], later.version)
-          : pair.contests.some((c) => seen[c.record.id]?.failed)
-            ? ""
-            : "Reading the odds from the two markets…"}
-      </p>
-      <NextFacts pair={pair} visitors={fromVisitors(pair, seen)} settled={settled} now={now} />
-      {visitor.account && <AccountNote part="next" account={visitor.account} href={ex.account} />}
+        {(standing) => <NextFacts pair={pair} now={now} {...standing} />}
+      </Board>
     </Section>
   );
 }

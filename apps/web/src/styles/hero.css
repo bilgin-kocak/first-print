@@ -1,4 +1,7 @@
-/* The opening, and the demo video that plays over the page: Hero.tsx, Watch.tsx. */
+/*
+ * The opening, the demo video that plays over the page, and two figures side by side: Hero.tsx,
+ * Watch.tsx, Prints.tsx.
+ */
 
 .hero {
   /*
@@ -190,18 +193,6 @@ h1 {
   font-weight: 480;
 }
 
-.hero-also {
-  display: grid;
-  gap: 8px;
-  max-width: 96ch;
-  margin-top: 26px;
-  color: var(--ink-2);
-}
-
-.hero-also strong {
-  color: var(--ink);
-}
-
 /*
  * A figure left of the line answers NO and one right of it YES. The rows are the names, the figures
  * and the answers, so the threshold stands level with the figures.
@@ -277,16 +268,27 @@ h1 {
   letter-spacing: -0.05em;
 }
 
-.print-no .print-value {
+.print .print-value {
   color: var(--red);
 }
 
-.print-yes .print-value {
+.print + .print .print-value {
   color: var(--blue);
 }
 
 .print .stamp {
-  font-size: 26px;
+  font-size: clamp(16px, 1.7vw, 26px);
+}
+
+/* The same pair of figures inside a section. */
+.band .fork {
+  --figure: clamp(48px, 13vw, 168px);
+  --right: max(290px, 2.4 * var(--figure));
+  margin-top: 0;
+}
+
+.tint .prints-line span {
+  background: var(--tint);
 }
 
 @media (prefers-reduced-motion: no-preference) {

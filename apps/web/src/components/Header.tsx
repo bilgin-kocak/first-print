@@ -1,6 +1,6 @@
 import { REPO_URL } from "../config";
 
-export function Header({ betting }: { betting?: "open" | "closed" }) {
+export function Header({ weather, betting }: { weather?: boolean; betting?: "open" | "closed" }) {
   return (
     <header className="top" id="top">
       <div className="wrap topbar">
@@ -9,19 +9,21 @@ export function Header({ betting }: { betting?: "open" | "closed" }) {
           First Print
         </a>
         <nav aria-label="Sections">
-          <a className="wide-only" href="#often">
-            Cover
+          {weather && (
+            <a className="wide-only" href="#weather">
+              Weather
+            </a>
+          )}
+          <a className="wide-only" href="#timeline">
+            Growth
           </a>
           {betting && (
             <a className="wide-only" href="#next">
-              {betting === "open" ? "Open markets" : "Markets"}
+              {betting === "open" ? "Next figures" : "Markets"}
             </a>
           )}
           <a className="wide-only" href="#cases">
             Who needs it
-          </a>
-          <a className="wide-only" href="#timeline">
-            Proof
           </a>
           <a className="wide-only" href="#build">
             Developers

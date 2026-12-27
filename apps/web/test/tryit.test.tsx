@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OracleAnswer, Side, State } from "@first-print/bindings/market";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { settledOutcome } from "@first-print/chain/records";
-import { Hero } from "../src/components/Hero";
 import { flags } from "../src/components/Scale";
 import { TryIt } from "../src/components/TryIt";
 import {
@@ -20,7 +19,6 @@ import { Stamp } from "../src/components/ui";
 import {
   askablePeriods,
   endOfDay,
-  headline,
   holds,
   knownValues,
   opening,
@@ -170,91 +168,6 @@ describe("question", () => {
 
   it("writes a jobs threshold as a number of jobs", () => {
     expect([0, 100, -50].map(JOBS.threshold)).toEqual(["0", "100,000", "−50,000"]);
-  });
-});
-
-describe("Hero", () => {
-  it("opens with the two official answers and the transactions behind them", () => {
-    render(<Hero deployments={DEPLOYMENTS} />);
-    const fork = screen.getByRole("group", { name: "One question, two official answers" });
-    expect(within(fork).getByText("3.4%").nextElementSibling?.textContent).toBe("NO");
-    expect(within(fork).getByText("4.3%").nextElementSibling?.textContent).toBe("YES");
-    const demo = DEPLOYMENTS.find((d) => d.kind === "demo")!;
-    for (const side of headline())
-      expect(demo.markets.map((m) => m.settle?.tx)).toContain(side.settleTx);
-  });
-
-  it("stands the lower figure left of the question's threshold and the higher one right of it", () => {
-    const { container } = render(<Hero deployments={DEPLOYMENTS} />);
-    expect(container.querySelector(".fork-question")!.textContent).toBe(
-      "Was Q3 2026 real GDP growth above 4.0%?",
-    );
-    expect(container.querySelector(".prints-line")!.textContent).toBe("4.0%");
-    expect([...container.querySelectorAll(".print")].map((p) => p.className)).toEqual([
-      "print print-no",
-      "print print-yes",
-    ]);
-    expect([...container.querySelectorAll(".print-value")].map((p) => p.textContent)).toEqual([
-      "3.4%",
-      "4.3%",
-    ]);
-  });
-
-  it("says how often the version decides and how much already names one, each with a link to its story", () => {
-    const { container } = render(<Hero deployments={[]} />);
-    const stakes = [...container.querySelectorAll<HTMLElement>(".stakes li")];
-    expect(stakes.map((li) => li.textContent)).toEqual([
-      "30 of 44 US jobs reports were followed by a figure that changes an answer Kalshi had already paid. See how close it was and buy cover.",
-      "$3.8 billion was traded on Polymarket events of the past year whose rules say if a later correction counts. They pay out on chain.",
-      "$2.19 trillion of US inflation-protected bonds say which version they pay on, in a sentence of their terms.",
-    ]);
-    expect(stakes.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual([
-      "#often",
-      "#rules",
-      "#rules",
-    ]);
-  });
-
-  it("says on the first screen that this is a testnet, and that its two markets are our own tests", () => {
-    render(<Hero deployments={DEPLOYMENTS} />);
-    expect(screen.getByText(/Runs on Stellar testnet/)).toBeTruthy();
-    expect(
-      screen.getAllByRole("link", { name: /market settled/i }).map((a) => a.textContent),
-    ).toEqual(["Test market settled NO", "Test market settled YES"]);
-  });
-
-  it("answers why a price feed won't do, and gives the command that checks a figure from public data", () => {
-    render(<Hero deployments={DEPLOYMENTS} />);
-    const feed = screen.getByText("Why not a price feed?").parentElement!;
-    expect(feed.textContent).toContain("doesn’t say which estimate that is");
-    expect(within(feed).getByRole("link").getAttribute("href")).toBe("#feed");
-    const check = screen.getByText("Check it yourself,").parentElement!;
-    expect(within(check).getByText("pnpm fp verify 2026-11-25")).toBeTruthy();
-    expect(
-      within(check)
-        .getAllByRole("link")
-        .map((a) => a.getAttribute("href")),
-    ).toEqual(["#timeline"]);
-  });
-
-  it("leads to the cover while that is on sale, then to the open markets", () => {
-    const offers = () =>
-      screen
-        .getAllByRole("link")
-        .map((a) => a.getAttribute("href"))
-        .filter((href) => href === "#cover-next" || href === "#next");
-    const { rerender } = render(<Hero deployments={DEPLOYMENTS} betting="open" covering />);
-    expect(offers()).toEqual(["#cover-next"]);
-    rerender(<Hero deployments={DEPLOYMENTS} betting="open" />);
-    expect(offers()).toEqual(["#next"]);
-    rerender(<Hero deployments={DEPLOYMENTS} betting="closed" />);
-    expect(offers()).toEqual([]);
-  });
-
-  it("claims no settlement when the build has no demo run", () => {
-    render(<Hero deployments={[]} />);
-    expect(screen.queryByText(/settled/)).toBeNull();
-    expect(screen.getByText("4.3%")).toBeTruthy();
   });
 });
 

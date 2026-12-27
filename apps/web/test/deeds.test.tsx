@@ -20,7 +20,12 @@ const open: State = { tag: "Open", values: undefined };
 const yesWon = { tag: "Resolved", values: [{ tag: "Yes", values: undefined }] } as unknown as State;
 /** A market with our two stakes and what visitors have added. */
 const pools = (yes = 0n, no = 0n, state: State = open) =>
-  ({ yes_pool: START + yes, no_pool: START + no, state }) as Market;
+  ({
+    yes_pool: START + yes,
+    no_pool: START + no,
+    state,
+    answer: { tag: "NotAsked", values: undefined },
+  }) as Market;
 const has = (yes = 0n, no = 0n, claimed = false): Position => ({ yes, no, claimed });
 
 const [a, b] = [Keypair.random(), Keypair.random()];

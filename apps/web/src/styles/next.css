@@ -1,7 +1,7 @@
-/* The next figures and their bets: Next.tsx. */
+/* A board with two markets, and the bets on it: Board.tsx, Next.tsx and Weather.tsx. */
 
-/* Smaller than in the box above, where the question is what the visitor changes. */
-#next .question {
+/* Smaller than in the question box, where the question is what the visitor changes. */
+:is(#next, #weather) .question {
   margin-block: clamp(22px, 2.6vw, 36px) clamp(20px, 2vw, 28px);
   font-size: clamp(25px, 3vw, 40px);
   letter-spacing: -0.03em;

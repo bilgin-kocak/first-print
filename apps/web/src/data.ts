@@ -100,21 +100,34 @@ const deploymentModules = import.meta.glob<DeploymentFile>("../../../deployments
 /** The daily weather markets run on the live contracts, and only their records are apart. */
 const WEATHER_FILE = "testnet-weather.json";
 
+/** The deployment files with an oracle, the live one first and with the weather's records in it. */
 export function loadDeployments(
   modules: Record<string, DeploymentFile> = deploymentModules,
 ): Deployment[] {
   const order = { live: 0, demo: 1, rehearsal: 2 } as const;
-  return Object.entries(modules)
-    .flatMap(([path, d]) =>
-      d.contracts?.oracle && !path.endsWith(`/${WEATHER_FILE}`)
-        ? [
-            {
-              ...d,
-              contracts: { ...d.contracts, oracle: d.contracts.oracle },
-              file: path.split("/").pop() ?? path,
-            },
-          ]
-        : [],
+  const all = Object.entries(modules).flatMap(([path, d]) =>
+    d.contracts?.oracle
+      ? [
+          {
+            ...d,
+            contracts: { ...d.contracts, oracle: d.contracts.oracle },
+            file: path.split("/").pop() ?? path,
+          },
+        ]
+      : [],
+  );
+  const weather = all.find((d) => d.file === WEATHER_FILE);
+  return all
+    .filter((d) => d !== weather)
+    .map((d) =>
+      weather && weather.contracts.oracle.id === d.contracts.oracle.id
+        ? {
+            ...d,
+            vintages: [...d.vintages, ...weather.vintages],
+            markets: [...d.markets, ...weather.markets],
+            forecasts: weather.forecasts,
+          }
+        : d,
     )
     .sort((a, b) => order[a.kind] - order[b.kind] || a.file.localeCompare(b.file));
 }
@@ -128,6 +141,8 @@ export const GDP_2025Q3 = SERIES.US_GDP_2025Q3;
 export const PRICES = SERIES.US_PCE_PRICES_SAAR;
 export const PAYEMS = SERIES.US_PAYEMS_CHG;
 export const STORMS = SERIES.NHC_LANDFALL_MB;
+export const HOUSTON = SERIES.HOU_HIGH_TEMP_F;
+export const NEW_YORK = SERIES.NYC_HIGH_TEMP_F;
 /** The one payroll month in the fixtures: June 2025. */
 export const PAYEMS_PERIOD = 202506;
 

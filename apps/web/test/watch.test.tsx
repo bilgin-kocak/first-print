@@ -19,7 +19,7 @@ beforeEach(() => {
       this.dispatchEvent(new Event("close"));
     },
   });
-  render(<Hero deployments={[]} />);
+  render(<Hero />);
 });
 afterEach(cleanup);
 

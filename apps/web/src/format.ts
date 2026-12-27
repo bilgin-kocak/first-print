@@ -76,6 +76,9 @@ const LABEL_NAMES: Record<string, string> = {
   BENCH: "Benchmark revision",
   UPDATE: "Landfall bulletin",
   REPORT: "Final report",
+  EVENING: "Evening report",
+  MORNING: "Morning report",
+  CORRECTED: "Corrected figure",
 };
 
 /** "SECOND" → "Second estimate". A label without a name stands for itself. */

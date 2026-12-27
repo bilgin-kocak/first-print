@@ -10,14 +10,14 @@ const accountOf = (secret: string) =>
   StrKey.isValidEd25519SecretSeed(secret) ? Keypair.fromSecret(secret) : undefined;
 
 /** The parts of the page that use the account. */
-export type AccountPart = "next" | "cover-next";
+export type AccountPart = "next" | "cover-next" | "weather";
 
 /** Whether an address links to an account. */
 export const linksAccount = (hash: string) => hash.startsWith(LINK);
 
 /** Where on the page such a link leads. */
 export const accountPart = (hash: string): AccountPart =>
-  hash.endsWith("/cover-next") ? "cover-next" : "next";
+  (["cover-next", "weather"] as const).find((part) => hash.endsWith(`/${part}`)) ?? "next";
 
 /** A browser can refuse to store anything. Then the account lasts as long as the tab. */
 function storage<T>(run: (s: Storage) => T): T | undefined {

@@ -1,10 +1,11 @@
 /** The official figures a visitor can ask the oracle about, and how each one is written. */
-import { SERIES } from "@first-print/core";
-import { GDP, PAYEMS, PRICES, STORMS, stormOf } from "./data";
+import { SERIES, formatPeriod } from "@first-print/core";
+import { GDP, HOUSTON, NEW_YORK, PAYEMS, PRICES, STORMS, stormOf } from "./data";
 import { jobs, monthName, periodName, scaled } from "./format";
 
 export interface Figure {
-  series: typeof GDP | typeof PRICES | typeof PAYEMS | typeof STORMS;
+  series:
+    typeof GDP | typeof PRICES | typeof PAYEMS | typeof STORMS | typeof HOUSTON | typeof NEW_YORK;
   /** On its button. */
   name: string;
   /** Who publishes it, as the subject of a sentence. */
@@ -98,7 +99,37 @@ export const STORM: Figure = {
   },
 };
 
-export const FIGURES: readonly Figure[] = [GDP_GROWTH, INFLATION, JOBS, STORM];
+const degrees = (v: number | bigint) => `${String(v).replace("-", "−")}°F`;
+
+/** A day's highest temperature in Houston, which was corrected after it had been paid on. */
+export const HEAT: Figure = {
+  series: HOUSTON,
+  name: "Temperature",
+  by: "The US National Weather Service",
+  period: formatPeriod,
+  ask: (p) => `Was Houston’s high on ${formatPeriod(p)}`,
+  value: degrees,
+  threshold: degrees,
+  short: { EVENING: "Evening", MORNING: "Morning", CORRECTED: "Corrected" },
+  step: 1,
+  room: 3,
+  note: {
+    lead: "Weather is attested-only",
+    text: "The weather service posts no hash of its reports. Kalshi paid on the 99°F of the morning report, as its rules say. The month’s table has had 95°F since July 13.",
+  },
+};
+
+/** The same in New York, on every day: Weather.tsx. */
+export const TOMORROW: Figure = {
+  ...HEAT,
+  series: NEW_YORK,
+  ask: (p) => `Was New York’s high on ${formatPeriod(p)}`,
+  short: { EVENING: "Evening", MORNING: "Morning", CORRECTED: "Corrected" },
+  note: undefined,
+};
+
+/** What a visitor can ask about in the question box. */
+export const FIGURES: readonly Figure[] = [HEAT, GDP_GROWTH, INFLATION, JOBS, STORM];
 
 /** A value of any series, written in its unit. */
 export function inUnits(series: string, value: bigint): string {

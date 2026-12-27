@@ -1,0 +1,92 @@
+/* New York's next days and the days before: Weather.tsx. Its board is the one in next.css. */
+
+.days {
+  min-width: 0;
+  margin-top: clamp(40px, 4.4vw, 64px);
+}
+
+.days caption {
+  margin-bottom: 8px;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+
+.days th,
+.days td {
+  vertical-align: middle;
+}
+
+.days tbody th {
+  color: var(--ink);
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.days td {
+  font-size: 17px;
+}
+
+.days .stamp {
+  font-size: 15px;
+}
+
+.day-figure {
+  display: inline-block;
+  min-width: 4.2em;
+  font-weight: 680;
+}
+
+.days td.day-check {
+  width: 34%;
+  white-space: normal;
+}
+
+.day-check span:not(:empty) {
+  display: block;
+  margin-top: 6px;
+}
+
+/* On a phone each day is a small card. */
+@media (max-width: 680px) {
+  .days,
+  .days tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .days caption {
+    display: block;
+  }
+
+  .days thead {
+    display: none;
+  }
+
+  .days tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .days tbody th,
+  .days td {
+    padding: 0;
+    border: 0;
+  }
+
+  .days td[data-label$="report"]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+
+  .days td.day-check {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+}

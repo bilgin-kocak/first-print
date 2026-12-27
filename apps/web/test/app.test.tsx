@@ -18,6 +18,7 @@ const parts = vi.hoisted(() => {
   return { renders, broken, part };
 });
 vi.mock("../src/components/Hero", () => parts.part("Hero"));
+vi.mock("../src/components/Weather", () => parts.part("Weather"));
 vi.mock("../src/components/TryIt", () => parts.part("TryIt"));
 vi.mock("../src/components/Often", () => parts.part("Often"));
 vi.mock("../src/components/Cases", () => parts.part("Cases"));
@@ -55,7 +56,9 @@ describe("the page's clock", () => {
       vi.advanceTimersByTime(5_000);
     });
     const again = Object.keys(first).filter((name) => parts.renders[name] !== first[name]);
-    expect(again).toEqual(expect.arrayContaining(["Next", "Timeline", "Markets", "Payrolls"]));
+    expect(again).toEqual(
+      expect.arrayContaining(["Weather", "Next", "Timeline", "Markets", "Payrolls"]),
+    );
     for (const long of ["Hero", "Often", "Cases", "Notes", "Feed", "OnChain"])
       expect(again).not.toContain(long);
   });
@@ -65,6 +68,7 @@ describe("a part that can't be rendered", () => {
   const sentence = "This part of the page couldn’t be shown.";
 
   it.each([
+    ["Weather", "weather"],
     ["TryIt", "try"],
     ["Often", "often"],
     ["Cases", "cases"],
@@ -86,6 +90,7 @@ describe("a part that can't be rendered", () => {
         : [name];
     for (const other of [
       "Hero",
+      "Weather",
       "TryIt",
       "Often",
       "Cases",

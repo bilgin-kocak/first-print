@@ -94,17 +94,10 @@ function fakeChain(over: (c: CoverChain) => Partial<CoverChain> = () => ({})) {
 }
 
 const offer = standing(deployment)!;
-const onSoldOut = vi.fn<(soldOut: boolean) => void>();
 const show = (chain: CoverChain, now = CLOSE - 86_400 * 3, d = deployment) => {
   const chainFor = () => chain;
   const at = (now: number) => (
-    <StandingCover
-      deployment={d}
-      standing={standing(d)!}
-      onSoldOut={onSoldOut}
-      now={now}
-      chainFor={chainFor}
-    />
+    <StandingCover deployment={d} standing={standing(d)!} now={now} chainFor={chainFor} />
   );
   const view = render(at(now));
   return { at: (now: number) => view.rerender(at(now)) };
@@ -239,7 +232,6 @@ describe("StandingCover", () => {
     early.state.outcome = "Changed";
     show(early.chain);
     await waitFor(() => expect(screen.queryByRole("button", { name: BUY })).toBeNull());
-    expect(onSoldOut).toHaveBeenLastCalledWith(false);
   });
 
   it("says when all of it is sold, and has nothing to press until a revision is out", async () => {
@@ -252,7 +244,6 @@ describe("StandingCover", () => {
       ),
     );
     expect(screen.queryByRole("button")).toBeNull();
-    expect(onSoldOut).toHaveBeenLastCalledWith(true);
     page.at(REVISED);
     expect(screen.getByRole("button", { name: "Settle it, as anyone can" })).toBeTruthy();
   });

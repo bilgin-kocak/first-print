@@ -53,8 +53,15 @@
 
   .prints {
     grid-template-rows: repeat(4, auto);
-    grid-template-columns: auto minmax(20px, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
     row-gap: 6px;
+  }
+
+  /* "Kalshi paid 99° to 100°" takes two lines here. */
+  .print .stamp {
+    text-align: left;
+    text-wrap: balance;
+    white-space: normal;
   }
 
   .prints-line span {

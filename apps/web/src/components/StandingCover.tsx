@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { COVER } from "../buy-cover";
 import { useNow } from "../clock";
 import { explorer } from "../config";
@@ -51,14 +51,11 @@ function Vouched({ deployment: d }: { deployment: Deployment }) {
 export function StandingCover({
   deployment,
   standing,
-  onSoldOut,
   now: fixed,
   chainFor = coverChain,
 }: {
   deployment: Deployment;
   standing: Standing;
-  /** Tells the page whether anything is left to buy. */
-  onSoldOut?: (soldOut: boolean) => void;
   /** Tests stop the clock and pass a cover contract in memory. */
   now?: number;
   chainFor?: (d: Deployment) => CoverChain;
@@ -78,7 +75,6 @@ export function StandingCover({
   const soldOut = offer !== undefined && BigInt(record.limit) - offer.sold < COVER;
   const selling =
     now < record.sales_close_at && !soldOut && (!offer || offer.outcome.tag === "Open");
-  useEffect(() => onSoldOut?.(soldOut), [onSoldOut, soldOut]);
   const price = xlm((COVER * BigInt(record.price_bps)) / 10_000n);
   const [next, last] = [revisions[0]!, revisions.at(-1)!];
   const isOut = (r: Standing["revisions"][number]) => Date.parse(r.releasedAt) <= now * 1000;

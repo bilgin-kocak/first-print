@@ -1,11 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Market, Position, Side, State } from "@first-print/bindings/market";
+import type { Market, State } from "@first-print/bindings/market";
 import { ContractCallError, FriendbotError, TransactionFailedError } from "@first-print/chain/tx";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
 import { Header } from "../src/components/Header";
-import { Hero } from "../src/components/Hero";
 import { Markets } from "../src/components/Markets";
 import { Next } from "../src/components/Next";
 import type { MarketChain } from "../src/market-chain";
@@ -25,60 +24,12 @@ import {
 import { accountLink, keepAccount, openAccount } from "../src/test-account";
 import { noAccount } from "./helpers";
 import { live } from "./live";
+import { START, fakeChain, nobody, resolved, tag } from "./market-contract";
 
 const [jobs, growth] = nextPairs(live) as [
   ReturnType<typeof nextPairs>[number],
   ReturnType<typeof nextPairs>[number],
 ];
-const START = 500_000_000n;
-const tag = <T extends string>(t: T) => ({ tag: t, values: undefined });
-const resolved = (side: Side["tag"]): State => ({ tag: "Resolved", values: [tag(side)] });
-const nobody: Position = { yes: 0n, no: 0n, claimed: false };
-
-/** The market contract in memory. Every market starts with our two stakes. */
-function fakeChain(over: Partial<MarketChain> = {}) {
-  const calls: string[] = [];
-  const markets = new Map<bigint, Market>();
-  const positions = new Map<string, Position>();
-  /** What the oracle has for a market once its figure is final. */
-  const answers = new Map<bigint, State>();
-  const at = (id: bigint) => {
-    if (!markets.has(id))
-      markets.set(id, { yes_pool: START, no_pool: START, state: tag("Open") } as Market);
-    return markets.get(id)!;
-  };
-  const chain = {
-    fund: async (pk: string) => void calls.push(`fund ${pk}`),
-    market: async (id: bigint) => ({ ...at(id) }),
-    position: async (id: bigint, pk: string) => positions.get(`${id}/${pk}`) ?? nobody,
-    bet: async (kp: Keypair, id: bigint, side: Side, amount: bigint) => {
-      const key = `${id}/${kp.publicKey()}`;
-      const p = { ...(positions.get(key) ?? nobody) };
-      const m = at(id);
-      if (side.tag === "Yes") [p.yes, m.yes_pool] = [p.yes + amount, m.yes_pool + amount];
-      else [p.no, m.no_pool] = [p.no + amount, m.no_pool + amount];
-      positions.set(key, p);
-      calls.push(`bet ${id} ${side.tag}`);
-      return `t-bet-${id}`;
-    },
-    settle: async (_kp: Keypair, id: bigint) => {
-      const state = answers.get(id);
-      if (!state) throw new ContractCallError("settle", "NotReady");
-      at(id).state = state;
-      calls.push(`settle ${id}`);
-      return `t-settle-${id}`;
-    },
-    claim: async (kp: Keypair, id: bigint) => {
-      const key = `${id}/${kp.publicKey()}`;
-      const amount = owed(at(id), positions.get(key) ?? nobody);
-      positions.set(key, { ...positions.get(key)!, claimed: true });
-      calls.push(`claim ${id}`);
-      return { amount, tx: `t-claim-${id}` };
-    },
-    ...over,
-  } as unknown as MarketChain;
-  return { chain, calls, markets, answers };
-}
 
 const before = BigInt(jobs.closesAt - 86_400 * 3);
 const after = BigInt(jobs.closesAt + 60);
@@ -181,17 +132,12 @@ describe("the pairs of markets", () => {
       betting(undefined, before),
     ]).toEqual(["open", "closed", undefined, undefined]);
     const links = (state: ReturnType<typeof betting>) => {
-      const { container, unmount } = render(
-        <>
-          <Header betting={state} />
-          <Hero deployments={[]} betting={state} />
-        </>,
-      );
+      const { container, unmount } = render(<Header betting={state} />);
       const said = [...container.querySelectorAll('a[href="#next"]')].map((a) => a.textContent);
       unmount();
       return said;
     };
-    expect(links("open")).toEqual(["Open markets", "Bet on the next number"]);
+    expect(links("open")).toEqual(["Next figures"]);
     expect(links("closed")).toEqual(["Markets"]);
     expect(links(undefined)).toEqual([]);
   });
@@ -381,17 +327,16 @@ describe("Next", () => {
     show(fakeChain().chain, BigInt(jobs.closesAt));
     expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Now bet on a number that isn’t out yet" }),
+      screen.getByRole("heading", { name: "Bet on the next jobs and GDP figures" }),
     ).toBeTruthy();
     cleanup();
     show(fakeChain().chain, BigInt(growth.closesAt));
     expect(
       screen.getByRole("heading", { name: "One number, a market on each version" }),
     ).toBeTruthy();
+    expect(screen.getByText(/Betting has closed\./)).toBeTruthy();
     expect(
-      screen.getByText(
-        /Betting has closed\. Once a version is final on the oracle, anyone can settle its market\./,
-      ),
+      screen.getByText(/Once a version is final on the oracle, anyone can settle its market\./),
     ).toBeTruthy();
     expect(screen.queryByText(/your first bet/)).toBeNull();
     expect(await row("Second estimate").findByText("WAIT")).toBeTruthy();
@@ -416,8 +361,7 @@ describe("Next", () => {
     };
     const f = fakeChain();
     const late = BigInt(growth.closesAt + 86_400 * 40);
-    await f.chain.market(13n);
-    f.markets.set(13n, { yes_pool: START, no_pool: START, state: resolved("Yes") } as Market);
+    f.markets.set(13n, { ...(await f.chain.market(13n)), state: resolved("Yes") });
     const half = await said(f, late, "Jobs, Jan 8", ["YES", "WAIT"]);
     expect(half).not.toMatch(/forecast/);
     expect(half).toMatch(/Once a version is final on the oracle, anyone can settle its market\./);
@@ -425,8 +369,8 @@ describe("Next", () => {
     expect(await said(f, late, "GDP growth, Jan 28", ["WAIT", "WAIT"])).toMatch(
       /These two may refund.*/,
     );
-    f.markets.set(15n, { yes_pool: START, no_pool: START, state: resolved("Yes") } as Market);
-    f.markets.set(16n, { yes_pool: START, no_pool: START, state: tag("Void") } as Market);
+    f.markets.set(15n, { ...(await f.chain.market(15n)), state: resolved("Yes") });
+    f.markets.set(16n, { ...(await f.chain.market(16n)), state: tag("Void") });
     const over = await said(f, late, "GDP growth, Jan 28", ["YES", "VOID"]);
     expect(over).toContain("Betting has closed.");
     expect(over).not.toMatch(/forecast|Once a version is final|may refund/);
@@ -750,11 +694,13 @@ describe("Next", () => {
 
 describe("the words", () => {
   it("measures the gap between the percentages it shows", () => {
-    expect(gap(54.5, 45.4, "First revision")).toMatch(
+    expect(gap(54.5, 45.4, ["First print", "First revision"])).toMatch(
       /^YES stands at 55% on the first print and 45% on the first revision\. With real money, that gap of 10 points would/,
     );
-    expect(gap(51, 50, "Second estimate")).toContain("gap of 1 point would");
-    expect(gap(50.2, 49.8, "First revision")).toMatch(/^Both versions stand at 50% YES/);
+    expect(gap(51, 50, ["First print", "Second estimate"])).toContain("gap of 1 point would");
+    expect(gap(50.2, 49.8, ["First print", "First revision"])).toMatch(
+      /^Both versions stand at 50% YES/,
+    );
   });
 
   it("lists what the account holds", () => {

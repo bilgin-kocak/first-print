@@ -8,7 +8,7 @@ import type { Market, Position, Side } from "@first-print/bindings/market";
 import { payout } from "@first-print/chain/payout";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
 import schedule from "../../../fixtures/schedule/next.json";
-import type { Deployment, MarketRecord } from "./data";
+import { NEW_YORK, type Deployment, type MarketRecord } from "./data";
 import { FIGURES, type Figure } from "./figures";
 import { labelName, xlm } from "./format";
 import { verdictOf } from "./question";
@@ -22,6 +22,10 @@ export interface Contest {
   /** "First print" or the name of the later estimate. */
   version: string;
   releasedAt: string;
+  /** Whether that time is only the usual one. */
+  about?: boolean;
+  /** From when a visitor can settle it, in unix seconds. */
+  settlesFrom: number;
 }
 
 /** One question under two rules. */
@@ -35,6 +39,13 @@ export interface Pair {
   /** Kalshi's market on the same question. Its rule names the first version only. */
   kalshi?: string;
 }
+
+const scheduled = (record: MarketRecord, version: string, releasedAt: string): Contest => ({
+  record,
+  version,
+  releasedAt,
+  settlesFrom: Date.parse(releasedAt) / 1000,
+});
 
 /** The pairs of `d`, by date of the first figure. */
 export function nextPairs(d: Deployment): Pair[] {
@@ -55,12 +66,8 @@ export function nextPairs(d: Deployment): Pair[] {
       question: onFirst.question,
       closesAt: onFirst.betting_closes_at,
       contests: [
-        { record: onFirst, version: "First print", releasedAt: first.released_at },
-        {
-          record: onLater,
-          version: labelName(later.label),
-          releasedAt: later.released_at,
-        },
+        scheduled(onFirst, "First print", first.released_at),
+        scheduled(onLater, labelName(later.label), later.released_at),
       ],
       kalshi: openQuestions.questions.find(
         (q) => Date.parse(q.closes_at) / 1000 === onFirst.betting_closes_at,
@@ -70,10 +77,10 @@ export function nextPairs(d: Deployment): Pair[] {
   return pairs.sort((a, b) => a.closesAt - b.closesAt);
 }
 
-/** The markets of `d` that aren't in one of its pairs. */
+/** The markets of `d` that have no place of their own on the page. */
 export function otherMarkets(d: Deployment): MarketRecord[] {
   const paired = new Set(nextPairs(d).flatMap((p) => p.contests.map((c) => c.record.id)));
-  return d.markets.filter((m) => !paired.has(m.id));
+  return d.markets.filter((m) => !paired.has(m.id) && m.series !== NEW_YORK.id);
 }
 
 /**
@@ -156,11 +163,15 @@ export function holding(p: Position | undefined, m?: Market): string {
 }
 
 /** What the two bars say together, from the percentages as shown. */
-export function gap(first: number, later: number, version: string): string {
+export function gap(
+  first: number,
+  later: number,
+  names: readonly [first: string, later: string],
+): string {
   const [a, b] = [Math.round(first), Math.round(later)];
-  const name = version.toLowerCase();
+  const [one, two] = names.map((n) => n.toLowerCase());
   if (a === b)
     return `Both versions stand at ${a}% YES. With real money, a gap between the bars would be the market’s forecast of the revision.`;
   const points = Math.abs(a - b);
-  return `YES stands at ${a}% on the first print and ${b}% on the ${name}. With real money, that gap of ${points} ${points === 1 ? "point" : "points"} would be the market’s forecast of the revision.`;
+  return `YES stands at ${a}% on the ${one} and ${b}% on the ${two}. With real money, that gap of ${points} ${points === 1 ? "point" : "points"} would be the market’s forecast of the revision.`;
 }

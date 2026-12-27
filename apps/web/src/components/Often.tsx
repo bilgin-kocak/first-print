@@ -222,13 +222,7 @@ function Check({ deployment, reports }: { deployment: Deployment; reports: reado
  * How often the version decides: every question Kalshi has settled on US jobs and growth, next to
  * the estimates that followed.
  */
-export function Often({
-  deployment,
-  onSoldOut,
-}: {
-  deployment?: Deployment;
-  onSoldOut?: (soldOut: boolean) => void;
-}) {
+export function Often({ deployment }: { deployment?: Deployment }) {
   const reports = useMemo(() => (deployment ? coverable(deployment) : []), [deployment]);
   const open = useMemo(
     () => (deployment?.contracts.cover ? standing(deployment) : undefined),
@@ -251,9 +245,7 @@ export function Often({
         </>
       }
     >
-      {deployment && open && (
-        <StandingCover deployment={deployment} standing={open} onSoldOut={onSoldOut} />
-      )}
+      {deployment && open && <StandingCover deployment={deployment} standing={open} />}
       <div className="folds">
         {deployment && reports.length > 0 && (
           <Fold

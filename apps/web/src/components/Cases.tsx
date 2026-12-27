@@ -15,6 +15,7 @@ import { askLink } from "../links";
 import { paidNotes } from "../notes";
 import { askablePeriods } from "../question";
 import { Evidence } from "./Evidence";
+import { Heat } from "./Heat";
 import { Revision } from "./Revision";
 import { Rules } from "./Rules";
 import { Ext, Fold, Section, Stamp } from "./ui";
@@ -248,6 +249,7 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
       </ul>
       <OnStellar />
       <div className="folds">
+        <Heat />
         <Evidence deployments={deployments} />
         <Rules />
         <Revision />
