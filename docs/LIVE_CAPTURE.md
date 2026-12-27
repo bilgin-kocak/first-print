@@ -50,6 +50,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261226T141135Z-watch-51809555542-shift-5.log`](../ops/live/logs/20261226T141135Z-watch-51809555542-shift-5.log) | watch shift 5 | 2026-12-26T14:11:37 | 2026-12-26T19:47:09 | this run's deadline reached; the next run continues |
 | [`20261226T194733Z-watch-51809555542-shift-6.log`](../ops/live/logs/20261226T194733Z-watch-51809555542-shift-6.log) | watch shift 6 | 2026-12-26T19:47:34 | 2026-12-27T01:23:06 | this run's deadline reached; the next run continues |
 | [`20261227T012331Z-watch-51809555542-shift-7.log`](../ops/live/logs/20261227T012331Z-watch-51809555542-shift-7.log) | watch shift 7 | 2026-12-27T01:23:32 | 2026-12-27T06:58:50 | this run's deadline reached; the next run continues |
+| [`20261227T065912Z-watch-51809555542-shift-8.log`](../ops/live/logs/20261227T065912Z-watch-51809555542-shift-8.log) | watch shift 8 | 2026-12-27T06:59:13 | 2026-12-27T11:43:06 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261227T114624Z-cover-52103596810.log`](../ops/live/logs/20261227T114624Z-cover-52103596810.log) | cover | 2026-12-27T11:46:31 | 2026-12-27T11:47:02 | cover june-2025-jobs: bettor-no gets 330000000 stroops in 3184657b43574c40cc05263e68deb0ec2ea6e76e67044ad04acac44d74ffb4a6 |
 
 ## Timeline
@@ -270,6 +271,8 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-27T01:23:32  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-27T06:58:31Z
 2026-12-27T01:23:32  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 33 more until 2026-12-27T06:57:50)
 2026-12-27T06:58:50  this run's deadline reached; the next run continues
+2026-12-27T06:59:13  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-27T12:34:12Z
+2026-12-27T06:59:14  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 28 more until 2026-12-27T11:43:06)
 2026-12-27T11:46:31  cover wasm 7c23f2c03a028318a437624939bc1d7232264ae1b81218f8b3fd878ddae21e84: uploaded in 69b00b8fb1be77992b4290e910ed6659f89c0929b10f130123dddc103fc10c99
 2026-12-27T11:46:37  cover contract CA42G2K5ZAH745VJDZTUMGX5NASWQWHZ72WU747ASTA7Z5IVHQQGNRAU: deployed in 147b4270d2bccb3cc7584dc6c731a3783cc54c517f8cb3cb793e70c998491f1d
 2026-12-27T11:46:42  cover june-2025-jobs: on offer as #0 in 789ffbe81f815edb9046f31d8a81fb74b5066a0cd32fd4195d548aa4485391fe
