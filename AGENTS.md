@@ -71,7 +71,7 @@ Vitest, offline, less than a minute. It covers the extractors on every committed
 
 ```
  Test Files  94 passed (94)
-      Tests  1487 passed (1487)
+      Tests  1492 passed (1492)
 ```
 
 ### `pnpm test:rust`

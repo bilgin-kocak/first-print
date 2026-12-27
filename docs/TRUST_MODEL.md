@@ -83,6 +83,9 @@ The three [example contracts](EXAMPLES.md), [`examples/note`](../examples/note/s
 - `Unavailable` gives the base coupon, a revision of zero, or the price of the cover back. So does `Pending` after `fallback_at`, if somebody makes the call before the estimate becomes `Final`.
 - One swap contract holds every swap. `open` needs both sides' signatures over the same terms, and property tests check that a swap never pays out more or less than was paid into it.
 - One cover contract holds every offer. A buyer trusts the oracle and the terms, not the writer: the writer's money is in the contract before anybody can buy, and property tests check that an offer pays out exactly what was paid into it.
+- The cover contract doesn't look at the oracle when it sells. The writer has to close sales before a figure is out, or a buyer who knows it takes the whole offer.
+- `fallback_at` needs room. Until then the last figure has to be released, posted and final, and a ruling made if it is challenged. After it, either side of a cover can settle while a figure is still pending, and the buyers get the price back instead of the cover. The writer may be the one who challenges, so a buyer should refuse an offer whose deadline is close.
+- The terms of all three name their oracle, and the money waits for its answer. First Print's oracle can't be upgraded or switched off. Another one could stop answering, and then the money would stay in the contract.
 
 ## The price feed
 
