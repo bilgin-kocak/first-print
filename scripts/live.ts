@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Command } from "commander";
-import { DEFAULT_HORIZON, SERIES, isoSeconds, unixSeconds } from "@first-print/core";
+import { DEFAULT_HORIZON, SERIES, STATIONS, isoSeconds, unixSeconds } from "@first-print/core";
 import {
   ACCOUNT_ROLES,
   ContractCallError,
@@ -75,18 +75,11 @@ import {
 } from "./live-state";
 import { SCHEDULE_PATH, loadSchedule, nextMarkets } from "./next-markets";
 import { captureRelease, recordGrowth, recordJobs, type Documents } from "./record-release";
+import { WEATHER_PATH } from "./docs/format";
 import { loadStormIndex } from "./storm-fixtures";
 import { trace } from "./trace";
 import { loadWeatherIndex, readWeather } from "./weather-fixtures";
-import {
-  CITY,
-  WEATHER_PATH,
-  dayMarkets,
-  loadSeason,
-  plannedHigh,
-  weatherFile,
-  weatherPass,
-} from "./weather";
+import { CITY, dayMarkets, loadSeason, plannedHigh, weatherFile, weatherPass } from "./weather";
 
 const root = repoRoot();
 const XLM = 10_000_000n;
@@ -335,15 +328,19 @@ async function cmdNext(o: Opts, schedule: string) {
   for (const spec of specs) await openMarket({ ...ctx, spec });
 }
 
+/** The file that has the records of `series`. */
+const openFor = (o: Opts, series: string): OpsContext =>
+  Object.values(STATIONS).some((s) => s.series === series) ? openWeather(o, WEATHER_PATH) : open(o);
+
 async function cmdSkip(o: Opts, release: VersionKey) {
-  const ctx = open(o);
+  const ctx = openFor(o, release.series);
   for (const figure of figuresToSkip(ctx.file.data, release)) await skipVersion(ctx, figure);
 }
 
 async function cmdRule(o: Opts, figure: VersionKey, ruling: string) {
   if (ruling !== "keep" && ruling !== "void")
     throw new Error(`rule "keep" or "void", not ${JSON.stringify(ruling)}`);
-  await ruleOnChallenge(open(o), figure, ruling === "keep");
+  await ruleOnChallenge(openFor(o, figure.series), figure, ruling === "keep");
 }
 
 async function cmdStatus(o: Opts) {

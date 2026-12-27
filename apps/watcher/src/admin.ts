@@ -80,6 +80,9 @@ export async function ruleOnChallenge(
   const last = vintages.findLast((x) => x.input.label === label);
   if (!last?.challenger) throw new Error(`${versionName(v)}: nobody has challenged it`);
 
+  const record = file.data.vintages.find((x) => isVersion(v)(x) && x.attempt === last.attempt);
+  if (!record) throw new Error(`${versionName(v)} isn't in ${file.path}`);
+
   const { tag } = last.status;
   let tx: TxRecord | undefined;
   if (tag === "Disputed")
@@ -92,8 +95,7 @@ export async function ruleOnChallenge(
     throw new Error(
       `${versionName(v)} was thrown out, but the network has forgotten the transaction, so ${file.path} can't name it`,
     );
-  const record = file.data.vintages.find((x) => isVersion(v)(x) && x.attempt === last.attempt);
-  if (tx && record && !keep) record.voided_tx = tx.hash;
+  if (tx && !keep) record.voided_tx = tx.hash;
   if (tx && !file.data.txs.some((x) => x.hash === tx.hash)) file.record(tx);
   log(`${versionName(v)}: ${keep ? "kept" : "thrown out"} in ${sentIn(tx)}`);
   return tx;

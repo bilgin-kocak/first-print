@@ -130,6 +130,17 @@ describe("ruling on a challenge", () => {
     expect(held.chain.sent).toHaveLength(3);
   });
 
+  it("rules only where it can record the ruling", async () => {
+    await propose();
+    held.chain.challenge(FIRST);
+    const other = run();
+    other.file.data.vintages = [];
+    await expect(ruleOnChallenge(other, FIRST, false)).rejects.toThrow(
+      `US_PAYEMS_CHG 202506 FIRST isn't in ${other.file.path}`,
+    );
+    expect(held.chain.sent).toHaveLength(2);
+  });
+
   it("refuses to invent the ruling that threw a figure out once the network has forgotten it", async () => {
     await propose();
     held.chain.challenge(FIRST);
