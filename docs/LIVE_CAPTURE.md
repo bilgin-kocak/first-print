@@ -53,6 +53,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261227T065912Z-watch-51809555542-shift-8.log`](../ops/live/logs/20261227T065912Z-watch-51809555542-shift-8.log) | watch shift 8 | 2026-12-27T06:59:13 | 2026-12-27T11:43:06 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
 | [`20261227T114624Z-cover-52103596810.log`](../ops/live/logs/20261227T114624Z-cover-52103596810.log) | cover | 2026-12-27T11:46:31 | 2026-12-27T11:47:02 | cover june-2025-jobs: bettor-no gets 330000000 stroops in 3184657b43574c40cc05263e68deb0ec2ea6e76e67044ad04acac44d74ffb4a6 |
 | [`20261227T114812Z-watch-52103851381-shift-1.log`](../ops/live/logs/20261227T114812Z-watch-52103851381-shift-1.log) | watch shift 1 | 2026-12-27T11:48:13 | 2026-12-27T11:58:16 | watching: 0 posting(s) handled since 2026-12-23T00:00:00Z |
+| [`20261227T120651Z-watch-52105959136-shift-1.log`](../ops/live/logs/20261227T120651Z-watch-52105959136-shift-1.log) | watch shift 1 | 2026-12-27T12:06:52 | 2026-12-27T17:42:01 | this run's deadline reached; the next run continues |
 
 ## Timeline
 
@@ -283,4 +284,7 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-27T11:47:02  cover june-2025-jobs: bettor-no gets 330000000 stroops in 3184657b43574c40cc05263e68deb0ec2ea6e76e67044ad04acac44d74ffb4a6
 2026-12-27T11:48:13  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-27T17:23:12Z
 2026-12-27T11:48:13  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 1 more until 2026-12-27T11:58:16)
+2026-12-27T12:06:52  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-27T17:41:51Z
+2026-12-27T12:06:52  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 33 more until 2026-12-27T17:38:00)
+2026-12-27T17:42:01  this run's deadline reached; the next run continues
 ```
