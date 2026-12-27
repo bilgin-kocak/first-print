@@ -65,11 +65,11 @@ export async function pdfTexts(urls: readonly string[]): Promise<Map<string, str
 export const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 
 /**
- * Kalshi's public API counts requests per address. When the budget is spent it says so, and a few
- * seconds later it answers.
+ * Kalshi's public API counts requests per address, and others may share ours. When the budget is
+ * spent it says so, and some seconds later it answers.
  */
 export async function kalshi<T>(path: string): Promise<T> {
-  for (let left = 10; ; left--) {
+  for (let left = 40; ; left--) {
     const args = [
       "-sS",
       "--compressed",

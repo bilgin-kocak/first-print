@@ -21,7 +21,6 @@ import { canWait } from "./due";
 import { marketClosed, type Period } from "./live-state";
 import { pair } from "./next-markets";
 
-export const WEATHER_PATH = "deployments/testnet-weather.json";
 /** The city of the daily markets. */
 export const CITY = STATIONS.NYC;
 

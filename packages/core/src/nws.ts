@@ -35,6 +35,9 @@ export interface Station {
   hoursBehind: number;
 }
 
+/** What a report has to say about where it is from. */
+export type Reporter = Pick<Station, "code" | "office" | "place">;
+
 export const STATIONS = {
   NYC: {
     series: SERIES.NYC_HIGH_TEMP_F.id,
@@ -97,7 +100,7 @@ const stamp = (at: number) => {
 const MINUTES_APART = 10;
 
 /** The day's climate report ("CLINYC"), of the afternoon or of the next morning. */
-export function extractDailyHigh(raw: string, station: Station): DailyHigh {
+export function extractDailyHigh(raw: string, station: Reporter): DailyHigh {
   const text = bulletinText(raw);
   const { code, office, place } = station;
   const sent =
@@ -144,7 +147,7 @@ export function extractDailyHigh(raw: string, station: Station): DailyHigh {
 }
 
 /** The month's table ("CF6NYC"), for a day whose high it corrects. */
-export function extractCorrectedHigh(raw: string, station: Station, period: number): DailyHigh {
+export function extractCorrectedHigh(raw: string, station: Reporter, period: number): DailyHigh {
   const text = bulletinText(raw);
   const { code, office, place } = station;
   const sent =

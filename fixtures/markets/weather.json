@@ -1,0 +1,385 @@
+{
+  "retrieved_at": "2026-12-27T13:55:02Z",
+  "kalshi": {
+    "source_url": "https://api.elections.kalshi.com/trade-api/v2/series?include_volume=true",
+    "series": 710,
+    "contracts": 1470559698
+  },
+  "polymarket": {
+    "source_url": "https://gamma-api.polymarket.com/events?tag_slug=daily-temperature&closed=true&limit=100&order=endDate&ascending=true",
+    "from": "2026-12-01",
+    "to": "2026-12-25",
+    "events": 1935,
+    "volume_usd": 34736916,
+    "with_sentence": 1889,
+    "sentence": "Changes to observations within this market's timeframe will be considered until the first datapoint for the following date has been published, after which any alterations will not be considered."
+  },
+  "highs": {
+    "reports_url": "https://mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py",
+    "record_url": "https://data.rcc-acis.org/StnData",
+    "from": "2025-01-01",
+    "to": "2026-12-25",
+    "days": 14254,
+    "changed_by_morning": 975,
+    "recorded": 14397,
+    "changed_later": 26,
+    "cities": [
+      ["Atlanta", 721, 9, 0],
+      ["Austin", 721, 30, 0],
+      ["Boston", 691, 80, 0],
+      ["Chicago", 721, 112, 0],
+      ["Dallas", 709, 45, 0],
+      ["Denver", 722, 21, 0],
+      ["Houston", 704, 83, 8],
+      ["Las Vegas", 721, 30, 0],
+      ["Los Angeles", 685, 10, 1],
+      ["Miami", 711, 24, 4],
+      ["Minneapolis", 722, 33, 2],
+      ["New Orleans", 720, 91, 2],
+      ["New York", 719, 111, 6],
+      ["Oklahoma City", 699, 43, 0],
+      ["Philadelphia", 717, 61, 0],
+      ["Phoenix", 711, 12, 0],
+      ["San Antonio", 714, 47, 0],
+      ["San Francisco", 717, 36, 0],
+      ["Seattle", 718, 38, 0],
+      ["Washington", 711, 59, 3]
+    ]
+  },
+  "corrected": [
+    {
+      "city": "Houston",
+      "period": 20250126,
+      "evening": 77,
+      "morning": 77,
+      "record": 70,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHHOU-25JAN26&limit=100",
+        "event": "KXHIGHHOU-25JAN26",
+        "contracts": "79482.00",
+        "paid": "71° or above",
+        "record_is_in": "69° to 70°"
+      }
+    },
+    {
+      "city": "Houston",
+      "period": 20250530,
+      "evening": 85,
+      "morning": 92,
+      "record": 86,
+      "kalshi": null
+    },
+    {
+      "city": "Houston",
+      "period": 20260702,
+      "evening": 96,
+      "morning": 96,
+      "record": 92,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTHOU-26JUL02&limit=100",
+        "event": "KXHIGHTHOU-26JUL02",
+        "contracts": "121290.73",
+        "paid": "95° to 96°",
+        "record_is_in": "91° to 92°"
+      }
+    },
+    {
+      "city": "Houston",
+      "period": 20260703,
+      "evening": 98,
+      "morning": 98,
+      "record": 95,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTHOU-26JUL03&limit=100",
+        "event": "KXHIGHTHOU-26JUL03",
+        "contracts": "74496.37",
+        "paid": "97° to 98°",
+        "record_is_in": "95° to 96°"
+      }
+    },
+    {
+      "city": "Houston",
+      "period": 20260704,
+      "evening": 98,
+      "morning": 99,
+      "record": 95,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTHOU-26JUL04&limit=100",
+        "event": "KXHIGHTHOU-26JUL04",
+        "contracts": "70262.00",
+        "paid": "99° to 100°",
+        "record_is_in": "95° to 96°"
+      }
+    },
+    {
+      "city": "Houston",
+      "period": 20260705,
+      "evening": 98,
+      "morning": 98,
+      "record": 96,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTHOU-26JUL05&limit=100",
+        "event": "KXHIGHTHOU-26JUL05",
+        "contracts": "63146.74",
+        "paid": "97° to 98°",
+        "record_is_in": "95° to 96°"
+      }
+    },
+    {
+      "city": "Houston",
+      "period": 20260706,
+      "evening": 98,
+      "morning": 98,
+      "record": 96,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTHOU-26JUL06&limit=100",
+        "event": "KXHIGHTHOU-26JUL06",
+        "contracts": "48422.31",
+        "paid": "97° to 98°",
+        "record_is_in": "95° to 96°"
+      }
+    },
+    {
+      "city": "Houston",
+      "period": 20261204,
+      "evening": 88,
+      "morning": 88,
+      "record": 86,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/markets?event_ticker=KXHIGHTHOU-26DEC04&limit=100",
+        "event": "KXHIGHTHOU-26DEC04",
+        "contracts": "72707.59",
+        "paid": "85° to 86°",
+        "record_is_in": "85° to 86°"
+      }
+    },
+    {
+      "city": "Los Angeles",
+      "period": 20260104,
+      "evening": 62,
+      "morning": 63,
+      "record": 62,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHLAX-26JAN04&limit=100",
+        "event": "KXHIGHLAX-26JAN04",
+        "contracts": "160628.00",
+        "paid": "62° to 63°",
+        "record_is_in": "62° to 63°"
+      }
+    },
+    {
+      "city": "Miami",
+      "period": 20250120,
+      "evening": 71,
+      "morning": 71,
+      "record": 73,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHMIA-25JAN20&limit=100",
+        "event": "KXHIGHMIA-25JAN20",
+        "contracts": "43839.00",
+        "paid": "71° to 72°",
+        "record_is_in": "73° or above"
+      }
+    },
+    {
+      "city": "Miami",
+      "period": 20250121,
+      "evening": 80,
+      "morning": 81,
+      "record": 80,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHMIA-25JAN21&limit=100",
+        "event": "KXHIGHMIA-25JAN21",
+        "contracts": "83389.00",
+        "paid": "79° or above",
+        "record_is_in": "79° or above"
+      }
+    },
+    {
+      "city": "Miami",
+      "period": 20260829,
+      "evening": 85,
+      "morning": 90,
+      "record": 85,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHMIA-26AUG29&limit=100",
+        "event": "KXHIGHMIA-26AUG29",
+        "contracts": "109057.46",
+        "paid": "90° to 91°",
+        "record_is_in": "87° or below"
+      }
+    },
+    {
+      "city": "Miami",
+      "period": 20261215,
+      "evening": 79,
+      "morning": 83,
+      "record": 79,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/markets?event_ticker=KXHIGHMIA-26DEC15&limit=100",
+        "event": "KXHIGHMIA-26DEC15",
+        "contracts": "250509.38",
+        "paid": "79° to 80°",
+        "record_is_in": "79° to 80°"
+      }
+    },
+    {
+      "city": "Minneapolis",
+      "period": 20250501,
+      "evening": 64,
+      "morning": 64,
+      "record": 65,
+      "kalshi": null
+    },
+    {
+      "city": "Minneapolis",
+      "period": 20261027,
+      "evening": 61,
+      "morning": 61,
+      "record": 56,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTMIN-26OCT27&limit=100",
+        "event": "KXHIGHTMIN-26OCT27",
+        "contracts": "37240.72",
+        "paid": "58° or below",
+        "record_is_in": "58° or below"
+      }
+    },
+    {
+      "city": "New Orleans",
+      "period": 20250115,
+      "evening": null,
+      "morning": 51,
+      "record": 61,
+      "kalshi": null
+    },
+    {
+      "city": "New Orleans",
+      "period": 20260519,
+      "evening": 88,
+      "morning": 87,
+      "record": 88,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTNOLA-26MAY19&limit=100",
+        "event": "KXHIGHTNOLA-26MAY19",
+        "contracts": "20266.03",
+        "paid": "88° to 89°",
+        "record_is_in": "88° to 89°"
+      }
+    },
+    {
+      "city": "New York",
+      "period": 20250221,
+      "evening": 32,
+      "morning": 36,
+      "record": 35,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHNY-25FEB21&limit=100",
+        "event": "KXHIGHNY-25FEB21",
+        "contracts": "303504.00",
+        "paid": "35° or above",
+        "record_is_in": "35° or above"
+      }
+    },
+    {
+      "city": "New York",
+      "period": 20250222,
+      "evening": 39,
+      "morning": 39,
+      "record": 40,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHNY-25FEB22&limit=100",
+        "event": "KXHIGHNY-25FEB22",
+        "contracts": "124368.00",
+        "paid": "38° to 39°",
+        "record_is_in": "40° to 41°"
+      }
+    },
+    {
+      "city": "New York",
+      "period": 20250224,
+      "evening": 48,
+      "morning": 48,
+      "record": 49,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHNY-25FEB24&limit=100",
+        "event": "KXHIGHNY-25FEB24",
+        "contracts": "85114.00",
+        "paid": "48° to 49°",
+        "record_is_in": "48° to 49°"
+      }
+    },
+    {
+      "city": "New York",
+      "period": 20250228,
+      "evening": 50,
+      "morning": 50,
+      "record": 51,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHNY-25FEB28&limit=100",
+        "event": "KXHIGHNY-25FEB28",
+        "contracts": "114242.00",
+        "paid": "50° to 51°",
+        "record_is_in": "50° to 51°"
+      }
+    },
+    {
+      "city": "New York",
+      "period": 20250302,
+      "evening": 34,
+      "morning": 34,
+      "record": 33,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHNY-25MAR02&limit=100",
+        "event": "KXHIGHNY-25MAR02",
+        "contracts": "100415.00",
+        "paid": "33° to 34°",
+        "record_is_in": "33° to 34°"
+      }
+    },
+    {
+      "city": "New York",
+      "period": 20251203,
+      "evening": 41,
+      "morning": 40,
+      "record": 41,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHNY-25DEC03&limit=100",
+        "event": "KXHIGHNY-25DEC03",
+        "contracts": "154564.00",
+        "paid": "41° to 42°",
+        "record_is_in": "41° to 42°"
+      }
+    },
+    {
+      "city": "Washington",
+      "period": 20250518,
+      "evening": 78,
+      "morning": 87,
+      "record": 78,
+      "kalshi": null
+    },
+    {
+      "city": "Washington",
+      "period": 20251010,
+      "evening": 68,
+      "morning": 68,
+      "record": 65,
+      "kalshi": null
+    },
+    {
+      "city": "Washington",
+      "period": 20260201,
+      "evening": null,
+      "morning": 26,
+      "record": 27,
+      "kalshi": {
+        "source_url": "https://api.elections.kalshi.com/trade-api/v2/historical/markets?event_ticker=KXHIGHTDC-26FEB01&limit=100",
+        "event": "KXHIGHTDC-26FEB01",
+        "contracts": "70808.00",
+        "paid": "26° to 27°",
+        "record_is_in": "26° to 27°"
+      }
+    }
+  ]
+}

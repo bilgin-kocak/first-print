@@ -6,18 +6,31 @@
  * Needs network access; needs no account. Any record that doesn't read as
  * expected is refused, and its file stays as it was.
  *
- *   pnpm fetch:evidence [markets|answers|terms|rules|storm|correction|feeds|contracts|stellar|open]
+ *   pnpm fetch:evidence [markets|answers|terms|weather|rules|storm|correction|feeds|contracts|stellar|open]
  */
 import { answers } from "./evidence/answers";
 import { correction, rules, storm } from "./evidence/cases";
 import { feeds } from "./evidence/feeds";
 import { markets, open, terms } from "./evidence/markets";
 import { contracts, stellar } from "./evidence/stellar";
+import { weather } from "./evidence/weather";
 
 /**
  * `open` comes last: once its markets have closed it refuses, and by then the others are written.
  */
-const all = { markets, answers, terms, rules, storm, correction, feeds, contracts, stellar, open };
+const all = {
+  markets,
+  answers,
+  terms,
+  weather,
+  rules,
+  storm,
+  correction,
+  feeds,
+  contracts,
+  stellar,
+  open,
+};
 const asked = process.argv.slice(2);
 for (const name of asked.length ? asked : Object.keys(all)) {
   if (!(name in all))
