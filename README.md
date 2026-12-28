@@ -316,7 +316,7 @@ The same run tried to cheat, and the network ran each of these calls for real:
 |---|---|---|---|---|
 | Dec 30, 2026 | Warmer than 45°F? | 2026-12-30 05:00 UTC | not recorded yet | not recorded yet |
 | Dec 29, 2026 | Warmer than 46°F? | 2026-12-29 05:00 UTC | not recorded yet | not recorded yet |
-| Dec 28, 2026 | Warmer than 49°F? | 2026-12-28 05:00 UTC | [46°F](https://stellar.expert/explorer/testnet/tx/d0123fb1f4dd31bc5234a2da4352eca4c5f7960e4fb0bf58b6dd0b1182fb665f) | not recorded yet |
+| Dec 28, 2026 | Warmer than 49°F? | 2026-12-28 05:00 UTC | [46°F](https://stellar.expert/explorer/testnet/tx/d0123fb1f4dd31bc5234a2da4352eca4c5f7960e4fb0bf58b6dd0b1182fb665f), **NO** in [`f0fef9be72…`](https://stellar.expert/explorer/testnet/tx/f0fef9be72345fb7b15b681b962503576766becedefc5be890aa4a63ca0b2bd4) | not recorded yet |
 | Dec 27, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/0d9ec3d5bfba1800387fc5aac7f690a1ea977acdf90abc34ad45018cd71b5e5b) | [47°F](https://stellar.expert/explorer/testnet/tx/19eec190f688f82ee3a7e9b0c5a0b408a68ae1847d850180835585db8fb18ef2) |
 | Dec 26, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/671a092ea870c464c4b407ef5aadb51a7e1fbb61b002aa21b3fd78717f3ca10a) | [47°F](https://stellar.expert/explorer/testnet/tx/f341cc676937bc089a72b7d4fa406bff7b1d619aca68c047811183693870301f) |
 | Dec 25, 2026 | no market | — | [55°F](https://stellar.expert/explorer/testnet/tx/42f87e9ed00b6863df17383651fc1fd18e5f0c7b081c2470b31dee8fc6578348) | [55°F](https://stellar.expert/explorer/testnet/tx/1a96e78a2811ad3658d7680eb83bab069cf6b462ba210b06f62831defb38e7dc) |
