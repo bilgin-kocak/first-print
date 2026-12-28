@@ -1,0 +1,15 @@
+[2026-12-28T10:29:30.801Z] watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-28T16:04:30Z
+[2026-12-28T10:29:31.760Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T10:39:38.612Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T10:49:46.017Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T10:59:53.417Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T11:10:00.810Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T11:20:08.496Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T11:30:15.693Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T11:40:23.072Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T11:50:30.583Z] watching: 0 posting(s) handled since 2026-12-23T00:00:00Z
+[2026-12-28T12:00:36.936Z] a deadline has passed: settling without the record
+[2026-12-28T12:00:42.324Z] market #0 settled: {"tag":"Void"}, oracle answer {"tag":"Answered","values":[{"tag":"Pending"}]}; 5f9a3174d27f3ea4ba26581a852347b7b4cad7c88a9b6c177b6c44985478da29 https://stellar.expert/explorer/testnet/tx/5f9a3174d27f3ea4ba26581a852347b7b4cad7c88a9b6c177b6c44985478da29
+[2026-12-28T12:00:47.610Z] bettor-yes claimed 1200000000 stroops from market #0; 81619f38780aea27132b444e3a95e908bec4be1addf6a3ae5a7bce26ca8514d9 https://stellar.expert/explorer/testnet/tx/81619f38780aea27132b444e3a95e908bec4be1addf6a3ae5a7bce26ca8514d9
+[2026-12-28T12:00:52.890Z] bettor-no claimed 800000000 stroops from market #0; 45407f5be8b3b0ee5f1268d80cf2cd5ac232a7e3548b8f8167730ceeeac1799f https://stellar.expert/explorer/testnet/tx/45407f5be8b3b0ee5f1268d80cf2cd5ac232a7e3548b8f8167730ceeeac1799f
+[2026-12-28T12:00:52.890Z] settled at the deadline; the next run goes on watching

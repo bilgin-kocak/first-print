@@ -332,7 +332,7 @@ An hourly job records the reports, settles the days that are over and opens the 
 
 | # | Live market | On which version | Betting closes | Without a figure, refunds from | Outcome |
 |---|---|---|---|---|---|
-| 0 | Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%? | `Label(THIRD)` | 2026-12-23 13:29 UTC | 2026-12-28 12:00 UTC | not settled |
+| 0 | Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%? | `Label(THIRD)` | 2026-12-23 13:29 UTC | 2026-12-28 12:00 UTC | **VOID** in [`5f9a3174d2…`](https://stellar.expert/explorer/testnet/tx/5f9a3174d27f3ea4ba26581a852347b7b4cad7c88a9b6c177b6c44985478da29) |
 | 13 | Did the US add more than 75,000 jobs in December 2026? | `FirstPrint` | 2027-01-08 13:29 UTC | 2027-01-15 13:30 UTC | not settled |
 | 14 | Did the US add more than 75,000 jobs in December 2026? | `Label(REV1)` | 2027-01-08 13:29 UTC | 2027-02-12 13:30 UTC | not settled |
 | 15 | Was Q4 2026 US real GDP growth above 1.5%? | `FirstPrint` | 2027-01-28 13:29 UTC | 2027-02-04 13:30 UTC | not settled |

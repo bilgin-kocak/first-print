@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-27T12:05:52.407Z",
+  "updated_at": "2026-12-28T12:00:52.890Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -412,7 +412,23 @@
           "tx": "ce0cc2c24805e6f19217b51a5f8acc6b648ea3d847843e6ae62df9b98b78346c"
         }
       ],
-      "claims": []
+      "claims": [
+        {
+          "role": "bettor-yes",
+          "amount": "1200000000",
+          "tx": "81619f38780aea27132b444e3a95e908bec4be1addf6a3ae5a7bce26ca8514d9"
+        },
+        {
+          "role": "bettor-no",
+          "amount": "800000000",
+          "tx": "45407f5be8b3b0ee5f1268d80cf2cd5ac232a7e3548b8f8167730ceeeac1799f"
+        }
+      ],
+      "settle": {
+        "state": "{\"tag\":\"Void\"}",
+        "answer": "{\"tag\":\"Answered\",\"values\":[{\"tag\":\"Pending\"}]}",
+        "tx": "5f9a3174d27f3ea4ba26581a852347b7b4cad7c88a9b6c177b6c44985478da29"
+      }
     },
     {
       "name": "us-jobs-2026-12-gt-75-first",
@@ -968,6 +984,27 @@
       "ledger": 6469898,
       "at": "2026-12-27T12:05:52.407Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/e1b51e0f104ef36c6eb68f796decb1794bb6063f5dfc9da51994cc4069d31b4b"
+    },
+    {
+      "label": "settle market #0",
+      "hash": "5f9a3174d27f3ea4ba26581a852347b7b4cad7c88a9b6c177b6c44985478da29",
+      "ledger": 6487116,
+      "at": "2026-12-28T12:00:42.243Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5f9a3174d27f3ea4ba26581a852347b7b4cad7c88a9b6c177b6c44985478da29"
+    },
+    {
+      "label": "claim market #0 for bettor-yes",
+      "hash": "81619f38780aea27132b444e3a95e908bec4be1addf6a3ae5a7bce26ca8514d9",
+      "ledger": 6487117,
+      "at": "2026-12-28T12:00:47.610Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/81619f38780aea27132b444e3a95e908bec4be1addf6a3ae5a7bce26ca8514d9"
+    },
+    {
+      "label": "claim market #0 for bettor-no",
+      "hash": "45407f5be8b3b0ee5f1268d80cf2cd5ac232a7e3548b8f8167730ceeeac1799f",
+      "ledger": 6487118,
+      "at": "2026-12-28T12:00:52.890Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/45407f5be8b3b0ee5f1268d80cf2cd5ac232a7e3548b8f8167730ceeeac1799f"
     }
   ],
   "wasm": {
