@@ -35,7 +35,7 @@ Open the links above in their order. These add what the video leaves out:
 | Explorer, **Markets that named their version first** ([`#markets`](https://bilgin-kocak.github.io/first-print/#markets)) | The demo's five markets. One was challenged with a bond, so the value froze and the market refunded both sides instead of paying on it. In [DEPLOYMENTS.md](DEPLOYMENTS.md#last-pnpm-demo-run-testnet) these are the rows 4d. |
 | Explorer, **A market built for token prices settles on it too** ([`#outside`](https://bilgin-kocak.github.io/first-print/#outside)) | Stellar Hedge is another author's market. We gave its published contracts our price feed and changed none of their code. The same question settled NO on the first print and YES on the second estimate. |
 | Explorer, **Open this market on testnet** ([`#open`](https://bilgin-kocak.github.io/first-print/#open)). Start it early: it takes about a minute. | A new market, opened, settled and paid from the browser. Every step links to its transaction. |
-| [LIVE_CAPTURE.md](LIVE_CAPTURE.md) | **Only what happened:** the watcher's log for the third estimate of Q3 2026, with UTC times, and how its market settled. If Commerce hasn't posted that hash, the market refunds everyone on Dec 28, and the log says so. |
+| [LIVE_CAPTURE.md](LIVE_CAPTURE.md) | **Only what happened:** the watcher's log for the third estimate of Q3 2026, with UTC times, and how its market settled. Commerce hadn't posted the hash by the market's deadline on Dec 28, so every stake was refunded. |
 
 ## Show your own run
 

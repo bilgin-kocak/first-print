@@ -326,7 +326,7 @@ An hourly job records the reports, settles the days that are over and opens the 
 
 <!-- END generated:days -->
 
-**US growth and jobs.** Market 0 opened two days before BEA's third estimate of Q3 2026. The [watcher's log](docs/LIVE_CAPTURE.md) shows how it goes. The other four opened on Dec 24, 2026, before the figures they ask about were out. Until the time in the table, **[anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next)** from a browser. Each question has two markets, one on the first print and one on the estimate that follows. The two on growth may end in refunds, because [BEA's PDF is ending](#limitations-and-roadmap):
+**US growth and jobs.** Market 0 opened two days before BEA's third estimate of Q3 2026. BEA published it on Dec 23, but Commerce hadn't posted its hash by the market's deadline on Dec 28. So the market settled as void and refunded every stake, and the [watcher's log](docs/LIVE_CAPTURE.md) shows it. The other four opened on Dec 24, 2026, before the figures they ask about were out. Until the time in the table, **[anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next)** from a browser. Each question has two markets, one on the first print and one on the estimate that follows. The two on growth may end in refunds, because [BEA's PDF is ending](#limitations-and-roadmap):
 
 <!-- BEGIN generated:open -->
 
