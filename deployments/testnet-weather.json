@@ -33,7 +33,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-29T06:34:17.014Z",
+  "updated_at": "2026-12-29T08:28:28.084Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -330,7 +330,18 @@
           "tx": "9b5df7231a98c5ba3ae82353b9d5eb70ad37aac372a508a21df7bb4585234328"
         }
       ],
-      "claims": []
+      "claims": [
+        {
+          "role": "bettor-no",
+          "amount": "1000000000",
+          "tx": "48f14d8a7ee39e23517eb1f8e81893077531ca0e2f92e2e63b7b0a7ed8cfb536"
+        }
+      ],
+      "settle": {
+        "state": "{\"tag\":\"Resolved\",\"values\":[{\"tag\":\"No\"}]}",
+        "answer": "{\"tag\":\"Answered\",\"values\":[{\"tag\":\"Ready\",\"values\":[\"46\",\"MORNING\",\"1798525680\"]}]}",
+        "tx": "b10a8a6ebc42534d01005d6ddd403013e7b031698f0d1876f38290513d28c1a9"
+      }
     },
     {
       "name": "nyc-high-2026-12-29-first",
@@ -830,6 +841,20 @@
       "ledger": 6500479,
       "at": "2026-12-29T06:34:17.014Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/daeff009c1f2fe4c7fb82b19e2bb156e5fc729776a177a4b86696930197e497e"
+    },
+    {
+      "label": "settle market #30",
+      "hash": "b10a8a6ebc42534d01005d6ddd403013e7b031698f0d1876f38290513d28c1a9",
+      "ledger": 6501848,
+      "at": "2026-12-29T08:28:25.150Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b10a8a6ebc42534d01005d6ddd403013e7b031698f0d1876f38290513d28c1a9"
+    },
+    {
+      "label": "claim market #30 for bettor-no",
+      "hash": "48f14d8a7ee39e23517eb1f8e81893077531ca0e2f92e2e63b7b0a7ed8cfb536",
+      "ledger": 6501849,
+      "at": "2026-12-29T08:28:28.084Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/48f14d8a7ee39e23517eb1f8e81893077531ca0e2f92e2e63b7b0a7ed8cfb536"
     }
   ],
   "series": [
