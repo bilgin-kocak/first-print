@@ -65,6 +65,7 @@ No Q3 2026 THIRD record is in `deployments/testnet-live.json` (last updated 2026
 | [`20261228T231230Z-watch-52105959136-shift-8.log`](../ops/live/logs/20261228T231230Z-watch-52105959136-shift-8.log) | watch shift 8 | 2026-12-28T23:12:31 | 2026-12-29T04:47:45 | this run's deadline reached; the next run continues |
 | [`20261229T044804Z-watch-52105959136-shift-9.log`](../ops/live/logs/20261229T044804Z-watch-52105959136-shift-9.log) | watch shift 9 | 2026-12-29T04:48:05 | 2026-12-29T10:23:19 | this run's deadline reached; the next run continues |
 | [`20261229T102342Z-watch-52105959136-shift-10.log`](../ops/live/logs/20261229T102342Z-watch-52105959136-shift-10.log) | watch shift 10 | 2026-12-29T10:23:44 | 2026-12-29T15:59:23 | this run's deadline reached; the next run continues |
+| [`20261229T155944Z-watch-52105959136-shift-11.log`](../ops/live/logs/20261229T155944Z-watch-52105959136-shift-11.log) | watch shift 11 | 2026-12-29T15:59:45 | 2026-12-29T18:30:39 | watch window closed: the awaited record never appeared |
 
 ## Timeline
 
@@ -329,4 +330,7 @@ The timestamped lines of those runs, in order (UTC). A message that a run repeat
 2026-12-29T10:23:44  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-29T15:58:42Z
 2026-12-29T10:23:45  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 33 more until 2026-12-29T15:58:23)
 2026-12-29T15:59:23  this run's deadline reached; the next run continues
+2026-12-29T15:59:45  watch: since 2026-12-23T00:00:00Z, polling from 2026-12-23T13:25:00Z to 2026-12-29T18:30:00Z, this run stops by 2026-12-29T18:30:00Z
+2026-12-29T15:59:46  watching: 0 posting(s) handled since 2026-12-23T00:00:00Z (and 14 more until 2026-12-29T18:21:33)
+2026-12-29T18:30:39  watch window closed: the awaited record never appeared
 ```
