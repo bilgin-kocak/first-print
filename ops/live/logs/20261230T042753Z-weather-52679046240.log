@@ -1,0 +1,9 @@
+[2026-12-30T04:27:54.021Z] series NYC_HIGH_TEMP_F: already registered
+[2026-12-30T04:27:54.023Z] no report is waiting to be recorded
+[2026-12-30T04:27:54.442Z] market #32: not ready to settle yet (NotReady)
+[2026-12-30T04:27:57.739Z] market nyc-high-2027-01-01-first: created as #37 in d4a309d8a00539ed60a7a1658bacebbdbf8ffe9bea2c7bfe4f7f70893ba6c306
+[2026-12-30T04:28:03.361Z] bet bettor-yes Yes 500000000 stroops: 6b43f2c719abc3b33e1bad3b41f6d402dfc005a514f818f48547b7cbffeb6d21
+[2026-12-30T04:28:03.399Z] bet bettor-no No 500000000 stroops: ca0974a9f7ea64853dec2e6d1323c52855b103b5d423b264d2d04cf893cc9938
+[2026-12-30T04:28:09.014Z] market nyc-high-2027-01-01-revised: created as #38 in be7c154c2bbecb0d66184482e5cff26ceeb14db945967222754ca620ea8ccff1
+[2026-12-30T04:28:14.591Z] bet bettor-yes Yes 500000000 stroops: a08968244f02dd963169f5e0bf59de0fc1feb10ba1d3c8bd0479249f14f63feb
+[2026-12-30T04:28:14.666Z] bet bettor-no No 500000000 stroops: 2b3906206d28d0f48d6627f6bba66901c992c061e9af817be15f9a9721a3541e
