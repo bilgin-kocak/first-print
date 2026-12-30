@@ -1,0 +1,5 @@
+[2026-12-30T00:41:34.967Z] series NYC_HIGH_TEMP_F: already registered
+[2026-12-30T00:41:34.969Z] no report is waiting to be recorded
+[2026-12-30T00:41:38.600Z] market #31 settled: {"tag":"Resolved","values":[{"tag":"No"}]}, oracle answer {"tag":"Answered","values":[{"tag":"Ready","values":["45","EVENING","1798580220"]}]}; 8efe4b1a83d183484e83527d3dae0082b72a0a32de41fb249293f2c6e198d717 https://stellar.expert/explorer/testnet/tx/8efe4b1a83d183484e83527d3dae0082b72a0a32de41fb249293f2c6e198d717
+[2026-12-30T00:41:44.136Z] bettor-no claimed 1000000000 stroops from market #31; cd6d486b1c9d2d1c36895cafc7a33c84112b76d08184e1d675c36f0912b2a8e1 https://stellar.expert/explorer/testnet/tx/cd6d486b1c9d2d1c36895cafc7a33c84112b76d08184e1d675c36f0912b2a8e1
+[2026-12-30T00:41:44.456Z] market #32: not ready to settle yet (NotReady)
