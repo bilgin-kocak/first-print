@@ -50,7 +50,7 @@ describe("Hero", () => {
     expect(texts(container, "h1")).toEqual([
       "The bet paid on 22 °C. The official record says 18.9 °C.",
     ]);
-    expect(screen.getByRole("button", { name: "Settle this bet both ways" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Settle a test bet both ways" })).toBeTruthy();
     expect(sources(container)).toEqual(
       expect.arrayContaining([
         "https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026",
@@ -67,7 +67,7 @@ describe("Hero", () => {
   it("still says what the page is for when the build has no deployment", () => {
     render(<Hero />);
     expect(screen.queryByRole("button", { name: /Settle/ })).toBeNull();
-    expect(screen.getByText(/First Print is an oracle that keeps the first number/)).toBeTruthy();
+    expect(screen.getByText(/First Print is an oracle for official numbers/)).toBeTruthy();
   });
 
   it("says how much is bet, how often a number changes and what the government posts, as the sources have it", () => {

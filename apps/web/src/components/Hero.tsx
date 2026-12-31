@@ -36,10 +36,10 @@ export function Hero({ deployment }: { deployment?: Deployment }) {
           . <Ext href={COMPLAINT.url}>A complaint about possible tampering</Ext> went to the police.
         </p>
         <p>
-          First Print is an oracle that keeps the first number, the “first print”, and later ones
-          side by side. A bet, an insurance or an aid contract names the one it pays on before any
-          money moves. It runs on Stellar, because the US government already posts hashes of its
-          growth reports there.
+          First Print is an oracle for official numbers: temperatures, storms, jobs, growth. It
+          keeps the first one, the “first print”, and later ones side by side. A bet, an insurance
+          or an aid contract names the one it pays on before any money moves. It runs on Stellar,
+          where the US government already posts hashes of its growth reports.
         </p>
       </ParisBet>
       <ul className="stakes">

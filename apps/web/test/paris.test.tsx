@@ -288,7 +288,7 @@ describe("ParisBet", () => {
         words
       </ParisBet>,
     );
-    press("Settle this bet both ways");
+    press("Settle a test bet both ways");
     expect(screen.getByRole("button", { name: "Settling…" }).getAttribute("aria-disabled")).toBe(
       "true",
     );

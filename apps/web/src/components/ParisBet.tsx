@@ -109,7 +109,7 @@ export function ParisBet({
         <p className="actions" ref={actions}>
           {source && (
             <Button off={busy} onClick={settle}>
-              {busy ? "Settling…" : run ? "Settle it again" : "Settle this bet both ways"}
+              {busy ? "Settling…" : run ? "Settle it again" : "Settle a test bet both ways"}
             </Button>
           )}
           <Watch quiet />
