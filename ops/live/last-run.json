@@ -1,13 +1,13 @@
 {
   "request": {
-    "action": "storm",
-    "requested_at": "2026-12-31T05:36:03Z"
+    "action": "aid",
+    "requested_at": "2026-12-31T06:35:45Z"
   },
-  "run_id": "52909677904",
-  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/52909677904",
-  "commit": "c6402eb66c98305b85d6ad6e9b6e626bde1b6259",
-  "finished_at": "2026-12-31T05:36:34Z",
-  "outcome": "success",
-  "log": "ops/live/logs/20261231T053620Z-storm-52909677904.log",
+  "run_id": "52916945213",
+  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/52916945213",
+  "commit": "4393bdc21a6f860d5d7f97cee8237d63c91f3bb5",
+  "finished_at": "2026-12-31T06:42:21Z",
+  "outcome": "failure",
+  "log": "ops/live/logs/20261231T063704Z-aid-52916945213.log",
   "master_seed_secret": "present"
 }

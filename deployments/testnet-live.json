@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-31T05:36:34.184Z",
+  "updated_at": "2026-12-31T06:37:13.653Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -1043,6 +1043,20 @@
       "ledger": 6534346,
       "at": "2026-12-31T05:36:34.184Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/11179d24a7bd3c820f546f0ab316d6e1b0375cddf99610fb2edb6c37d6e2f629"
+    },
+    {
+      "label": "upload aid wasm",
+      "hash": "fe0871e565ec65c78774bc2cf997f9796584caf45ddde4dfedf7c709e8bfa449",
+      "ledger": 6535073,
+      "at": "2026-12-31T06:37:08.092Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fe0871e565ec65c78774bc2cf997f9796584caf45ddde4dfedf7c709e8bfa449"
+    },
+    {
+      "label": "deploy aid",
+      "hash": "47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0",
+      "ledger": 6535074,
+      "at": "2026-12-31T06:37:13.653Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0"
     }
   ],
   "wasm": {
@@ -1061,6 +1075,10 @@
     "cover": {
       "sha256": "7c23f2c03a028318a437624939bc1d7232264ae1b81218f8b3fd878ddae21e84",
       "upload_tx": "69b00b8fb1be77992b4290e910ed6659f89c0929b10f130123dddc103fc10c99"
+    },
+    "aid": {
+      "sha256": "94f93d5f409a89ddbba3696db722ba495c85e9addccb41b8c5a75393c4780909",
+      "upload_tx": "fe0871e565ec65c78774bc2cf997f9796584caf45ddde4dfedf7c709e8bfa449"
     }
   },
   "contracts": {
@@ -1084,6 +1102,10 @@
     "cover": {
       "id": "CA42G2K5ZAH745VJDZTUMGX5NASWQWHZ72WU747ASTA7Z5IVHQQGNRAU",
       "deploy_tx": "147b4270d2bccb3cc7584dc6c731a3783cc54c517f8cb3cb793e70c998491f1d"
+    },
+    "aid": {
+      "id": "CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE",
+      "deploy_tx": "47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0"
     }
   },
   "attestors": {

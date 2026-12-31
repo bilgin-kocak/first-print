@@ -1,0 +1,134 @@
+[2026-12-31T06:37:08.093Z] aid wasm 94f93d5f409a89ddbba3696db722ba495c85e9addccb41b8c5a75393c4780909: uploaded in fe0871e565ec65c78774bc2cf997f9796584caf45ddde4dfedf7c709e8bfa449
+[2026-12-31T06:37:13.654Z] aid contract CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE: deployed in 47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0
+[2026-12-31T06:37:19.156Z] account family-1 GAIQA3FYTPN727N2RVG7OO6FVE32UZQPFDSBEBKLN3P3M2DM5EWRF3ET: funded
+[2026-12-31T06:37:19.856Z] account family-3 GDR6HH6BEWXENQKX7NIKZ4MRDDE5ESKIE7C3AAUIOMCGQHQKLX4Q4SUN: funded
+[2026-12-31T06:37:20.395Z] account family-2 GDXJFDYN3YELYYK5DDYM6FGMO64KGY6MV5N5RN7TXWFJYYYOATXTKSZ4: funded
+[2026-12-31T06:37:20.449Z] account fund GBK4CGVIEAGDS7UUA5RLUTIP2IRXF7HDBRZEVZ5CAWE76QPM3AMWJSZY: funded
+Error: Waited 300 seconds for transaction to complete, but it did not. Returning anyway. Check the transaction status manually. Sent transaction: {
+  "status": "PENDING",
+  "hash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+  "latestLedger": 6535075,
+  "latestLedgerCloseTime": "1798699037"
+}
+All attempts to get the result: [
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535075,
+    "latestLedgerCloseTime": "1798699037",
+    "oldestLedger": 6414116,
+    "oldestLedgerCloseTime": "1798094239"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535075,
+    "latestLedgerCloseTime": "1798699037",
+    "oldestLedger": 6414116,
+    "oldestLedgerCloseTime": "1798094239"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535076,
+    "latestLedgerCloseTime": "1798699042",
+    "oldestLedger": 6414117,
+    "oldestLedgerCloseTime": "1798094244"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535076,
+    "latestLedgerCloseTime": "1798699042",
+    "oldestLedger": 6414117,
+    "oldestLedgerCloseTime": "1798094244"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535077,
+    "latestLedgerCloseTime": "1798699047",
+    "oldestLedger": 6414118,
+    "oldestLedgerCloseTime": "1798094249"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535078,
+    "latestLedgerCloseTime": "1798699052",
+    "oldestLedger": 6414119,
+    "oldestLedgerCloseTime": "1798094254"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535079,
+    "latestLedgerCloseTime": "1798699057",
+    "oldestLedger": 6414120,
+    "oldestLedgerCloseTime": "1798094259"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535082,
+    "latestLedgerCloseTime": "1798699072",
+    "oldestLedger": 6414123,
+    "oldestLedgerCloseTime": "1798094274"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535085,
+    "latestLedgerCloseTime": "1798699087",
+    "oldestLedger": 6414126,
+    "oldestLedgerCloseTime": "1798094289"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535090,
+    "latestLedgerCloseTime": "1798699112",
+    "oldestLedger": 6414131,
+    "oldestLedgerCloseTime": "1798094314"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535098,
+    "latestLedgerCloseTime": "1798699152",
+    "oldestLedger": 6414139,
+    "oldestLedgerCloseTime": "1798094354"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535110,
+    "latestLedgerCloseTime": "1798699212",
+    "oldestLedger": 6414151,
+    "oldestLedgerCloseTime": "1798094414"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535127,
+    "latestLedgerCloseTime": "1798699297",
+    "oldestLedger": 6414168,
+    "oldestLedgerCloseTime": "1798094499"
+  },
+  {
+    "status": "NOT_FOUND",
+    "txHash": "6f13d7e8e616950abf3bc7119fd8b62be3c833be7adb19aa27c11fc14f4d4cd7",
+    "latestLedger": 6535135,
+    "latestLedgerCloseTime": "1798699337",
+    "oldestLedger": 6414176,
+    "oldestLedgerCloseTime": "1798094539"
+  }
+]
+    at SentTransaction.send (/home/runner/work/first-print/first-print/node_modules/.pnpm/@stellar+stellar-sdk@17.4.0/node_modules/@stellar/stellar-sdk/src/contract/sent_transaction.ts:116:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Function.init (/home/runner/work/first-print/first-print/node_modules/.pnpm/@stellar+stellar-sdk@17.4.0/node_modules/@stellar/stellar-sdk/src/contract/sent_transaction.ts:76:18)
+    at async AssembledTransaction.send (/home/runner/work/first-print/first-print/node_modules/.pnpm/@stellar+stellar-sdk@17.4.0/node_modules/@stellar/stellar-sdk/src/contract/assembled_transaction.ts:931:18)
+    at async send (/home/runner/work/first-print/first-print/packages/chain/src/tx.ts:245:16)
+    at async openAid (/home/runner/work/first-print/first-print/packages/chain/src/aids.ts:115:18)
+    at async cmdAid (/home/runner/work/first-print/first-print/scripts/live.ts:322:33)
+    at async Command.parseAsync (/home/runner/work/first-print/first-print/node_modules/.pnpm/commander@14.0.3/node_modules/commander/lib/command.js:1122:5)
