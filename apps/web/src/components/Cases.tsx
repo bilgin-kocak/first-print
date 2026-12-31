@@ -110,10 +110,10 @@ function OnStellar() {
       <div>
         <h3 id="on-stellar-h">On Stellar</h3>
         <p>
-          The US Commerce Department has posted hashes of its GDP reports there since August 2025.
           The Stellar Development Foundation{" "}
-          <Ext href={postings.source_url}>quoted uses for such data</Ext>: “real-time prediction
-          markets for macroeconomic developments” and “tokenized government bonds” are among them.
+          <Ext href={postings.source_url}>quoted uses for government data on-chain</Ext>: “real-time
+          prediction markets for macroeconomic developments” and “tokenized government bonds” are
+          among them.
         </p>
       </div>
       <div>

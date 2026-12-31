@@ -3,7 +3,7 @@ import { FERMATA, REPO_URL } from "../config";
 import type { Deployment } from "../data";
 import { onMore } from "../links";
 import { AID_RULE, askCommand, feedCommand } from "../snippets";
-import { Ext, Terminal } from "./ui";
+import { Ext, Fold, Terminal } from "./ui";
 
 /**
  * Marks the oracle call, which is the only line a contract needs from First Print, and quiets the
@@ -59,18 +59,16 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <h2 id="build-h">Settle your own contract with one call</h2>
           <p>
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
-            your Soroban contract and make one call. The contract that settled the bet above decides
-            this way about each of its payments, and the highlighted line is that call.
+            your Soroban contract and make the highlighted call. The code here is from the contract
+            that settled the bet above.
           </p>
           <p>
-            Give it <a href="#keys">the witness</a>’s address instead of the oracle’s, and it takes
-            only numbers that GitHub has signed for. The call stays the same. With{" "}
-            <a href="#your-account">nine lines in a repository of your own</a>, GitHub confirms them
-            for your account too.
+            Give it <a href="#keys">the witness</a>’s address instead of the oracle’s, and the same
+            call takes only numbers that GitHub has signed for.
           </p>
           <p>
-            <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, does it too.{" "}
-            <Ext href={`${FERMATA.url}/tree/main/contracts/figure`}>Its contract</Ext> pays for a
+            <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, uses it:{" "}
+            <Ext href={`${FERMATA.url}/tree/main/contracts/figure`}>its contract</Ext> pays for a
             figure that an AI agent bought only if it matches the oracle’s. In a scripted test on
             testnet, 4.3% <Ext href={EXPLORER.testnetTx(FERMATA.paid)}>was paid</Ext> and the
             outdated 3.4% <Ext href={EXPLORER.testnetTx(FERMATA.refunded)}>was refunded</Ext>.
@@ -98,15 +96,19 @@ export function Build({ deployment }: { deployment?: Deployment }) {
             <Terminal title={`Ask the ${live}oracle from a terminal`} command={command} />
           )}
           {price && (
-            <div className="build-feed">
-              <h3>Your contract already reads prices?</h3>
-              <p>
-                Our feed answers SEP-40, the calls that Reflector’s feeds answer, in the same 14
-                decimals. If your contract lets you set its price source, point it here and ask for
-                the estimate by name. That takes no new code: we tested it on{" "}
-                <a href={onMore("#outside")}>another author’s market</a>.
-              </p>
-              <Terminal title={`Ask the ${live}feed for the second estimate`} command={price} />
+            <div className="folds">
+              <Fold
+                id="prices"
+                title="Your contract already reads prices?"
+                say="Then it may need no new code: our feed answers SEP-40, as Reflector’s feeds do"
+              >
+                <p>
+                  Each estimate comes as a price with 14 decimals. If your contract lets you set its
+                  price source, point it here and ask for the estimate by name. We tested that on{" "}
+                  <a href={onMore("#outside")}>another author’s market</a>.
+                </p>
+                <Terminal title={`Ask the ${live}feed for the second estimate`} command={price} />
+              </Fold>
             </div>
           )}
         </div>

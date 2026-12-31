@@ -234,8 +234,8 @@ export function Keys({
         </p>
         <p>
           <strong>Our keys can still hold a number back, or cancel it.</strong> A market then
-          refunds both sides. A contract like the two above gives the money back to whoever put it
-          in, so the one who waited for it gets nothing. What our keys can’t do is bend the number.
+          refunds both sides, and a contract like these two pays nothing to the one who waited. What
+          our keys can’t do is bend the number.
         </p>
         <p className="links">
           <Ext href={witness && ex.contract(witness.id)}>The live oracle’s witness</Ext>

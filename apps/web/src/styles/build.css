@@ -31,15 +31,15 @@
   gap: 28px;
 }
 
-.build-feed {
-  margin-top: 12px;
+.build .folds {
+  margin-top: 0;
 }
 
-.build-feed h3 {
-  margin-bottom: 8px;
+.build .fold-body {
+  padding-bottom: 28px;
 }
 
-.build-feed .terminal {
+.build .fold .terminal {
   margin-top: 18px;
 }
 
