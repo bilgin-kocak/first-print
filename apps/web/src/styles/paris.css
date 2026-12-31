@@ -1,0 +1,255 @@
+/* The evening that the page opens with: Hero.tsx, ParisBet.tsx and Evening.tsx. */
+
+.hero h1 span {
+  display: block;
+  text-wrap: balance;
+}
+
+.hero h1 b {
+  font-weight: inherit;
+}
+
+.is-first {
+  color: var(--red);
+}
+
+.is-later {
+  color: var(--blue);
+}
+
+.is-first,
+.is-later {
+  white-space: nowrap;
+}
+
+.bet-question {
+  font-size: clamp(20px, 2.2vw, 31px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.evening {
+  --axis: 34px;
+  margin: 0;
+}
+
+.evening figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  justify-content: space-between;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.evening figcaption strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.evening-plot {
+  position: relative;
+  height: clamp(210px, 30vh, 290px);
+  margin: 10px 0 0 var(--axis);
+  border-bottom: 1px solid var(--ink-2);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.evening-plot:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.evening-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.evening-plot polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.evening-plot .evening-jump {
+  stroke: var(--red);
+  stroke-width: 4;
+}
+
+.evening-grid,
+.evening-line {
+  position: absolute;
+  inset-inline: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.evening-grid span {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: -0.75em;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.evening-line {
+  border-bottom: 1.5px dashed var(--ink-2);
+}
+
+.evening-record {
+  border-bottom: 2.5px solid var(--blue);
+}
+
+/* The two lines run close together, so one is named above it and the other below. */
+.evening-line > span {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.evening-record > span {
+  top: 5px;
+  bottom: auto;
+  font-weight: 640;
+}
+
+.evening-peak {
+  position: absolute;
+  padding-right: 18px;
+  transform: translate(-100%, 45%);
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.evening-peak strong {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+
+.evening-dot {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, 50%);
+}
+
+.evening-dot.is-jump {
+  background: var(--red);
+}
+
+.evening-times {
+  position: relative;
+  height: 20px;
+  margin: 5px 0 0 var(--axis);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.evening-times span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.evening-times span:first-child {
+  transform: none;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px clamp(24px, 3.4vw, 52px);
+}
+
+.way {
+  padding-top: 12px;
+  border-top: 4px solid var(--red);
+}
+
+.way + .way {
+  border-color: var(--blue);
+}
+
+.way strong {
+  color: var(--red);
+}
+
+.way + .way strong {
+  color: var(--blue);
+}
+
+.way-by {
+  font-weight: 640;
+}
+
+.way-pays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin-block: 2px 4px;
+}
+
+.way-pays strong {
+  font-size: clamp(30px, 3.4vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.way-pays .stamp {
+  font-size: clamp(16px, 1.45vw, 21px);
+}
+
+/* A phone has room for the two lines' names beside the jump's only if all are short. */
+@media (max-width: 680px) {
+  .evening-more {
+    display: none;
+  }
+
+  .evening-line > span,
+  .evening-peak {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .evening-plot svg {
+    animation: evening 1.3s cubic-bezier(0.4, 0.1, 0.5, 1) backwards;
+  }
+
+  .evening-peak,
+  .evening-dot {
+    animation: shown 0.25s 1.05s backwards;
+  }
+}
+
+@keyframes evening {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+
+@keyframes shown {
+  from {
+    opacity: 0;
+  }
+}

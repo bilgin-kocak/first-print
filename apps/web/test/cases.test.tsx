@@ -70,8 +70,8 @@ describe("Cases", () => {
     expect(links(MARKETS)).toEqual(["#evidence"]);
     expect(links(LINKED)).toEqual(["#note", "#court", "#rules"]);
     expect(links(STORMS)).toEqual([
-      "#aid",
-      "#ask=NHC_LANDFALL_MB/2015220",
+      "more.html#aid",
+      "more.html#ask=NHC_LANDFALL_MB/2015220",
       bond.terms.version.source_url,
       bond.paid.confirmed.source_url,
     ]);

@@ -514,7 +514,7 @@ describe("App", () => {
     const link = within(openFold("Jobs figures flip too")).getByRole("link", {
       name: "Ask the oracle about it",
     });
-    expect(link.getAttribute("href")).toBe("#ask=US_PAYEMS_CHG/202506");
+    expect(link.getAttribute("href")).toBe("more.html#ask=US_PAYEMS_CHG/202506");
   });
 
   it("keeps the records behind the page in folds, all closed at first", () => {

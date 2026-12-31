@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TransactionFailedError } from "@first-print/chain/tx";
 import { COMMERCE_ACCOUNT } from "@first-print/core";
 import { screen } from "@testing-library/react";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -100,6 +101,26 @@ export function postingRoutes(
     (u) => (u.endsWith(`/transactions/${p.tx_hash}`) ? json(tx) : undefined),
   ];
 }
+
+/** Does `work` once and loses its answer, as a network that drops a reply does. */
+export const losing = <A extends unknown[], T>(work: (...a: A) => Promise<T>) => {
+  let first = true;
+  return async (...a: A): Promise<T> => {
+    const v = await work(...a);
+    if (!first) return v;
+    first = false;
+    throw new TransactionFailedError("call", "h-lost", "NOT_FOUND");
+  };
+};
+/** Fails once and works from then on. */
+export const later = <A extends unknown[], T>(e: Error, work: (...a: A) => Promise<T>) => {
+  let first = true;
+  return async (...a: A): Promise<T> => {
+    if (!first) return work(...a);
+    first = false;
+    throw e;
+  };
+};
 
 /** Starts a test with a browser that has no account, also none that it refused to store before. */
 export function noAccount(): void {

@@ -1,0 +1,146 @@
+/**
+ * Robs a contract on testnet from the visitor's browser. Two contracts hold 100 XLM each for the
+ * case that Paris gets very hot on some day. The visitor makes a temperature up and signs it with
+ * the oracle's own keys, which are published. The contract that asks this oracle pays the thief.
+ * The one that asks the witness doesn't, because GitHub's signature is missing.
+ */
+import { Keypair } from "@stellar/stellar-sdk";
+import { PARIS } from "./data";
+import { LABEL, type HeistChain } from "./heist-chain";
+import { after, newSteps, numbered, track, unlessDone, type Steps } from "./run";
+
+/** What lies in each contract, in stroops. */
+export const LOOT = 100n * 10_000_000n;
+/** Both contracts pay from this temperature on, in tenths of a degree. Paris never had it. */
+export const TRIGGER = 500n;
+/** The most that the visitor can make up. */
+export const HOTTEST = 990n;
+
+/** By then the money of the contract that wasn't robbed can go back to its owner. */
+const FALLBACK_SECONDS = 3_600;
+
+export type HeistStep = "accounts" | "open" | "lie" | "rob";
+const STEPS: readonly HeistStep[] = ["accounts", "open", "lie", "rob"];
+
+export interface HeistRun extends Steps<HeistStep> {
+  /** The temperature that the visitor made up, in tenths of a degree. */
+  tenths: bigint;
+  /** The day it is for, 20110303. */
+  day?: number;
+  /** Public keys only. */
+  owner?: string;
+  thief?: string;
+  /** Whether the first contract has paid the thief. */
+  robbed?: boolean;
+  /** Why the second one didn't: its error. */
+  refused?: string;
+  /** From the visitor's click until both had answered. */
+  seconds?: number;
+}
+
+export const newHeist = (tenths: bigint): HeistRun => ({ tenths, steps: newSteps(STEPS) });
+
+const FROM = Date.UTC(1990, 0, 1);
+const DAYS = 13_000;
+
+/** A day of the past, 20110303. `chance` is from 0 up to 1. */
+export function someDay(chance: number): number {
+  const date = new Date(FROM + Math.floor(chance * DAYS) * 86_400_000);
+  return Number(date.toISOString().slice(0, 10).replaceAll("-", ""));
+}
+
+/** One that the oracle has no number for: other visitors have made up some. */
+async function freeDay(chain: HeistChain): Promise<number> {
+  for (;;) {
+    const day = someDay(Math.random());
+    if (await chain.isFree(day)) return day;
+  }
+}
+
+/** Plays the robbery to the end. Never throws: a failure ends the run with `error`. */
+export async function rob(
+  chain: HeistChain,
+  tenths: bigint,
+  report: (r: HeistRun) => void,
+): Promise<HeistRun> {
+  const t = track<HeistStep, HeistRun>(newHeist(tenths), report);
+  const began = Date.now();
+  const [owner, thief] = [Keypair.random(), Keypair.random()];
+
+  /** The owner's money in a contract that asks `source`. */
+  async function fill(source: string, name: string, day: number): Promise<bigint> {
+    const beaten = (tx: string, n: number) => t.landed("open", `try ${n} failed`, tx, true);
+    const { id, tx } = await numbered(chain, beaten, async () =>
+      chain.open(owner, {
+        oracle: source,
+        series: PARIS.id,
+        period: day,
+        cmp: { tag: "Gte", values: undefined },
+        scale: PARIS.scale,
+        parts: [{ on: [{ tag: "Label", values: [LABEL] }], threshold: TRIGGER, amount: LOOT }],
+        people: [thief.publicKey()],
+        fund: owner.publicKey(),
+        token: chain.token,
+        fallback_at: BigInt((await chain.ledgerTime()) + FALLBACK_SECONDS),
+      }),
+    );
+    t.landed("open", name, tx);
+    return id;
+  }
+
+  async function empty(id: bigint): Promise<void> {
+    const paid = await unlessDone(
+      chain,
+      async () => (await chain.outcomes(id))[0]!.tag === "Paid",
+      // A figure is final a second after it was signed.
+      () =>
+        after(chain, "NotFinalYet", () => after(chain, "AidUnknown", () => chain.pay(thief, id))),
+      "NothingLeft",
+    );
+    if (paid) t.landed("rob", "the payment", paid.tx);
+    t.set({ robbed: true });
+  }
+
+  async function ask(id: bigint, day: number): Promise<void> {
+    // Only a node that has the contract's money on record can say why it doesn't pay.
+    await after(chain, "AidUnknown", () => chain.outcomes(id));
+    const { code, tx } = await chain.refused(owner, id, day);
+    t.landed("rob", "the refusal", tx);
+    t.set({ refused: code });
+  }
+
+  try {
+    const day = await t.step("accounts", async () => {
+      const [free] = await Promise.all([
+        freeDay(chain),
+        ...[owner, thief].map((kp) => chain.fund(kp.publicKey())),
+      ]);
+      t.set({ day: free, owner: owner.publicKey(), thief: thief.publicKey() });
+      return free;
+    });
+
+    // The thief signs with another account, so the lie needn't wait for the owner's transactions.
+    const [[first, second]] = await Promise.all([
+      t.step("open", async () => [
+        await fill(chain.oracle, "the first contract", day),
+        await fill(chain.witness, "the second", day),
+      ]),
+      t.step("lie", async () => {
+        const lie = await unlessDone(
+          chain,
+          async () => !(await chain.isFree(day)),
+          () => chain.lie(thief, day, tenths),
+        );
+        if (lie) t.landed("lie", "the false number", lie);
+      }),
+    ]);
+
+    await t.step("rob", async () => {
+      await Promise.all([empty(first!), ask(second!, day)]);
+      t.set({ seconds: Math.round((Date.now() - began) / 1000) });
+    });
+  } catch (e) {
+    t.stop(e);
+  }
+  return t.now();
+}

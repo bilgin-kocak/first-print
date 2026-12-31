@@ -1,4 +1,4 @@
-/** Storm aid, the demo that the page opens with: the storms, a run on testnet, and what it shows. */
+/** Storm aid, the demo of the second page: the storms, a run on testnet, and what it shows. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -11,7 +11,7 @@ import type { AidChain, Coin } from "../src/aid-chain";
 import { StormAid, aidResult } from "../src/components/StormAid";
 import { runAid, type AidAsk } from "../src/send-aid";
 import { deploymentOf } from "./builders";
-import { ROOT } from "./helpers";
+import { ROOT, later, losing } from "./helpers";
 import { live } from "./live";
 
 const USDC = 10_000_000n;
@@ -78,26 +78,6 @@ const play = async (ask: AidAsk, over: (c: AidChain) => Partial<AidChain> = () =
 };
 const both = (storm = patricia): AidAsk => ({ storm, plan: "both" });
 const failed = () => new TransactionFailedError("open", "h-beaten", "FAILED");
-
-/** Does `work` once and loses its answer, as a network that drops a reply does. */
-const losing = <A extends unknown[], T>(work: (...a: A) => Promise<T>) => {
-  let first = true;
-  return async (...a: A): Promise<T> => {
-    const v = await work(...a);
-    if (!first) return v;
-    first = false;
-    throw new TransactionFailedError("call", "h-lost", "NOT_FOUND");
-  };
-};
-/** Fails once and works from then on. */
-const later = <A extends unknown[], T>(e: Error, work: (...a: A) => Promise<T>) => {
-  let first = true;
-  return async (...a: A): Promise<T> => {
-    if (!first) return work(...a);
-    first = false;
-    throw e;
-  };
-};
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -283,7 +263,7 @@ describe("StormAid", () => {
     expect(homes().queryAllByRole("link")).toEqual([]);
     expect(screen.getByText(/attested-only/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ask the oracle" }).getAttribute("href")).toBe(
-      "#ask=NHC_LANDFALL_MB/2015220",
+      "more.html#ask=NHC_LANDFALL_MB/2015220",
     );
   });
 
@@ -309,8 +289,8 @@ describe("StormAid", () => {
     press("Melissa, 2025");
     expect(texts(".print-value")).toEqual(["920 mb", "932 mb"]);
 
-    await waitFor(() => expect(texts(".aid-result")[0]).toContain("Each family got 10 USDC"));
-    await waitFor(() => expect(texts(".aid-result")[0]).toContain("0.004 XLM in network fees"));
+    await waitFor(() => expect(texts(".demo-result")[0]).toContain("Each family got 10 USDC"));
+    await waitFor(() => expect(texts(".demo-result")[0]).toContain("0.004 XLM in network fees"));
     expect(texts(".print .stamp")).toEqual(["Paid 10 USDC each", "100 USDC went back"]);
     expect(homes().getAllByRole("link", { name: /^10.USDC$/ })).toHaveLength(10);
     expect(document.querySelectorAll(".home-first.is-paid")).toHaveLength(10);
@@ -318,7 +298,7 @@ describe("StormAid", () => {
     expect(screen.getByRole("link", { name: "payment" }).getAttribute("href")).toContain("t-pay");
 
     press("Melissa, 2025");
-    expect(texts(".aid-result")).toEqual([""]);
+    expect(texts(".demo-result")).toEqual([""]);
     expect(homes().queryAllByRole("link")).toEqual([]);
     expect(screen.getByRole("button", { name: "Send storm aid on testnet" })).toBeTruthy();
   });
@@ -327,7 +307,7 @@ describe("StormAid", () => {
     show(() => ({ open: async () => Promise.reject(new ContractCallError("open", "Bad")) }));
     press("Send storm aid on testnet");
     await waitFor(() =>
-      expect(texts(".aid-result")[0]).toContain(
+      expect(texts(".demo-result")[0]).toContain(
         "The run stopped: the contract answered Bad. Only test money was involved.",
       ),
     );

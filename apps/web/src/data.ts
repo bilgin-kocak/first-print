@@ -143,10 +143,24 @@ export function loadDeployments(
 
 export const DEPLOYMENTS: readonly Deployment[] = loadDeployments();
 
-/** The oracle whose three keys are published, for the visitors who rob a contract with them. */
-export const OPEN_CONTRACTS = Object.values(deploymentModules).find(
-  (d) => d.kind === "open",
-)?.contracts;
+/** The oracle whose keys are published, for the visitors who rob a contract with them. */
+export interface OpenOracle {
+  oracle: string;
+  /** The contract that passes on this oracle's answers only with GitHub's signature. */
+  witness: string;
+  /** How many of its keys have to sign. */
+  threshold: number;
+}
+
+export function openOracle(modules = deploymentModules): OpenOracle | undefined {
+  const { contracts, attestors } = Object.values(modules).find((d) => d.kind === "open") ?? {};
+  if (!contracts?.oracle || !contracts.witness || !attestors) return undefined;
+  return {
+    oracle: contracts.oracle.id,
+    witness: contracts.witness.id,
+    threshold: attestors.threshold,
+  };
+}
 
 export const GDP = SERIES.US_REAL_GDP_SAAR;
 /** Q3 2025, whose advance estimate BEA cancelled, on the series the demo registers for it. */
@@ -157,6 +171,7 @@ export const PAYEMS = SERIES.US_PAYEMS_CHG;
 export const STORMS = SERIES.NHC_LANDFALL_MB;
 export const HOUSTON = SERIES.HOU_HIGH_TEMP_F;
 export const NEW_YORK = SERIES.NYC_HIGH_TEMP_F;
+export const PARIS = SERIES.PAR_HIGH_TEMP_C;
 /** The one payroll month in the fixtures: June 2025. */
 export const PAYEMS_PERIOD = 202506;
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, LABOR, POSTINGS, loadDeployments } from "../src/data";
+import {
+  FIXTURES,
+  LABOR,
+  POSTINGS,
+  loadDeployments,
+  openOracle,
+  type OpenOracle,
+} from "../src/data";
 import { deploymentOf } from "./builders";
 
 describe("build-time data", () => {
@@ -19,5 +26,13 @@ describe("build-time data", () => {
       "../../../deployments/testnet-open.json": { ...written, kind: "open" },
     });
     expect(ds.map((d) => d.file)).toEqual(["testnet-live.json", "testnet.json"]);
+  });
+
+  it("knows the oracle whose keys are published, and its witness", () => {
+    const open: OpenOracle = openOracle()!;
+    expect(open.oracle).toMatch(/^C[A-Z2-7]{55}$/);
+    expect(open.witness).toMatch(/^C[A-Z2-7]{55}$/);
+    expect(open.threshold).toBe(2);
+    expect(openOracle({})).toBeUndefined();
   });
 });

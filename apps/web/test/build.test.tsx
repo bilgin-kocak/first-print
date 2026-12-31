@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { wanted } from "../src/App";
 import { Build } from "../src/components/Build";
 import { DEPLOYMENTS } from "../src/data";
+import { wanted } from "../src/shown";
 import { AID_RULE, askCommand, feedCommand } from "../src/snippets";
 import { live } from "./live";
 

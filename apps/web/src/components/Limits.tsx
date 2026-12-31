@@ -47,7 +47,8 @@ export function Limits({ deployment }: { deployment?: Deployment }) {
           <dd>
             Not yet. It runs on testnet, its contracts have had no outside audit, and one developer,{" "}
             <Ext href="https://github.com/bilgin-kocak">bilgin-kocak</Ext>, holds every key.
-            Independent attestors and a council for disputes come first.
+            Independent attestors and a council for disputes come first. A contract that asks{" "}
+            <a href="#keys">the witness</a> no longer depends on those keys for a true number.
           </dd>
         </div>
         <div>
@@ -80,7 +81,8 @@ export function Limits({ deployment }: { deployment?: Deployment }) {
           <dt>Can you change the contracts, or a figure?</dt>
           <dd>
             No. None of our contracts has an upgrade function, and the oracle has no call that
-            changes or deletes a figure. You can{" "}
+            changes or deletes a figure. What the keys can do is{" "}
+            <a href="#keys">sign a false new one</a>, or cancel one. You can{" "}
             <Ext href={`${REPO_URL}#check-that-the-live-oracle-runs-this-code`}>
               check that the live oracle runs this repo’s code
             </Ext>

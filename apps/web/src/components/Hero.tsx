@@ -1,53 +1,57 @@
-import aid from "../../../../fixtures/cases/aid-on-stellar.json";
-import landfalls from "../../../../fixtures/cases/landfalls.json";
-import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
-import { daysBetween } from "../aid";
+import weather from "../../../../fixtures/markets/weather.json";
 import { REPO_URL } from "../config";
-import { PATRICIA, firstOut, stormDoc, type Deployment } from "../data";
-import { StormAid } from "./StormAid";
+import type { Deployment } from "../data";
+import { onMore } from "../links";
+import { COMPARED, COMPLAINT, PAID_URL, RECORDED, REPORTED, celsius } from "../paris";
+import { jobs } from "../revised-answers";
+import { ParisBet } from "./ParisBet";
 import { Ext } from "./ui";
 
-/** How long Mexico's bond waited, because its terms named the final report. */
-const WAITED = daysBetween(
-  stormDoc(PATRICIA, "UPDATE")!.released_at,
-  firstOut(stormDoc(PATRICIA, "REPORT")!),
-);
-const { differ, compared, largest_mb } = landfalls.totals;
+const { polymarket } = weather;
+const { changed, followed } = jobs;
 
-/** The opening: what the page is for, one storm that shows it, and why it matters. */
+/** The opening: one evening with two official numbers, what the project does, and how often. */
 export function Hero({ deployment }: { deployment?: Deployment }) {
   return (
     <section className="hero wrap" aria-labelledby="hero-h">
-      <h1 id="hero-h">Official numbers get corrected. Pay on the first, the final, or both.</h1>
-      <StormAid deployment={deployment}>
+      <h1 id="hero-h">
+        <span>
+          The bet paid on <b className="is-first">{celsius(REPORTED.value)}</b>.
+        </span>{" "}
+        <span>
+          The official record says <b className="is-later">{celsius(RECORDED.value)}</b>.
+        </span>
+      </h1>
+      <ParisBet deployment={deployment}>
         <p>
-          A hurricane’s official strength is out the same day. The final report comes months later
-          and can say something else. First Print is an oracle on Stellar that keeps both, so a
-          smart contract can send half the aid at once and the rest when the number is final.
+          On the evening of April 15, 2026, one report from a Paris airport jumped to 22 °C. Half an
+          hour later it was back at 16. <Ext href={PAID_URL}>Polymarket paid on the jump</Ext>, and{" "}
+          <Ext href={COMPLAINT.url}>a complaint went to the police</Ext>.
         </p>
-      </StormAid>
+        <p>
+          First Print is an oracle on Stellar that keeps both numbers. A bet or an insurance
+          contract names the one it pays on before any money moves.
+        </p>
+      </ParisBet>
       <ul className="stakes">
         <li>
-          <strong>${aid.usd_millions} million</strong> in USDC had gone to{" "}
-          {aid.households.toLocaleString("en-US")} households in {aid.country} over Stellar by the
-          second year of{" "}
-          <Ext href={aid.quotes.paid.source_url}>the UN refugee agency’s cash programme</Ext>.
-        </li>
-        <li>
-          <strong>{WAITED} days</strong> is how long Mexico’s storm bond waited for Patricia’s final
-          report, because its terms named that one.{" "}
-          <a href="#cases">It paid ${bond.usd_millions_paid} million</a>.
+          <strong>${(polymarket.volume_usd / 1e6).toFixed(1)} million</strong> was bet on the next
+          day’s temperatures on Polymarket from December 1 to 25, 2026.{" "}
+          <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#bets-on-the-weather`}>The count</Ext>
         </li>
         <li>
           <strong>
-            {differ} of {compared}
+            {COMPARED.further_apart.length} of {COMPARED.days} days
           </strong>{" "}
-          major hurricanes since {landfalls.storms[0]!.landfall.at.slice(0, 4)} have another
-          pressure at landfall in the final report than in the first bulletin, by up to {largest_mb}{" "}
-          mb.{" "}
-          <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#how-often-the-final-report-differs`}>
-            The count
-          </Ext>
+          at this airport ended more than a degree away from the checked record: this one, and nine
+          days earlier. Polymarket paid on both.
+        </li>
+        <li>
+          <strong>
+            {changed.reports} of {followed.reports}
+          </strong>{" "}
+          US jobs reports were corrected later in a way that changed an answer Kalshi had already
+          paid. <a href={onMore("#often")}>See when</a>
         </li>
       </ul>
     </section>

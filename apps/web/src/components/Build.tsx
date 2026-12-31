@@ -58,10 +58,12 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <h2 id="build-h">Settle your own contract with one call</h2>
           <p>
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
-            your Soroban contract and make one call. This is how a contract that sends storm aid in
-            parts decides about each part, and the highlighted line is that call. A weather market
-            asks the same way for the next morning’s report:{" "}
-            <code>resolve(NYC_HIGH_TEMP_F, 20261229, Label(MORNING))</code>
+            your Soroban contract and make one call. The contract that settled the bet above decides
+            this way about each of its payments, and the highlighted line is that call.
+          </p>
+          <p>
+            Give it <a href="#keys">the witness</a>’s address instead of the oracle’s, and it takes
+            only numbers that GitHub has signed for. The call stays the same.
           </p>
           <p>
             <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, does it too.{" "}

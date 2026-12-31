@@ -8,7 +8,7 @@ import { GDP, PATRICIA, firstOut, release, stormDoc, type Deployment } from "../
 import { BONDS, KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
 import { day, oneLine, scaled, xlm } from "../format";
-import { askLink } from "../links";
+import { askLink, onMore } from "../links";
 import { paidNotes } from "../notes";
 import { askablePeriods } from "../question";
 import { Ext, Section, Stamp } from "./ui";
@@ -64,7 +64,7 @@ function cases(deployments: readonly Deployment[]): Case[] {
       rule: (
         <>
           a contract can wait for the final report, as the bond did, or{" "}
-          <a href="#aid">pay half on each number</a>.
+          <a href={onMore("#aid")}>pay half on each number</a>.
         </>
       ),
       links: (

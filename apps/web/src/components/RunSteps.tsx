@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { explorer } from "../config";
-import type { Step } from "../run";
+import type { Step, Steps } from "../run";
 import { Ext, Icon } from "./ui";
 
 const MARKS = {
@@ -9,6 +9,21 @@ const MARKS = {
   done: "passed",
   failed: "failed",
 } as const satisfies Record<Step["state"], string>;
+
+/** How a run ended: `children` if it went well, or what stopped it. */
+export function RunEnd({ run, children }: { run?: Steps; children: ReactNode }) {
+  return (
+    <div className="demo-result" role="status">
+      {children}
+      {run?.error && (
+        <p>
+          <Icon mark="failed" /> The run stopped: {run.error}. Only test money was involved. You can
+          start it again.
+        </p>
+      )}
+    </div>
+  );
+}
 
 /** The steps of a run on testnet, each with links to its transactions. */
 export function RunSteps<Id extends string>({

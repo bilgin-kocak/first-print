@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const webDir = dirname(fileURLToPath(import.meta.url));
+const root = resolve(webDir, "../..");
 const beaDir = join(root, "fixtures/bea");
 
 /**
@@ -44,9 +45,12 @@ export default defineConfig({
   // The only static files are the logo, which is also the favicon, and the link preview
   // (docs/brand).
   publicDir: resolve(root, "docs/brand"),
-  // One script of 1.2 MB, 310 kB compressed. Most of it is the Stellar SDK and React, and the page
-  // needs both to ask its first question.
-  build: { chunkSizeWarningLimit: 2048 },
+  build: {
+    rollupOptions: { input: ["index.html", "more.html"].map((page) => join(webDir, page)) },
+    // Most of the script that both pages share is the Stellar SDK and React, and they need both to
+    // ask their first question.
+    chunkSizeWarningLimit: 2048,
+  },
   test: {
     name: "web",
     environment: "jsdom",

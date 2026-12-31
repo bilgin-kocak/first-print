@@ -15,6 +15,7 @@ import { REPO_URL, explorer } from "../config";
 import type { Deployment } from "../data";
 import { GDP_GROWTH } from "../figures";
 import { periodName, utc, xlm } from "../format";
+import { onMain } from "../links";
 import { STAKE } from "../open-market";
 import { Button, Ext, Section, Status, useHandover } from "./ui";
 
@@ -262,7 +263,8 @@ export function Attack({
         them in this version: {target.attestors.threshold} of the {target.attestors.count} attestor
         keys can publish a false new figure, and the admin’s key can name new attestors. No key
         changes a figure that is already final, and anyone can check a new one against what Commerce
-        posted. <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
+        posted. <a href={onMain("#keys")}>Do it with a copy of the keys</a>{" "}
+        <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
         <Ext href={explorer(deployment).contract(deployment.contracts.oracle.id)}>
           Oracle contract
         </Ext>

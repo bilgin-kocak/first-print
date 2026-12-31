@@ -1,37 +1,44 @@
 import { REPO_URL } from "../config";
+import { onMain, onMore, type Page } from "../links";
 
-/** `betting` says whether the page has markets, and whether any of them still takes bets. */
-export function Header({ betting }: { betting?: "open" | "closed" }) {
+/** `betting` says whether the first page has markets, and whether any of them still takes bets. */
+export function Header({ page = "main", betting }: { page?: Page; betting?: "open" | "closed" }) {
+  const main = page === "main";
+  const parts: ReadonlyArray<[name: string, href: string]> = main
+    ? [
+        ["Our keys", "#keys"],
+        ["Growth", "#timeline"],
+        ["Who needs it", "#cases"],
+        ...(betting
+          ? [[betting === "open" ? "Bets" : "Markets", "#bets"] as [string, string]]
+          : []),
+        ["Developers", "#build"],
+        ["Storms and jobs", onMore()],
+      ]
+    : [
+        ["Storm aid", "#aid"],
+        ["Cover", "#often"],
+        ["Ask the oracle", "#try"],
+        ["Attack it", "#attack"],
+      ];
   return (
     <header className="top" id="top">
       <div className="wrap topbar">
-        <a className="brand" href="#top">
+        <a className="brand" href={main ? "#top" : onMain()}>
           <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={32} height={32} />
           First Print
         </a>
         <nav aria-label="Sections">
-          <a className="wide-only" href="#timeline">
-            Growth
-          </a>
-          <a className="wide-only" href="#often">
-            Cover
-          </a>
-          {betting && (
-            <a className="wide-only" href="#bets">
-              {betting === "open" ? "Bets" : "Markets"}
+          {parts.map(([name, href]) => (
+            <a key={name} className="wide-only" href={href}>
+              {name}
             </a>
-          )}
-          <a className="wide-only" href="#cases">
-            Who needs it
-          </a>
-          <a className="wide-only" href="#build">
-            Developers
-          </a>
+          ))}
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             GitHub
           </a>
-          <a className="button button-small" href="#aid">
-            Try it live
+          <a className="button button-small" href={main ? "#bet" : onMain()}>
+            {main ? "Try it live" : "Main page"}
           </a>
         </nav>
       </div>

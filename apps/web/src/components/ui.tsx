@@ -16,6 +16,7 @@ export function Section({
   title,
   say,
   tint,
+  ink,
   ref,
   children,
 }: {
@@ -23,11 +24,18 @@ export function Section({
   title: ReactNode;
   say: ReactNode;
   tint?: boolean;
+  /** White on dark. */
+  ink?: boolean;
   ref?: Ref<HTMLElement>;
   children?: ReactNode;
 }) {
   return (
-    <section id={id} className={tint ? "band tint" : "band"} aria-labelledby={`${id}-h`} ref={ref}>
+    <section
+      id={id}
+      className={`band ${tint ? "tint" : ink ? "ink" : ""}`}
+      aria-labelledby={`${id}-h`}
+      ref={ref}
+    >
       <div className="wrap">
         <div className="say">
           <h2 id={`${id}-h`}>{title}</h2>

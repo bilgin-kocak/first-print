@@ -1,10 +1,11 @@
-/** The frame of the page: what the clock renders again, and what is left when one part fails. */
+/** The frame of the two pages: what the clock renders again, and what is left when a part fails. */
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
+import { More } from "../src/More";
 import { deploymentOf } from "./builders";
 
-/** Stands in for every part of the page: counts its renders, and fails where a test wants that. */
+/** Stands in for every part of the pages: counts its renders, and fails where a test wants that. */
 const parts = vi.hoisted(() => {
   const renders: Record<string, number> = {};
   const broken = new Set<string>();
@@ -18,6 +19,8 @@ const parts = vi.hoisted(() => {
   return { renders, broken, part };
 });
 vi.mock("../src/components/Hero", () => parts.part("Hero"));
+vi.mock("../src/components/Keys", () => parts.part("Keys"));
+vi.mock("../src/components/Storms", () => parts.part("Storms"));
 vi.mock("../src/components/TryIt", () => parts.part("TryIt"));
 vi.mock("../src/components/Often", () => parts.part("Often"));
 vi.mock("../src/components/Cases", () => parts.part("Cases"));
@@ -36,8 +39,10 @@ vi.mock("../src/components/Evidence", () => parts.part("Evidence"));
 vi.mock("../src/components/Rules", () => parts.part("Rules"));
 vi.mock("../src/components/Revision", () => parts.part("Revision"));
 vi.mock("../src/components/Pensions", () => parts.part("Pensions"));
+vi.mock("../src/components/Tests", () => parts.part("Tests"));
 
 const RECORDS = [
+  "Tests",
   "Limits",
   "Markets",
   "OnChain",
@@ -50,9 +55,13 @@ const RECORDS = [
   "Revision",
   "Pensions",
 ];
-const SECTIONS = ["Hero", "Timeline", "Often", "TryIt", "Attack", "Bets", "Cases", "Build"];
+const FIRST = ["Hero", "Keys", "Timeline", "Cases", "Bets", "Build", ...RECORDS];
+const SECOND = ["Storms", "Often", "TryIt", "Attack"];
 
 const page = () => render(<App deployments={[deploymentOf()]} />);
+const second = () => render(<More deployments={[deploymentOf()]} />);
+const shown = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-testid]")].map((e) => e.dataset["testid"]);
 
 beforeEach(() => {
   for (const name of Object.keys(parts.renders)) delete parts.renders[name];
@@ -65,11 +74,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the page", () => {
-  it("shows its parts in this order", () => {
+describe("the pages", () => {
+  it("show their parts in this order", () => {
     page();
-    const shown = [...document.querySelectorAll<HTMLElement>("[data-testid]")];
-    expect(shown.map((e) => e.dataset["testid"])).toEqual([...SECTIONS, ...RECORDS]);
+    expect(shown()).toEqual(FIRST);
+    cleanup();
+    second();
+    expect(shown()).toEqual(SECOND);
   });
 });
 
@@ -85,7 +96,7 @@ describe("the page's clock", () => {
     expect(again).toEqual(expect.arrayContaining(["Timeline", "Bets", "Markets", "Payrolls"]));
     for (const long of [
       "Hero",
-      "Often",
+      "Keys",
       "Cases",
       "OnChain",
       "Notes",
@@ -103,24 +114,27 @@ describe("a part that can't be rendered", () => {
   const sentence = "This part of the page couldn’t be shown.";
 
   it.each([
+    ["Keys", "keys"],
     ["Timeline", "timeline"],
+    ["Cases", "cases"],
+    ["Bets", "bets"],
+    ["Build", "build"],
+    ["Markets", "records"],
+    ["Storms", "aid"],
     ["Often", "often"],
     ["TryIt", "try"],
     ["Attack", "attack"],
-    ["Bets", "bets"],
-    ["Cases", "cases"],
-    ["Build", "build"],
-    ["Markets", "records"],
   ])("leaves the others standing, and links to it still lead there: %s", (name, id) => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     parts.broken.add(name);
-    page();
+    const all = SECOND.includes(name) ? SECOND : FIRST;
+    if (all === SECOND) second();
+    else page();
     expect(within(document.getElementById(id)!).getByRole("alert").textContent).toBe(sentence);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     // All of the records are one part of the page.
     const gone = id === "records" ? RECORDS : [name];
-    for (const other of [...SECTIONS, ...RECORDS])
-      expect(screen.queryByTestId(other) === null, other).toBe(gone.includes(other));
+    expect(shown()).toEqual(all.filter((other) => !gone.includes(other)));
     expect(document.body.textContent).not.toContain("is broken");
     expect(logged.mock.calls.flat().map(String).join()).toContain(`${name} is broken`);
   });

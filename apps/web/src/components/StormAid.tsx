@@ -26,8 +26,8 @@ import { askLink } from "../links";
 import { finished } from "../run";
 import { newAidRun, runAid, type AidRun, type AidStep } from "../send-aid";
 import { Prints, type Print as Side } from "./Prints";
-import { RunSteps } from "./RunSteps";
-import { Button, Ext, Icon, Segments, Stamp } from "./ui";
+import { RunEnd, RunSteps } from "./RunSteps";
+import { Button, Ext, Segments, Stamp } from "./ui";
 import { Watch } from "./Watch";
 
 const PLAN_NAMES: Record<Plan, string> = {
@@ -179,7 +179,7 @@ export function StormAid({
   const storm = picked ?? all[0];
   if (!deployment || !storm)
     return (
-      <div className="aid-ask">
+      <div className="demo-ask">
         {children}
         <p className="actions">
           <Watch quiet />
@@ -202,8 +202,8 @@ export function StormAid({
   }
 
   return (
-    <div className="aid" id="aid">
-      <div className="aid-ask">
+    <div className="demo aid" id="aid">
+      <div className="demo-ask">
         {children}
         <div className="aid-choices">
           <div>
@@ -243,13 +243,13 @@ export function StormAid({
             Runs on Stellar testnet with test money. You don’t need a wallet.
           </span>
         </p>
-        <p className="aid-trust">
+        <p className="demo-trust">
           The hurricane center posts no hash of its documents, so our own keys vouch for these two
           numbers: they are attested-only. <a href="#attack">Try to cheat the oracle</a>
         </p>
       </div>
 
-      <div className="aid-stage" ref={stage}>
+      <div className="demo-stage" ref={stage}>
         <Numbers ask={ask} run={run} />
         <Families plan={plan} run={run} deployment={deployment} />
         <RunSteps
@@ -258,7 +258,7 @@ export function StormAid({
           accounts={[["the fund", run?.fund]]}
           ex={explorer(deployment)}
         />
-        <div className="aid-result" role="status">
+        <RunEnd run={run}>
           {result && (
             <p>
               <strong>{result}</strong>
@@ -267,13 +267,7 @@ export function StormAid({
               )}
             </p>
           )}
-          {run?.error && (
-            <p>
-              <Icon mark="failed" /> The run stopped: {run.error}. Only test money was involved. You
-              can send it again.
-            </p>
-          )}
-        </div>
+        </RunEnd>
       </div>
     </div>
   );

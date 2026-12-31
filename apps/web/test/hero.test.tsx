@@ -1,15 +1,19 @@
-/** The page's opening, the days that were corrected after they had been paid, and US growth. */
+/** How both pages open, the days that were corrected after they had been paid, and US growth. */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import aid from "../../../fixtures/cases/aid-on-stellar.json";
 import landfalls from "../../../fixtures/cases/landfalls.json";
+import paris from "../../../fixtures/markets/paris.json";
 import weather from "../../../fixtures/markets/weather.json";
 import { Growth } from "../src/components/Growth";
 import { Heat } from "../src/components/Heat";
 import { Hero } from "../src/components/Hero";
+import { Storms } from "../src/components/Storms";
+import { Tests } from "../src/components/Tests";
 import { DEPLOYMENTS } from "../src/data";
 import { PAID_ANOTHER, US_HIGHS } from "../src/heat";
 import { headline } from "../src/question";
+import { jobs } from "../src/revised-answers";
 import { deploymentOf } from "./builders";
 import { openFold } from "./helpers";
 
@@ -18,7 +22,7 @@ const aided = deploymentOf({
   vintages: DEPLOYMENTS[0]!.vintages,
 });
 const texts = (container: HTMLElement, selector: string) =>
-  [...container.querySelectorAll(selector)].map((e) => e.textContent);
+  [...container.querySelectorAll(selector)].map((e) => e.textContent.replaceAll("\u00a0", " "));
 const hrefs = (inside: HTMLElement) =>
   within(inside)
     .getAllByRole("link")
@@ -27,8 +31,69 @@ const hrefs = (inside: HTMLElement) =>
 afterEach(cleanup);
 
 describe("Hero", () => {
-  it("opens with one storm's two official figures and the button that pays on them", () => {
-    const { container } = render(<Hero deployment={aided} />);
+  const sources = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLAnchorElement>("a[href]")].map((a) => a.href);
+
+  it("opens with what was paid on one evening and what the record says, and settles the bet", () => {
+    const { container } = render(
+      <Hero
+        deployment={deploymentOf({
+          contracts: {
+            aid: { id: "CAID", deploy_tx: "d" },
+            witness: { id: "CWITNESS", deploy_tx: "w", workflow: "x@y", owner: "1" },
+          },
+        })}
+      />,
+    );
+    expect(texts(container, "h1")).toEqual([
+      "The bet paid on 22 °C. The official record says 18.9 °C.",
+    ]);
+    expect(screen.getByRole("button", { name: "Settle this bet both ways" })).toBeTruthy();
+    expect(sources(container)).toEqual(
+      expect.arrayContaining([
+        "https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026",
+        ...paris.press.filter((p) => /complaint/.test(p.quote)).map((p) => p.url),
+      ]),
+    );
+    // The police have a complaint. Nobody has been found to have done anything.
+    expect(container.textContent).toContain("a complaint went to the police");
+    expect(container.textContent).not.toMatch(/tamper|hack|manipulat|cheat/i);
+  });
+
+  it("still says what the page is for when the build has no deployment", () => {
+    render(<Hero />);
+    expect(screen.queryByRole("button", { name: /Settle/ })).toBeNull();
+    expect(screen.getByText(/First Print is an oracle on Stellar/)).toBeTruthy();
+  });
+
+  it("says how much is bet and how often a number changes, as the sources have it", () => {
+    const { container } = render(<Hero />);
+    const [bet, days, reports] = texts(container, ".stakes li");
+    expect(weather.polymarket.volume_usd).toBeGreaterThan(34_650_000);
+    expect(weather.polymarket.volume_usd).toBeLessThan(34_750_000);
+    expect(bet).toContain(
+      "$34.7 million was bet on the next day’s temperatures on Polymarket from December 1 to 25, 2026.",
+    );
+    expect(days).toBe(
+      "2 of 654 days at this airport ended more than a degree away from the checked record: this one, and nine days earlier. Polymarket paid on both.",
+    );
+    expect(paris.compared.further_apart.map((d) => d.period)).toEqual(
+      paris.polymarket.days.map((d) => d.period),
+    );
+    expect(paris.polymarket.days.map((d) => d.period)).toEqual([20260406, 20260415]);
+    expect(reports).toBe(
+      "30 of 44 US jobs reports were corrected later in a way that changed an answer Kalshi had already paid. See when",
+    );
+    expect([jobs.changed.reports, jobs.followed.reports]).toEqual([30, 44]);
+    expect(screen.getByRole("link", { name: "See when" }).getAttribute("href")).toBe(
+      "more.html#often",
+    );
+  });
+});
+
+describe("Storms", () => {
+  it("opens the second page with one storm's two official figures and the button that pays on them", () => {
+    const { container } = render(<Storms deployment={aided} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Official numbers get corrected. Pay on the first, the final, or both.",
     );
@@ -37,14 +102,14 @@ describe("Hero", () => {
     expect(screen.getByText(/Runs on Stellar testnet with test money/)).toBeTruthy();
   });
 
-  it("still says what the page is for when the build has no deployment", () => {
-    const { container } = render(<Hero />);
+  it("still says what it is for when the build has no deployment", () => {
+    const { container } = render(<Storms />);
     expect(container.querySelector(".print-value")).toBeNull();
-    expect(screen.getByText(/First Print is an oracle on Stellar/)).toBeTruthy();
+    expect(container.textContent).toContain("First Print is an oracle on Stellar");
   });
 
   it("says who pays aid over Stellar, how long a bond waited and how often a figure changes, as the sources have it", () => {
-    const { container } = render(<Hero deployment={aided} />);
+    const { container } = render(<Storms deployment={aided} />);
     const [paid, waited, changed] = texts(container, ".stakes li");
     expect(paid).toBe(
       "$4.6 million in USDC had gone to 2,500 households in Ukraine over Stellar by the second year of the UN refugee agency’s cash programme.",
@@ -115,5 +180,17 @@ describe("Growth", () => {
     render(<Growth deployments={[]} />);
     expect(screen.queryByText(/settled/)).toBeNull();
     expect(screen.getByText("4.3%")).toBeTruthy();
+  });
+});
+
+describe("Tests", () => {
+  it("says how the code is checked, and where to see it", () => {
+    render(<Tests />);
+    const list = screen.getByRole("list", { name: "How the code is checked" });
+    expect(hrefs(list)).toEqual([
+      expect.stringMatching(/actions\/workflows\/ci\.yml$/),
+      expect.stringMatching(/actions\/workflows\/mutants\.yml$/),
+      expect.stringMatching(/#check-that-the-live-oracle-runs-this-code$/),
+    ]);
   });
 });

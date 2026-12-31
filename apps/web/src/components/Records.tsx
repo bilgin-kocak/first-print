@@ -11,6 +11,7 @@ import { Payrolls } from "./Payrolls";
 import { Pensions } from "./Pensions";
 import { Revision } from "./Revision";
 import { Rules } from "./Rules";
+import { Tests } from "./Tests";
 import { Section } from "./ui";
 
 /** The longest of these don't show the time, so the page's clock doesn't render them again. */
@@ -40,6 +41,7 @@ export function Records({ deployments, now }: { deployments: readonly Deployment
         </>
       }
     >
+      <Tests />
       <div className="folds">
         <Limits deployment={deployments.find((d) => d.kind === "live") ?? deployments[0]} />
         <Markets deployments={deployments} now={now} />

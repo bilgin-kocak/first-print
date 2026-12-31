@@ -1,0 +1,252 @@
+/* Robbing a contract with the published keys: Keys.tsx. */
+
+#keys .say p,
+.proof p,
+.proof-end p,
+.heist-note {
+  color: var(--pale);
+}
+
+.proof-end strong {
+  color: #fff;
+}
+
+.heist {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 28px clamp(40px, 5.4vw, 88px);
+}
+
+.heist-ask {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.heist-claim {
+  display: grid;
+  font-weight: 640;
+}
+
+.heist-claim output {
+  color: var(--red);
+  font-size: clamp(72px, 8.4vw, 124px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.heist-claim input {
+  --track: #334662;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  margin: 10px 0 0;
+  background: none;
+  cursor: grab;
+}
+
+.heist-claim input[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.heist-claim input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.heist-claim input::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.heist-claim input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border: 7px solid var(--red);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.heist-claim input::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 7px solid var(--red);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.heist .button {
+  background: #fff;
+  color: var(--ink);
+}
+
+.heist .button:hover:not([aria-disabled="true"]) {
+  background: #d6e0ee;
+}
+
+.heist-note {
+  font-size: 15px;
+}
+
+.vaults {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 1.8vw, 26px);
+  align-content: start;
+}
+
+/* The dots and the marks below them stand level in both. */
+.vault {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 10px;
+  padding: clamp(18px, 2vw, 28px);
+  border-radius: 14px;
+  background: #18283f;
+}
+
+.vault > p:not(.vault-is) {
+  color: var(--pale);
+  font-size: 16px;
+}
+
+/* A hundred of them, one for each XLM. */
+.coins {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: clamp(3px, 0.4vw, 6px);
+  margin-block: 8px 6px;
+}
+
+.coins i {
+  aspect-ratio: 1;
+  border: 1.5px solid var(--yellow);
+  border-radius: 50%;
+  background: var(--yellow);
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+  transition-delay: calc(var(--i) * 9ms);
+}
+
+.is-robbed .coins i {
+  border-color: #4a5d7c;
+  background: transparent;
+}
+
+.vault-is {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.vault-is .stamp {
+  font-size: clamp(16px, 1.45vw, 21px);
+}
+
+.vault-is .stamp-void {
+  color: #fff;
+}
+
+.vault-is code {
+  color: var(--pale);
+}
+
+.heist-run {
+  grid-column: 1 / -1;
+  padding-top: 24px;
+  border-top: 1px solid #334662;
+}
+
+.heist-run .run-steps {
+  margin-block: 0 22px;
+}
+
+.heist-run .run-steps li {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 4px 10px;
+}
+
+.heist-run .run-note,
+.heist-run .run-links {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 4px 14px;
+}
+
+.heist-run .demo-result {
+  max-width: 82ch;
+}
+
+/* What GitHub's signature stands for. */
+.proof-h {
+  margin-block: clamp(32px, 4vw, 56px) 18px;
+}
+
+.proof {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px var(--gap);
+  counter-reset: proof;
+}
+
+.proof li {
+  padding-top: 14px;
+  border-top: 3px solid var(--blue);
+  counter-increment: proof;
+}
+
+.proof h4::before {
+  content: counter(proof) ". ";
+}
+
+.proof p {
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+.proof-end {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--gap);
+  margin-top: 32px;
+}
+
+.proof-end .links {
+  grid-column: 1 / -1;
+  color: #fff;
+}
+
+@media (max-width: 960px) {
+  .heist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .proof {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .vaults,
+  .proof,
+  .proof-end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coins {
+    grid-template-columns: repeat(25, minmax(0, 1fr));
+  }
+}

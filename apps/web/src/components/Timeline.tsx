@@ -39,7 +39,6 @@ export function Timeline({
   return (
     <Section
       id="timeline"
-      tint
       title="US growth is checked against the government’s own hash"
       say={
         <>

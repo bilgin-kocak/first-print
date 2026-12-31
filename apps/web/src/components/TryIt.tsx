@@ -4,7 +4,7 @@ import { explorer } from "../config";
 import type { Deployment } from "../data";
 import { FIGURES, GDP_GROWTH } from "../figures";
 import { day as dayName, oneLine, span, utc } from "../format";
-import type { Asked } from "../links";
+import { onMain, type Asked } from "../links";
 import {
   CMP_WORDS,
   HEADLINE,
@@ -239,7 +239,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
               </p>
             )}
             <p className="links">
-              <a href="#build">Use this call in your contract</a>
+              <a href={onMain("#build")}>Use this call in your contract</a>
               <Ext href={explorer(deployment).contract(oracle.id)}>Oracle contract</Ext>
             </p>
           </div>

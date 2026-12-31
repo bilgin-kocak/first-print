@@ -1,13 +1,7 @@
-/* Storm aid, the demo that the page opens with: StormAid.tsx. */
+/* Storm aid, a demo like the one that the page opens with (demo.css): StormAid.tsx. */
 
 .aid {
   --figure: clamp(66px, 9.4vw, 138px);
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-  column-gap: clamp(40px, 5.4vw, 88px);
-  row-gap: 36px;
-  align-items: start;
-  margin-top: clamp(20px, 3.4vh, 36px);
 }
 
 .aid-choices {
@@ -25,27 +19,6 @@
 .aid-rule {
   margin-top: 16px;
   color: var(--ink-2);
-}
-
-.aid .actions {
-  margin-top: 20px;
-}
-
-.aid .actions-main {
-  gap: 12px 20px;
-  align-items: center;
-}
-
-.aid-trust {
-  margin-top: 12px;
-  color: var(--ink-2);
-  font-size: 15px;
-}
-
-.aid-stage {
-  display: grid;
-  gap: 22px;
-  scroll-margin-block: 92px 24px;
 }
 
 .aid .fork {
@@ -140,37 +113,4 @@
   fill: var(--paper);
   stroke: var(--edge);
   stroke-dasharray: 3 3;
-}
-
-.aid .run-steps {
-  margin-block: 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-/* The mark beside the title, as on a narrow screen. */
-.aid .run-steps li {
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 4px 10px;
-}
-
-.aid .run-note,
-.aid .run-links {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 2;
-  gap: 4px 14px;
-}
-
-.aid .step-todo {
-  color: var(--ink-2);
-}
-
-.aid .run-note,
-.aid .run-links {
-  color: var(--ink-2);
-}
-
-.aid-result {
-  min-height: 3.2em;
 }

@@ -1,0 +1,71 @@
+/*
+ * A demo on testnet: the words and the button on the left, and what happens on the right.
+ * ParisBet.tsx, StormAid.tsx and RunSteps.tsx.
+ */
+
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  column-gap: clamp(40px, 5.4vw, 88px);
+  row-gap: 36px;
+  align-items: start;
+  margin-top: clamp(20px, 3.4vh, 36px);
+}
+
+.demo-ask > p + p {
+  margin-top: 14px;
+}
+
+.demo .actions {
+  margin-top: 24px;
+}
+
+.demo .actions-main {
+  gap: 12px 20px;
+  align-items: center;
+}
+
+.demo-ask > .demo-trust {
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.demo-stage {
+  display: grid;
+  gap: 22px;
+  scroll-margin-block: 92px 24px;
+}
+
+.demo .run-steps {
+  margin-block: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* The mark beside the title, as on a narrow screen. */
+.demo .run-steps li {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 4px 10px;
+}
+
+.demo .run-note,
+.demo .run-links {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 4px 14px;
+}
+
+.demo .step-todo {
+  color: var(--ink-2);
+}
+
+.demo .run-note,
+.demo .run-links {
+  color: var(--ink-2);
+}
+
+.demo-result {
+  min-height: 3.2em;
+}

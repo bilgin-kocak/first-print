@@ -1,7 +1,7 @@
 /* Narrower than a laptop: columns move below each other. */
 
 @media (max-width: 960px) {
-  .aid,
+  .demo,
   .say,
   .ask-body,
   .open,

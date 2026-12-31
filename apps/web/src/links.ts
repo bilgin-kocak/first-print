@@ -1,6 +1,6 @@
 /**
- * Links into the page: "#rules" names a part of it, "#ask=NHC_LANDFALL_MB/2015220" a question for
- * the oracle, "#account=…" a test account.
+ * Links into the two pages: "#rules" names a part of one, "#ask=NHC_LANDFALL_MB/2015220" a question
+ * for the oracle, "#account=…" a test account.
  */
 import { useEffect, useState } from "react";
 import { FIGURES, type Figure } from "./figures";
@@ -11,14 +11,35 @@ export interface Asked {
   period: number;
 }
 
-/** Parts of the page that have moved, by the name that older links have for them. */
+/** App.tsx and More.tsx. */
+export type Page = "main" | "more";
+
+/** The parts of the second page. Every other name belongs to the first one. */
+const ON_MORE: ReadonlySet<string> = new Set([
+  "aid",
+  "often",
+  "cover",
+  "standing",
+  "cover-next",
+  "reports",
+  "try",
+  "open",
+  "attack",
+]);
+
+/** Parts that have moved, by the name that older links have for them. */
 const MOVED: Readonly<Record<string, string>> = {
   weather: "bets",
   next: "bets",
   settled: "cover",
 };
 
-export const askLink = (figure: Figure, period: number) => `#ask=${figure.series.id}/${period}`;
+/** Links to a part of either page, from both. They keep the deployment that the address names. */
+export const onMain = (hash = "") => `./${window.location.search}${hash}`;
+export const onMore = (hash = "") => `more.html${window.location.search}${hash}`;
+
+export const askLink = (figure: Figure, period: number) =>
+  onMore(`#ask=${figure.series.id}/${period}`);
 
 export function askedIn(hash: string): Asked | undefined {
   const [, id, period] = /^#ask=(\w+)\/(\d+)$/.exec(hash) ?? [];
@@ -41,11 +62,18 @@ function goTo(target: HTMLElement) {
   target.focus({ preventScroll: true });
 }
 
+/** The part of this page that a clicked link names. */
+function hashOf(clicked: EventTarget | null): string | undefined {
+  const link = clicked instanceof Element ? clicked.closest<HTMLAnchorElement>("a[href]") : null;
+  const [page] = window.location.href.split("#");
+  return link?.hash && link.href === page + link.hash ? link.hash : undefined;
+}
+
 /**
- * Shows what the address or a clicked link names, opening the folds around it. Returns the last
- * question asked that way.
+ * Shows what the address or a clicked link names, opening the folds around it. An address that
+ * names a part of the other page leads there. Returns the last question asked that way.
  */
-export function useLinks(): Asked | undefined {
+export function useLinks(page: Page): Asked | undefined {
   const [asked, setAsked] = useState<Asked>();
   useEffect(() => {
     function follow(hash: string, scroll: boolean) {
@@ -54,8 +82,14 @@ export function useLinks(): Asked | undefined {
       const account = linksAccount(hash);
       const name = question ? "try" : account ? accountPart(hash) : hash.slice(1);
       const moved = MOVED[name];
-      const target = document.getElementById(moved ?? name);
-      if (!target) return;
+      const part = moved ?? name;
+      const target = document.getElementById(part);
+      if (!target) {
+        // Replaced, so that "back" doesn't lead here again.
+        if (part && ON_MORE.has(part) === (page === "main"))
+          window.location.replace(page === "main" ? onMore(hash) : onMain(hash));
+        return;
+      }
       for (let e: HTMLElement | null = target; e; e = e.parentElement)
         if (e instanceof HTMLDetailsElement) e.open = true;
       if (question || account || moved || scroll) goTo(target);
@@ -64,10 +98,8 @@ export function useLinks(): Asked | undefined {
     // A second click on a link doesn't change the address, but the visitor may have closed what it
     // opened.
     const onClick = (e: MouseEvent) => {
-      if (opensElsewhere(e)) return;
-      const link =
-        e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
-      if (link) follow(link.hash, false);
+      const hash = opensElsewhere(e) ? undefined : hashOf(e.target);
+      if (hash) follow(hash, false);
     };
     // The browser looks for the section before React has rendered it.
     follow(window.location.hash, true);
@@ -77,6 +109,6 @@ export function useLinks(): Asked | undefined {
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("click", onClick);
     };
-  }, []);
+  }, [page]);
   return asked;
 }
