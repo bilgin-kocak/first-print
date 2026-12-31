@@ -80,6 +80,7 @@ const CLEAR_MB = 3;
 /** How often three kinds of official numbers change after the first one is out. */
 export function oftenBlock(i: Inputs): string {
   const { jobs, growth } = i.answers;
+  const both = (what: "changed" | "followed") => jobs[what].questions + growth[what].questions;
   const { highs, polymarket } = i.weather;
   const { totals, storms } = i.landfalls;
   const year = (s: (typeof storms)[number]) => s.landfall.at.slice(0, 4);
@@ -89,7 +90,7 @@ export function oftenBlock(i: Inputs): string {
     "**It isn't only Paris.** Official numbers often change after they first come out, and some contracts have paid by then:",
     [
       `- **Temperatures.** In ${highs.cities.length} US cities the evening report has the day's high so far. By the next morning it was another one on **${count(highs.changed_by_morning)} of ${count(highs.days)} days** (${link("where and when", STORY.weather)}). For ${polymarket.from} to ${polymarket.to}, Polymarket shows a volume of $${millions(polymarket.volume_usd)} on cities' daily highs and lows.`,
-      `- **Jobs and growth.** After **${of(jobs, "reports")} US jobs reports** and **${of(growth, "reports")} quarters** of growth, a later estimate gave another answer than the one that Kalshi had paid by its rules (${link("every question", STORY.often)}).`,
+      `- **Jobs and growth.** **${both("changed")} of ${both("followed")} times**, a later estimate gave another answer than the one that Kalshi had paid by its rules. It happened after ${of(jobs, "reports")} US jobs reports and ${of(growth, "reports")} quarters of growth (${link("every question", STORY.often)}).`,
       `- **Hurricanes.** Of ${totals.compared} major ones that came ashore from ${year(storms[0]!)} to ${year(storms.at(-1)!)}, **${totals.differ} have another air pressure** in the final report, months after the first bulletin, and ${clear} of them by ${CLEAR_MB} millibars or more (${link("every storm", STORY.landfalls)}).`,
     ].join("\n"),
   ].join("\n\n");

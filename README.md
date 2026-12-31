@@ -46,7 +46,7 @@ The days, the numbers and what Polymarket paid are real. The bets are ours: both
 **It isn't only Paris.** Official numbers often change after they first come out, and some contracts have paid by then:
 
 - **Temperatures.** In 20 US cities the evening report has the day's high so far. By the next morning it was another one on **975 of 14,254 days** ([where and when](docs/EVIDENCE.md#bets-on-the-weather)). For 2026-12-01 to 2026-12-25, Polymarket shows a volume of $34.7 million on cities' daily highs and lows.
-- **Jobs and growth.** After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate gave another answer than the one that Kalshi had paid by its rules ([every question](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
+- **Jobs and growth.** **74 of 601 times**, a later estimate gave another answer than the one that Kalshi had paid by its rules. It happened after 30 of 44 US jobs reports and 11 of 22 quarters of growth ([every question](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
 - **Hurricanes.** Of 25 major ones that came ashore from 2015 to 2025, **19 have another air pressure** in the final report, months after the first bulletin, and 9 of them by 3 millibars or more ([every storm](docs/EVIDENCE.md#how-often-the-final-report-differs)).
 
 <!-- END generated:often -->
@@ -265,7 +265,7 @@ pnpm demo
 
 | [Try to cheat the live contracts](https://bilgin-kocak.github.io/first-print/more.html#attack) | [Check a version in your browser](https://bilgin-kocak.github.io/first-print/#timeline) |
 |---|---|
-| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/more.html#attack) | [![Growth in Q3 2026: 3.4% in the first print and 4.3% in the second estimate, each version with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
+| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/more.html#attack) | [![Was growth in Q3 2026 above 4.0%? NO at 3.4% in the first print and YES at 4.3% in the second estimate, each with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
 
 ## Deployed contracts and transactions
 

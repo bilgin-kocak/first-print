@@ -80,7 +80,7 @@ describe("README.md", () => {
     const block = oftenBlock(inputs);
     expect(block).toContain("on **975 of 14,254 days**");
     expect(block).toContain(
-      "After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate gave another answer than the one that Kalshi had paid by its rules",
+      "**74 of 601 times**, a later estimate gave another answer than the one that Kalshi had paid by its rules. It happened after 30 of 44 US jobs reports and 11 of 22 quarters of growth",
     );
     expect(block).toContain(
       "Of 25 major ones that came ashore from 2015 to 2025, **19 have another air pressure** in the final report, months after the first bulletin, and 9 of them by 3 millibars or more",
