@@ -1,14 +1,18 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "../../../docs/DEMO.md?raw";
 import readme from "../../../README.md?raw";
 import { Hero } from "../src/components/Hero";
 
 const link = () => screen.getByRole("link", { name: /^Watch the demo/ });
 const player = () => document.querySelector("video");
+/** What the browser answers when the page starts the video. */
+const play = vi.fn<() => Promise<void>>();
 
 beforeEach(() => {
-  // jsdom has the element without its methods.
+  play.mockReset().mockResolvedValue();
+  // jsdom has the elements without their methods.
+  HTMLMediaElement.prototype.play = play;
   Object.assign(HTMLDialogElement.prototype, {
     showModal(this: HTMLDialogElement) {
       this.open = true;
@@ -62,6 +66,22 @@ describe("demo video", () => {
     window.location.hash = hash;
     render(<Hero />);
     expect(player()).not.toBeNull();
+  });
+
+  it("shows a large button if the browser doesn't start it by itself", async () => {
+    play.mockRejectedValueOnce(new DOMException("no click yet", "NotAllowedError"));
+    fireEvent.click(link());
+    fireEvent.click(await screen.findByRole("button", { name: "Play" }));
+    expect(play).toHaveBeenCalledTimes(2);
+    fireEvent.play(player()!);
+    expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+  });
+
+  it("starts by itself after a click, without a button in the way", async () => {
+    fireEvent.click(link());
+    await Promise.resolve();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
   });
 
   it("is the one that the README and the demo document link to", () => {

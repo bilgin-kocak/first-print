@@ -1,5 +1,5 @@
 /** GitHub's signature over the two Paris numbers, taken from the ledger and checked by the browser. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GITHUB_KEYS_URL } from "@first-print/core";
 import { useAction } from "../action";
 import { REPO_URL, explorer } from "../config";
@@ -13,6 +13,7 @@ import {
   type Signed as Found,
   type SignedNetwork,
 } from "../signed";
+import { follow } from "./RunSteps";
 import { Button, Checks, Ext, Hash } from "./ui";
 
 const THE_DAY = day(EVENING_DAY);
@@ -97,6 +98,12 @@ export function Signed({
 }) {
   const [found, setFound] = useState<Found>();
   const { busy, failed, run } = useAction();
+  const action = useRef<HTMLParagraphElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // The answers take more room than the questions did, so this waits for them.
+  useEffect(() => {
+    if (found) follow(action.current, list.current);
+  }, [found]);
   const [path, commit] = deployment.contracts.witness?.workflow.split("@") ?? [];
   if (!path || !commit || !deployment.confirmations?.length) return null;
   const file = path.split("/").slice(2).join("/");
@@ -118,7 +125,7 @@ export function Signed({
           still find both numbers: it takes the signed list from the ledger, checks the signature,
           and looks for their hashes.
         </p>
-        <p>
+        <p className="signed-go" ref={action}>
           <Button off={busy} onClick={() => void check()}>
             {busy ? "Checking…" : found ? "Check it again" : "Check GitHub’s signature"}
           </Button>
@@ -136,7 +143,7 @@ export function Signed({
           )}
         </div>
       </div>
-      <div className="signed-found">
+      <div className="signed-found" ref={list}>
         <Checks checks={found ? answers(found, file, commit) : questions(lie)} />
         {found && (
           <p className="links">

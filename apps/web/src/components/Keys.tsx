@@ -206,8 +206,9 @@ export function Keys({
             notes={{
               rob: run?.refused && (
                 <>
-                  The second one’s error is <code>{run.refused}</code>: the witness has no such
-                  number.
+                  Both asked for the same number. The oracle said {celsius(run.tenths)}. The witness
+                  has nothing that GitHub signed, so the second contract refused with{" "}
+                  <code>{run.refused}</code>.
                 </>
               ),
             }}
@@ -221,7 +222,7 @@ export function Keys({
         </div>
       </div>
 
-      <h3 className="proof-h">What the witness wants to see</h3>
+      <h3 className="proof-h">What must be true before the second contract pays</h3>
       <ol className="proof">
         {PROOF.map((p) => (
           <li key={p.title}>

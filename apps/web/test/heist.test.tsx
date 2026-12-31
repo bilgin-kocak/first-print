@@ -120,7 +120,8 @@ describe("rob", () => {
       fallback_at: 4_600n,
     });
     expect(aids.map((a) => a().outcomes[0]!.tag)).toEqual(["Paid", "Waiting"]);
-    expect(run.steps.map((s) => [s.state, s.txs.map((t) => t.label).sort()])).toEqual([
+    // The first contract stands before the second, whichever was there first.
+    expect(run.steps.map((s) => [s.state, s.txs.map((t) => t.label)])).toEqual([
       ["done", []],
       ["done", ["the first contract", "the second"]],
       ["done", ["the false number"]],
@@ -134,19 +135,28 @@ describe("rob", () => {
     expect(new Set([...run.owners!, run.thief]).size).toBe(3);
   });
 
-  it("keeps the number back until both contracts have their money, however long that takes", async () => {
-    const slow =
-      ({ open }: Vault): Vault["open"] =>
-      async (kp, terms) => {
-        await new Promise((r) => setTimeout(r, 20));
-        return open(kp, terms);
-      };
-    const { run, calls } = await play(({ careful }) => ({
-      careful: { ...careful, open: slow(careful) },
-    }));
-    expect(run.error).toBeUndefined();
-    expect(calls.indexOf("lie 600")).toBeGreaterThan(calls.indexOf("CCAREFUL opens"));
-  });
+  it.each([
+    ["trusting", "CTRUSTING opens"],
+    ["careful", "CCAREFUL opens"],
+  ] as const)(
+    "waits for both contracts' money before it signs, also if the %s one is slow",
+    async (one, opens) => {
+      const { run, calls } = await play((c) => ({
+        [one]: {
+          ...c[one],
+          open: async (...with_: Parameters<Vault["open"]>) => {
+            await new Promise((r) => setTimeout(r, 20));
+            return c[one].open(...with_);
+          },
+        },
+      }));
+      expect(run.error).toBeUndefined();
+      expect(calls.indexOf(opens)).toBe(4);
+      expect(calls[5]).toBe("lie 600");
+      // Whichever landed first, the first contract is named first.
+      expect(run.steps[1]!.txs.map((t) => t.label)).toEqual(["the first contract", "the second"]);
+    },
+  );
 
   it("picks another day if somebody has made one up already", async () => {
     const taken: number[] = [];
@@ -336,7 +346,7 @@ describe("Keys", () => {
     expect(texts(".vault .stamp")).toEqual(["Empty", "Still 100 XLM"]);
     expect(texts(".vault-is")[1]).toContain("GitHub never signed 87 °C");
     expect(texts(".run-note")).toEqual([
-      "The second one’s error is NotFinalYet: the witness has no such number.",
+      "Both asked for the same number. The oracle said 87 °C. The witness has nothing that GitHub signed, so the second contract refused with NotFinalYet.",
     ]);
     expect(screen.getByRole("link", { name: "the refusal" }).getAttribute("href")).toContain(
       "t-refused",

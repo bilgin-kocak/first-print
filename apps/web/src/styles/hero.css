@@ -82,6 +82,37 @@ h1 {
   background: #000;
 }
 
+.film-screen {
+  position: relative;
+}
+
+.film-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: clamp(76px, 11vw, 132px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.film-play:hover {
+  background: #e8441c;
+}
+
+/* A triangle's middle lies left of its box's. */
+.film-play svg {
+  width: 34%;
+  margin-left: 9%;
+  fill: currentColor;
+}
+
 .film-close {
   display: block;
   margin: 0 0 12px auto;

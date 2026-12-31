@@ -18,13 +18,17 @@ import {
   JUMP,
   LINE,
   NO_REVISIONS,
+  ON_ORACLE,
   PAID,
   READINGS,
   RECORDED,
   REPORTED,
+  TRADER,
   celsius,
   readings,
 } from "../src/paris";
+import weather from "../../../deployments/testnet-weather.json";
+import evidence from "../../../fixtures/markets/paris.json";
 import { deploymentOf } from "./builders";
 import { ROOT, later, losing } from "./helpers";
 
@@ -59,12 +63,21 @@ describe("the evening", () => {
     );
   });
 
+  it("is replayed: both numbers went onto the live oracle on the day that the page names", () => {
+    const sent = weather.txs.filter((t) => t.label.startsWith(`propose ${PARIS.id} ${EVENING} `));
+    expect(sent.map((t) => t.label.split(" ")[3])).toEqual(PARIS.labels);
+    expect(sent.map((t) => t.at.slice(0, 10))).toEqual([ON_ORACLE, ON_ORACLE]);
+  });
+
   it("was paid on the jump, within hours, by a rule that ignores later corrections", () => {
     expect(BigInt(PAID.paid * 10)).toBe(REPORTED.value);
     expect(PAID.paid_at.slice(0, 10)).toBe("2026-04-16");
     expect(String(EVENING)).toBe(EVENING_DAY.replaceAll("-", ""));
     expect(NO_REVISIONS).toContain("will not be considered");
     expect(COMPLAINT.quote).toContain("possible tampering");
+    const said = evidence.press.filter((p) => p.url === TRADER.url).map((p) => p.quote);
+    expect(said.some((q) => q.startsWith(`The trader bet ${TRADER.stake} that`))).toBe(true);
+    expect(said.some((q) => q.includes(`netted ${TRADER.profit} in profit`))).toBe(true);
   });
 
   it("is one of the two days on which rounding doesn't explain the difference", () => {
@@ -255,13 +268,18 @@ describe("ParisBet", () => {
     );
     expect(texts(".way-by")).toEqual(["By the airport’s reports", "By the official record"]);
     expect(texts(".way-pays strong")).toEqual(["22 °C", "18.9 °C"]);
-    expect(texts(".way .stamp")).toEqual(["Pays 100 XLM", "Pays nothing"]);
+    expect(texts(".way .stamp")).toEqual(["Would pay 100 XLM", "Would pay nothing"]);
+    // Nothing has its colour yet.
+    expect(document.querySelectorAll(".way .stamp-void")).toHaveLength(2);
     const ways = within(screen.getByRole("list", { name: "One question, two answers" }));
     expect(ways.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
       REPORTED.url,
       RECORDED.url,
     ]);
-    expect(screen.getByText(/attested-only/)).toBeTruthy();
+    expect(texts(".demo-trust")[0]).toContain(
+      "This is a replay: both numbers went onto the oracle on Dec 31, 2026.",
+    );
+    expect(texts(".demo-trust")[0]).toContain("only our keys’ word for them (attested-only)");
   });
 
   it("settles the bet at one press, and says who got what", async () => {
@@ -277,6 +295,10 @@ describe("ParisBet", () => {
     expect(texts(".run-status")[0]).toContain("Step 1 of 3: Make two test accounts");
     await waitFor(() => expect(texts(".run-status")[0]).toContain("went back to the house"));
     expect(texts(".way .stamp")).toEqual(["Paid 100 XLM", "Paid nothing"]);
+    expect(texts(".way .stamp-no")).toEqual(["Paid 100 XLM"]);
+    expect(texts(".run-note")).toEqual([
+      "The explorer shows tenths of a degree: 220 and 189, against a line of 200.",
+    ]);
     expect(screen.getByRole("link", { name: "the settlement" }).getAttribute("href")).toContain(
       "t-pay",
     );
@@ -286,7 +308,7 @@ describe("ParisBet", () => {
   it("offers no run without the contracts, and still shows the evening", () => {
     render(<ParisBet deployment={deploymentOf()}>words</ParisBet>);
     expect(screen.queryByRole("button", { name: /Settle/ })).toBeNull();
-    expect(texts(".way .stamp")).toEqual(["Pays 100 XLM", "Pays nothing"]);
+    expect(texts(".way .stamp")).toEqual(["Would pay 100 XLM", "Would pay nothing"]);
     cleanup();
     render(<ParisBet>words</ParisBet>);
     expect(screen.getByText("words")).toBeTruthy();

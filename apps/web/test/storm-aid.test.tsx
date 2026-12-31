@@ -258,7 +258,7 @@ describe("StormAid", () => {
     expect(screen.getByText("How strong was Hurricane Patricia at landfall?")).toBeTruthy();
     expect(texts(".print-value")).toEqual(["920 mb", "932 mb"]);
     expect(texts(".prints-line")).toEqual(["101 days"]);
-    expect(texts(".print .stamp")).toEqual(["Pays 10 USDC each", "Pays nothing"]);
+    expect(texts(".print .stamp")).toEqual(["Would pay 10 USDC each", "Would pay nothing"]);
     expect(homes().getAllByRole("listitem")).toHaveLength(10);
     expect(homes().queryAllByRole("link")).toEqual([]);
     expect(screen.getByText(/attested-only/)).toBeTruthy();
@@ -270,13 +270,13 @@ describe("StormAid", () => {
   it("changes the rule and the outcome with the visitor's choice", () => {
     show();
     press("First number");
-    expect(texts(".print .stamp")).toEqual(["Pays 20 USDC each", "Not used"]);
+    expect(texts(".print .stamp")).toEqual(["Would pay 20 USDC each", "Not used"]);
     expect(texts(".aid-rule")[0]).toContain("The final one changes nothing");
     press("Final number");
-    expect(texts(".print .stamp")).toEqual(["Not used", "Pays nothing"]);
+    expect(texts(".print .stamp")).toEqual(["Not used", "Would pay nothing"]);
     press("Melissa, 2025");
     expect(texts(".print-value")).toEqual(["892 mb", "897 mb"]);
-    expect(texts(".print .stamp")).toEqual(["Not used", "Pays 20 USDC each"]);
+    expect(texts(".print .stamp")).toEqual(["Not used", "Would pay 20 USDC each"]);
   });
 
   it("sends the aid at one press, shows what each family holds, and forgets it with another choice", async () => {

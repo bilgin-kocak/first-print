@@ -53,6 +53,9 @@ export function track<Id extends string, R extends Steps<Id>>(first: R, report: 
     setStep,
     landed: (id: Id, label: string, hash: string, lost?: boolean) =>
       setStep(id, { txs: [...run.steps.find((s) => s.id === id)!.txs, { label, hash, lost }] }),
+    /** The same for the first of two that go on side by side, whichever is there first. */
+    landedFirst: (id: Id, label: string, hash: string) =>
+      setStep(id, { txs: [{ label, hash }, ...run.steps.find((s) => s.id === id)!.txs] }),
     step: async <T>(id: Id, work: () => Promise<T>): Promise<T> => {
       setStep(id, { state: "doing" });
       const v = await work();

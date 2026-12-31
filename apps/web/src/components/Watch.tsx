@@ -9,11 +9,23 @@ import { Ext } from "./ui";
 /** The address that opens the page with the player. README.md and docs/DEMO.md link to it. */
 const HERE = "#watch";
 
+/** The triangle that means "play". */
+const Triangle = () => (
+  <svg viewBox="0 0 12 14" aria-hidden="true">
+    <path d="M0 0v14l12-7z" />
+  </svg>
+);
+
 /** The player lies over the page and goes away once it is closed, so the sound stops too. */
 function Player({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  // A browser plays no sound on a page that nobody has clicked on yet, such as one opened with
+  // this address. Then the picture stands still until someone presses the button on it.
+  const [still, setStill] = useState(false);
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
+    void video.current?.play().catch(() => setStill(true));
   }, []);
   const close = () => dialog.current?.close();
   return (
@@ -28,14 +40,27 @@ function Player({ onClose }: { onClose: () => void }) {
       <button type="button" className="button button-small film-close" onClick={close}>
         Close
       </button>
-      <video
-        src={film}
-        poster={poster}
-        aria-label="First Print in 90 seconds"
-        controls
-        autoPlay
-        playsInline
-      />
+      <div className="film-screen">
+        <video
+          ref={video}
+          src={film}
+          poster={poster}
+          aria-label="First Print in 90 seconds"
+          controls
+          playsInline
+          onPlay={() => setStill(false)}
+        />
+        {still && (
+          <button
+            type="button"
+            className="film-play"
+            aria-label="Play"
+            onClick={() => void video.current?.play().catch(() => {})}
+          >
+            <Triangle />
+          </button>
+        )}
+      </div>
       <p className="film-links">
         <Ext href={`${REPO_URL}/blob/main/docs/DEMO.md`}>Check each scene yourself</Ext>
       </p>
@@ -63,9 +88,7 @@ export function Watch({ quiet }: { quiet?: boolean }) {
         aria-haspopup="dialog"
         onClick={play}
       >
-        <svg viewBox="0 0 12 14" aria-hidden="true">
-          <path d="M0 0v14l12-7z" />
-        </svg>
+        <Triangle />
         Watch the demo <span className="watch-time">1:26</span>
       </a>
       {playing && createPortal(<Player onClose={() => setPlaying(false)} />, document.body)}

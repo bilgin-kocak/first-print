@@ -77,7 +77,7 @@ export async function rob(
   const [first, second, thief] = [Keypair.random(), Keypair.random(), Keypair.random()];
 
   /** Puts an owner's money into one of the contracts. */
-  async function fill(vault: Vault, owner: Keypair, name: string, day: number): Promise<bigint> {
+  async function fill(vault: Vault, owner: Keypair, day: number): Promise<bigint> {
     const beaten = (tx: string, n: number) => t.landed("open", `try ${n} failed`, tx, true);
     const { id, tx } = await numbered(chain, beaten, async () =>
       vault.open(owner, {
@@ -93,7 +93,8 @@ export async function rob(
         fallback_at: BigInt((await chain.ledgerTime()) + FALLBACK_SECONDS),
       }),
     );
-    t.landed("open", name, tx);
+    if (vault === chain.trusting) t.landedFirst("open", "the first contract", tx);
+    else t.landed("open", "the second", tx);
     return id;
   }
 
@@ -105,7 +106,7 @@ export async function rob(
       () => after(chain, "NotFinalYet", () => after(chain, "AidUnknown", () => pay(thief, id))),
       "NothingLeft",
     );
-    if (paid) t.landed("rob", "the payment", paid.tx);
+    if (paid) t.landedFirst("rob", "the payment", paid.tx);
     t.set({ robbed: true });
   }
 
@@ -133,10 +134,7 @@ export async function rob(
 
     // Each owner has an account of their own, so neither waits for the other's transaction.
     const [money, kept] = await t.step("open", () =>
-      bothOf(
-        fill(chain.trusting, first, "the first contract", day),
-        fill(chain.careful, second, "the second", day),
-      ),
+      bothOf(fill(chain.trusting, first, day), fill(chain.careful, second, day)),
     );
     // Only now: a contract takes more work to open once there is a number for its day. An owner's
     // transaction that was worked out before that would run out of its budget and fail.

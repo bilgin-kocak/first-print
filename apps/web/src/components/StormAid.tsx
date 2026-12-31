@@ -66,7 +66,7 @@ export function aidResult({ ask, decided, coin, seconds }: AidRun): string | und
     : `${last}, so the ${money(back, coin)} went back to the fund and the families got nothing.`;
 }
 
-/** What a figure means for the money: as the rule has it, and later as the contract decided. */
+/** What a figure means for the money: as the rule has it, and in colour once the contract paid. */
 function Means({ ask, print, run }: { ask: AidRun["ask"]; print: Print; run?: AidRun }) {
   const { storm, plan } = ask;
   if (!printsOf(plan).includes(print)) return <Stamp>Not used</Stamp>;
@@ -74,12 +74,12 @@ function Means({ ask, print, run }: { ask: AidRun["ask"]; print: Print; run?: Ai
   const each = money(share(plan), run?.coin);
   if (decided ? decided === "Paid" : reaches(storm, print))
     return (
-      <Stamp is={print === "first" ? "NO" : "YES"}>
-        {decided ? "Paid" : "Pays"} {each} each
+      <Stamp is={decided ? (print === "first" ? "NO" : "YES") : "VOID"}>
+        {decided ? "Paid" : "Would pay"} {each} each
       </Stamp>
     );
   const all = money(share(plan) * BigInt(FAMILIES), run?.coin);
-  return <Stamp is="VOID">{decided ? `${all} went back` : "Pays nothing"}</Stamp>;
+  return <Stamp is="VOID">{decided ? `${all} went back` : "Would pay nothing"}</Stamp>;
 }
 
 /** Half a house for each of two payments, a whole one for a single payment. */

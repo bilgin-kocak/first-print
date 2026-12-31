@@ -15,8 +15,10 @@
 /* Below the header, where a run brings them. */
 .demo,
 .heist,
+.signed,
 .demo .actions,
-.heist-go {
+.heist-go,
+.signed-go {
   scroll-margin-block: 88px 24px;
 }
 

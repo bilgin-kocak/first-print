@@ -196,11 +196,10 @@
 }
 
 .way-pays {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  align-items: center;
-  margin-block: 2px 4px;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-block: 2px 6px;
 }
 
 .way-pays strong {
@@ -213,6 +212,17 @@
 
 .way-pays .stamp {
   font-size: clamp(16px, 1.45vw, 21px);
+}
+
+/* In one column, what the button settles stands right under it, and the chart follows. */
+@media (max-width: 960px) {
+  .bet .bet-question {
+    order: -2;
+  }
+
+  .bet .ways {
+    order: -1;
+  }
 }
 
 /* A phone has room for the two lines' names beside the jump's only if all are short. */

@@ -8,7 +8,15 @@ import { STAKE, newBetRun, runBothWays, type BetRun, type BetStep } from "../bot
 import { explorer } from "../config";
 import { PARIS, type Deployment } from "../data";
 import { day, xlm } from "../format";
-import { EVENING_DAY, LINE, RECORDED, REPORTED, celsius, type ParisLabel } from "../paris";
+import {
+  EVENING_DAY,
+  LINE,
+  ON_ORACLE,
+  RECORDED,
+  REPORTED,
+  celsius,
+  type ParisLabel,
+} from "../paris";
 import { finished } from "../run";
 import { Evening } from "./Evening";
 import { RunStatus, RunSteps, follow } from "./RunSteps";
@@ -28,7 +36,11 @@ const SIDES: Record<ParisLabel, { doc: typeof REPORTED; by: string; file: string
     by: "By the airport’s reports",
     file: "The 48 reports (their times are in UTC)",
   },
-  RECORD: { doc: RECORDED, by: "By the official record", file: "Météo-France’s file" },
+  RECORD: {
+    doc: RECORDED,
+    by: "By the official record",
+    file: "Météo-France’s table (.gz; ROISSY, column TX)",
+  },
 };
 
 const money = `${xlm(STAKE)}\u00a0XLM`;
@@ -40,7 +52,10 @@ export function betResult({ decided, seconds }: BetRun): string | undefined {
   return `Same day, same question: the bettor got ${got("REPORTS")} on the airport’s reports and ${got("RECORD")} on the official record, ${seconds} seconds after your click.`;
 }
 
-/** What the money does if a contract names this version: as the rule has it, then as it went. */
+/**
+ * What the money does if a contract names this version: as the rule has it, and in colour once the
+ * contract has paid.
+ */
 function Side({ label, run }: { label: ParisLabel; run?: BetRun }) {
   const { doc, by, file } = SIDES[label];
   const decided = run?.decided?.[label];
@@ -50,8 +65,8 @@ function Side({ label, run }: { label: ParisLabel; run?: BetRun }) {
       <p className="way-by">{by}</p>
       <p className="way-pays">
         <strong>{celsius(doc.value)}</strong>
-        <Stamp is={pays ? (label === "REPORTS" ? "NO" : "YES") : "VOID"}>
-          {decided ? "Paid" : "Pays"} {pays ? money : "nothing"}
+        <Stamp is={decided === "Paid" ? (label === "REPORTS" ? "NO" : "YES") : "VOID"}>
+          {decided ? "Paid" : "Would pay"} {pays ? money : "nothing"}
         </Stamp>
       </p>
       <p className="quiet links">
@@ -129,6 +144,11 @@ export function ParisBet({
         <RunSteps
           steps={(run ?? newBetRun()).steps}
           titles={TITLES}
+          notes={{
+            pay:
+              run?.decided &&
+              `The explorer shows tenths of a degree: ${REPORTED.value} and ${RECORDED.value}, against a line of ${LINE}.`,
+          }}
           accounts={[
             ["the house", run?.house],
             ["the bettor", run?.bettor],
@@ -138,9 +158,10 @@ export function ParisBet({
       </div>
 
       <p className="demo-trust">
-        Nobody posts a hash of these files on Stellar, so our keys vouch for both numbers: they are
-        attested-only. The contract wants more than that: <a href="#signed">GitHub’s signature</a>{" "}
-        that our public code read them in the files. <a href="#keys">Try to rob it</a>
+        This is a replay: both numbers went onto the oracle on {day(ON_ORACLE)}. Nobody posts a hash
+        of these files on Stellar, so the oracle has only our keys’ word for them (attested-only).
+        The contract wants more than that: <a href="#signed">GitHub’s signature</a> that our public
+        code read them in the files. <a href="#keys">Try to rob it</a>
       </p>
     </div>
   );

@@ -110,11 +110,14 @@ describe("Signed", () => {
     render(<Signed deployment={live} lie={LIE} networkFor={() => ledger()} />);
     expect(marks()).toEqual(Array(6).fill("waiting"));
     expect(screen.getByText("Is 60 °C one of them?")).toBeTruthy();
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     check();
     expect(
       await screen.findByText("GitHub’s signature covers 22 °C and 18.9 °C, and not 60 °C."),
     ).toBeTruthy();
     expect(marks()).toEqual(Array(6).fill("passed"));
+    // The answers can lie below the screen's edge.
+    expect(scroll).toHaveBeenCalledTimes(1);
     for (const said of ["The signature covers 2 numbers", "60 °C isn’t one of them"])
       expect(screen.getByText(said)).toBeTruthy();
     expect(
