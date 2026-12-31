@@ -167,8 +167,11 @@ export function Build({ deployment }: { deployment?: Deployment }) {
             </div>
           )}
           <p>
-            <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, uses it:{" "}
-            <Ext href={`${FERMATA.url}/tree/main/contracts/figure`}>its contract</Ext> pays for a
+            <strong>
+              Used by <Ext href={FERMATA.url}>Fermata</Ext>,
+            </strong>{" "}
+            another project by the same author.{" "}
+            <Ext href={`${FERMATA.url}/tree/main/contracts/figure`}>Its contract</Ext> pays for a
             figure that an AI agent bought only if it matches the oracle’s. In a scripted test on
             testnet, 4.3% <Ext href={EXPLORER.testnetTx(FERMATA.paid)}>was paid</Ext> and the
             outdated 3.4% <Ext href={EXPLORER.testnetTx(FERMATA.refunded)}>was refunded</Ext>.

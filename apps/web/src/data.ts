@@ -135,6 +135,7 @@ export function loadDeployments(
             vintages: [...d.vintages, ...weather.vintages],
             markets: [...d.markets, ...weather.markets],
             forecasts: weather.forecasts,
+            txs: [...(d.txs ?? []), ...(weather.txs ?? [])],
           }
         : d,
     )

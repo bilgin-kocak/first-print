@@ -126,12 +126,14 @@ export function Hero({
             }
           >
             <p>
-              Runs on Stellar testnet with test money. You don’t need a wallet.{" "}
-              <a href="#keys">Try to cheat it</a>
+              Settling takes about 15 seconds on Stellar testnet. It’s test money, and you don’t
+              need a wallet. <a href="#keys">Try to cheat it</a>
             </p>
           </RunStatus>
         </div>
       </div>
+
+      {deployment && <LiveBet deployment={deployment} />}
 
       <div
         className="fork"
@@ -211,7 +213,6 @@ export function Hero({
         </li>
       </ul>
       <div className="hero-also">
-        {deployment && <LiveBet deployment={deployment} />}
         <p>
           <strong>Why not a price feed?</strong> It gives the latest value and doesn’t say which
           estimate that is. <a href={onMore("#feed")}>Every answer of Chainlink’s US GDP feed</a>

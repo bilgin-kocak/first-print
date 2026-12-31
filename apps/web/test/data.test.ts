@@ -37,6 +37,15 @@ describe("build-time data", () => {
     expect(openOracle({})).toBeUndefined();
   });
 
+  it("has the daily markets among the live one's, with the times of their transactions", () => {
+    const [live] = loadDeployments();
+    const settled = live!.markets
+      .filter((m) => m.name.startsWith("nyc-high-") && m.settle)
+      .map((m) => m.settle!.tx);
+    expect(settled.length).toBeGreaterThan(0);
+    expect(live!.txs!.map((t) => t.hash)).toEqual(expect.arrayContaining(settled));
+  });
+
   it("has the same witness code and the same aid contract beside the live oracle", () => {
     const [live] = loadDeployments();
     expect(openOracle()!.witnessCode).toBe(live!.wasm!.witness!.sha256);
