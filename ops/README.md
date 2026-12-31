@@ -17,4 +17,4 @@ How the live deployment on testnet is run, and the record of every run. GitHub A
 
 [confirm.yml](../.github/workflows/confirm.yml) runs four times a day. It has GitHub read the figures again for [the witness](../docs/TRUST_MODEL.md#the-witness), and needs none of our keys for that.
 
-A run commits what it changed: the deployment file of `testnet-live`, `testnet-weather` or `testnet-open`, its log and the documents generated from them. The commands themselves are in `scripts/live.ts`, and [scripts/README.md](../scripts/README.md) has the map.
+A run commits what it changed: the deployment file of `testnet-live`, `testnet-weather` or `testnet-open`, its log and the documents generated from them. The commands themselves are in `scripts/live.ts` and `scripts/live/`, and [scripts/README.md](../scripts/README.md) has the map.

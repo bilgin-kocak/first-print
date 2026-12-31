@@ -25,11 +25,11 @@ These need the keys that only GitHub Actions has. [ops/README.md](../ops/README.
 
 | Command | File | Run by | Writes |
 |---|---|---|---|
-| `pnpm live <action>` | `live.ts` | `live.yml` | `deployments/testnet-live.json` |
-| `pnpm live watch` | `live.ts`; what it still waits for is in `live-state.ts`, and how a release gets onto the oracle in `record-release.ts` | `watch.yml` | the same, and the captured document in `ops/live/captured/` |
+| `pnpm live <action>` | `live.ts` names the commands, `live/` has what they do: `contracts.ts`, `figures.ts`, `markets.ts`, `passes.ts`, `watch.ts` | `live.yml` | `deployments/testnet-live.json` |
+| `pnpm live watch` | `live/watch.ts`; what it still waits for is in `live-state.ts`, and how a release gets onto the oracle in `record-release.ts` | `watch.yml` | the same, and the captured document in `ops/live/captured/` |
 | `pnpm live due` | `due.ts`, with `record-release.ts`; what it has in common with the weather's pass is in `hourly-pass.ts`; the markets and release times are in `next-markets.ts`, and the open offer of cover in `november-jobs-cover.ts` | `due.yml`, hourly around a release | the same |
-| `pnpm live houston`, `pnpm live paris` | `live.ts` | `live.yml` | Houston's corrected high and Paris's two numbers, in `deployments/testnet-weather.json` |
-| `pnpm live paris-bets` | `live.ts`; the terms are in `paris-bets.ts` | `live.yml` | a bet on each of Paris's two days, settled on both numbers, in the same file |
+| `pnpm live houston`, `pnpm live paris` | `live/figures.ts` | `live.yml` | Houston's corrected high and Paris's two numbers, in `deployments/testnet-weather.json` |
+| `pnpm live paris-bets` | `live/markets.ts`; the terms are in `paris-bets.ts` | `live.yml` | a bet on each of Paris's two days, settled on both numbers, in the same file |
 | `pnpm live weather` | `weather.ts`: what to record, open and settle on each pass | `weather.yml`, hourly while reports come out | the same file |
 | | `ci/commit-results.sh` | these four workflows and `confirm.yml` | a commit with the results |
 | | `ci/keep-assets.ts` | `web.yml`, when it publishes the site | the scripts of the last day's builds beside the new ones, for a page that a browser still has from before |

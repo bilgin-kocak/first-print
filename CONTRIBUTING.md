@@ -30,7 +30,7 @@ The oracle takes any official figure that is published in versions. The contract
 3. **Test the refusals:** another document, a missing figure, a figure that is there twice, a changed layout.
 4. **Describe the series** in `SERIES` in `packages/core/src/constants.ts`. After registration, the names of the estimates and their order are fixed for good.
 5. **Check it offline.** Add the documents to `scripts/fixture-checks.ts`, so that `pnpm verify:fixtures` reads them again.
-6. **Register and propose it** as the `storm` action in `scripts/live.ts` does. The admin's `register_series` is one transaction, and every figure is one more.
+6. **Register and propose it** as the `storm` action in `scripts/live/figures.ts` does. The admin's `register_series` is one transaction, and every figure is one more.
 
 Without a hash that the agency itself has posted, a series is **attested-only**, and the site and the documents have to say so next to each figure.
 
