@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Account,
   Asset,
@@ -177,6 +177,56 @@ describe("rpcServer", () => {
       const n = node(said("ERROR"), unknown, said("PENDING"));
       await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "ERROR" });
       expect(n.asked).toEqual(["sendTransaction", "getTransaction"]);
+    });
+
+    describe("when a node took it and no ledger has it", () => {
+      beforeEach(() => vi.useFakeTimers({ now: 0, toFake: ["Date"] }));
+      afterEach(() => vi.useRealTimers());
+
+      /** Sends it, then asks for it at these seconds. */
+      async function asking(n: ReturnType<typeof node>, ...seconds: number[]) {
+        await n.server.sendTransaction(tx);
+        for (const s of seconds) {
+          vi.setSystemTime(s * 1_000);
+          expect(await n.server.getTransaction("ab")).toMatchObject({ status: "NOT_FOUND" });
+        }
+        return n.asked.slice(1).map((m) => m.replace("Transaction", ""));
+      }
+
+      it("sends it again every 15 seconds while it's asked for", async () => {
+        const n = node(
+          said("PENDING"),
+          unknown,
+          unknown,
+          said("PENDING"),
+          unknown,
+          unknown,
+          said("DUPLICATE"),
+        );
+        expect(await asking(n, 5, 15, 25, 30)).toEqual([
+          "get",
+          "get",
+          "send",
+          "get",
+          "get",
+          "send",
+        ]);
+      });
+
+      it.each([
+        ["says that its number is used", said("ERROR")],
+        ["doesn't answer", () => new Response("", { status: 404 })],
+      ])("goes on asking when the node %s", async (_what, answer) => {
+        const n = node(said("PENDING"), unknown, answer, unknown);
+        expect(await asking(n, 20, 21)).toEqual(["get", "send", "get"]);
+      });
+
+      it("doesn't send one that it is only asked about", async () => {
+        const n = node(unknown);
+        vi.setSystemTime(60_000);
+        await n.server.getTransaction("ab");
+        expect(n.asked).toEqual(["getTransaction"]);
+      });
     });
   });
 });

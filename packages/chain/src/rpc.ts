@@ -37,9 +37,16 @@ function mayPass(e: unknown): boolean {
   return status === undefined || status === 429 || status >= 500;
 }
 
+type Sendable = Parameters<rpc.Server["sendTransaction"]>[0];
+
+/** Three ledgers, about. A transaction that isn't in one of them may be lost. */
+const RESEND_MS = 15_000;
+
 class PatientServer extends rpc.Server {
   private readonly pause: (tries: number) => Promise<void>;
   private readonly attempts: number;
+  /** The transactions that a node took from us, by hash, and when it last did. */
+  private readonly taken = new Map<string, { tx: Sendable; at: number }>();
 
   constructor(url: string, opts: rpc.Server.Options, o: Patience) {
     super(url, { ...opts, timeout: o.answerMs ?? 30_000 });
@@ -67,20 +74,39 @@ class PatientServer extends rpc.Server {
    * its sequence number used. So before that counts as a refusal, the
    * transaction is looked up.
    */
-  override async sendTransaction(
-    tx: Parameters<rpc.Server["sendTransaction"]>[0],
-  ): Promise<rpc.Api.SendTransactionResponse> {
+  override async sendTransaction(tx: Sendable): Promise<rpc.Api.SendTransactionResponse> {
     for (let i = 1; ; i++) {
       const r = await super.sendTransaction(tx);
-      if (r.status === "PENDING") return r;
       if (
+        r.status === "PENDING" ||
         r.status === "DUPLICATE" ||
         (await this._getTransaction(r.hash)).status !== rpc.Api.GetTransactionStatus.NOT_FOUND
-      )
+      ) {
+        this.taken.set(r.hash, { tx, at: Date.now() });
         return { ...r, status: "PENDING" };
+      }
       if (r.status === "ERROR" || i >= this.attempts) return r;
       await this.pause(i);
     }
+  }
+
+  /**
+   * A node can take a transaction and lose it before a ledger has it. So while somebody waits for
+   * one of ours that isn't there, it is sent again now and then. What the node says to that doesn't
+   * matter: the next look at the ledger shows what became of it.
+   */
+  override async getTransaction(hash: string): Promise<rpc.Api.GetTransactionResponse> {
+    const found = await super.getTransaction(hash);
+    const ours = this.taken.get(hash);
+    if (
+      ours &&
+      found.status === rpc.Api.GetTransactionStatus.NOT_FOUND &&
+      Date.now() - ours.at >= RESEND_MS
+    ) {
+      ours.at = Date.now();
+      await super.sendTransaction(ours.tx).catch(() => undefined);
+    }
+    return found;
   }
 }
 
