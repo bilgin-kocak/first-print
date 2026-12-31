@@ -1,0 +1,8 @@
+[2026-12-31T10:02:34.112Z] aid paris-20260406: open as #14 in 8cc2e8199112753baff083086f7db41ad5ff289478c3c13c84d467805b8078f0
+Error: pay aid paris-20260406: NotFinalYet
+    at read (/home/runner/work/first-print/first-print/packages/chain/src/tx.ts:204:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async send (/home/runner/work/first-print/first-print/packages/chain/src/tx.ts:237:3)
+    at async payAid (/home/runner/work/first-print/first-print/packages/chain/src/aids.ts:180:32)
+    at async cmdParisBets (/home/runner/work/first-print/first-print/scripts/live.ts:475:5)
+    at async Command.parseAsync (/home/runner/work/first-print/first-print/node_modules/.pnpm/commander@14.0.3/node_modules/commander/lib/command.js:1122:5)

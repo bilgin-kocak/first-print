@@ -1,13 +1,13 @@
 {
   "request": {
-    "action": "paris",
-    "requested_at": "2026-12-31T09:02:37Z"
+    "action": "paris-bets",
+    "requested_at": "2026-12-31T10:02:03Z"
   },
-  "run_id": "52936111003",
-  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/52936111003",
-  "commit": "b292eb055b2bdff4572515f1b3dac2051fb1168d",
-  "finished_at": "2026-12-31T09:03:24Z",
-  "outcome": "success",
-  "log": "ops/live/logs/20261231T090256Z-paris-52936111003.log",
+  "run_id": "52944438369",
+  "run_url": "https://github.com/bilgin-kocak/first-print/actions/runs/52944438369",
+  "commit": "e272a8eb53fcf5571e0c06eca71037c679dac52f",
+  "finished_at": "2026-12-31T10:02:34Z",
+  "outcome": "failure",
+  "log": "ops/live/logs/20261231T100226Z-paris-bets-52944438369.log",
   "master_seed_secret": "present"
 }

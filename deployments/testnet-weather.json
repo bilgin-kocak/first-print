@@ -30,10 +30,14 @@
     "market": {
       "id": "CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV",
       "deploy_tx": "01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63"
+    },
+    "aid": {
+      "id": "CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE",
+      "deploy_tx": "47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0"
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-31T09:03:24.382Z",
+  "updated_at": "2026-12-31T10:02:34.112Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -1310,6 +1314,13 @@
       "ledger": 6536828,
       "at": "2026-12-31T09:03:24.382Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/5859f5e1f2bf8e19e647e450ee1b8b7f9079eb180322b8fc014903002b3984af"
+    },
+    {
+      "label": "open aid paris-20260406",
+      "hash": "8cc2e8199112753baff083086f7db41ad5ff289478c3c13c84d467805b8078f0",
+      "ledger": 6537538,
+      "at": "2026-12-31T10:02:34.112Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8cc2e8199112753baff083086f7db41ad5ff289478c3c13c84d467805b8078f0"
     }
   ],
   "series": [
@@ -1382,6 +1393,39 @@
       "period": 20270102,
       "high": "42",
       "read_at": "2026-12-31T04:27:36Z"
+    }
+  ],
+  "aids": [
+    {
+      "name": "paris-20260406",
+      "id": 14,
+      "source": "CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI",
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260406,
+      "cmp": "Gte",
+      "scale": 1,
+      "parts": [
+        {
+          "on": [
+            "Label(REPORTS)"
+          ],
+          "threshold": "200",
+          "amount": "1000000000"
+        },
+        {
+          "on": [
+            "Label(RECORD)"
+          ],
+          "threshold": "200",
+          "amount": "1000000000"
+        }
+      ],
+      "fund": "bettor-no",
+      "people": [
+        "bettor-yes"
+      ],
+      "fallback_at": 1798714947,
+      "open_tx": "8cc2e8199112753baff083086f7db41ad5ff289478c3c13c84d467805b8078f0"
     }
   ]
 }
