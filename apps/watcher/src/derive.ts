@@ -5,7 +5,9 @@
  *
  * Fail closed: the address has to be one where the agency, or the public archive of its documents,
  * keeps them. The document has to say by itself that it is this version, and a GDP figure needs
- * Commerce's hash of the document, read from mainnet. Anything else is refused.
+ * Commerce's hash of the document, read from mainnet. Where an agency can put out a second document
+ * that says so, the first one counts, or whoever records the figure could choose between them.
+ * Anything else is refused.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -20,6 +22,7 @@ import {
   extractCorrectedHigh,
   extractDailyHigh,
   extractPayemsChange,
+  periodDay,
   sha256Hex,
   utf8,
   type VintageInput,
@@ -31,7 +34,7 @@ import { downloadPdf } from "./bea";
 import { paths, readJson, repoRoot, type PostingsFile } from "./fixtures";
 import { HttpError, fetchWithRetry } from "./http";
 import { RefusedError, prepareGdp } from "./pipeline";
-import { archiveUrl, archivedBulletin } from "./weather";
+import { archiveUrl, archivedBetween, archivedBulletin } from "./weather";
 
 /** Which version is meant, and where to look for it. */
 export type Pointer = VersionKey & Pick<VintageRecord, "source_url" | "commerce_tx">;
@@ -120,24 +123,62 @@ async function jobs({ period, label }: Pointer, url: string): Promise<AttestedFi
   return { series, period, label, value, releasedAt, extractor, docSha256: sha256Hex(bytes) };
 }
 
-/** A hurricane's pressure at landfall, from the center's bulletin or its final report. */
+/** The part of a list, sorted by time, that comes before this document. */
+function before<T>(all: T[], url: string, urlOf: (t: T) => string): T[] {
+  const place = all.findIndex((t) => urlOf(t) === url);
+  return place < 0 ? refuse(url, "the archive doesn't list it") : all.slice(0, place);
+}
+
+/**
+ * A hurricane's pressure at landfall, from the center's final report, or from the first bulletin
+ * that reports one. A storm can come ashore again, and each time there is a bulletin.
+ */
 async function landfall(url: string): Promise<AttestedFigure> {
   const bytes = await download(url);
   const x = await extractLandfall(bytes);
   if (!x.ok) return refuse(url, x.reason);
+  if (x.label === "UPDATE") {
+    const folder = new URL(".", url).href;
+    const page = new TextDecoder().decode(await download(folder));
+    // The time stands in the name.
+    const names = [...new Set(page.match(/\bTCU[A-Z]{2}\d\.\d{12}\.txt\b/g))].sort();
+    for (const name of before(names, url, (n) => folder + n)) {
+      const other = await extractLandfall(await download(folder + name));
+      if (other.ok && other.period === x.period) refuse(url, `${name} reported a landfall before`);
+    }
+  }
   return { ...x, series: SERIES.NHC_LANDFALL_MB.id, docSha256: sha256Hex(bytes) };
 }
 
-/** A city's high of one day, from Iowa State University's archive of the service's reports. */
+/**
+ * A city's high of one day, from Iowa State University's archive of the service's reports: the
+ * first report of its evening, the first one of the next morning, or the first of the month's
+ * tables that gives another high than the tables before it.
+ */
 async function dailyHigh({ series, period, label }: Pointer, url: string): Promise<AttestedFigure> {
   const station = Object.values(STATIONS).find((s) => s.series === series)!;
+  const corrected = label === "CORRECTED";
+  const read = (text: string) =>
+    corrected ? extractCorrectedHigh(text, station, period) : extractDailyHigh(text, station);
   const text = await archivedBulletin(url);
-  const x =
-    label === "CORRECTED"
-      ? extractCorrectedHigh(text, station, period)
-      : extractDailyHigh(text, station);
+  const x = read(text);
   if (!x.ok) return refuse(url, x.reason);
   if (archiveUrl(text, x.releasedAt) !== url) return refuse(url, "it is another bulletin");
+
+  const name = `${corrected ? "CF6" : "CLI"}${station.code}`;
+  const texts = await archivedBetween(name, periodDay(x.period)! / 1000, x.releasedAt + 60);
+  const same = texts.flatMap((t) => {
+    const y = read(t);
+    if (!y.ok || y.period !== x.period || y.label !== x.label) return [];
+    return [{ url: archiveUrl(t, y.releasedAt), value: y.value }];
+  });
+  same.sort((a, b) => (a.url < b.url ? -1 : 1));
+  const earlier = before(same, url, (y) => y.url);
+  if (corrected) {
+    const highs = new Set(earlier.map((y) => y.value));
+    if (highs.size !== 1 || highs.has(x.value))
+      return refuse(url, "it isn't the first table with another high than those before it");
+  } else if (earlier[0]) return refuse(url, `${earlier[0].url} came out before`);
   return { ...x, series, docSha256: sha256Hex(utf8(text)) };
 }
 

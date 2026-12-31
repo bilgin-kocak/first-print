@@ -51,6 +51,35 @@ for (const [eve, day] of [
   const rows = text("fixtures/labor", `payems-${day}.csv`).trim().split("\n").slice(1, -1);
   documents.set(alfred(eve), levels(eve, ...rows));
 }
+const NHC = "https://www.nhc.noaa.gov/archive/text";
+/** The archive's page for one year's bulletins of one name. Each stands there twice. */
+const folder = (...names: string[]) =>
+  utf8(names.map((n) => `<a href="${n}">${n}</a> 1.3K`).join("\n"));
+documents.set(`${NHC}/TCUEP5/2015/`, folder("TCUEP5.201510232328.txt"));
+documents.set(`${NHC}/TCUAT3/2025/`, folder("TCUAT3.202510281701.txt"));
+const iowa = (id: string) => `https://mesonet.agron.iastate.edu/api/1/nwstext/${id}`;
+/** Houston's table for July 2026, in which July 4 is no longer 99 °F but 95 °F. */
+const TABLE = "202607131410-KHGX-CXUS54-CF6HOU";
+/** The one of the day before, still without the correction: 94 °F of July 12 less, and 4 °F more. */
+const uncorrected = text("fixtures/weather", `${TABLE}.txt`)
+  .replace("KHGX 131410", "KHGX 121410")
+  .replace(/^12 {2}94 .*\n/m, "")
+  .replace(/^ 4 {2}95 /m, " 4  99 ")
+  .replace(/^SM 1131 /m, "SM 1041 ");
+documents.set(iowa(TABLE.replace("13141", "12141")), utf8(uncorrected));
+
+/** Iowa's list of all bulletins of one name between two times: those that `pages` has. */
+const LIST = /retrieve\.py\?pil=(\w{6})&sdate=([^&]+)&edate=([^&]+)&limit=999&fmt=text$/;
+function listed(url: string): Uint8Array | undefined {
+  const [, name, from, until] = LIST.exec(url) ?? [];
+  if (!name) return undefined;
+  const digits = (time: string) => time.replace(/\D/g, "").slice(0, 12);
+  const found = [...pages].filter(([address]) => {
+    const [, time, kind] = /nwstext\/(\d{12})-\w{4}-\w{6}-(\w{6})/.exec(address) ?? [];
+    return kind === name && time! >= digits(from!) && time! < digits(until!);
+  });
+  return utf8(found.map(([, page]) => new TextDecoder().decode(page)).join("\u0001"));
+}
 
 let pages: Map<string, Uint8Array>;
 let horizon: FakeHorizon;
@@ -59,7 +88,7 @@ const serve = (transactions = postings.map((p) => postingRecord(p))) => {
   vi.stubGlobal(
     "fetch",
     horizon.fetch((url) => {
-      const page = pages.get(url);
+      const page = pages.get(url) ?? listed(url);
       return page ? new Response(Buffer.from(page)) : new Response("", { status: 404 });
     }),
   );
@@ -219,7 +248,6 @@ describe("a pressure at landfall and a day's high", () => {
     label: "UPDATE",
     source_url: "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt",
   };
-  const iowa = (id: string) => `https://mesonet.agron.iastate.edu/api/1/nwstext/${id}`;
   const high: Pointer = {
     series: "HOU_HIGH_TEMP_F",
     period: 20260704,
@@ -256,6 +284,98 @@ describe("a pressure at landfall and a day's high", () => {
     expect(await refusal(high)).toMatch(/this isn't one bulletin/);
     pages.set(storm.source_url!, utf8("NO NEWS TODAY"));
     expect(await refusal(storm)).toMatch(/isn't one Tropical Cyclone Update/);
+  });
+});
+
+describe("an agency's second document of the same kind", () => {
+  const storm = (stamp: string): Pointer => ({
+    series: "NHC_LANDFALL_MB",
+    period: 2025113,
+    label: "UPDATE",
+    source_url: `${NHC}/TCUAT3/2025/TCUAT3.${stamp}.txt`,
+  });
+  const [JAMAICA, CUBA] = ["202510281701", "202510290710"] as const;
+  const bulletin = text("fixtures/storms", `TCUAT3.${JAMAICA}.txt`);
+  const listing = (...stamps: string[]) =>
+    pages.set(`${NHC}/TCUAT3/2025/`, folder(...stamps.map((s) => `TCUAT3.${s}.txt`)));
+
+  it("doesn't count when a storm comes ashore again", async () => {
+    const again = bulletin
+      .replace("100 PM EDT Tue Oct 28 2025", "310 AM EDT Wed Oct 29 2025")
+      .replace("892 MB", "952 MB");
+    pages.set(storm(CUBA).source_url!, utf8(again));
+    listing(JAMAICA, CUBA);
+    expect(await refusal(storm(CUBA))).toMatch(
+      /TCUAT3.202510281701.txt reported a landfall before/,
+    );
+    expect(await deriveVintage(storm(JAMAICA), where)).toMatchObject({ value: 892n });
+    // By itself it can be read, so the list is what tells.
+    listing(CUBA);
+    expect(await deriveVintage(storm(CUBA), where)).toMatchObject({ value: 952n });
+  });
+
+  it("can come after one about something else", async () => {
+    pages.set(storm("202510281259").source_url!, utf8(bulletin.replace("made landfall", "moved")));
+    listing("202510281259", JAMAICA);
+    expect(await deriveVintage(storm(JAMAICA), where)).toMatchObject({ value: 892n });
+  });
+
+  const report = (id: string, label: string): Pointer => ({
+    series: "HOU_HIGH_TEMP_F",
+    period: 20260704,
+    label,
+    source_url: iowa(id),
+  });
+  const MORNING = "202607050700-KHGX-CDUS44-CLIHOU";
+
+  it("doesn't count when a report is sent again", async () => {
+    const again = text("fixtures/weather", `${MORNING}.txt`)
+      .replace("KHGX 050700", "KHGX 050915")
+      .replace("200 AM CDT", "415 AM CDT")
+      .replace("MAXIMUM         99", "MAXIMUM         97")
+      .replace("AVERAGE         89", "AVERAGE         88");
+    const id = MORNING.replace("0700", "0915");
+    pages.set(iowa(id), utf8(again));
+    expect(await refusal(report(id, "MORNING"))).toMatch(/202607050700-\S+ came out before/);
+    expect(await deriveVintage(report(MORNING, "MORNING"), where)).toMatchObject({ value: 99n });
+    // A correction has the time of the report that it corrects.
+    const letters = again.replace("KHGX 050915", "KHGX 050700 CCA").replace("415 AM", "200 AM");
+    pages.set(iowa(`${MORNING}-CCA`), utf8(letters));
+    expect(await refusal(report(`${MORNING}-CCA`, "MORNING"))).toMatch(/CLIHOU came out before/);
+    expect(await deriveVintage(report(MORNING, "MORNING"), where)).toMatchObject({ value: 99n });
+  });
+
+  it("is a correction only if it is the first that gives another high", async () => {
+    const day = (d: number) => TABLE.replace("13141", `${d}141`);
+    const corrected = (d: number) => report(day(d), "CORRECTED");
+    // July 11: a row less. July 14: a row more, and still 95 °F.
+    const july11 = uncorrected
+      .replace("KHGX 121410", "KHGX 111410")
+      .replace(/^11 {2}91 .*\n/m, "")
+      .replace(/^SM 1041 /m, "SM  950 ");
+    const july14 = text("fixtures/weather", `${TABLE}.txt`)
+      .replace("KHGX 131410", "KHGX 141410")
+      .replace(/^(12 {2})94( .*\n)/m, "$&13  90$2")
+      .replace(/^SM 1131 /m, "SM 1221 ");
+    pages.set(iowa(day(11)), utf8(july11)).set(iowa(day(14)), utf8(july14));
+
+    expect(await deriveVintage(corrected(13), where)).toMatchObject({ value: 95n });
+    const why = /it isn't the first table with another high than those before it/;
+    // None came before the first, the second says the same, and the last one says it again.
+    for (const d of [11, 12, 14]) expect(await refusal(corrected(d))).toMatch(why);
+  });
+
+  it("can't be told from the first when the archive doesn't list them", async () => {
+    listing();
+    expect(await refusal(storm(JAMAICA))).toMatch(/the archive doesn't list it/);
+    vi.stubGlobal(
+      "fetch",
+      horizon.fetch((url) => {
+        const page = pages.get(url);
+        return page ? new Response(Buffer.from(page)) : new Response("");
+      }),
+    );
+    expect(await refusal(report(MORNING, "MORNING"))).toMatch(/the archive doesn't list it/);
   });
 });
 

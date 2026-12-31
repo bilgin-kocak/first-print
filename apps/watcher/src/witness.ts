@@ -5,6 +5,7 @@
  * from a repository of theirs.
  */
 import {
+  SERIES,
   bytesToHex,
   claimMessage,
   claimsAudience,
@@ -57,8 +58,13 @@ export interface Finding {
   why?: string;
 }
 
-/** A transaction holds one event for all its claims, which may have 16 KB. */
+/**
+ * How many claims go into one transaction. It holds one event for all of them, which may have
+ * 16 KB. Where the contract keeps a list of accounts for each claim, the whole list is written
+ * again, and a transaction may write 132 KB.
+ */
 const AT_ONCE = 100;
+const AT_ONCE_IN_A_LIST = 25;
 
 const READER = "reader";
 
@@ -76,6 +82,18 @@ function differences(held: VintageInput, said: VintageInput): string[] {
   const [a, b] = [parts(held), parts(said)];
   return Object.keys(a).filter((name) => a[name] !== b[name]);
 }
+
+/**
+ * What the oracle and this code have to agree on besides the figures: the unit, the decimals and
+ * the order of the versions. A claim doesn't contain them.
+ */
+interface Definition {
+  unit: string;
+  scale: number;
+  labels: readonly string[];
+}
+const same = (a: Definition, b: Definition | undefined) =>
+  [a.unit, a.scale, ...a.labels].join() === (b && [b.unit, b.scale, ...b.labels].join());
 
 const sameKeys = (a: Iterable<Uint8Array>, b: Iterable<Uint8Array>) => {
   const [x, y] = [a, b].map((keys) => [...keys].map(bytesToHex).sort().join());
@@ -96,6 +114,14 @@ export async function standWitness(o: {
   let cfg = await read("config", witnessClient(net, contract).config());
   const oracle = oracleClient(net, cfg.oracle);
   const context = { networkId: networkId(net.passphrase), oracle: cfg.oracle };
+  const defined = new Map<string, boolean>();
+  const definedAsHere = async (id: string) => {
+    if (!defined.has(id)) {
+      const ours = Object.values(SERIES).find((s) => s.id === id);
+      defined.set(id, same(await read(id, oracle.series({ id })), ours));
+    }
+    return defined.get(id)!;
+  };
 
   const findings: Finding[] = [];
   const news: Array<{ finding: Finding; claim: Uint8Array }> = [];
@@ -113,6 +139,7 @@ export async function standWitness(o: {
     try {
       const said = await derive(figure);
       const wrong = differences(fromContractInput(input), said);
+      if (!(await definedAsHere(series))) wrong.push("unit, decimals or order of the versions");
       if (!wrong.length) {
         const claim = claimMessage(encodeClaim({ ...context, series, period, attempt }, said));
         finding.outcome = "confirmed";
@@ -131,7 +158,9 @@ export async function standWitness(o: {
 
   const txs: TxRecord[] = [];
   const keys = await job.keys();
-  const renewal = !sameKeys(cfg.keys, keys.values());
+  const needed = job.account === cfg.owner;
+  // The contract takes the keys only from the account that its answers need.
+  const renewal = needed && !sameKeys(cfg.keys, keys.values());
   if (!news.length && !renewal) return { findings, txs };
 
   // Anybody may show the contract a token, so a new account does.
@@ -166,8 +195,9 @@ export async function standWitness(o: {
       (c) => c.keys_from >= result.id,
     );
   }
-  for (let i = 0; i < news.length; i += AT_ONCE) {
-    const claims = news.slice(i, i + AT_ONCE).map((n) => n.claim);
+  const atOnce = needed ? AT_ONCE : AT_ONCE_IN_A_LIST;
+  for (let i = 0; i < news.length; i += atOnce) {
+    const claims = news.slice(i, i + atOnce).map((n) => n.claim);
     const { record } = await send(
       net,
       `confirm ${claims.length} figures`,

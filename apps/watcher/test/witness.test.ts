@@ -3,6 +3,7 @@ import type { Run } from "@first-print/bindings/witness";
 import { writeNetwork, type TxRecord } from "@first-print/chain";
 import type { FakeChain } from "@first-print/chain/testing";
 import {
+  SERIES,
   bytesToHex,
   claimMessage,
   claimsAudience,
@@ -128,17 +129,17 @@ function record(p: Pointer, v: VintageInput = says(p), status: "Final" | "Voided
 const part = (x: unknown) => Buffer.from(JSON.stringify(x)).toString("base64url");
 let lines: string[];
 /** GitHub, for a run of `workflow` that signs with key `signs` and publishes `keys`. */
-const github = ({ workflow = WORKFLOW, signs = 1, keys = [1, 2] } = {}) => {
+const github = ({ workflow = WORKFLOW, signs = 1, keys = [1, 2], account = US } = {}) => {
   const asked: string[] = [];
   return {
     asked,
-    account: US,
+    account,
     token: async (aud: string) => {
       asked.push(aud);
       const fields = {
         aud,
         job_workflow_ref: workflow,
-        repository_owner_id: `${US}`,
+        repository_owner_id: `${account}`,
         run_id: "99",
       };
       return `${part({ kid: `key ${signs}` })}.${part(fields)}.c2ln`;
@@ -167,6 +168,8 @@ beforeEach(() => {
   lines = [];
   documentOf.clear();
   held.chain.reset();
+  const { id, unit, scale, labels } = SERIES.US_PAYEMS_CHG;
+  held.chain.series.set(id, { unit, scale, labels: [...labels] });
   held.funded = 0;
   held.witness = {
     config: {
@@ -257,6 +260,28 @@ describe("standing witness", () => {
     expect(held.witness.runs.size).toBe(101);
   });
 
+  it("sends fewer where the contract keeps a list of accounts", async () => {
+    const figures = Array.from({ length: 26 }, (_, i) => pointer("FIRST", 300001 + i));
+    figures.forEach((v) => record(v));
+    const { txs } = await run(figures, github({ account: OTHERS }));
+    expect(labels(txs)).toEqual(["confirm 25 figures", "confirm 1 figures"]);
+  });
+
+  it.each([
+    ["unit", { unit: "jobs" }],
+    ["decimals", { scale: 1 }],
+    ["first version", { labels: ["REV1", "FIRST", "REV2", "BENCH"] }],
+  ])("doesn't confirm a figure in a series with another %s than here", async (_what, change) => {
+    const series = held.chain.series;
+    series.set("US_PAYEMS_CHG", { ...series.get("US_PAYEMS_CHG")!, ...change });
+    record(pointer("FIRST"));
+    const out = await run([pointer("FIRST")]);
+    expect(outcomes(out)).toEqual({
+      FIRST: ["differs", "not the same: unit, decimals or order of the versions"],
+    });
+    expect(out.txs).toEqual([]);
+  });
+
   it("doesn't send a token that the contract would refuse", async () => {
     record(pointer("FIRST"));
     const workflow = WORKFLOW.replace("a".repeat(40), "b".repeat(40));
@@ -282,6 +307,13 @@ describe("GitHub's list of keys", () => {
     expect(labels((await run([], github({ keys: [1, 2, 3] }))).txs)).toEqual([
       "renew GitHub's keys",
     ]);
+  });
+
+  it("is left alone by an account that the contract wouldn't take it from", async () => {
+    record(pointer("FIRST"));
+    const job = github({ keys: [1, 2, 3], account: OTHERS });
+    expect(labels((await run([pointer("FIRST")], job)).txs)).toEqual(["confirm 1 figures"]);
+    expect(held.witness.config.keys_from).toBe(0n);
   });
 
   it("may be in another order", async () => {

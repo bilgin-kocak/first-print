@@ -19,6 +19,10 @@ import { RefusedError } from "./pipeline";
 
 const SERVICE = "https://api.weather.gov";
 const ARCHIVE = "https://mesonet.agron.iastate.edu/api/1/nwstext";
+/** The archive's bulletins of one name, all in one answer. */
+const ARCHIVE_LIST = "https://mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py";
+/** More than it has of one name in a month. */
+const AT_MOST = 999;
 /** The service refuses programs that don't say what they are. */
 const headers = { "User-Agent": "daily-report-reader/1.0" };
 const DAY = 86_400_000;
@@ -83,6 +87,23 @@ export async function archivedBulletin(url: string): Promise<string> {
   const text = bulletinText(await res.text());
   if (!text) throw new RefusedError(`${url}: this isn't one bulletin`);
   return text;
+}
+
+/**
+ * Every bulletin of this name, such as CLINYC, that the archive has from one time until just before
+ * another (Unix seconds).
+ */
+export async function archivedBetween(
+  name: string,
+  from: number,
+  until: number,
+): Promise<string[]> {
+  const [sdate, edate] = [from, until].map((t) => `${isoSeconds(t * 1000).slice(0, 16)}Z`);
+  const url = `${ARCHIVE_LIST}?pil=${name}&sdate=${sdate}&edate=${edate}&limit=${AT_MOST}&fmt=text`;
+  const res = await fetchWithRetry(url, { headers });
+  if (!res.ok) throw new HttpError(url, res.status);
+  const all = await res.text();
+  return all.split("\u0001").flatMap((raw) => bulletinText(raw) ?? []);
 }
 
 /** Refuses a report that the archive has in other words, or not yet. */
