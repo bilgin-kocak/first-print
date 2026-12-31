@@ -152,6 +152,16 @@ export function useHandover<T extends HTMLElement>() {
   };
 }
 
+/** Brings what a click has just added to the page onto the screen. */
+export function useReveal<T extends HTMLElement>() {
+  const added = useRef<T>(null);
+  // In braces: Chrome's scrollIntoView gives a promise back, and React would take it for a cleanup.
+  useEffect(() => {
+    added.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return added;
+}
+
 export type Tone = "good" | "bad" | "warn" | "neutral" | "info";
 
 /** What the oracle or a market says about its state: a coloured mark and the words. */

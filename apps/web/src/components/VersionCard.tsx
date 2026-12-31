@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAction } from "../action";
-import { commerceTx, explorer } from "../config";
+import { REPO_URL, commerceTx, explorer } from "../config";
 import { GDP, PRICES, type Deployment, type FixtureDoc } from "../data";
 import { day, labelName, periodName, scaled, utc } from "../format";
 import { verifyInBrowser, type VerifyResult } from "../verify";
@@ -85,7 +85,7 @@ export function VersionCard({
             {facts.early
               ? ", before Commerce began posting hashes. There is none to check it against, so it isn’t on the oracle."
               : facts.awaited
-                ? ". The oracle holds no value until Commerce posts the hash of that release."
+                ? ". The oracle has no value for it, because Commerce hasn’t posted the hash."
                 : "."}
           </p>
         )}
@@ -122,7 +122,10 @@ export function VersionCard({
         <Fact name="Released">{releasedAt !== undefined && utc(releasedAt)}</Fact>
         <Fact name="Document">
           {fixture?.extraction.bea_release && (
-            <Ext href={fixture.url}>{fixture.extraction.bea_release}</Ext>
+            <>
+              <Ext href={fixture.url}>{fixture.extraction.bea_release}</Ext>,{" "}
+              <Ext href={`${REPO_URL}/blob/main/fixtures/bea/${fixture.file}`}>our copy</Ext>
+            </>
           )}
         </Fact>
         <Fact name="PCE prices">

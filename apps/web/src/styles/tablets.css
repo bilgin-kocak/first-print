@@ -1,6 +1,7 @@
 /* Narrower than a laptop: columns move below each other. */
 
 @media (max-width: 960px) {
+  .aid,
   .say,
   .ask-body,
   .open,
@@ -39,7 +40,7 @@
   }
 
   .run-steps {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
     gap: 16px;
   }
 

@@ -1,5 +1,6 @@
 import { memo } from "react";
 import type { Deployment } from "../data";
+import { Evidence } from "./Evidence";
 import { Feed } from "./Feed";
 import { Limits } from "./Limits";
 import { Markets } from "./Markets";
@@ -7,12 +8,26 @@ import { Notes } from "./Notes";
 import { OnChain } from "./OnChain";
 import { Outside } from "./Outside";
 import { Payrolls } from "./Payrolls";
+import { Pensions } from "./Pensions";
+import { Revision } from "./Revision";
+import { Rules } from "./Rules";
 import { Section } from "./ui";
 
 /** The longest of these don't show the time, so the page's clock doesn't render them again. */
-const Still = { Notes: memo(Notes), Feed: memo(Feed), OnChain: memo(OnChain) };
+const Still = {
+  OnChain: memo(OnChain),
+  Notes: memo(Notes),
+  Feed: memo(Feed),
+  Evidence: memo(Evidence),
+  Rules: memo(Rules),
+  Revision: memo(Revision),
+  Pensions: memo(Pensions),
+};
 
-/** What stands behind the page, for anyone who would rather read the chain than the page. */
+/**
+ * What stands behind the page: every transaction, and the longer stories of cases like those in
+ * Cases.tsx.
+ */
 export function Records({ deployments, now }: { deployments: readonly Deployment[]; now: bigint }) {
   return (
     <Section
@@ -26,13 +41,17 @@ export function Records({ deployments, now }: { deployments: readonly Deployment
       }
     >
       <div className="folds">
+        <Limits deployment={deployments.find((d) => d.kind === "live") ?? deployments[0]} />
         <Markets deployments={deployments} now={now} />
+        <Still.OnChain deployments={deployments} />
+        <Payrolls deployments={deployments} now={now} />
         <Still.Notes deployments={deployments} />
         <Outside deployments={deployments} />
         <Still.Feed />
-        <Payrolls deployments={deployments} now={now} />
-        <Still.OnChain deployments={deployments} />
-        <Limits deployment={deployments.find((d) => d.kind === "live") ?? deployments[0]} />
+        <Still.Evidence deployments={deployments} />
+        <Still.Rules />
+        <Still.Revision />
+        <Still.Pensions />
       </div>
     </Section>
   );

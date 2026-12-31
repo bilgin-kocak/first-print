@@ -1,116 +1,53 @@
-import { isVersion } from "@first-print/chain/records";
-import type { Deployment } from "../data";
-import { HEAT } from "../figures";
-import { labelName, monthDay } from "../format";
-import { HOUSTON_DAY, HOUSTON_RUN, KALSHI_WEATHER, POLYMARKET_WEATHER, US_HIGHS } from "../heat";
-import { askLink } from "../links";
-import { Prints } from "./Prints";
-import { Ext, Stamp } from "./ui";
-import { Watch } from "./Watch";
+import aid from "../../../../fixtures/cases/aid-on-stellar.json";
+import landfalls from "../../../../fixtures/cases/landfalls.json";
+import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
+import { daysBetween } from "../aid";
+import { REPO_URL } from "../config";
+import { PATRICIA, firstOut, stormDoc, type Deployment } from "../data";
+import { StormAid } from "./StormAid";
+import { Ext } from "./ui";
 
-/** The day the page opens with: what Kalshi paid on, and what the same high is on record as now. */
-function Example({ deployment }: { deployment?: Deployment }) {
-  const { period, morning, record, kalshi } = HOUSTON_DAY;
-  const stored = (label: string) =>
-    deployment?.vintages.find(isVersion({ series: HEAT.series.id, period, label }));
-  const first = stored("MORNING");
-  const corrected = stored("CORRECTED");
-  return (
-    <Prints
-      question={`How hot was it in Houston on ${HEAT.period(period)}?`}
-      why={
-        <>
-          The US weather service published both figures. It happened on {HOUSTON_RUN.days} days in a
-          row: every high from {HOUSTON_RUN.from} to {HOUSTON_RUN.to} was{" "}
-          <a href="#heat">corrected after the bets had been paid</a>.
-        </>
-      }
-      line={HEAT.value(record - morning).replace("F", "")}
-      sides={[
-        {
-          name: labelName("MORNING"),
-          on: first && monthDay(first.released_at),
-          value: HEAT.value(morning),
-          stamp: <Stamp is="NO">Kalshi paid {kalshi.paid}</Stamp>,
-          links: (
-            <>
-              <Ext href={first?.source_url}>The report</Ext>
-              <Ext href={kalshi.source_url}>Kalshi’s record</Ext>
-            </>
-          ),
-        },
-        {
-          name: "On record today",
-          on: corrected && `since ${monthDay(corrected.released_at)}`,
-          value: HEAT.value(record),
-          stamp: <Stamp is="YES">Would pay {kalshi.record_is_in}</Stamp>,
-          links: (
-            <>
-              <Ext href={corrected?.source_url}>The corrected table</Ext>
-              {corrected && <a href={askLink(HEAT, period)}>Ask the oracle</a>}
-            </>
-          ),
-        },
-      ]}
-    />
-  );
-}
+/** How long Mexico's bond waited, because its terms named the final report. */
+const WAITED = daysBetween(
+  stormDoc(PATRICIA, "UPDATE")!.released_at,
+  firstOut(stormDoc(PATRICIA, "REPORT")!),
+);
+const { differ, compared, largest_mb } = landfalls.totals;
 
-/** The opening: what the page is for, one day that shows it, and how often it matters. */
-export function Hero({
-  deployment,
-  betting,
-}: {
-  deployment?: Deployment;
-  /** Whether a market on one of New York's next days takes bets. */
-  betting?: boolean;
-}) {
+/** The opening: what the page is for, one storm that shows it, and why it matters. */
+export function Hero({ deployment }: { deployment?: Deployment }) {
   return (
     <section className="hero wrap" aria-labelledby="hero-h">
-      <h1 id="hero-h">
-        Official numbers get corrected. Which one should your smart contract pay on?
-      </h1>
-      <div className="hero-say">
+      <h1 id="hero-h">Official numbers get corrected. Pay on the first, the final, or both.</h1>
+      <StormAid deployment={deployment}>
         <p>
-          Every day, millions of dollars are bet on numbers that change after they are published: a
-          city’s high temperature, the jobs report, GDP. First Print keeps every official version on
-          Stellar, so a market or an insurance policy names the one it pays on before any money
-          moves.
+          A hurricane’s official strength is out the same day. The final report comes months later
+          and can say something else. First Print is an oracle on Stellar that keeps both, so a
+          smart contract can send half the aid at once and the rest when the number is final.
         </p>
-        <p className="actions">
-          <span className="actions-main">
-            <a className="button" href={betting ? "#weather" : "#try"}>
-              {betting ? "Bet on tomorrow’s high in New York" : "Try it live"}
-            </a>
-            <Watch />
-          </span>
-          <a href="#attack">Try to cheat it</a>
-          <span className="actions-note">Runs on Stellar testnet. You don’t need a wallet.</span>
-        </p>
-      </div>
-
-      <Example deployment={deployment} />
+      </StormAid>
       <ul className="stakes">
         <li>
-          <strong>{POLYMARKET_WEATHER.volume}</strong> was bet on daily temperatures on Polymarket
-          from {POLYMARKET_WEATHER.from} to {POLYMARKET_WEATHER.to}, in about{" "}
-          {POLYMARKET_WEATHER.perDay} new markets a day. They pay out on chain, and{" "}
-          <a href="#heat">
-            {POLYMARKET_WEATHER.allSay ? "the rules of each one say" : "their rules say"} which
-            corrections still count
-          </a>
-          .
+          <strong>${aid.usd_millions} million</strong> in USDC had gone to{" "}
+          {aid.households.toLocaleString("en-US")} households in {aid.country} over Stellar by the
+          second year of{" "}
+          <Ext href={aid.quotes.paid.source_url}>the UN refugee agency’s cash programme</Ext>.
         </li>
         <li>
-          <strong>{KALSHI_WEATHER}</strong> contracts have traded on Kalshi’s weather markets. Once
-          one has paid, <a href="#heat">a later correction changes nothing</a>.
+          <strong>{WAITED} days</strong> is how long Mexico’s storm bond waited for Patricia’s final
+          report, because its terms named that one.{" "}
+          <a href="#cases">It paid ${bond.usd_millions_paid} million</a>.
         </li>
         <li>
           <strong>
-            {US_HIGHS.changed} of {US_HIGHS.days}
+            {differ} of {compared}
           </strong>{" "}
-          highs in {US_HIGHS.cities} US cities since {US_HIGHS.since} were different in the next
-          morning’s report than in the evening’s.
+          major hurricanes since {landfalls.storms[0]!.landfall.at.slice(0, 4)} have another
+          pressure at landfall in the final report than in the first bulletin, by up to {largest_mb}{" "}
+          mb.{" "}
+          <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#how-often-the-final-report-differs`}>
+            The count
+          </Ext>
         </li>
       </ul>
     </section>

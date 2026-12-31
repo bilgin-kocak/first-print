@@ -1,24 +1,17 @@
 import type { ReactNode } from "react";
-import { EXPLORER } from "@first-print/core";
 import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
-import correction from "../../../../fixtures/cases/us-cpi-error-2000.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
-import tips from "../../../../fixtures/rules/us-tips.json";
 import { REPO_URL } from "../config";
-import { GDP, PATRICIA, release, stormDoc, type Deployment } from "../data";
+import { GDP, PATRICIA, firstOut, release, stormDoc, type Deployment } from "../data";
 import { BONDS, KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
 import { day, oneLine, scaled, xlm } from "../format";
 import { askLink } from "../links";
 import { paidNotes } from "../notes";
 import { askablePeriods } from "../question";
-import { Evidence } from "./Evidence";
-import { Heat } from "./Heat";
-import { Revision } from "./Revision";
-import { Rules } from "./Rules";
-import { Ext, Fold, Section, Stamp } from "./ui";
+import { Ext, Section, Stamp } from "./ui";
 
 interface Side {
   name: string;
@@ -52,24 +45,38 @@ function cases(deployments: readonly Deployment[]): Case[] {
   const report = stormDoc(PATRICIA, "REPORT")!;
   return [
     {
-      who: "Prediction markets",
-      size: `${KALSHI_CONTRACTS.both} contracts traded on Kalshi’s US growth and jobs markets`,
-      question: `“${kalshi.flipped.question}”`,
+      who: "Storm insurance and aid",
+      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
+      question: "What did Mexico’s bond pay after Hurricane Patricia?",
       sides: [
         {
-          name: `Kalshi, ${day(kalshi.settled_at)}`,
-          figure: `${kalshi.settled_on}%`,
-          so: `Settled ${kalshi.flipped.result.toUpperCase()}`,
+          name: `Bulletin, ${oneLine(day(bulletin.released_at))}`,
+          figure: `${bulletin.value} mb`,
+          so: `Would be $${bond.usd_millions} million`,
         },
         {
-          name: `BEA, ${day(first.released_at!)}`,
-          figure: `${scaled(first.value!, GDP.scale)}%`,
-          so: "Would be YES",
+          name: `Final report, ${oneLine(day(firstOut(report)))}`,
+          figure: `${report.value} mb`,
+          so: `Paid $${bond.usd_millions_paid} million`,
         },
       ],
-      text: `The estimate its rule named was cancelled. The market settled anyway, on the ${kalshi.settled_on}% of the quarter before.`,
-      rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
-      links: <a href="#evidence">Day by day, with the replay</a>,
+      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only: no government hash backs them.",
+      rule: (
+        <>
+          a contract can wait for the final report, as the bond did, or{" "}
+          <a href="#aid">pay half on each number</a>.
+        </>
+      ),
+      links: (
+        <>
+          {deployments[0] &&
+            askablePeriods(deployments[0], STORM.series).includes(bulletin.period) && (
+              <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
+            )}
+          <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
+          <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
+        </>
+      ),
     },
     {
       who: "Bonds linked to growth or inflation",
@@ -101,66 +108,36 @@ function cases(deployments: readonly Deployment[]): Case[] {
       ),
     },
     {
-      who: "Storm insurance",
-      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
-      question: "What did Mexico’s bond pay after Hurricane Patricia?",
+      who: "Prediction markets",
+      size: `${KALSHI_CONTRACTS.both} contracts traded on Kalshi’s US growth and jobs markets`,
+      question: `“${kalshi.flipped.question}”`,
       sides: [
         {
-          name: `Bulletin, ${oneLine(day(bulletin.released_at))}`,
-          figure: `${bulletin.value} mb`,
-          so: `Would be $${bond.usd_millions} million`,
+          name: `Kalshi, ${day(kalshi.settled_at)}`,
+          figure: `${kalshi.settled_on}%`,
+          so: `Settled ${kalshi.flipped.result.toUpperCase()}`,
         },
         {
-          name: `Final report, ${oneLine(day(report.released_at))}`,
-          figure: `${report.value} mb`,
-          so: `Paid $${bond.usd_millions_paid} million`,
+          name: `BEA, ${day(first.released_at!)}`,
+          figure: `${scaled(first.value!, GDP.scale)}%`,
+          so: "Would be YES",
         },
       ],
-      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only: no government hash backs them.",
-      rule: "a contract that names the final report waits for it, as the bond did.",
-      links: (
-        <>
-          {deployments[0] &&
-            askablePeriods(deployments[0], STORM.series).includes(bulletin.period) && (
-              <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
-            )}
-          <Ext href={bond.terms.version.source_url}>The bond’s terms</Ext>
-          <Ext href={bond.paid.confirmed.source_url}>The payout</Ext>
-        </>
-      ),
+      text: `The estimate its rule named was cancelled. The market settled anyway, on the ${kalshi.settled_on}% of the quarter before.`,
+      rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
+      links: <a href="#evidence">Day by day, with the replay</a>,
     },
   ];
 }
 
-/** One correction with two answers: the bonds kept the first figure, and the pensions got the rest. */
-function Pensions() {
-  const { increase, law, payment } = correction.pensions;
-  return (
-    <Fold
-      id="pensions"
-      title="In 2000 the US paid pensioners the difference"
-      say={`About ${payment.people} people, after an act of Congress`}
-    >
-      <p className="fold-say">
-        The US found an error in its consumer price index. Pensions had risen by {increase.paid},
-        and with the corrected index it would have been {increase.corrected}. Bonds that follow the
-        same index stayed on the first figures, because their rules said so. For pensions, a law of{" "}
-        {day(law.date)} paid the difference. <a href="#swap">A swap</a> does that by itself.{" "}
-        <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#in-2000-one-correction-had-two-answers`}>
-          The sources
-        </Ext>
-      </p>
-    </Fold>
-  );
-}
+const BUILDERS = `${REPO_URL}/blob/main/docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them`;
 
 /**
- * What the data is for on Stellar, in its foundation's words, the markets people build there, and
- * the bonds that are there already (`pnpm fetch:evidence stellar rules`).
+ * What the data is for on Stellar, in its foundation's words, who builds for it there, and the
+ * bonds that are there already (`pnpm fetch:evidence stellar`).
  */
 function OnStellar() {
-  const { postings, debt, builders, feeds } = stellarDemand;
-  const { on_stellar: fund } = tips;
+  const { postings, debt, builders, relief, feeds } = stellarDemand;
   return (
     <div className="wide-card on-stellar" role="group" aria-labelledby="on-stellar-h">
       <div>
@@ -168,20 +145,20 @@ function OnStellar() {
         <p>
           When Commerce posted its first hash there, the Stellar Development Foundation{" "}
           <Ext href={postings.source_url}>quoted the uses</Ext>: “real-time prediction markets for
-          macroeconomic developments” and “tokenized government bonds” are among them. Nothing in
-          this row uses First Print yet.
+          macroeconomic developments” and “tokenized government bonds” are among them.
+        </p>
+      </div>
+      <div>
+        <p className="case-figure">{relief.accounts}</p>
+        <p>
+          GitHub accounts <Ext href={BUILDERS}>have a repository</Ext> for crop or weather insurance
+          or for disaster aid on Stellar
         </p>
       </div>
       <div>
         <p className="case-figure">{builders.accounts}</p>
         <p>
-          GitHub accounts{" "}
-          <Ext
-            href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them`}
-          >
-            publish a prediction market
-          </Ext>{" "}
-          for Stellar. Chainlink’s feeds there{" "}
+          have one for a prediction market. Chainlink’s feeds there{" "}
           <Ext href={feeds.source_url}>cover “nine assets”</Ext>, all priced in dollars.
         </p>
       </div>
@@ -192,19 +169,11 @@ function OnStellar() {
           <Ext href={debt.source_url}>Blockworks’ count</Ext>
         </p>
       </div>
-      <div>
-        <p className="case-figure">{fund.accounts}</p>
-        <p>
-          accounts are approved to hold the{" "}
-          <Ext href={EXPLORER.pubnetAsset(fund.asset_code, fund.asset_issuer)}>{fund.name}</Ext>, a
-          token for US inflation-protected bonds
-        </p>
-      </div>
     </div>
   );
 }
 
-/** Who has the problem: one real case each, and the longer stories behind them. */
+/** Who has the problem: one real case each. Records.tsx has the longer stories behind them. */
 export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
   return (
     <Section
@@ -214,7 +183,7 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
       say={
         <>
           Anyone whose contract pays on an official number. In each of these cases there were two
-          figures to pay on, and two outcomes. None of them used First Print.
+          figures to pay on, and two outcomes.
         </>
       }
     >
@@ -246,13 +215,6 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
         ))}
       </ul>
       <OnStellar />
-      <div className="folds">
-        <Heat />
-        <Evidence deployments={deployments} />
-        <Rules />
-        <Revision />
-        <Pensions />
-      </div>
     </Section>
   );
 }

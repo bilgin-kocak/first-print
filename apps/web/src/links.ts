@@ -11,6 +11,13 @@ export interface Asked {
   period: number;
 }
 
+/** Parts of the page that have moved, by the name that older links have for them. */
+const MOVED: Readonly<Record<string, string>> = {
+  weather: "bets",
+  next: "bets",
+  settled: "cover",
+};
+
 export const askLink = (figure: Figure, period: number) => `#ask=${figure.series.id}/${period}`;
 
 export function askedIn(hash: string): Asked | undefined {
@@ -45,13 +52,13 @@ export function useLinks(): Asked | undefined {
       const question = askedIn(hash);
       if (question) setAsked(question);
       const account = linksAccount(hash);
-      const target = document.getElementById(
-        question ? "try" : account ? accountPart(hash) : hash.slice(1),
-      );
+      const name = question ? "try" : account ? accountPart(hash) : hash.slice(1);
+      const moved = MOVED[name];
+      const target = document.getElementById(moved ?? name);
       if (!target) return;
       for (let e: HTMLElement | null = target; e; e = e.parentElement)
         if (e instanceof HTMLDetailsElement) e.open = true;
-      if (question || account || scroll) goTo(target);
+      if (question || account || moved || scroll) goTo(target);
     }
     const onHash = () => follow(window.location.hash, false);
     // A second click on a link doesn't change the address, but the visitor may have closed what it

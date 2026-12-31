@@ -61,8 +61,8 @@ describe("Build", () => {
         `  -- lastprice --asset '{"Other":"20263_SECOND"}'`,
       ].join("\n"),
     );
-    // The README gives the same command.
-    expect(readFileSync(join(root, "README.md"), "utf8")).toContain(command);
+    // The examples give the same command.
+    expect(readFileSync(join(root, "docs/EXAMPLES.md"), "utf8")).toContain(command);
     expect(screen.getByRole("link", { name: "another author’s market" }).getAttribute("href")).toBe(
       "#outside",
     );

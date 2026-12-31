@@ -5,14 +5,14 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hexToBytes } from "@first-print/core";
 import weatherIndex from "../../../fixtures/weather/index.json";
-import { Weather } from "../src/components/Weather";
+import { Bets } from "../src/components/Bets";
 import type { MarketRecord, VintageRecord } from "../src/data";
 import type { MarketChain } from "../src/market-chain";
 import { BET, otherMarkets } from "../src/next";
 import { keepAccount } from "../src/test-account";
 import { AGAIN_MS, checkReports, dayPairs, pastDays } from "../src/weather";
 import { deploymentOf, vintage } from "./builders";
-import { noAccount } from "./helpers";
+import { noAccount, openFold } from "./helpers";
 import { fakeChain, resolved } from "./market-contract";
 
 const chain = vi.hoisted(() => ({ period: vi.fn() }));
@@ -72,14 +72,19 @@ const NOW = beginning("2026-12-27") + 9 * HOUR;
 
 const show = (chain: MarketChain, now = NOW, d = deployment) => {
   const chainFor = () => chain;
-  const at = (now: number) => <Weather deployment={d} now={BigInt(now)} chainFor={chainFor} />;
+  const at = (now: number) => <Bets deployment={d} now={BigInt(now)} chainFor={chainFor} />;
   const view = render(at(now));
   return { ...view, at: (now: number) => view.rerender(at(now)) };
 };
+const HIGH = "New York’s high, ";
 const days = () =>
-  within(screen.getByRole("group", { name: "Day" }))
+  within(screen.getByRole("group", { name: "Bet on" }))
     .getAllByRole("button")
-    .map((b) => [b.textContent, b.getAttribute("aria-pressed")]);
+    .map((b) => [b.textContent.replace(HIGH, ""), b.getAttribute("aria-pressed")]);
+const pick = (day: string) =>
+  fireEvent.click(screen.getByRole("button", { name: `${HIGH}${day}` }));
+/** The table of the days before, which is closed until someone wants it. */
+const pastRows = () => within(openFold("The last days in New York")).getAllByRole("row").slice(1);
 const row = (name: string) => within(screen.getByRole("article", { name: new RegExp(name) }));
 const textOf = (file: string) => readFileSync(`${__dirname}/../../../fixtures/weather/${file}`);
 
@@ -131,13 +136,13 @@ describe("the section", () => {
   it("opens on the next day that takes bets, and offers the one after it", () => {
     show(fakeChain().chain);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
-      "Bet on tomorrow’s high in New York",
+      "Bet on a number that isn’t out yet",
     );
     expect(days()).toEqual([
       ["Dec 28", "true"],
       ["Dec 29", "false"],
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Dec 29" }));
+    pick("Dec 29");
     expect(screen.getByRole("article", { name: "Evening report, market 10" })).toBeTruthy();
     expect(row("Morning report").getByText(/^Out about Dec 30, 2026, 06:30 UTC$/)).toBeTruthy();
   });
@@ -145,8 +150,8 @@ describe("the section", () => {
   it("takes a bet from an account that it makes, and keeps that day in reach when it has begun", async () => {
     const f = fakeChain();
     const page = show(f.chain);
-    await waitFor(() => expect(row("Morning report").getAllByText(/pays 18.3/)).toHaveLength(2));
-    fireEvent.click(row("Morning report").getByRole("button", { name: /Bet YES/ }));
+    await waitFor(() => expect(row("Morning report").getAllByText(/Pays 18.3/)).toHaveLength(2));
+    fireEvent.click(row("Morning report").getByRole("button", { name: /on YES/ }));
     await waitFor(() => expect(f.calls).toContain("bet 9 Yes"));
     await waitFor(() =>
       expect(screen.getByRole("link", { name: "the link to it" }).getAttribute("href")).toMatch(
@@ -166,7 +171,7 @@ describe("the section", () => {
   it("stays on its day when that one closes, so that no click bets on another day", async () => {
     const f = fakeChain();
     const page = show(f.chain);
-    await waitFor(() => expect(row("Evening report").getAllByText(/pays 18.3/)).toHaveLength(2));
+    await waitFor(() => expect(row("Evening report").getAllByText(/Pays 18.3/)).toHaveLength(2));
     page.at(beginning("2026-12-28"));
     expect(days()).toEqual([
       ["Dec 28, closed", "true"],
@@ -184,14 +189,14 @@ describe("the section", () => {
       return bet(...a);
     };
     show(f.chain);
-    await waitFor(() => expect(row("Evening report").getAllByText(/pays 18.3/)).toHaveLength(2));
-    fireEvent.click(row("Evening report").getByRole("button", { name: /Bet YES/ }));
+    await waitFor(() => expect(row("Evening report").getAllByText(/Pays 18.3/)).toHaveLength(2));
+    fireEvent.click(row("Evening report").getByRole("button", { name: /on YES/ }));
     await waitFor(() => expect(screen.getByText("Placing the bet…")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Dec 29" }));
-    fireEvent.click(row("Evening report").getByRole("button", { name: /Bet YES/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Dec 28" }));
+    pick("Dec 29");
+    fireEvent.click(row("Evening report").getByRole("button", { name: /on YES/ }));
+    pick("Dec 28");
     expect(screen.getByText("Placing the bet…")).toBeTruthy();
-    fireEvent.click(row("Evening report").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("Evening report").getByRole("button", { name: /on YES/ }));
     land();
     await waitFor(() => expect(screen.getByText(/^You bet 10 XLM on YES/)).toBeTruthy());
     expect(f.calls.filter((c) => c.startsWith("bet"))).toEqual(["bet 8 Yes"]);
@@ -213,7 +218,7 @@ describe("the section", () => {
     show(f.chain);
     await waitFor(() => expect(days()[0]).toEqual(["Dec 26, collect", "false"]));
     expect(days()[1]).toEqual(["Dec 28", "true"]);
-    fireEvent.click(screen.getByRole("button", { name: "Dec 26, collect" }));
+    pick("Dec 26, collect");
     await waitFor(() =>
       expect(
         row("Morning report").getByText("Settled on 47°F, out Dec 27, 2026, 06:35 UTC"),
@@ -284,9 +289,9 @@ describe("the section", () => {
 
   it("promises no new days once there are none", () => {
     const page = show(fakeChain().chain);
-    expect(page.container.textContent).toContain("on testnet. New ones open every day.");
+    expect(page.container.textContent).toContain("New York’s open every day.");
     page.at(beginning("2026-12-30"));
-    expect(page.container.textContent).not.toContain("New ones open every day.");
+    expect(page.container.textContent).not.toContain("New York’s open every day.");
   });
 
   it("offers to settle a market once its report can be final, not before", async () => {
@@ -297,7 +302,7 @@ describe("the section", () => {
     await waitFor(() => expect(row("Evening report").getByText("WAIT")).toBeTruthy());
     expect(screen.queryByRole("button", { name: /Settle/ })).toBeNull();
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
-      "New York’s high, a market on each report",
+      "One number, a market on each version",
     );
     page.at(evening + 2 * HOUR);
     expect(row("Evening report").getByRole("button", { name: /Settle/ })).toBeTruthy();
@@ -314,10 +319,7 @@ describe("the days before", () => {
       [20261222, 1],
     ]);
     show(fakeChain().chain, NOW, d);
-    const cells = screen
-      .getAllByRole("row")
-      .slice(1)
-      .map((r) => [...r.children].slice(0, 4).map((c) => c.textContent));
+    const cells = pastRows().map((r) => [...r.children].slice(0, 4).map((c) => c.textContent));
     expect(cells).toEqual([
       ["Dec 26", "Warmer than 44°F?", "47°FYES", "47°FYES"],
       ["Dec 22", "No market", "−3°F", "None"],
@@ -328,8 +330,7 @@ describe("the days before", () => {
   });
 
   it("say that a report is awaited, and that there is none once its market has given up", () => {
-    const cells = () =>
-      [...screen.getAllByRole("row")[1]!.children].slice(2, 4).map((c) => c.textContent);
+    const cells = () => [...pastRows()[0]!.children].slice(2, 4).map((c) => c.textContent);
     const page = show(fakeChain().chain, beginning("2026-12-28"));
     expect(cells()).toEqual(["Not yetWaits", "Not yetWaits"]);
     page.unmount();
@@ -379,6 +380,7 @@ describe("the check of a day's reports", () => {
     archive();
     chain.period.mockResolvedValue(onChain());
     show(fakeChain().chain);
+    openFold("The last days in New York");
     fireEvent.click(
       screen.getByRole("button", { name: "Check in your browser: the reports of Dec 26" }),
     );
@@ -422,6 +424,7 @@ describe("the check of a day's reports", () => {
     );
     chain.period.mockResolvedValue(onChain());
     show(fakeChain().chain);
+    openFold("The last days in New York");
     fireEvent.click(
       screen.getByRole("button", { name: "Check in your browser: the reports of Dec 26" }),
     );

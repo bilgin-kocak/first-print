@@ -46,7 +46,8 @@ export function Timeline({
           Since August 2025 the{" "}
           <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has posted
           hashes of its GDP reports on Stellar mainnet, in payment memos that contracts can’t read.
-          First Print matches each report to its hash and keeps every version on chain.
+          First Print records a figure only if its report has the posted hash, and never replaces
+          one that is there.
         </>
       }
     >
@@ -84,7 +85,9 @@ export function Timeline({
           />
         ))}
       </div>
-      <TamperPanel />
+      <div className="folds">
+        <TamperPanel />
+      </div>
     </Section>
   );
 }

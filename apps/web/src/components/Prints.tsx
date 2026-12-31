@@ -5,7 +5,7 @@ export interface Print {
   name: string;
   /** When it came out. */
   on?: string;
-  value: string;
+  value: ReactNode;
   /** What it meant for the money. */
   stamp: ReactNode;
   links: ReactNode;

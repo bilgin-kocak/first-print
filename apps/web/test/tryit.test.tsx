@@ -310,7 +310,7 @@ describe("TryIt", () => {
       values: ["REPORT"],
     });
     expect(screen.getByText(/The center posts no hash/).textContent).toContain("attested-only");
-    // Its report gives a date without an hour (PLAN C34).
+    // Its report gives a date without an hour.
     expect(screen.getByText(/920 means 920 mb/).textContent).toBe(
       "920 means 920 mb. The US National Hurricane Center released it on Oct 29, 2026.",
     );

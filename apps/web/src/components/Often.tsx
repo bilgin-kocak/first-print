@@ -239,22 +239,21 @@ export function Often({ deployment }: { deployment?: Deployment }) {
       say={
         <>
           Kalshi pays on the first figure, as its rules say. We compared the {followed} questions it
-          has settled on US jobs and growth with the next two official estimates. When the first
-          jobs figure came within 25,000 of the line, {closest.changed} of {closest.asked} answers
-          changed.
+          has settled on US jobs and growth with the next two official estimates.{" "}
+          {Math.round((100 * changed) / followed)}% of the answers changed. Where the first jobs
+          figure came within 25,000 of the line, {closest.changed} of {closest.asked} did.
         </>
       }
     >
-      {deployment && open && <StandingCover deployment={deployment} standing={open} />}
+      {deployment && reports.length > 0 && <Check deployment={deployment} reports={reports} />}
       <div className="folds">
-        {deployment && reports.length > 0 && (
+        {deployment && open && (
           <Fold
-            id="settled"
-            title="See cover pay out in a minute"
-            say="On Kalshi’s past questions, whose later figures are out"
-            open={!open}
+            id="standing"
+            title="Cover a number that hasn’t been revised yet"
+            say={`${open.figure.name} of ${open.figure.period(open.record.period)}. It pays out by itself.`}
           >
-            <Check deployment={deployment} reports={reports} />
+            <StandingCover deployment={deployment} standing={open} />
           </Fold>
         )}
         <Fold
@@ -263,9 +262,8 @@ export function Often({ deployment }: { deployment?: Deployment }) {
           say="Every report, with the figures that followed"
         >
           <p className="often-say">
-            For {changed} of the {followed} questions ({Math.round((100 * changed) / followed)}%),
-            at least one of the next two estimates gives the other answer. {contracts} contracts
-            were traded on those.
+            For {changed} of the {followed} questions, at least one of the next two estimates gives
+            the other answer. {contracts} contracts were traded on those.
           </p>
           <p className="often-key">
             <span className="is-changed">

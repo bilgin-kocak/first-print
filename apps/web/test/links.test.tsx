@@ -10,8 +10,7 @@ const visited: string[] = [];
 
 beforeEach(() => {
   visited.length = 0;
-  // jsdom has no scrollIntoView.
-  Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
     visited.push(this.id);
   });
 });
@@ -19,7 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.location.hash = "";
-  delete (Element.prototype as Partial<Element>).scrollIntoView;
+  vi.restoreAllMocks();
 });
 
 function Page() {
@@ -31,7 +30,7 @@ function Page() {
         <article id="court" />
       </Fold>
       <Fold id="feed" title="Feed" say="Every round" children={null} />
-      <section id="next" />
+      <section id="bets" />
       <a href="#court">The case</a>
       <a href="#ask=US_PAYEMS_CHG/202506">Jobs</a>
     </>
@@ -102,7 +101,16 @@ describe("useLinks", () => {
   it("goes to the markets with a link to an account", () => {
     window.location.hash = new URL(accountLink(Keypair.random())).hash;
     render(<Page />);
-    expect(visited).toEqual(["next"]);
+    expect(visited).toEqual(["bets"]);
+  });
+
+  it("finds a part of the page by the name it had before", () => {
+    render(<Page />);
+    for (const old of ["#weather", "#next"]) {
+      window.location.hash = old;
+      fireEvent(window, new HashChangeEvent("hashchange"));
+    }
+    expect(visited).toEqual(["bets", "bets"]);
   });
 
   it("asks the question in the address the page was opened with", () => {

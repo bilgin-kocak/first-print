@@ -1,0 +1,176 @@
+/* Storm aid, the demo that the page opens with: StormAid.tsx. */
+
+.aid {
+  --figure: clamp(66px, 9.4vw, 138px);
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  column-gap: clamp(40px, 5.4vw, 88px);
+  row-gap: 36px;
+  align-items: start;
+  margin-top: clamp(20px, 3.4vh, 36px);
+}
+
+.aid-choices {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.aid-choices p {
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 640;
+}
+
+.aid-rule {
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+
+.aid .actions {
+  margin-top: 20px;
+}
+
+.aid .actions-main {
+  gap: 12px 20px;
+  align-items: center;
+}
+
+.aid-trust {
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.aid-stage {
+  display: grid;
+  gap: 22px;
+  scroll-margin-block: 92px 24px;
+}
+
+.aid .fork {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+  margin-top: 0;
+}
+
+.aid .fork-why {
+  color: var(--ink-2);
+}
+
+.aid .prints {
+  grid-template-rows: repeat(4, auto);
+  grid-template-columns: minmax(0, 1fr) clamp(28px, 7.2vw, 110px) minmax(0, 1fr);
+  margin-top: 14px;
+}
+
+.aid .print {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+.aid .print .links {
+  margin-top: 6px;
+}
+
+.aid .prints-line span {
+  font-size: clamp(15px, 1.3vw, 19px);
+}
+
+.aid .print-value {
+  white-space: nowrap;
+}
+
+.unit {
+  font-size: 0.24em;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+
+.aid .print .stamp {
+  font-size: clamp(16px, 1.45vw, 21px);
+}
+
+/* Ten houses. Each half is a payment: a tint while it waits, full once it is paid. */
+.homes {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.homes li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.homes svg {
+  width: 100%;
+  max-width: 60px;
+}
+
+.homes span {
+  min-height: 1.5em;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.homes path {
+  --house: var(--red);
+  fill: color-mix(in srgb, var(--house) 14%, var(--paper));
+  stroke: var(--house);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition:
+    fill 0.3s,
+    stroke 0.3s;
+  transition-delay: calc(var(--i) * 60ms);
+}
+
+.homes .home-final {
+  --house: var(--blue);
+}
+
+.homes .is-paid {
+  fill: var(--house);
+}
+
+.homes .is-back {
+  fill: var(--paper);
+  stroke: var(--edge);
+  stroke-dasharray: 3 3;
+}
+
+.aid .run-steps {
+  margin-block: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* The mark beside the title, as on a narrow screen. */
+.aid .run-steps li {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 4px 10px;
+}
+
+.aid .run-note,
+.aid .run-links {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 4px 14px;
+}
+
+.aid .step-todo {
+  color: var(--ink-2);
+}
+
+.aid .run-note,
+.aid .run-links {
+  color: var(--ink-2);
+}
+
+.aid-result {
+  min-height: 3.2em;
+}

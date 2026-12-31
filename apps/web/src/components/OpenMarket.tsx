@@ -15,7 +15,7 @@ import {
 import { finished } from "../run";
 import { settledOn, verdictOf, yesNo, type Verdict } from "../question";
 import { RunSteps } from "./RunSteps";
-import { Button, Icon, Segments, Stamp } from "./ui";
+import { Button, Icon, Segments, Stamp, useReveal } from "./ui";
 
 const SIDES = ["Yes", "No"] as const satisfies ReadonlyArray<MarketAsk["side"]>;
 
@@ -66,9 +66,11 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
   const left = run.closesAtMs === undefined ? 0 : Math.ceil((run.closesAtMs - now) / 1000);
   const result = resultText(run);
   const settling = run.steps.some((s) => s.id === "settle" && s.state === "doing");
+  const card = useReveal();
   return (
     <article
       className="run"
+      ref={card}
       aria-label={run.marketId === undefined ? "new market" : `your market ${run.marketId}`}
     >
       <p>
@@ -123,7 +125,9 @@ export function OpenMarket({
   /** Tests pass a market contract in memory. */
   chainFor?: (d: Deployment) => MarketChain;
 }) {
-  const [side, setSide] = useState<MarketAsk["side"]>("Yes");
+  const [picked, setPicked] = useState<MarketAsk["side"]>();
+  // The figure is out already, so the visitor starts on the side that wins.
+  const side = picked ?? (expected === "NO" ? "No" : "Yes");
   /** Newest first. */
   const [runs, setRuns] = useState<ReadonlyArray<{ id: number; run: Run }>>([]);
   const busy = runs[0] !== undefined && !finished(runs[0].run);
@@ -144,9 +148,9 @@ export function OpenMarket({
       <div>
         <h3>Open this market on testnet</h3>
         <p>
-          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. Pick your side. A second
-          test account takes the other one, then the contract settles and pays. It takes about a
-          minute, and you don’t need a wallet.
+          “{marketQuestion(ask)}” on the rule <strong>{ask.rule}</strong>. A second test account
+          takes the other side, then the contract settles and pays. It takes about a minute, and you
+          don’t need a wallet.
         </p>
       </div>
       <div>
@@ -159,7 +163,7 @@ export function OpenMarket({
             name={(s) => s.toUpperCase()}
             look={(s) => `side-${s.toLowerCase()}`}
             off={busy}
-            onChoose={setSide}
+            onChoose={setPicked}
           />
           <Button off={busy} onClick={open}>
             {busy ? "Market running…" : runs.length ? "Open another market" : "Open the market"}

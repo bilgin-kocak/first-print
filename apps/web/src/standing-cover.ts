@@ -1,7 +1,7 @@
 /**
  * What a visitor can do with the offer of cover that is still open: buy from it, settle it once the
  * figures are in, and collect. The account is the one of the open markets, because this payout
- * comes weeks later too (PLAN C43).
+ * comes weeks later too.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Cover, Offer } from "@first-print/bindings/cover";

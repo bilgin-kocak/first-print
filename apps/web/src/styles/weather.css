@@ -1,16 +1,7 @@
-/* New York's next days and the days before: Weather.tsx. Its board is the one in next.css. */
+/* New York's last days, and the days that were corrected later: Weather.tsx and Heat.tsx. */
 
 .days {
   min-width: 0;
-  margin-top: clamp(40px, 4.4vw, 64px);
-}
-
-.days caption {
-  margin-bottom: 8px;
-  font-size: clamp(20px, 2vw, 26px);
-  font-weight: 680;
-  letter-spacing: -0.02em;
-  text-align: left;
 }
 
 .days th,
@@ -30,6 +21,11 @@
 
 .days .stamp {
   font-size: 15px;
+}
+
+/* White on the lighter red is too faint for text of this size. */
+.days .stamp-no {
+  background: var(--red-text);
 }
 
 .day-figure {
@@ -56,10 +52,6 @@
     min-width: 0;
   }
 
-  .days caption {
-    display: block;
-  }
-
   .days thead {
     display: none;
   }
@@ -78,7 +70,11 @@
     border: 0;
   }
 
-  .days td[data-label$="report"]::before {
+  .days th[scope="row"]:has(+ td[data-label]) {
+    grid-column: 1 / -1;
+  }
+
+  .days td[data-label]::before {
     content: attr(data-label);
     display: block;
     color: var(--ink-2);

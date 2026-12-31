@@ -15,6 +15,12 @@ export const FERMATA = {
 export const VIDEO_ID = "Be2tVrXFwQE";
 export const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;
 
+/** Circle's own USDC on testnet. It's worth nothing, and Stellar's exchange there sells it. */
+export const TEST_USDC = {
+  code: "USDC",
+  issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+};
+
 export const HORIZON_URL = (import.meta.env.VITE_HORIZON_URL ?? DEFAULT_HORIZON.pubnet).replace(
   /\/$/,
   "",

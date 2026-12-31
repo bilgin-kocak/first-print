@@ -1,6 +1,8 @@
-/** The page's opening, and the two pairs of official figures: Houston's high and US growth. */
+/** The page's opening, the days that were corrected after they had been paid, and US growth. */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import aid from "../../../fixtures/cases/aid-on-stellar.json";
+import landfalls from "../../../fixtures/cases/landfalls.json";
 import weather from "../../../fixtures/markets/weather.json";
 import { Growth } from "../src/components/Growth";
 import { Heat } from "../src/components/Heat";
@@ -8,9 +10,13 @@ import { Hero } from "../src/components/Hero";
 import { DEPLOYMENTS } from "../src/data";
 import { PAID_ANOTHER, US_HIGHS } from "../src/heat";
 import { headline } from "../src/question";
+import { deploymentOf } from "./builders";
 import { openFold } from "./helpers";
 
-const deployment = DEPLOYMENTS[0]!;
+const aided = deploymentOf({
+  contracts: { aid: { id: "CAID", deploy_tx: "d" } },
+  vintages: DEPLOYMENTS[0]!.vintages,
+});
 const texts = (container: HTMLElement, selector: string) =>
   [...container.querySelectorAll(selector)].map((e) => e.textContent);
 const hrefs = (inside: HTMLElement) =>
@@ -21,69 +27,39 @@ const hrefs = (inside: HTMLElement) =>
 afterEach(cleanup);
 
 describe("Hero", () => {
-  it("opens with one day's two official highs, and what each one means for the money", () => {
-    const { container } = render(<Hero deployment={deployment} />);
-    const pair = screen.getByRole("group", { name: "One question, two official answers" });
-    expect(within(pair).getByText("How hot was it in Houston on Jul 4, 2026?")).toBeTruthy();
-    expect(texts(container, ".print-value")).toEqual(["99°F", "95°F"]);
-    expect(texts(container, ".print .stamp")).toEqual([
-      "Kalshi paid 99° to 100°",
-      "Would pay 95° to 96°",
-    ]);
-    expect(container.querySelector(".fork-why")!.textContent).toContain(
-      "on five days in a row: every high from Jul 2 to Jul 6 was corrected after the bets had been paid",
+  it("opens with one storm's two official figures and the button that pays on them", () => {
+    const { container } = render(<Hero deployment={aided} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Official numbers get corrected. Pay on the first, the final, or both.",
     );
+    expect(texts(container, ".print-value")).toEqual(["920 mb", "932 mb"]);
+    expect(screen.getByRole("button", { name: "Send storm aid on testnet" })).toBeTruthy();
+    expect(screen.getByText(/Runs on Stellar testnet with test money/)).toBeTruthy();
   });
 
-  it("links both figures to their documents, and the later one to the oracle's answer", () => {
-    render(<Hero deployment={deployment} />);
-    const pair = screen.getByRole("group", { name: "One question, two official answers" });
-    const stored = deployment.vintages.filter((v) => v.series === "HOU_HIGH_TEMP_F");
-    const url = (label: string) => stored.find((v) => v.label === label)!.source_url;
-    expect(within(pair).getByRole("link", { name: "The report" }).getAttribute("href")).toBe(
-      url("MORNING"),
-    );
-    expect(
-      within(pair).getByRole("link", { name: "The corrected table" }).getAttribute("href"),
-    ).toBe(url("CORRECTED"));
-    expect(within(pair).getByRole("link", { name: "Ask the oracle" }).getAttribute("href")).toBe(
-      "#ask=HOU_HIGH_TEMP_F/20260704",
-    );
-  });
-
-  it("still says what happened when the build has no deployment, and links to no record then", () => {
+  it("still says what the page is for when the build has no deployment", () => {
     const { container } = render(<Hero />);
-    expect(texts(container, ".print-value")).toEqual(["99°F", "95°F"]);
-    expect(screen.queryByRole("link", { name: "Ask the oracle" })).toBeNull();
+    expect(container.querySelector(".print-value")).toBeNull();
+    expect(screen.getByText(/First Print is an oracle on Stellar/)).toBeTruthy();
   });
 
-  it("says how much is bet on such numbers and how often they change, as the sources have it", () => {
-    const { container } = render(<Hero deployment={deployment} />);
-    const { highs, polymarket } = weather;
-    const count = (n: number) => n.toLocaleString("en-US");
-    const [onChain, kalshi, changed] = texts(container, ".stakes li");
-    expect(onChain).toMatch(
-      /^\$\d+\.\d million was bet on daily temperatures on Polymarket from Dec 1 to Dec 25, 2026, in about \d+ new markets a day\./,
+  it("says who pays aid over Stellar, how long a bond waited and how often a figure changes, as the sources have it", () => {
+    const { container } = render(<Hero deployment={aided} />);
+    const [paid, waited, changed] = texts(container, ".stakes li");
+    expect(paid).toBe(
+      "$4.6 million in USDC had gone to 2,500 households in Ukraine over Stellar by the second year of the UN refugee agency’s cash programme.",
     );
-    expect(onChain).toContain(`$${(polymarket.volume_usd / 1e6).toFixed(1)} million`);
-    expect(kalshi).toMatch(/^1\.5 billion contracts have traded on Kalshi’s weather markets\./);
-    expect(changed).toBe(
-      `${count(highs.changed_by_morning)} of ${count(highs.days)} highs in 20 US cities since Jan 1, 2025 were different in the next morning’s report than in the evening’s.`,
+    expect(aid.quotes.paid.quote).toContain("USD 4.6 million to 2,500 households");
+    expect(waited).toBe(
+      "101 days is how long Mexico’s storm bond waited for Patricia’s final report, because its terms named that one. It paid $50 million.",
     );
-  });
-
-  it("says on the first screen that this is a testnet", () => {
-    render(<Hero />);
-    expect(screen.getByText(/Runs on Stellar testnet/)).toBeTruthy();
-  });
-
-  it("leads to tomorrow's markets while one takes bets, and otherwise to asking the oracle", () => {
-    const { rerender } = render(<Hero betting />);
-    expect(
-      screen.getByRole("link", { name: "Bet on tomorrow’s high in New York" }).getAttribute("href"),
-    ).toBe("#weather");
-    rerender(<Hero />);
-    expect(screen.getByRole("link", { name: "Try it live" }).getAttribute("href")).toBe("#try");
+    expect(changed).toContain(
+      "19 of 25 major hurricanes since 2015 have another pressure at landfall in the final report than in the first bulletin, by up to 12 mb.",
+    );
+    const changes = landfalls.storms.map((s) => Math.abs(s.final.mb - s.first.mb));
+    expect(changes).toHaveLength(25);
+    expect(changes.filter((c) => c > 0)).toHaveLength(19);
+    expect(Math.max(...changes)).toBe(12);
   });
 });
 
@@ -109,6 +85,11 @@ describe("the days that were corrected after they had been paid", () => {
     const fold = openFold("In July 2026 Houston’s high was corrected five days in a row");
     expect(fold.textContent).toContain("almost always right");
     expect(fold.textContent).toContain(`${US_HIGHS.changedLater} were different`);
+    const { highs } = weather;
+    const count = (n: number) => n.toLocaleString("en-US");
+    expect(fold.textContent).toContain(
+      `of ${count(highs.days)} daily highs in 20 US cities since Jan 1, 2025, ${count(highs.changed_by_morning)} were different in the next morning’s report`,
+    );
     expect(fold.textContent).toContain(`“${weather.polymarket.sentence}”`);
   });
 });

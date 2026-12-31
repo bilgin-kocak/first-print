@@ -149,7 +149,7 @@ describe("standing", () => {
     [
       "final",
       { deployment, record, doc, chain: onChain(right) },
-      { text: "On record for good", tone: "good", value: 43n },
+      { text: "Final on the oracle", tone: "good", value: 43n },
     ],
     [
       "still open",
@@ -164,7 +164,7 @@ describe("standing", () => {
     [
       "proposed again after a challenge",
       { deployment, record, doc, chain: onChain(wrong, right) },
-      { text: "On record for good", tone: "good", value: 43n },
+      { text: "Final on the oracle", tone: "good", value: 43n },
     ],
     // The file still has the record, but the figure in it was thrown out. BEA's own document
     // stands.

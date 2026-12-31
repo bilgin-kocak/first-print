@@ -1,8 +1,7 @@
 /**
- * The markets on figures that aren't out yet, and the visitor's account on them
- * (PLAN C33). The browser makes the account at the first bet and keeps it,
- * because the payout comes weeks later. Testnet only, so its key is worth
- * nothing.
+ * The markets on figures that aren't out yet, and the visitor's account on them. The browser makes
+ * the account at the first bet and keeps it, because the payout comes weeks later. Testnet only, so
+ * its key is worth nothing.
  */
 import type { Market, Position, Side } from "@first-print/bindings/market";
 import { payout } from "@first-print/chain/payout";
@@ -94,16 +93,6 @@ export function startWith(pairs: readonly Pair[], now: number): number {
     Math.min(...p.contests.map((c) => Date.parse(c.releasedAt) / 1000).filter((t) => t > now)),
   );
   return Math.max(0, due.indexOf(Math.min(...due)));
-}
-
-/**
- * What a link to this section can promise: bets, markets that take none any more, or nothing at
- * all.
- */
-export function betting(d: Deployment | undefined, now: bigint): "open" | "closed" | undefined {
-  const pairs = d ? nextPairs(d) : [];
-  if (pairs.length === 0) return undefined;
-  return pairs.some((p) => Number(now) < p.closesAt) ? "open" : "closed";
 }
 
 /**

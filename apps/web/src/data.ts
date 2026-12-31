@@ -90,6 +90,9 @@ export const FIRST_POSTING = POSTINGS.map((p) => p.posted_at.slice(0, 10)).sort(
 export const LABOR: readonly LaborDoc[] = (laborIndex as { entries: LaborDoc[] }).entries;
 /** The hurricane center's documents. */
 export const STORM_DOCS = stormIndex.entries;
+export type StormDoc = (typeof STORM_DOCS)[number];
+/** When a figure first came out. A report can be updated later, and then its cover has both days. */
+export const firstOut = (doc: StormDoc): string => doc.first_dated ?? doc.released_at;
 
 /** Every deployment file in the repo at build time. A missing directory gives none. */
 const deploymentModules = import.meta.glob<DeploymentFile>("../../../deployments/*.json", {

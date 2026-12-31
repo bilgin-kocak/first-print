@@ -51,6 +51,15 @@
     justify-items: start;
   }
 
+  .homes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .aid .segments button {
+    padding-inline: 10px;
+    font-size: 14.5px;
+  }
+
   .prints {
     grid-template-rows: repeat(4, auto);
     grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
@@ -62,6 +71,16 @@
     text-align: left;
     text-wrap: balance;
     white-space: normal;
+  }
+
+  .print .stamp-no {
+    background: var(--red-text);
+  }
+
+  /* "Pays 10 USDC each" fits in one. */
+  .aid .print .stamp {
+    font-size: min(3.8vw, 18px);
+    white-space: nowrap;
   }
 
   .prints-line span {

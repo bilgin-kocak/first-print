@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market, State } from "@first-print/bindings/market";
 import { ContractCallError, FriendbotError, TransactionFailedError } from "@first-print/chain/tx";
 import openQuestions from "../../../fixtures/markets/kalshi-open-questions.json";
+import { betting } from "../src/bets";
+import { Bets } from "../src/components/Bets";
 import { Header } from "../src/components/Header";
 import { Markets } from "../src/components/Markets";
-import { Next } from "../src/components/Next";
 import type { MarketChain } from "../src/market-chain";
 import {
   BET,
-  betting,
   chance,
   fromVisitors,
   gap,
@@ -35,9 +35,9 @@ const before = BigInt(jobs.closesAt - 86_400 * 3);
 const after = BigInt(jobs.closesAt + 60);
 const show = (chain: MarketChain, now = before) => {
   const chainFor = () => chain;
-  const view = render(<Next deployment={live} now={now} chainFor={chainFor} />);
+  const view = render(<Bets deployment={live} now={now} chainFor={chainFor} />);
   return {
-    at: (now: bigint) => view.rerender(<Next deployment={live} now={now} chainFor={chainFor} />),
+    at: (now: bigint) => view.rerender(<Bets deployment={live} now={now} chainFor={chainFor} />),
     ...view,
   };
 };
@@ -104,7 +104,7 @@ describe("the pairs of markets", () => {
 
   it("aren't shown for a deployment without them", () => {
     const { container } = render(
-      <Next
+      <Bets
         deployment={{ ...live, markets: [] }}
         now={before}
         chainFor={() => fakeChain().chain}
@@ -133,11 +133,11 @@ describe("the pairs of markets", () => {
     ]).toEqual(["open", "closed", undefined, undefined]);
     const links = (state: ReturnType<typeof betting>) => {
       const { container, unmount } = render(<Header betting={state} />);
-      const said = [...container.querySelectorAll('a[href="#next"]')].map((a) => a.textContent);
+      const said = [...container.querySelectorAll('a[href="#bets"]')].map((a) => a.textContent);
       unmount();
       return said;
     };
-    expect(links("open")).toEqual(["Next figures"]);
+    expect(links("open")).toEqual(["Bets"]);
     expect(links("closed")).toEqual(["Markets"]);
     expect(links(undefined)).toEqual([]);
   });
@@ -212,7 +212,7 @@ describe("the visitor's account", () => {
     });
     const f = fakeChain();
     show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     const line = await screen.findByText(/This browser won’t store your test account/);
     expect(line.textContent).toMatch(
       /Save the link to it \(copy\) before you close this tab, or you can’t collect\./,
@@ -228,7 +228,7 @@ describe("the visitor's account", () => {
     const f = fakeChain();
     show(f.chain);
     keepAccount(b);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText(/You bet 10 XLM on YES/);
     expect(f.calls).toEqual([`fund ${b.publicKey()}`, "bet 13 Yes"]);
     expect(openAccount()!.publicKey()).toBe(b.publicKey());
@@ -258,7 +258,7 @@ describe("the visitor's account", () => {
     keepAccount(a);
     await place(b, 13n, tag("No"), BET);
     show(f.chain);
-    fireEvent.click(await row("First print").findByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(await row("First print").findByRole("button", { name: /on YES/ }));
     await row("First print").findByText("Placing the bet…");
     window.location.hash = new URL(accountLink(b)).hash;
     fireEvent(window, new HashChangeEvent("hashchange"));
@@ -290,14 +290,14 @@ describe("the visitor's account", () => {
   });
 });
 
-describe("Next", () => {
+describe("the section on the next figures", () => {
   it("shows both versions of the question with the pools as odds", async () => {
     const f = fakeChain();
     show(f.chain);
     expect(screen.getByText("Did the US add more than 75,000 jobs in December 2026?")).toBeTruthy();
     expect(await row("First print").findByRole("img", { name: "YES 50%, NO 50%" })).toBeTruthy();
-    expect(row("First revision").getByRole("button", { name: /Bet NO/ }).textContent).toContain(
-      "10 pays 18.3 XLM",
+    expect(row("First revision").getByRole("button", { name: /on NO/ }).textContent).toContain(
+      "Pays 18.3 XLM if right",
     );
     fireEvent.click(screen.getByRole("button", { name: "GDP growth, Jan 28" }));
     expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
@@ -312,8 +312,8 @@ describe("Next", () => {
     expect(
       row("First print").getByRole("img", { name: "The odds haven’t been read" }).textContent,
     ).toBe("");
-    expect(row("First print").getByRole("button", { name: /Bet YES/ }).textContent).toBe(
-      "Bet YES10 XLM",
+    expect(row("First print").getByRole("button", { name: /on YES/ }).textContent).toBe(
+      "Bet 10 on YESTest XLM",
     );
     expect(view.container.querySelector(".next-slope")).toBeNull();
     expect(screen.getByText("Reading the odds from the two markets…")).toBeTruthy();
@@ -327,7 +327,7 @@ describe("Next", () => {
     show(fakeChain().chain, BigInt(jobs.closesAt));
     expect(screen.getByText("Was Q4 2026 US real GDP growth above 1.5%?")).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Bet on the next jobs and GDP figures" }),
+      screen.getByRole("heading", { name: "Bet on a number that isn’t out yet" }),
     ).toBeTruthy();
     cleanup();
     show(fakeChain().chain, BigInt(growth.closesAt));
@@ -418,7 +418,7 @@ describe("Next", () => {
   it("makes one account at the first bet, keeps it, and bets from it again", async () => {
     const f = fakeChain();
     show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText(/You bet 10 XLM on YES/);
     expect(row("First print").getByRole("link").getAttribute("href")).toContain("t-bet-13");
     await waitFor(() =>
@@ -426,14 +426,14 @@ describe("Next", () => {
         "YES 55%, NO 45%",
       ),
     );
-    fireEvent.click(row("First revision").getByRole("button", { name: /Bet NO/ }));
+    fireEvent.click(row("First revision").getByRole("button", { name: /on NO/ }));
     await row("First revision").findByText(/You bet 10 XLM on NO/);
     const user = openAccount()!.publicKey();
     expect(f.calls).toEqual([`fund ${user}`, "bet 13 Yes", `fund ${user}`, "bet 14 No"]);
     expect(
       await screen.findByText(/YES stands at 55% on the first print and 45% on the first revision/),
     ).toBeTruthy();
-    expect(screen.getByText(/Visitors have added 20 XLM/)).toBeTruthy();
+    expect(screen.getByText(/Later bets have added 20 XLM/)).toBeTruthy();
     expect(screen.getByText(/This browser keeps your test account/)).toBeTruthy();
   });
 
@@ -450,7 +450,7 @@ describe("Next", () => {
     const f = fakeChain();
     keepAccount(Keypair.random());
     const view = show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText(/You bet 10 XLM on YES/);
     view.at(after);
     expect(row("First print").queryByRole("button", { name: /Bet/ })).toBeNull();
@@ -498,7 +498,7 @@ describe("Next", () => {
   it("keeps the focus on a button that can't be pressed right now, and takes no second press", async () => {
     const f = fakeChain();
     show(f.chain);
-    const yes = row("First print").getByRole("button", { name: /Bet YES/ });
+    const yes = row("First print").getByRole("button", { name: /on YES/ });
     yes.focus();
     for (let i = 0; i < 3; i++) fireEvent.click(yes);
     expect(yes.getAttribute("aria-disabled")).toBe("true");
@@ -554,13 +554,13 @@ describe("Next", () => {
       },
     });
     show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText(
       "That didn’t go through: friendbot, which makes the test accounts, didn’t answer. You can try again.",
     );
     // Nothing was made, so the page shows no account yet.
     expect(screen.queryByText(/test account G/)).toBeNull();
-    fireEvent.click(await row("First print").findByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(await row("First print").findByRole("button", { name: /on YES/ }));
     expect(await row("First print").findByText(/You bet 10 XLM on YES/)).toBeTruthy();
   });
 
@@ -572,7 +572,7 @@ describe("Next", () => {
       throw new Error("fetch failed");
     };
     show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     expect(await row("First print").findByText("You bet 10 XLM on YES.")).toBeTruthy();
     expect(row("First print").queryByText(/go through|gone through|fetch failed/)).toBeNull();
   });
@@ -591,7 +591,7 @@ describe("Next", () => {
       throw new Error("fetch failed");
     };
     show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText(
       "That may not have gone through: the network gave no clear answer. If the bet landed, it shows here within a minute.",
     );
@@ -608,7 +608,7 @@ describe("Next", () => {
         bet: async () => Promise.reject(new TransactionFailedError("bet", hash, "FAILED")),
       }).chain,
     );
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText(
       "That didn’t go through: the transaction failed on the ledger. You can try again.",
     );
@@ -620,10 +620,10 @@ describe("Next", () => {
   it("shows the whole position beside the message about the last bet", async () => {
     const f = fakeChain();
     show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText("You bet 10 XLM on YES.");
     expect(row("First print").queryByText(/You have/)).toBeNull();
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet NO/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on NO/ }));
     await row("First print").findByText("You bet 10 XLM on NO.");
     expect(
       await row("First print").findByText(/You have 10 XLM on YES and 10 XLM on NO\./),
@@ -638,7 +638,7 @@ describe("Next", () => {
     } as DOMRect);
     const f = fakeChain();
     show(f.chain);
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet YES/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on YES/ }));
     await row("First print").findByText("You bet 10 XLM on YES.");
     f.markets.get(13n)!.state = resolved("No");
     await vi.advanceTimersByTimeAsync(12_000);
@@ -675,7 +675,7 @@ describe("Next", () => {
       fakeChain({ bet: async () => Promise.reject(new ContractCallError("bet", "BettingClosed")) })
         .chain,
     );
-    fireEvent.click(row("First print").getByRole("button", { name: /Bet NO/ }));
+    fireEvent.click(row("First print").getByRole("button", { name: /on NO/ }));
     expect(await row("First print").findByText("Betting on this market is closed.")).toBeTruthy();
   });
 

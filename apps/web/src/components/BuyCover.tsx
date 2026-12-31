@@ -17,7 +17,7 @@ import { xlm } from "../format";
 import { yesNo } from "../question";
 import { finished } from "../run";
 import { RunSteps } from "./RunSteps";
-import { Button, Icon, Stamp } from "./ui";
+import { Button, Icon, Stamp, useReveal } from "./ui";
 
 const TITLES: Record<CoverStep, string> = {
   accounts: "Make two test accounts",
@@ -64,9 +64,11 @@ export function coverResult({
 function CoverCard({ run, deployment }: { run: CoverRun; deployment: Deployment }) {
   const result = coverResult(run);
   const { report, question } = run.ask;
+  const card = useReveal();
   return (
     <article
       className="run"
+      ref={card}
       aria-label={run.id === undefined ? "new cover" : `your cover ${run.id}`}
     >
       <p>

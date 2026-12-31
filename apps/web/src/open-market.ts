@@ -1,8 +1,7 @@
 /**
- * Opens a real market on testnet from the visitor's browser, bets both sides,
- * settles it through the oracle and pays out. The accounts are made for one
- * run, funded by friendbot and never stored, so there is no wallet and no real
- * money. PLAN C19.
+ * Opens a real market on testnet from the visitor's browser, bets both sides, settles it through the
+ * oracle and pays out. The accounts are made for one run, funded by friendbot and never stored, so
+ * there is no wallet and no real money.
  */
 import type { Market, Policy, Side } from "@first-print/bindings/market";
 import { payout } from "@first-print/chain/payout";

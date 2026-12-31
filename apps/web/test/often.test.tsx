@@ -16,12 +16,12 @@ describe("Often", () => {
     );
     const text = document.body.textContent;
     expect(text).toContain("Kalshi pays on the first figure, as its rules say.");
-    expect(text).toContain(
-      "When the first jobs figure came within 25,000 of the line, 27 of 54 answers changed.",
-    );
     expect(text).toContain("After 30 of 44 jobs reports, a paid answer changed");
     expect(text).toContain(
-      "For 74 of the 601 questions (12%), at least one of the next two estimates gives the other answer. 5.9 million contracts were traded on those.",
+      "12% of the answers changed. Where the first jobs figure came within 25,000 of the line, 27 of 54 did.",
+    );
+    expect(text).toContain(
+      "For 74 of the 601 questions, at least one of the next two estimates gives the other answer. 5.9 million contracts were traded on those.",
     );
   });
 

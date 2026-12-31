@@ -1,4 +1,4 @@
-import { REPO_URL } from "../config";
+import { FERMATA, REPO_URL } from "../config";
 import { FIXTURES, type Deployment } from "../data";
 import { day, span, xlm } from "../format";
 import { Ext, Fold } from "./ui";
@@ -51,13 +51,21 @@ export function Limits({ deployment }: { deployment?: Deployment }) {
           </dd>
         </div>
         <div>
+          <dt>Who uses it?</dt>
+          <dd>
+            No outside project yet. <Ext href={FERMATA.url}>Fermata</Ext>, which reads the live
+            oracle on testnet, is by the same author.
+          </dd>
+        </div>
+        <div>
           <dt>What if Commerce posts late, or stops?</dt>
           <dd>
             The oracle waits. Up to {day(last)}, Commerce’s {count} hashes came{" "}
-            {shortest.toFixed(1)} to {longest.toFixed(1)} hours after the release. Each market sets
-            its own deadline and refunds everyone once that passes without a figure. From January
-            2027 BEA publishes GDP only as a web page. An extractor for that page is ready, but
-            nobody knows yet what Commerce will hash.
+            {shortest.toFixed(1)} to {longest.toFixed(1)} hours after the release. The report of
+            December 23, 2026 still had none a week later. Each market sets its own deadline and
+            refunds everyone once that passes without a figure. From January 2027 BEA publishes GDP
+            only as a web page. An extractor for that page is ready, but nobody knows yet what
+            Commerce will hash.
           </dd>
         </div>
         <div>

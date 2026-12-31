@@ -54,7 +54,12 @@
 /* Long stories and records, closed until someone wants them. */
 
 .folds {
+  margin-top: clamp(32px, 3.6vw, 52px);
   border-bottom: 1px solid var(--rule);
+}
+
+.say + .folds {
+  margin-top: 0;
 }
 
 .fold {

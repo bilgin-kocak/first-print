@@ -1,19 +1,18 @@
-import { useMemo, useRef, useState } from "react";
-import { PAYEMS, type Deployment } from "../data";
-import { monthDay, span, utc, xlm } from "../format";
-import { marketChain, type MarketChain } from "../market-chain";
-import { nextPairs, startWith, type Pair } from "../next";
-import { Board, type Standing } from "./Board";
-import { Ext, Section, Segments } from "./ui";
+import { PAYEMS } from "../data";
+import { span, utc, xlm } from "../format";
+import type { Pair } from "../next";
+import type { Standing } from "./Board";
+import { Ext } from "./ui";
 
-/** What to know before betting. */
-function NextFacts({
+/** What to know before betting on one of the next US figures. */
+export function NextFacts({
   pair,
   visitors,
   settled,
   now,
 }: Standing & {
   pair: Pair;
+  /** Unix seconds. */
   now: number;
 }) {
   const { note } = pair.figure;
@@ -30,6 +29,13 @@ function NextFacts({
         {now >= pair.closesAt &&
           settled < 2 &&
           " Once a version is final on the oracle, anyone can settle its market."}
+        {pair.kalshi && (
+          <>
+            {" "}
+            <Ext href={pair.kalshi}>Kalshi’s market</Ext> on this question pays on the first
+            version.
+          </>
+        )}
       </li>
       <li>
         <strong>Winners share the pool</strong> Every later bet changes what yours pays. Each market
@@ -39,7 +45,9 @@ function NextFacts({
       <li>
         <strong>The odds started even</strong> The first {start ? xlm(start.amount) : "0"} XLM on
         each side is ours.{" "}
-        {visitors > 0n ? `Visitors have added ${xlm(visitors)} XLM.` : "It is all test money."}
+        {visitors > 0n
+          ? `Later bets have added ${xlm(visitors)} XLM, our own tests included.`
+          : "It is all test money."}
       </li>
       {pair.figure.series === PAYEMS
         ? note && (
@@ -55,62 +63,5 @@ function NextFacts({
             </li>
           )}
     </ul>
-  );
-}
-
-/** Two markets on one coming figure: one pays on the first print, the other on the next version. */
-export function Next({
-  deployment,
-  now: clock,
-  chainFor = marketChain,
-}: {
-  deployment?: Deployment;
-  now: bigint;
-  chainFor?: (d: Deployment) => MarketChain;
-}) {
-  const now = Number(clock);
-  const pairs = useMemo(() => (deployment ? nextPairs(deployment) : []), [deployment]);
-  const [picked, setPicked] = useState(() => pairs[startWith(pairs, now)]?.figure);
-  const pair = pairs.find((p) => p.figure === picked) ?? pairs[0];
-  const box = useRef<HTMLElement>(null);
-  if (!deployment || !pair) return null;
-  const anyOpen = pairs.some((p) => now < p.closesAt);
-
-  return (
-    <Section
-      id="next"
-      title={
-        anyOpen ? "Bet on the next jobs and GDP figures" : "One number, a market on each version"
-      }
-      say={
-        <>
-          The US publishes each of these figures and revises it a month later.{" "}
-          {pair.kalshi ? <Ext href={pair.kalshi}>Kalshi</Ext> : "Kalshi"} takes real money on the
-          first version only. Here each version has its own market, on {deployment.network}.{" "}
-          {anyOpen
-            ? "You don’t need a wallet: your first bet makes a test account in this browser."
-            : "Betting has closed."}
-        </>
-      }
-      ref={box}
-    >
-      <Segments
-        aria-label="Figure"
-        options={pairs}
-        chosen={pair}
-        name={(p) => `${p.figure.name}, ${monthDay(p.contests[0].releasedAt)}`}
-        onChoose={(p) => setPicked(p.figure)}
-      />
-      <Board
-        deployment={deployment}
-        pair={pair}
-        now={now}
-        part="next"
-        chainFor={chainFor}
-        box={box}
-      >
-        {(standing) => <NextFacts pair={pair} now={now} {...standing} />}
-      </Board>
-    </Section>
   );
 }

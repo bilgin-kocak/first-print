@@ -215,7 +215,7 @@ describe("VersionCard", () => {
     expect(screen.getByText("No Commerce hash yet")).toBeTruthy();
     expect(
       screen.getByText(
-        /^BEA published 4\.3% on Dec 23, 2026\. The oracle holds no value until Commerce posts/,
+        "BEA published 4.3% on Dec 23, 2026. The oracle has no value for it, because Commerce hasn’t posted the hash.",
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
@@ -263,7 +263,7 @@ describe("VersionCard", () => {
         now + 3_000n,
         "Someone challenged it. Until that is decided, it settles nothing.",
       ],
-      ["On record for good", FINAL, now - 1n, undefined],
+      ["Final on the oracle", FINAL, now - 1n, undefined],
     ])("shows a version that only the oracle knows: %s", (text, status, finalizesAt, note) => {
       const tx = "ab".repeat(32);
       const el = card(third, [vintage("THIRD", 43n, tx, status, finalizesAt)]);
@@ -276,7 +276,7 @@ describe("VersionCard", () => {
       expect(screen.getByText(/^This page has no copy of the document\./).textContent).toContain(
         "pnpm fp verify 1970-01-01",
       );
-      expect(el.textContent).not.toMatch(/differs|holds no value|No Commerce/);
+      expect(el.textContent).not.toMatch(/differs|has no value|No Commerce/);
       expect(el.querySelector("canvas")).toBeTruthy();
     });
 
@@ -288,7 +288,7 @@ describe("VersionCard", () => {
         const el = card(third, undefined, why);
         expect(screen.getByText(text)).toBeTruthy();
         expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
-        expect(el.textContent).not.toMatch(/holds no value|until Commerce/);
+        expect(el.textContent).not.toMatch(/has no value|because Commerce/);
         cleanup();
       }
     });
@@ -299,13 +299,13 @@ describe("VersionCard", () => {
       ]);
       expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
       expect(screen.getByText("The oracle holds no value for this version now.")).toBeTruthy();
-      expect(el.textContent).not.toMatch(/until Commerce/);
+      expect(el.textContent).not.toMatch(/because Commerce/);
     });
 
     it("shows a version that was recorded after this copy of the page's documents", () => {
       const record = { ...deployment.vintages[0]!, period: 20263, label: "THIRD", value: "43" };
       card({ ...third, records: [record] }, [vintage("THIRD", 43n, record.commerce_tx!, FINAL)]);
-      expect(screen.getByText("On record for good")).toBeTruthy();
+      expect(screen.getByText("Final on the oracle")).toBeTruthy();
       expect(screen.getByText(/^This page has no copy of the document\./)).toBeTruthy();
     });
 
@@ -325,7 +325,7 @@ describe("VersionCard", () => {
         voided,
         { ...vintage("ADV", 15n, adv.tx_hash, FINAL), attempt: 1 },
       ]);
-      expect(screen.getByText("On record for good")).toBeTruthy();
+      expect(screen.getByText("Final on the oracle")).toBeTruthy();
       expect(screen.getByText("Attempt 0: 9.9%, voided after a challenge")).toBeTruthy();
     });
 
@@ -341,7 +341,7 @@ describe("App", () => {
     render(<App deployments={[deployment]} />);
     const advCard = screen.getByRole("article", { name: "Advance estimate, Q3 2026" });
     const secondCard = screen.getByRole("article", { name: "Second estimate, Q3 2026" });
-    await within(advCard).findByText("On record for good");
+    await within(advCard).findByText("Final on the oracle");
     await within(secondCard).findByText("Proposed");
     expect(
       within(screen.getByRole("article", { name: "Third estimate, Q3 2026" })).getByText(
@@ -480,7 +480,7 @@ describe("App", () => {
     render(<App deployments={[deployment]} />);
     const section = openFold("Jobs figures flip too");
     const first = within(section).getByRole("article", { name: "First print, June 2025" });
-    await within(first).findByText("On record for good");
+    await within(first).findByText("Final on the oracle");
     expect(within(first).getByText("+147K")).toBeTruthy();
     expect(within(first).getByText("attested-only")).toBeTruthy();
     expect(within(first).getByText("none published")).toBeTruthy();
@@ -520,14 +520,24 @@ describe("App", () => {
   it("keeps the records behind the page in folds, all closed at first", () => {
     render(<App deployments={[deployment]} />);
     const folds = [...document.querySelectorAll<HTMLDetailsElement>("#records .fold")];
-    expect(folds.map((f) => f.id)).toEqual(["markets", "feed", "payrolls", "config", "limits"]);
+    expect(folds.map((f) => f.id)).toEqual([
+      "limits",
+      "markets",
+      "config",
+      "payrolls",
+      "feed",
+      "evidence",
+      "rules",
+      "revision",
+      "pensions",
+    ]);
     expect(folds.some((f) => f.open)).toBe(false);
   });
 
   it("switches quarters, without a frame of the one before", async () => {
     render(<App deployments={[deployment]} />);
     await within(screen.getByRole("article", { name: "Advance estimate, Q3 2026" })).findByText(
-      "On record for good",
+      "Final on the oracle",
     );
     chain.readPeriod.mockReturnValue(new Promise(() => {}));
     fireEvent.click(
@@ -680,7 +690,7 @@ describe("TamperPanel", () => {
     const says = (text: string) =>
       screen.findByText(
         (_, e) =>
-          e?.tagName === "P" && e.textContent.includes(`Commerce memos in this repo, ${text}.`),
+          e?.tagName === "P" && e.textContent.includes(`memos that Commerce has posted, ${text}.`),
       );
     render(<TamperPanel />);
     expect(await says("and Horizon shows nothing newer right now")).toBeTruthy();

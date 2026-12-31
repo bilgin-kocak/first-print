@@ -41,8 +41,11 @@ function Player({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Plays the demo video over the page. Nothing loads from YouTube before the click. */
-export function Watch() {
+/**
+ * Plays the demo video over the page. Nothing loads from YouTube before the click. `quiet` makes it
+ * a plain link, beside a button that matters more.
+ */
+export function Watch({ quiet }: { quiet?: boolean }) {
   const [playing, setPlaying] = useState(false);
   function play(e: MouseEvent) {
     if (opensElsewhere(e)) return;
@@ -52,7 +55,7 @@ export function Watch() {
   return (
     <>
       <a
-        className="button button-line watch"
+        className={quiet ? "watch" : "button button-line watch"}
         href={VIDEO_URL}
         aria-haspopup="dialog"
         onClick={play}

@@ -8,7 +8,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market, Position, Side, State } from "@first-print/bindings/market";
 import { ContractCallError, FriendbotError } from "@first-print/chain/tx";
-import { Next } from "../src/components/Next";
+import { Bets } from "../src/components/Bets";
 import type { MarketChain } from "../src/market-chain";
 import { BET, nextPairs } from "../src/next";
 import { accountLink, keepAccount, keptAccount } from "../src/test-account";
@@ -108,7 +108,7 @@ function network() {
 const before = BigInt(jobs.closesAt - 86_400 * 3);
 const after = BigInt(jobs.closesAt + 60);
 function show(chain: MarketChain, now = before) {
-  const view = render(<Next deployment={live} now={now} chainFor={() => chain} />);
+  const view = render(<Bets deployment={live} now={now} chainFor={() => chain} />);
   if (now !== before) fireEvent.click(screen.getByRole("button", { name: "Jobs, Jan 8" }));
   return view;
 }
@@ -146,7 +146,7 @@ describe("the first bet in a browser", () => {
     expect(n.asked()).toEqual(readsOf());
     await n.read();
 
-    press(/Bet YES/);
+    press(/on YES/);
     expect(said()).toBe("Making your test account…");
     expect(said("First revision")).toBe("");
     expect(n.asked()).toEqual(["store new", "position 13 of new", "fund new"]);
@@ -182,7 +182,7 @@ describe("the first bet in a browser", () => {
     const n = network();
     show(n.chain);
     await n.read();
-    press(/Bet NO/);
+    press(/on NO/);
     await n.give("position 13 of new", has());
     n.asked();
     await n.lose("fund new", new FriendbotError("friendbot 429"));
@@ -192,7 +192,7 @@ describe("the first bet in a browser", () => {
     expect(screen.queryByText(/test account G/)).toBeNull();
     expect(n.asked()).toEqual(["market 13", "position 13 of new"]);
 
-    press(/Bet NO/);
+    press(/on NO/);
     expect(said()).toBe("Placing the bet…");
     expect(n.asked()).toEqual(["position 13 of new", "fund new"]);
   });
@@ -224,7 +224,7 @@ describe("an account that the browser keeps", () => {
     show(n.chain);
     expect(n.asked()).toEqual(readsOf("a"));
     await n.read("a");
-    press(/Bet NO/, "First revision");
+    press(/on NO/, "First revision");
     expect(said("First revision")).toBe("Placing the bet…");
     expect(said()).toBe("");
     expect(n.asked()).toEqual(["position 14 of a", "fund a"]);
@@ -263,7 +263,7 @@ describe("an account that the browser keeps", () => {
     const n = network();
     show(n.chain);
     await n.read("a");
-    press(/Bet YES/);
+    press(/on YES/);
     await n.lose("position 13 of a", lost);
     await n.give("fund a");
     await n.lose(`bet 13 Yes ${BET} from a`, lost);
@@ -280,7 +280,7 @@ describe("an account that the browser keeps", () => {
     show(n.chain);
     await n.read("a", undefined, has(BET));
     const bet = async (fail: Error, position: Position) => {
-      press(/Bet YES/);
+      press(/on YES/);
       await n.give("position 13 of a", has(BET));
       await n.give("fund a");
       await n.lose(`bet 13 Yes ${BET} from a`, fail);
@@ -308,7 +308,7 @@ describe("another account's link", () => {
     const n = network();
     show(n.chain);
     await n.read("a");
-    press(/Bet YES/);
+    press(/on YES/);
     await n.give("position 13 of a", has());
     await n.give("fund a");
     n.asked();
@@ -326,7 +326,7 @@ describe("another account's link", () => {
     const n = network();
     show(n.chain);
     await n.read("a");
-    press(/Bet YES/);
+    press(/on YES/);
     await n.give("position 13 of a", has());
     await n.give("fund a");
     await n.give(`bet 13 Yes ${BET} from a`, "t-bet");
@@ -360,7 +360,7 @@ describe("the pools", () => {
   it("aren't replaced by an older answer that comes late", async () => {
     const n = network();
     show(n.chain);
-    press(/Bet YES/);
+    press(/on YES/);
     await n.give("position 13 of a", has(), true);
     await n.give("fund a");
     await n.give(`bet 13 Yes ${BET} from a`, "t-bet");
@@ -426,7 +426,7 @@ describe("the pools", () => {
     const n = network();
     show(n.chain);
     await n.read("a");
-    press(/Bet YES/);
+    press(/on YES/);
     await n.give("position 13 of a", has());
     await n.give("fund a");
     await n.lose(`bet 13 Yes ${BET} from a`, new ContractCallError("bet", "BettingClosed"));

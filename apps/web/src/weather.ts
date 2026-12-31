@@ -1,6 +1,6 @@
 /**
- * New York's days on the page (Weather.tsx): the markets on the coming ones, what became of the
- * last ones, and the check of a figure against the weather service's own report.
+ * New York's days on the page (Bets.tsx): the markets on the coming ones, what became of the last
+ * ones, and the check of a figure against the weather service's own report.
  */
 import { useEffect, useState } from "react";
 import {
@@ -9,6 +9,7 @@ import {
   bytesToHex,
   extractCorrectedHigh,
   extractDailyHigh,
+  periodDay,
   sha256Hex,
   utf8,
   type Station,
@@ -16,7 +17,7 @@ import {
 import { readPeriod } from "./chain";
 import { NEW_YORK, type Deployment, type VintageRecord } from "./data";
 import { TOMORROW } from "./figures";
-import { labelName } from "./format";
+import { labelName, monthDay } from "./format";
 import type { MarketChain } from "./market-chain";
 import { owed, type Contest, type Pair } from "./next";
 
@@ -27,6 +28,9 @@ const USUAL = { EVENING: 16.5, MORNING: 25.5 };
 const UNTIL_FINAL = 2 * HOUR;
 
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
+
+/** A day's name on the page: "Dec 28". */
+export const dayName = (period: number) => monthDay(periodDay(period)! / 1000);
 
 /** The pairs of markets on New York's days, the earliest day first. */
 export function dayPairs(d: Deployment): Pair[] {

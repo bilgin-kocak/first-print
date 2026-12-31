@@ -61,10 +61,10 @@ export function ContestRow({
   const mine = last?.enough?.(own) ? "" : holding(position, market);
   const side = (s: Side["tag"]) => (
     <Button className="button next-bet" off={busy} onClick={() => deeds.bet(record.id, s)}>
-      <strong>Bet {s.toUpperCase()}</strong>
-      <span>
-        {market ? `${xlm(BET)} pays ${about(pays(market, s))} XLM now` : `${xlm(BET)} XLM`}
-      </span>
+      <strong>
+        Bet {xlm(BET)} on {s.toUpperCase()}
+      </strong>
+      <span>{market ? `Pays ${about(pays(market, s))} XLM if right` : "Test XLM"}</span>
     </Button>
   );
   return (

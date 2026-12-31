@@ -1,6 +1,7 @@
 import { REPO_URL } from "../config";
 
-export function Header({ weather, betting }: { weather?: boolean; betting?: "open" | "closed" }) {
+/** `betting` says whether the page has markets, and whether any of them still takes bets. */
+export function Header({ betting }: { betting?: "open" | "closed" }) {
   return (
     <header className="top" id="top">
       <div className="wrap topbar">
@@ -9,17 +10,15 @@ export function Header({ weather, betting }: { weather?: boolean; betting?: "ope
           First Print
         </a>
         <nav aria-label="Sections">
-          {weather && (
-            <a className="wide-only" href="#weather">
-              Weather
-            </a>
-          )}
           <a className="wide-only" href="#timeline">
             Growth
           </a>
+          <a className="wide-only" href="#often">
+            Cover
+          </a>
           {betting && (
-            <a className="wide-only" href="#next">
-              {betting === "open" ? "Next figures" : "Markets"}
+            <a className="wide-only" href="#bets">
+              {betting === "open" ? "Bets" : "Markets"}
             </a>
           )}
           <a className="wide-only" href="#cases">
@@ -28,8 +27,10 @@ export function Header({ weather, betting }: { weather?: boolean; betting?: "ope
           <a className="wide-only" href="#build">
             Developers
           </a>
-          <a href={REPO_URL}>GitHub</a>
-          <a className="button button-small" href="#try">
+          <a href={REPO_URL} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <a className="button button-small" href="#aid">
             Try it live
           </a>
         </nav>

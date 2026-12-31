@@ -95,12 +95,8 @@ const STATUS_TONE: Record<Status, Tone> = {
   Disputed: "warn",
   Voided: "bad",
 };
-/**
- * "Final" beside a figure that BEA has since revised reads like a mistake. It is the record that
- * can't change any more.
- */
 const STATUS_TEXT: Record<Status, string> = {
-  Final: "On record for good",
+  Final: "Final on the oracle",
   Proposed: "Proposed",
   Disputed: "Disputed",
   Voided: "Voided after a challenge",
