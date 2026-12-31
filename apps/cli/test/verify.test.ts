@@ -283,6 +283,15 @@ describe("fp verify (online)", () => {
     expect(row(r, "Document hash")!.detail).toBe(`sha256(${url}) = memo ${SECOND_MEMO}`);
   });
 
+  it("asks BEA's server again when it says 404 for a file that it has", async () => {
+    let asked = 0;
+    const bea = (u: string) => (++asked < 3 ? new Response("", { status: 404 }) : served(u));
+    internet({ bea });
+    const r = await verifyPosting(SECOND_TX, online);
+    expect(row(r, "Document hash")!.detail).toBe(`sha256(${url}) = memo ${SECOND_MEMO}`);
+    expect(asked).toBe(3);
+  });
+
   it("reads a posting that Horizon no longer has from the history archive", async () => {
     internet({ posting: [] });
     const [old] = await postingsOnDate(root, "2025-08-28");

@@ -71,7 +71,7 @@ Vitest, offline, less than a minute. It covers the extractors on every committed
 
 ```
  Test Files  109 passed (109)
-      Tests  1751 passed (1751)
+      Tests  1757 passed (1757)
 ```
 
 ### `pnpm test:rust`
@@ -231,7 +231,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 | friendbot errors or `account not found` on testnet | Testnet was reset or friendbot is rate-limiting. Wait a minute and rerun `pnpm demo`; it starts from scratch. |
 | `HostError: Error(Storage, MissingValue)` | The contract isn't on this network. Testnet was reset after the deployment file was written, or the file belongs to another network. Run `pnpm demo` for a new one. |
 | `stellar container start local` can't pull the image | Docker Hub rate limit. Retry later or `docker login`. |
-| `fp verify` shows `bea.gov unreachable` or `bea.gov answers HTTP 404` | BEA's server doesn't always have a file that it had before. The check used the committed PDF instead and says so. It still compares that file's hash with Commerce's memo. |
+| `fp verify` shows `bea.gov unreachable` or `bea.gov answers HTTP 404` | bea.gov can say 404 for a minute about a file that is there. The check asks six times, then uses the committed PDF and says so. It still compares that file's hash with Commerce's memo. |
 | Horizon 404 for an old posting | SDF's Horizon keeps about 13 months. `fp verify` reads an older posting from the history archive instead. |
 | `pnpm cost-report` fails with `NOT_FOUND` | RPC keeps transactions for about 7 days. Run it soon after `pnpm demo`. |
 | CI fails on `pnpm readme --check` | A deployment file changed without regenerating the tables. Run `pnpm readme` and commit. |

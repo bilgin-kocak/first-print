@@ -172,6 +172,25 @@ describe("PdfMatcher", () => {
     expect(gets).toHaveLength(2);
   });
 
+  it("asks again when BEA says 404 for a file that its own page links to, and once for a guess", async () => {
+    serve(() => '"v1"');
+    const answer = fetch;
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (input: string, init?: { method?: string }) => {
+      asked.push(input);
+      const missing = asked.filter((u) => u === input).length % 2;
+      return missing ? new Response("", { status: 404 }) : answer(input, init);
+    });
+    const m = new PdfMatcher(async () => ({ urls: [listed], unread: [] }));
+    expect(await m.match("00".repeat(32), [guessed])).toMatchObject({
+      tried: [
+        { url: listed, sha256: memo },
+        { url: guessed, error: "HTTP 404" },
+      ],
+    });
+    expect(asked).toEqual([listed, listed, listed, listed, guessed]);
+  });
+
   it("tries the expected addresses when the GDP page can't be read, and says that it couldn't", async () => {
     serve(() => '"v1"');
     const unread = [

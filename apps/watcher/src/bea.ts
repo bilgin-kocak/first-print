@@ -1,5 +1,5 @@
 import { isoSeconds, sha256Hex } from "@first-print/core";
-import { HttpError, fetchWithRetry } from "./http";
+import { HttpError, fetchWithRetry, type FetchOptions } from "./http";
 
 export const BEA_BASE = "https://www.bea.gov";
 export const BEA_GDP_PAGE = `${BEA_BASE}/data/gdp/gross-domestic-product`;
@@ -20,8 +20,18 @@ export interface DownloadedPdf {
   };
 }
 
+/**
+ * Asks for a file that BEA has published. Two caches answer for bea.gov, and each can say 404 for a
+ * minute about a file that is there (seen on Dec 31, 2026). Six tries nearly always reach both.
+ */
+export async function fetchPublished(url: string, opts: FetchOptions): Promise<Response> {
+  let res = await fetchWithRetry(url, opts);
+  for (let i = 1; i < 6 && res.status === 404; i++) res = await fetchWithRetry(url, opts);
+  return res;
+}
+
 export async function downloadPdf(url: string): Promise<DownloadedPdf> {
-  const res = await fetchWithRetry(url, { timeoutMs: 120_000 });
+  const res = await fetchPublished(url, { timeoutMs: 120_000 });
   if (!res.ok) throw new HttpError(url, res.status, await res.text());
   const bytes = new Uint8Array(await res.arrayBuffer());
   // Hash first: nothing may touch these bytes before the hash is taken.

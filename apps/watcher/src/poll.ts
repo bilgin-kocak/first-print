@@ -12,6 +12,7 @@ import {
   BEA_BASE,
   discoverGdpPdfs,
   downloadPdf,
+  fetchPublished,
   type Discovery,
   type DownloadedPdf,
   type Tried,
@@ -154,7 +155,8 @@ export class PdfMatcher {
     const tried = [...unread];
     for (const url of new Set([...urls, ...extraUrls])) {
       try {
-        const head = await fetchWithRetry(url, { retries: 1, timeoutMs: 30_000, method: "HEAD" });
+        const ask = urls.includes(url) ? fetchPublished : fetchWithRetry;
+        const head = await ask(url, { retries: 1, timeoutMs: 30_000, method: "HEAD" });
         if (!head.ok) {
           tried.push({ url, error: `HTTP ${head.status}` });
           continue;
