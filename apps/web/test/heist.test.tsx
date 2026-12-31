@@ -101,7 +101,8 @@ describe("rob", () => {
     expect(run.error).toBeUndefined();
     expect(run).toMatchObject({ tenths: 600n, robbed: true, refused: "NotFinalYet" });
     expect(calls.slice(0, 3)).toEqual(["fund", "fund", "fund"]);
-    expect(calls.slice(3, 6).sort()).toEqual(["CCAREFUL opens", "CTRUSTING opens", "lie 600"]);
+    expect(calls.slice(3, 5).sort()).toEqual(["CCAREFUL opens", "CTRUSTING opens"]);
+    expect(calls[5]).toBe("lie 600");
     expect(calls.slice(6).sort()).toEqual(["CCAREFUL refuses", "CTRUSTING pays"]);
     expect(oracle).toEqual(new Map([[run.day!, 600n]]));
     // The two contracts have the same terms, apart from whom they ask and whose money it is.
@@ -131,6 +132,20 @@ describe("rob", () => {
     const { run } = await play();
     expect(run.steps[2]!.txs[0]!.hash).toBe(`t-lie-${run.thief!}`);
     expect(new Set([...run.owners!, run.thief]).size).toBe(3);
+  });
+
+  it("keeps the number back until both contracts have their money, however long that takes", async () => {
+    const slow =
+      ({ open }: Vault): Vault["open"] =>
+      async (kp, terms) => {
+        await new Promise((r) => setTimeout(r, 20));
+        return open(kp, terms);
+      };
+    const { run, calls } = await play(({ careful }) => ({
+      careful: { ...careful, open: slow(careful) },
+    }));
+    expect(run.error).toBeUndefined();
+    expect(calls.indexOf("lie 600")).toBeGreaterThan(calls.indexOf("CCAREFUL opens"));
   });
 
   it("picks another day if somebody has made one up already", async () => {

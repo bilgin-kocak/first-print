@@ -122,23 +122,23 @@ export async function rob(
       return free;
     });
 
-    // Everybody has an account of their own, so nobody waits for somebody else's transaction.
-    const [[money, kept]] = await Promise.all([
-      t.step("open", () =>
-        Promise.all([
-          fill(chain.trusting, first, "the first contract", day),
-          fill(chain.careful, second, "the second", day),
-        ]),
-      ),
-      t.step("lie", async () => {
-        const lie = await unlessDone(
-          chain,
-          async () => !(await chain.isFree(day)),
-          () => chain.lie(thief, day, tenths),
-        );
-        if (lie) t.landed("lie", "the false number", lie);
-      }),
-    ]);
+    // Each owner has an account of their own, so neither waits for the other's transaction.
+    const [money, kept] = await t.step("open", () =>
+      Promise.all([
+        fill(chain.trusting, first, "the first contract", day),
+        fill(chain.careful, second, "the second", day),
+      ]),
+    );
+    // Only now: a contract takes more work to open once there is a number for its day. An owner's
+    // transaction that was worked out before that would run out of its budget and fail.
+    await t.step("lie", async () => {
+      const lie = await unlessDone(
+        chain,
+        async () => !(await chain.isFree(day)),
+        () => chain.lie(thief, day, tenths),
+      );
+      if (lie) t.landed("lie", "the false number", lie);
+    });
 
     await t.step("rob", async () => {
       await Promise.all([empty(chain.trusting, money), ask(kept, day)]);
