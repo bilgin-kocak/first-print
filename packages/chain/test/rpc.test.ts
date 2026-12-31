@@ -20,7 +20,9 @@ const healthy = () => json({ result: { status: "healthy" } });
 /**
  * Answers the SDK's requests in turn and notes what was asked and how long it waited in between.
  */
-function node(...answers: Array<(signal: AbortSignal) => Response | Promise<Response>>) {
+type Answer = (signal: AbortSignal) => Response | Promise<Response>;
+const node = (...answers: Answer[]) => nodeAt(net.rpcUrl, ...answers);
+function nodeAt(rpcUrl: string, ...answers: Answer[]) {
   const asked: string[] = [];
   const waits: number[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: { body: string; signal: AbortSignal }) => {
@@ -29,12 +31,12 @@ function node(...answers: Array<(signal: AbortSignal) => Response | Promise<Resp
     if (!answer) throw new Error("no more answers");
     return answer(init.signal);
   });
-  const server = rpcServer(net, {
-    delayMs: 1_000,
-    answerMs: 20,
-    sleep: async (ms) => void waits.push(ms),
-  });
-  return { server, asked, waits };
+  const open = () =>
+    rpcServer(
+      { ...net, rpcUrl },
+      { delayMs: 1_000, answerMs: 20, sleep: async (ms) => void waits.push(ms) },
+    );
+  return { server: open(), open, asked, waits };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -58,6 +60,18 @@ describe("ledgerTime", () => {
 });
 
 describe("rpcServer", () => {
+  const kp = Keypair.random();
+  const tx = new TransactionBuilder(new Account(kp.publicKey(), "1"), {
+    fee: BASE_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(
+      Operation.payment({ destination: kp.publicKey(), asset: Asset.native(), amount: "1" }),
+    )
+    .setTimeout(60)
+    .build();
+  tx.sign(kp);
+
   it("asks again when the node is overloaded, and waits longer each time", async () => {
     const n = node(
       busy,
@@ -121,18 +135,54 @@ describe("rpcServer", () => {
     });
   });
 
+  describe("when one of its nodes is a ledger behind the others", () => {
+    const at =
+      (latestLedger: number, more = {}) =>
+      () =>
+        json({ result: { latestLedger, ...more } });
+    const ours = at(8, { status: "SUCCESS", ledger: 8 });
+
+    it("doesn't take an answer from before our last transaction", async () => {
+      const n = nodeAt("https://late.example", ours, at(7), at(7), at(8));
+      await n.server._getTransaction("ab");
+      await expect(n.server.getFeeStats()).resolves.toEqual({ latestLedger: 8 });
+      expect(n.waits).toEqual([1_000, 2_000]);
+    });
+
+    it("knows of that transaction in every client of the same address, and in no other", async () => {
+      const n = nodeAt("https://shared.example", ours, at(7), at(9), at(7));
+      await n.server._getTransaction("ab");
+      await expect(n.open().getFeeStats()).resolves.toEqual({ latestLedger: 9 });
+      const elsewhere = rpcServer({ ...net, rpcUrl: "https://elsewhere.example" });
+      await expect(elsewhere.getFeeStats()).resolves.toEqual({ latestLedger: 7 });
+    });
+
+    it("asks another one to send, if that one refused the sequence number", async () => {
+      const refused = at(7, { status: "ERROR", hash: "ab", latestLedgerCloseTime: "1" });
+      const taken = at(8, { status: "PENDING", hash: "ab", latestLedgerCloseTime: "1" });
+      const n = nodeAt("https://refusing.example", ours, refused, taken);
+      await n.server._getTransaction("cd");
+      await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "PENDING" });
+      expect(n.asked).toEqual(["getTransaction", "sendTransaction", "sendTransaction"]);
+    });
+
+    it("lets it take a transaction", async () => {
+      const taken = at(7, { status: "PENDING", hash: "ab", latestLedgerCloseTime: "1" });
+      const n = nodeAt("https://taking.example", ours, taken);
+      await n.server._getTransaction("cd");
+      await expect(n.server.sendTransaction(tx)).resolves.toMatchObject({ status: "PENDING" });
+      expect(n.waits).toEqual([]);
+    });
+
+    it("takes what there is after the last try", async () => {
+      const n = nodeAt("https://stuck.example", ours, ...Array.from({ length: 6 }, () => at(7)));
+      await n.server._getTransaction("ab");
+      await expect(n.server.getFeeStats()).resolves.toEqual({ latestLedger: 7 });
+      expect(n.waits).toEqual([1_000, 2_000, 4_000, 8_000, 16_000]);
+    });
+  });
+
   describe("sendTransaction", () => {
-    const kp = Keypair.random();
-    const tx = new TransactionBuilder(new Account(kp.publicKey(), "1"), {
-      fee: BASE_FEE,
-      networkPassphrase: Networks.TESTNET,
-    })
-      .addOperation(
-        Operation.payment({ destination: kp.publicKey(), asset: Asset.native(), amount: "1" }),
-      )
-      .setTimeout(60)
-      .build();
-    tx.sign(kp);
     const said = (status: string) => () =>
       json({ result: { status, hash: "ab", latestLedger: 1, latestLedgerCloseTime: "1" } });
     const unknown = said("NOT_FOUND");

@@ -27,13 +27,15 @@ function testnet(over: { refused?: object; friendbot?: number; final?: object } 
     };
     asked.push(method);
     const proposes = atob(params.transaction ?? "").includes("propose");
-    const answers: Record<string, unknown> = {
+    const answers: Record<string, object> = {
       ...others,
-      ...(made ? {} : { getLedgerEntries: { entries: [], latestLedger: 1 } }),
+      ...(made ? {} : { getLedgerEntries: { entries: [] } }),
       simulateTransaction: proposes ? (over.refused ?? simulate_refused) : simulate_read,
       ...(over.final ? { getTransaction: over.final } : {}),
     };
-    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: answers[method] }));
+    // One node, which never goes back to an older ledger.
+    const result = { ...answers[method], latestLedger: others.getTransaction.latestLedger };
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
   });
   return asked;
 }

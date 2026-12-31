@@ -24,6 +24,12 @@ export const refused = read<{
   >;
 }>("refused-2026q3-adv");
 
+/** A replayed answer, from a node that has the last ledger of the recording all along. */
+export const upToDate = (result: object) => ({
+  ...result,
+  latestLedger: refused.answers.getTransaction.latestLedger,
+});
+
 /** To a bet of more XLM than the account has. The market calls the token, which refuses. */
 export const tooMuch = read<{ simulateTransaction: { error: string; events: string[] } }>(
   "refused-low-balance",

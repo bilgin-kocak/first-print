@@ -9,7 +9,7 @@ import {
   sendOperations,
   uploadWasm,
 } from "../src";
-import { type Method, net, opened, refused } from "./recorded";
+import { type Method, net, opened, refused, upToDate } from "./recorded";
 
 const { answers, hash } = refused;
 const kp = Keypair.random();
@@ -35,7 +35,7 @@ function node(over: { deployed?: boolean; sent?: object; final?: object } = {}) 
       sendTransaction: over.sent ?? answers.sendTransaction,
       getTransaction: over.final ?? { ...answers.getTransaction, status: "SUCCESS" },
     }[method];
-    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: upToDate(result) }));
   });
   return sent;
 }

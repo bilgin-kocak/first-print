@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Keypair, SorobanDataBuilder, xdr } from "@stellar/stellar-sdk";
 import { ContractCallError, marketClient, oracleClient, read, sendRefused } from "../src";
-import { type Method, net, opened, refused as recorded, tooMuch } from "./recorded";
+import { type Method, net, opened, refused as recorded, tooMuch, upToDate } from "./recorded";
 
 const { answers } = recorded;
 const live = JSON.parse(
@@ -37,7 +37,7 @@ function replay(over: { refused?: object; sent?: object; final?: object; second?
           : method === "sendTransaction"
             ? (over.sent ?? answers.sendTransaction)
             : answers[method];
-    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: upToDate(result) }));
   });
   const oracle = oracleClient(net, live.contracts.oracle.id, kp);
   const v = {
@@ -186,7 +186,7 @@ describe("read", () => {
     vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
       const { method } = JSON.parse(init.body) as { method: Method };
       const result = { ...answers, simulateTransaction }[method];
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: upToDate(result) }));
     });
     const market = marketClient(net, live.contracts.market.id, kp);
     const side = { tag: "Yes" as const, values: undefined };

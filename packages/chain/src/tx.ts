@@ -13,7 +13,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
-import { ledgerTime, rpcServer } from "./rpc";
+import { landed, ledgerTime, rpcServer } from "./rpc";
 
 export { ledgerTime, rpcServer };
 
@@ -81,7 +81,11 @@ export async function fund(
       const res = await get(`${net.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`, {
         signal: AbortSignal.timeout(30_000),
       });
-      if (res.ok) return "funded";
+      if (res.ok) {
+        const { hash } = (await res.json()) as { hash?: string };
+        if (hash) await landed(net, hash, sleep);
+        return "funded";
+      }
       status = res.status;
       body = await res.text();
     } catch (e) {

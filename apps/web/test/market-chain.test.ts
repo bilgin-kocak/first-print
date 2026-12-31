@@ -13,7 +13,7 @@ import { marketChain } from "../src/market-chain";
 import { live } from "./live";
 
 const deployment = { ...demo, file: "testnet.json", kind: "demo" } as unknown as Deployment;
-const answers = recorded.answers as Record<string, { hash?: string }>;
+const answers = recorded.answers as Record<string, { hash?: string; latestLedger: number }>;
 const visitor = Keypair.random();
 const user = visitor.publicKey();
 
@@ -63,9 +63,9 @@ function testnet({ made = true } = {}) {
       if (method === "sendTransaction") sent.push(call);
     }
     const nobody = method === "getLedgerEntries" && !made;
-    const result = nobody
-      ? { entries: [], latestLedger: 1 }
-      : (answers[`${fn}.${method}`] ?? answers[method]);
+    const answer = nobody ? { entries: [] } : (answers[`${fn}.${method}`] ?? answers[method]);
+    // One node, which never goes back to an older ledger.
+    const result = { ...answer, latestLedger: answers["claim.getTransaction"]!.latestLedger };
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
   });
   return { chain: marketChain(deployment), sent, funded };

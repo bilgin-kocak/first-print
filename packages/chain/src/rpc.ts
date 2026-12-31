@@ -1,7 +1,8 @@
 /**
  * The RPC node that every read, simulation and submission goes through. The
  * public ones are shared: an overloaded node turns a request away and asks the
- * caller to come back, so a request waits and tries again before it fails.
+ * caller to come back. And there are several behind one address, of which one
+ * can be a ledger late. So a request waits and tries again before it fails.
  */
 import { rpc } from "@stellar/stellar-sdk";
 import type { Net } from "./network";
@@ -31,6 +32,28 @@ function saysBusy(data: unknown): boolean {
   return typeof said === "string" && !said.startsWith("HostError") && BUSY.test(said);
 }
 
+/** What an answer says about ledgers: the node's newest one, and that of the transaction asked for. */
+function ledgers(data: unknown): { latestLedger?: number; ledger?: number; status?: string } {
+  return ((data ?? {}) as { result?: ReturnType<typeof ledgers> | null }).result ?? {};
+}
+
+/**
+ * By address, the newest ledger in which a node there has shown us a transaction. Every contract
+ * client has a server of its own, so this is kept for all of them.
+ */
+const seen = new Map<string, number>();
+const newestAt = (url: string) => seen.get(url) ?? 0;
+
+/**
+ * An answer from before a ledger that we know of. A node that is late still gives the sequence
+ * number that our last transaction used up, and doesn't know the contract that it made. If it took
+ * a transaction, though, that is as good as from any other.
+ */
+function isLate(url: string, data: unknown): boolean {
+  const { latestLedger = Infinity, status = "" } = ledgers(data);
+  return latestLedger < newestAt(url) && !["PENDING", "DUPLICATE"].includes(status);
+}
+
 /** No answer at all, or an HTTP status that may pass. */
 function mayPass(e: unknown): boolean {
   const status = (e as { response?: { status?: number } } | null)?.response?.status;
@@ -58,7 +81,9 @@ class PatientServer extends rpc.Server {
       for (let i = 1; ; i++) {
         try {
           const res = await post.apply(this.httpClient, request);
-          if (i >= this.attempts || !saysBusy(res.data)) return res as never;
+          seen.set(url, Math.max(newestAt(url), ledgers(res.data).ledger ?? 0));
+          const useless = saysBusy(res.data) || isLate(url, res.data);
+          if (!useless || i >= this.attempts) return res as never;
         } catch (e) {
           if (i >= this.attempts || !mayPass(e)) throw e;
         }
@@ -114,6 +139,19 @@ type Node = Pick<Net, "rpcUrl" | "allowHttp">;
 
 export function rpcServer(net: Node, o: Patience = {}): rpc.Server {
   return new PatientServer(net.rpcUrl, { allowHttp: net.allowHttp }, o);
+}
+
+/**
+ * Waits until a node has the ledger with this transaction, which somebody else sent for us. After
+ * that, no answer from a node without it is believed.
+ */
+export async function landed(net: Node, hash: string, sleep: (ms: number) => Promise<void>) {
+  const server = rpcServer(net, { sleep });
+  for (let i = 1; i <= 10; i++) {
+    const { status } = await server._getTransaction(hash);
+    if (status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return;
+    await sleep(1_000);
+  }
 }
 
 /**

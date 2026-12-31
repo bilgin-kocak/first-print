@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
 import { fund, type Net } from "../src";
 
@@ -28,6 +28,8 @@ function answers(...rs: Array<Response | Error>) {
 }
 const noSleep = { sleep: async () => {} };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("fund", () => {
   it("retries friendbot's 502 while a local network starts", async () => {
     const f = answers(
@@ -51,6 +53,22 @@ describe("fund", () => {
     // The node that is asked first waits in its own way, so only the last two are friendbot's.
     await expect(fund(net, pk, { sleep, fetch: f.fetch })).resolves.toBe("funded");
     expect(waits.slice(-2)).toEqual([5_000, 10_000]);
+  });
+
+  it("waits until a node has the ledger with the new account", async () => {
+    const f = answers(new Response('{"successful":true,"hash":"ab"}'));
+    const said = [{ status: "NOT_FOUND" }, { status: "SUCCESS", ledger: 5 }];
+    const looked: unknown[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      const { method, params } = JSON.parse(init.body) as { method: string; params: unknown };
+      if (method === "getLedgerEntries") {
+        return new Response('{"result":{"entries":[],"latestLedger":4}}');
+      }
+      looked.push(params);
+      return new Response(JSON.stringify({ result: { latestLedger: 5, ...said.shift() } }));
+    });
+    await expect(fund(net, pk, { ...noSleep, fetch: f.fetch })).resolves.toBe("funded");
+    expect(looked).toEqual([{ hash: "ab" }, { hash: "ab" }]);
   });
 
   it("treats an existing account as funded", async () => {
