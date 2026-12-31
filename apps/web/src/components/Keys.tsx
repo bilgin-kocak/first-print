@@ -10,6 +10,7 @@ import { HOTTEST, LOOT, TRIGGER, newHeist, rob, type HeistRun, type HeistStep } 
 import { heistChain, type HeistChain } from "../heist-chain";
 import { celsius } from "../paris";
 import { finished } from "../run";
+import { Join } from "./Join";
 import { RunEnd, RunSteps } from "./RunSteps";
 import { Button, Ext, Section, Stamp } from "./ui";
 
@@ -216,6 +217,7 @@ export function Keys({
           <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>What you still have to trust</Ext>
         </p>
       </div>
+      <Join deployment={deployment} />
     </Section>
   );
 }

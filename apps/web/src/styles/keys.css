@@ -229,6 +229,94 @@
   color: #fff;
 }
 
+/* Another account than ours confirms the numbers: Join.tsx. */
+.join {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 32px clamp(32px, 4.6vw, 72px);
+  margin-top: clamp(36px, 4vw, 60px);
+  padding: clamp(22px, 3vw, 44px);
+  border-radius: 14px;
+  background: #18283f;
+}
+
+.join-in,
+.join-who {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.join p {
+  max-width: 66ch;
+  color: var(--pale);
+}
+
+.join p strong {
+  color: #fff;
+}
+
+.join label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 640;
+}
+
+.join-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.join-row input {
+  flex: 1 1 15ch;
+  min-width: 0;
+  padding: 11px 14px;
+  border: 1.5px solid #5d7192;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+}
+
+.join-row input::placeholder {
+  color: #93a5c0;
+}
+
+.join .button {
+  background: #fff;
+  color: var(--ink);
+}
+
+.join .button:hover:not([aria-disabled="true"]) {
+  background: #d6e0ee;
+}
+
+.join [role="status"]:empty {
+  display: none;
+}
+
+.join details .code {
+  margin-block: 12px;
+  padding-inline: 20px;
+  background: var(--ink);
+}
+
+.join-who ul {
+  display: grid;
+  gap: 14px;
+}
+
+.join-who li {
+  padding-top: 12px;
+  border-top: 1px solid #334662;
+  color: var(--pale);
+}
+
+.join .links {
+  color: #fff;
+}
+
 @media (max-width: 960px) {
   .heist {
     grid-template-columns: minmax(0, 1fr);
@@ -236,6 +324,10 @@
 
   .proof {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .join {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

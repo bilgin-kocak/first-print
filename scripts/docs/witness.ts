@@ -1,5 +1,6 @@
 /** The contracts that ask GitHub about each figure, and the runs that have confirmed some. */
-import type { ConfirmationRecord, Deployment } from "@first-print/chain";
+import { confirmingAccounts, type ConfirmationRecord, type Deployment } from "@first-print/chain";
+import { confirmFile } from "@first-print/core";
 import { isoUtc, link, shortContract, table, thousands, writeTx } from "./format";
 import type { Inputs } from "./inputs";
 
@@ -9,8 +10,6 @@ const RUNS = 12;
 
 const run = (c: ConfirmationRecord) =>
   link(`run ${c.run}`, `https://github.com/${c.repository}/actions/runs/${c.run}`);
-const figures = (all: ConfirmationRecord[]) =>
-  thousands(String(all.reduce((n, c) => n + c.figures, 0)));
 
 /** The code that a witness believes: "owner/repository/path@commit", as a link to that version. */
 export function believed(workflow: string): string {
@@ -23,46 +22,56 @@ export function believed(workflow: string): string {
   );
 }
 
+/** Whose runs have confirmed figures: the account that an answer needs, and any others. */
+function confirmedBy(d: Deployment | undefined) {
+  const [account] = d?.contracts?.witness?.workflow.split("/") ?? [];
+  const all = confirmingAccounts(d?.confirmations ?? []);
+  return {
+    needed: all.find((a) => a.name === account),
+    others: all.filter((a) => a.name !== account),
+  };
+}
+const newest = (d: Deployment, { last }: { last: ConfirmationRecord }) =>
+  `${run(last)}, ${isoUtc(last.at).slice(0, 10)}, in ${writeTx(d, last.tx)}`;
+
 /** Both witnesses: whose figures each one checks, and how many GitHub has confirmed to it. */
 export function witnessBlock(i: Inputs): string {
   const row = (d: Deployment | undefined, oracle: string) => {
-    const witness = d?.contracts?.witness;
-    const all = d?.confirmations ?? [];
-    const last = all.at(-1);
-    if (!d || !witness || !last) throw new Error(`nothing is confirmed for ${oracle}`);
+    const { needed } = confirmedBy(d);
+    if (!d || !needed) throw new Error(`nothing is confirmed for ${oracle}`);
+    const { id } = d.contracts!.witness!;
     return [
-      shortContract(d, witness.id),
+      shortContract(d, id),
       oracle,
-      `**${figures(all)}**`,
-      `${run(last)}, ${isoUtc(last.at).slice(0, 10)}, in ${writeTx(d, last.tx)}`,
+      `**${thousands(String(needed.figures))}**`,
+      newest(d, needed),
     ];
   };
-  return table(
-    ["Witness on testnet", "Checks the figures of", "Confirmed by GitHub so far", "Newest"],
+  const { others } = confirmedBy(i.live);
+  const page = link("Yours can", `${SITE}#your-account`);
+  return [
+    table(
+      ["Witness on testnet", "Checks the figures of", "Confirmed by GitHub so far", "Newest"],
+      [
+        row(i.live, "the live oracle"),
+        row(i.open, link("a copy of the oracle whose keys are public", `${SITE}#keys`)),
+      ],
+    ),
     [
-      row(i.live, "the live oracle"),
-      row(i.open, link("a copy of the oracle whose keys are public", `${SITE}#keys`)),
-    ],
-  );
+      "These runs are of our own account.",
+      others.length
+        ? `Of the live oracle's numbers, ${others.map((a) => `**${a.name}** has confirmed ${a.figures} from another account (${newest(i.live!, a)})`).join(", ")}.`
+        : "No other account has confirmed the numbers yet.",
+      `${page}: the site opens GitHub with a file of nine lines filled in, and once you commit it, GitHub reads every number again for you.`,
+    ].join(" "),
+  ].join("\n\n");
 }
 
 /** docs/EXAMPLES.md: the workflow with which any GitHub account confirms the live figures. */
-export function confirmFile(i: Inputs): string {
+export function confirmBlock(i: Inputs): string {
   const witness = i.live?.contracts?.witness;
   if (!witness) throw new Error("the live deployment has no witness");
-  return [
-    "```yaml",
-    "name: confirm",
-    "on:",
-    "  workflow_dispatch:",
-    '  schedule: [{ cron: "15 9 * * *" }]',
-    "permissions: { contents: read, id-token: write }",
-    "jobs:",
-    "  confirm:",
-    `    uses: ${witness.workflow}`,
-    `    with: { contract: ${witness.id} }`,
-    "```",
-  ].join("\n");
+  return `\`\`\`yaml\n${confirmFile(witness)}\`\`\``;
 }
 
 /** What a deployment's witness believes, and the last runs that it took figures from. */
@@ -71,7 +80,7 @@ export function confirmationsTable(d: Deployment): string {
   const all = d.confirmations ?? [];
   if (!witness || all.length === 0) return "GitHub hasn't confirmed a figure yet.";
   return [
-    `The witness believes ${believed(witness.workflow)}, and an answer needs a run of GitHub account ${witness.owner}. **${figures(all)} figures** are confirmed so far. The last runs:`,
+    `The witness believes ${believed(witness.workflow)}, and an answer needs a run of GitHub account ${witness.owner}. **${thousands(String(confirmedBy(d).needed?.figures ?? 0))} figures** are confirmed so far. The last runs:`,
     table(
       ["Run on GitHub", "Repository", "New figures", "Shown to the witness", "Transaction"],
       all

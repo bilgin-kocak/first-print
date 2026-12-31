@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./inputs";
-import { believed, confirmFile, confirmationsTable, witnessBlock } from "./witness";
+import { believed, confirmBlock, confirmationsTable, witnessBlock } from "./witness";
 
 const inputs = readInputs(resolve(__dirname, "../.."));
 const live = inputs.live!;
@@ -25,8 +25,24 @@ describe("the witness in the documents", () => {
       "whose keys are public](https://bilgin-kocak.github.io/first-print/#keys)",
     );
     expect(second).toContain(`| **${confirmed(inputs.open!.confirmations)}** |`);
+    expect(block).toContain("No other account has confirmed the numbers yet. [Yours can](");
     const none = { ...inputs, live: { ...live, confirmations: [] } };
     expect(() => witnessBlock(none)).toThrow("nothing is confirmed for the live oracle");
+  });
+
+  it("counts another account's runs by themselves, because an answer doesn't need them", () => {
+    const [ours] = live.confirmations!;
+    const run = (repository: string, id: string) => ({ ...ours!, repository, run: id, figures: 7 });
+    const more = [...live.confirmations!, run("friend/a", "1"), run("friend/b", "2")];
+    const block = witnessBlock({ ...inputs, live: { ...live, confirmations: more } });
+    expect(block).toContain(`| the live oracle | **${confirmed()}** | [run `);
+    expect(block).toContain(
+      "**friend** has confirmed 14 from another account ([run 2](https://github.com/friend/b/actions/runs/2), ",
+    );
+    expect(block).not.toContain("No other account");
+    expect(confirmationsTable({ ...live, confirmations: more })).toContain(
+      `**${confirmed()} figures** are confirmed so far`,
+    );
   });
 
   it("lists the last runs, the newest first", () => {
@@ -42,13 +58,12 @@ describe("the witness in the documents", () => {
   });
 
   it("prints a workflow of nine lines that calls the code the live witness believes", () => {
-    const file = confirmFile(inputs).split("\n").slice(1, -1);
-    expect(file).toHaveLength(9);
     const { id, workflow } = live.contracts!.witness!;
+    const [fence, ...file] = confirmBlock(inputs).split("\n");
+    expect([fence, file.pop()]).toEqual(["```yaml", "```"]);
+    expect(file).toHaveLength(9);
     expect(file.at(-2)).toBe(`    uses: ${workflow}`);
     expect(file.at(-1)).toBe(`    with: { contract: ${id} }`);
-    // GitHub signs nothing for a job without this permission.
-    expect(file).toContain("permissions: { contents: read, id-token: write }");
-    expect(() => confirmFile({ ...inputs, live: undefined })).toThrow(/no witness/);
+    expect(() => confirmBlock({ ...inputs, live: undefined })).toThrow(/no witness/);
   });
 });
