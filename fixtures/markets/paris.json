@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-12-31T08:59:46Z",
+  "retrieved_at": "2026-12-31T09:43:35Z",
   "polymarket": {
     "sentence": "Any revisions to temperatures recorded after data is finalized for this market's timeframe will not be considered for this market's resolution.",
     "days": [
@@ -60,6 +60,7 @@
         "reports": 22,
         "record": 18.9
       }
-    ]
+    ],
+    "others_within": 1.2
   }
 }

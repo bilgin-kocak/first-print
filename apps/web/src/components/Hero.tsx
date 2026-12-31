@@ -41,10 +41,10 @@ export function Hero({ deployment }: { deployment?: Deployment }) {
         </li>
         <li>
           <strong>
-            {COMPARED.further_apart.length} of {COMPARED.days} days
+            {COMPARED.days - COMPARED.same} of {COMPARED.days} days
           </strong>{" "}
-          at this airport ended more than a degree away from the checked record: this one, and nine
-          days earlier. Polymarket paid on both.
+          have another whole degree in the checked record than in this airport’s reports. Twice the
+          two were more than 3 degrees apart, and Polymarket paid on the reports.
         </li>
         <li>
           <strong>

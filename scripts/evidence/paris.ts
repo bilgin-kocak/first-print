@@ -68,6 +68,6 @@ export function paris(): void {
     console.log(`${d.period}: Polymarket paid on ${d.paid} °C, $${d.volume_usd}`);
   const others = found.further_apart.map((d) => `${d.period} (${d.reports}, ${d.record})`);
   console.log(
-    `The reports and the record agree within a degree on ${found.same + found.one_apart} of ${found.days} days. The others: ${others.join(", ")}`,
+    `The record rounds to the reports' degree on ${found.same} of ${found.days} days, and to the next one on ${found.one_apart}, never more than ${found.others_within} degrees away. The others: ${others.join(", ")}`,
   );
 }

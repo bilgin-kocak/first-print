@@ -67,7 +67,7 @@ describe("the evening", () => {
     expect(COMPLAINT.quote).toContain("possible tampering");
   });
 
-  it("is one of the two days that ended more than a degree apart", () => {
+  it("is one of the two days on which rounding doesn't explain the difference", () => {
     expect(COMPARED.further_apart).toHaveLength(2);
     expect(COMPARED.same + COMPARED.one_apart + COMPARED.further_apart.length).toBe(COMPARED.days);
   });

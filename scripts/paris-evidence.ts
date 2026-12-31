@@ -41,6 +41,8 @@ export interface ComparedDays {
   /** On these the record is one degree higher or lower. */
   one_apart: number;
   further_apart: Array<{ period: number; reports: number; record: number }>;
+  /** How many degrees the two are apart at most on the other days, without rounding. */
+  others_within: number;
 }
 
 export interface ParisEvidence {
@@ -88,6 +90,8 @@ export function compareDays(reports: Map<number, number>, table: string): Compar
     return x.ok ? [{ period, reports: high, record: Number(x.value) / 10 }] : [];
   });
   const apart = (d: (typeof days)[number]) => Math.abs(d.reports - Math.round(d.record));
+  const others = days.filter((d) => apart(d) <= 1);
+  const within = Math.max(...others.map((d) => Math.abs(d.reports - d.record)));
   return {
     from: days[0]!.period,
     to: days.at(-1)!.period,
@@ -95,6 +99,7 @@ export function compareDays(reports: Map<number, number>, table: string): Compar
     same: days.filter((d) => apart(d) === 0).length,
     one_apart: days.filter((d) => apart(d) === 1).length,
     further_apart: days.filter((d) => apart(d) > 1),
+    others_within: Math.round(10 * within) / 10,
   };
 }
 

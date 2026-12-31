@@ -75,7 +75,13 @@ describe("Hero", () => {
       "$34.7 million was bet on the next day’s temperatures on Polymarket from December 1 to 25, 2026.",
     );
     expect(days).toBe(
-      "2 of 654 days at this airport ended more than a degree away from the checked record: this one, and nine days earlier. Polymarket paid on both.",
+      "113 of 654 days have another whole degree in the checked record than in this airport’s reports. Twice the two were more than 3 degrees apart, and Polymarket paid on the reports.",
+    );
+    expect(paris.compared.one_apart + paris.compared.further_apart.length).toBe(113);
+    expect(paris.compared.others_within).toBeLessThan(3);
+    for (const d of paris.compared.further_apart) expect(d.reports - d.record).toBeGreaterThan(3);
+    expect(paris.polymarket.days.map((d) => d.paid)).toEqual(
+      paris.compared.further_apart.map((d) => d.reports),
     );
     expect(paris.compared.further_apart.map((d) => d.period)).toEqual(
       paris.polymarket.days.map((d) => d.period),

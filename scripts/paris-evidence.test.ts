@@ -68,6 +68,7 @@ describe("the airport's reports of many days", () => {
       same: 1,
       one_apart: 1,
       further_apart: [{ period: 20260415, reports: 22, record: 18.9 }],
+      others_within: 0.8,
     });
   });
 });
@@ -121,8 +122,10 @@ describe("what a bet paid on", () => {
 
 describe("the recorded evidence", () => {
   it("has the two days further apart than any other", () => {
-    const { days, same, one_apart, further_apart } = recorded.compared;
+    const { days, same, one_apart, further_apart, others_within } = recorded.compared;
     expect(same + one_apart + further_apart.length).toBe(days);
+    // Rounding can hide half a degree more than the one that it shows.
+    expect(others_within).toBeLessThanOrEqual(1.5);
     expect(further_apart.map((d) => d.period)).toEqual(
       recorded.polymarket.days.map((d) => d.period),
     );
