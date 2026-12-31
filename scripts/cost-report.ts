@@ -38,7 +38,7 @@ function operation(label: string): string {
   const words = label.split(" ");
   if (words[0] === "upload") return label;
   if (words[0] === "deploy" || words[0] === "hedge") return words.slice(0, 2).join(" ");
-  if (["note", "swap", "cover"].includes(words[1] ?? "")) return words.slice(0, 2).join(" ");
+  if (["aid", "note", "swap", "cover"].includes(words[1] ?? "")) return words.slice(0, 2).join(" ");
   if (label.startsWith("create market")) return "create market";
   if (label.startsWith("resolve dispute")) return "resolve dispute";
   if (words[0] === "register") return "register series";

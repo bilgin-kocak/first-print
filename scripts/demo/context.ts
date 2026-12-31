@@ -11,19 +11,24 @@ import {
   ContractCallError,
   DeploymentFile,
   Keys,
+  ledgerTime,
   loadBuiltWasm,
   nativeSac,
+  oracleClient,
   read,
   sendRefused,
   writeNetwork,
   type TxRecord,
 } from "@first-print/chain";
 import { repoRoot, type OpsContext } from "@first-print/watcher";
+import { AID_ROLES } from "../storm-aid";
 
 export interface Demo extends OpsContext {
   root: string;
-  /** The six contracts, as `pnpm build:contracts` left them. */
+  /** The contracts, as `pnpm build:contracts` left them. */
   wasm: ReturnType<typeof loadBuiltWasm>;
+  /** The number of the chapter that is running. */
+  chapter: number;
 }
 
 export const XLM = 10_000_000n;
@@ -37,9 +42,10 @@ export const PAYEMS = SERIES.US_PAYEMS_CHG.id;
  */
 export const Q3_2025 = { series: SERIES.US_GDP_2025Q3.id, period: 20253 };
 /**
- * Everybody who signs something: the live deployment's roles, and an issuer and a holder of notes.
+ * Everybody who signs or is paid: the live deployment's roles, an issuer and a holder of notes, a
+ * fund for storm aid and the families on its list.
  */
-export const ROLES = [...ACCOUNT_ROLES, "issuer", "holder"];
+export const ROLES = [...ACCOUNT_ROLES, "issuer", "holder", ...AID_ROLES];
 
 export const FIRST_PRINT: Policy = { tag: "FirstPrint", values: undefined };
 export const estimate = (label: string): Policy => ({ tag: "Label", values: [label] });
@@ -50,7 +56,9 @@ export const pct = (tenths: string | bigint) => `${scaled(tenths, 1)}%`;
 export const bpsPct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 export const jobs = (thousands: bigint) => `${thousands > 0n ? "+" : ""}${thousands}K`;
 export const xlm = (stroops: string | bigint) => `${BigInt(stroops) / XLM} XLM`;
-export const nowSeconds = () => Math.floor(Date.now() / 1000);
+/** The time on chain, in seconds from now. The computer's own clock may be wrong. */
+export const inSeconds = async (d: Demo, seconds: number) =>
+  BigInt((await ledgerTime(d.net)) + seconds);
 
 /**
  * Creates the deployment file. The keys are random testnet keys in files: the live seed is never
@@ -83,6 +91,7 @@ export function startDemo(): Demo {
     file,
     horizon: process.env.HORIZON_PUBNET_URL ?? DEFAULT_HORIZON.pubnet,
     log,
+    chapter: 0,
   };
 }
 
@@ -90,32 +99,27 @@ export function startDemo(): Demo {
 export const pdf = (d: Demo, name: string) =>
   new Uint8Array(readFileSync(join(d.root, "fixtures/bea", name)));
 
-/** A market, note, swap or offer of cover by the name that it was opened under. */
+/** A market, note, swap, offer of cover or aid by the name that it was opened under. */
 export function named<T extends { name: string }>(records: readonly T[], name: string): T {
   const found = records.find((r) => r.name === name);
   if (!found) throw new Error(`the demo has opened nothing named ${name}`);
   return found;
 }
 
-export function section(n: string, title: string): void {
-  console.log(`\n${n}. ${title}`);
+/** Starts the next chapter. */
+export function section(d: Demo, title: string): void {
+  console.log(`\n${++d.chapter}. ${title}`);
 }
 
 /**
- * Records one line of the story. The README's tables and the site's list of steps are made from
+ * Records one line of the chapter. The README's tables and the site's list of steps are made from
  * these.
  */
-export function step(
-  d: Demo,
-  n: string,
-  what: string,
-  outcome: string,
-  tx?: TxRecord | string,
-): void {
+export function step(d: Demo, what: string, outcome: string, tx?: TxRecord | string): void {
   const hash = typeof tx === "string" ? tx : tx?.hash;
   const explorer = typeof tx === "string" ? d.net.explorerTx(tx) : tx?.explorer;
   (d.file.data.demo_steps ??= []).push({
-    step: n,
+    step: String(d.chapter),
     what,
     outcome,
     ...(hash ? { tx: hash } : {}),
@@ -126,11 +130,27 @@ export function step(
   d.log(`${what}: ${outcome}${link ? `  ${link}` : ""}`);
 }
 
+/** Waits for a time on chain. */
 export async function waitUntil(d: Demo, unix: number, why: string): Promise<void> {
-  const ms = unix * 1000 - Date.now();
-  if (ms <= 0) return;
-  d.log(`waiting ${Math.ceil(ms / 1000)} s ${why}`);
-  await new Promise((r) => setTimeout(r, ms + 1500));
+  const seconds = unix - (await ledgerTime(d.net));
+  if (seconds <= 0) return;
+  d.log(`waiting ${seconds} s ${why}`);
+  await new Promise((r) => setTimeout(r, seconds * 1000 + 1500));
+}
+
+/** Waits until nobody can challenge the newest version of a figure any more. */
+export async function untilFinal(
+  d: Demo,
+  { series, period }: { series: string; period: number },
+): Promise<void> {
+  const { id, challenge_window } = d.file.contract("oracle");
+  const { vintages } = await read("period", oracleClient(d.net, id).period({ series, period }));
+  const { finalizes_at, input } = vintages.at(-1)!;
+  await waitUntil(
+    d,
+    Number(finalizes_at),
+    `for the ${challenge_window} s challenge window (${input.label} ${period} came last)`,
+  );
 }
 
 /** Expects a contract to reject a call in simulation, and returns the error's name. */

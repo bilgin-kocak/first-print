@@ -1,7 +1,4 @@
-/**
- * Chapters 7 to 9: what the oracle answers under each policy, the independent check, and the list
- * of all steps.
- */
+/** What the oracle answers under each policy, the independent check, and the list of all steps. */
 import type { Policy } from "@first-print/bindings/oracle";
 import { recordView, renderResult, verifyPosting } from "@first-print/cli";
 import { oracleClient, read } from "@first-print/chain";
@@ -17,12 +14,7 @@ interface Question {
 }
 
 /** Asks the oracle the same question under each policy. */
-async function ask(
-  d: Demo,
-  n: string,
-  q: Question,
-  policies: Record<string, Policy>,
-): Promise<void> {
+async function ask(d: Demo, q: Question, policies: Record<string, Policy>): Promise<void> {
   const oracle = oracleClient(d.net, d.file.contract("oracle").id);
   for (const [name, policy] of Object.entries(policies)) {
     const r = await read("resolve", oracle.resolve({ series: q.series, period: q.period, policy }));
@@ -30,12 +22,12 @@ async function ask(
       r.tag === "Ready"
         ? `${q.show(r.values[0], r.values[1])} → ${q.yes(r.values[0]) ? "YES" : "NO"}`
         : r.tag;
-    step(d, n, `"${q.text}" on ${name}`, answer);
+    step(d, `"${q.text}" on ${name}`, answer);
   }
 }
 
 export async function askAboutGrowth(d: Demo): Promise<void> {
-  section("7", "Bonus: one question, three government-anchored versions");
+  section(d, "Bonus: one question, three government-anchored versions");
   const question = {
     text: "Q1 2026 growth ≥ 2.0%?",
     series: GDP,
@@ -43,7 +35,7 @@ export async function askAboutGrowth(d: Demo): Promise<void> {
     yes: (v: bigint) => v >= 20n,
     show: pct,
   };
-  await ask(d, "7", question, {
+  await ask(d, question, {
     ADV: estimate("ADV"),
     SECOND: estimate("SECOND"),
     THIRD: estimate("THIRD"),
@@ -51,7 +43,7 @@ export async function askAboutGrowth(d: Demo): Promise<void> {
 }
 
 export async function askAboutJobs(d: Demo): Promise<void> {
-  section("7b", 'Attested-only: "Did June 2025 payrolls grow?" under each policy');
+  section(d, 'Attested-only: "Did June 2025 payrolls grow?" under each policy');
   const show = (v: bigint, label: string) => `${label} ${jobs(v)}`;
   const question = {
     text: "Did June 2025 payrolls grow?",
@@ -60,7 +52,7 @@ export async function askAboutJobs(d: Demo): Promise<void> {
     yes: (v: bigint) => v > 0n,
     show,
   };
-  await ask(d, "7b", question, {
+  await ask(d, question, {
     ...Object.fromEntries(
       ["FIRST", "REV1", "REV2", "BENCH"].map((label) => [`Label(${label})`, estimate(label)]),
     ),
@@ -70,7 +62,7 @@ export async function askAboutJobs(d: Demo): Promise<void> {
 }
 
 export async function verify(d: Demo): Promise<void> {
-  section("8", "fp verify against this demo oracle");
+  section(d, "fp verify against this demo oracle");
   const oracle = oracleClient(d.net, d.file.contract("oracle").id);
   const readPeriod = async (series: string, period: number) =>
     (await read("period", oracle.period({ series, period }))).vintages.map(recordView);
@@ -84,7 +76,6 @@ export async function verify(d: Demo): Promise<void> {
     console.log(renderResult(r).replace(/^/gm, "    "));
     step(
       d,
-      "8",
       `fp verify ${v.commerce_tx!.slice(0, 10)}… (${v.label})`,
       r.ok ? "verified" : "NOT verified",
     );
@@ -93,7 +84,7 @@ export async function verify(d: Demo): Promise<void> {
 }
 
 export function summary(d: Demo): void {
-  section("9", "Summary");
+  section(d, "Summary");
   const steps = d.file.require("demo_steps");
   const width = Math.max(...steps.map((s) => s.what.length));
   for (const s of steps) {

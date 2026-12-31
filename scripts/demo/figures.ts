@@ -1,7 +1,4 @@
-/**
- * Chapter 5: the official figures come in, each read from its document and checked before it is
- * proposed.
- */
+/** The official figures come in, each read from its document and checked before it is proposed. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256, utf8 } from "@first-print/core";
@@ -28,11 +25,10 @@ export async function proposeAndChallenge(d: Demo): Promise<void> {
     named(d.file.data.markets, "A-first-print").betting_closes_at,
     "for betting on 2026 to close before any of its values is proposed",
   );
-  section("5", "Government-anchored values, proposed through the full pipeline");
+  section(d, "An advance estimate comes in, and somebody challenges it inside its window");
   const adv = await propose(d, "gdp2q26-adv.pdf");
-  step(d, "5", `Q2 2026 ${adv.figure}`, "proposed", adv.tx);
+  step(d, `Q2 2026 ${adv.figure}`, "proposed", adv.tx);
 
-  section("4d", "Tamper: challenge a value inside its window");
   const challenger = d.keys.keypair("challenger");
   const reason = sha256(utf8("demo: the challenger disputes the extraction"));
   const oracle = oracleClient(d.net, d.file.contract("oracle").id, challenger);
@@ -50,7 +46,6 @@ export async function proposeAndChallenge(d: Demo): Promise<void> {
   d.file.record(record);
   step(
     d,
-    "4d",
     "Q2 2026 ADV challenged with a 10 XLM bond",
     "Disputed: Market C cannot settle on it",
     record,
@@ -58,6 +53,7 @@ export async function proposeAndChallenge(d: Demo): Promise<void> {
 }
 
 export async function proposeEstimates(d: Demo): Promise<void> {
+  section(d, "US growth: each document's hash is compared with the one Commerce posted");
   for (const name of [
     "gdp3q26-adv.pdf",
     "gdp3q26-2nd.pdf",
@@ -66,12 +62,12 @@ export async function proposeEstimates(d: Demo): Promise<void> {
     "gdp1q26-3rd.pdf",
   ]) {
     const { extraction, figure, source, tx } = await propose(d, name);
-    step(d, "5", `${extraction.year}Q${extraction.quarter} ${figure} (${source})`, "proposed", tx);
+    step(d, `${extraction.year}Q${extraction.quarter} ${figure} (${source})`, "proposed", tx);
   }
 }
 
 export async function proposeReplacement(d: Demo): Promise<void> {
-  section("5b", "Q3 2025: BEA cancelled the advance estimate and published an initial one instead");
+  section(d, "Q3 2025: BEA cancelled the advance estimate and published an initial one instead");
   await waitUntil(
     d,
     named(d.file.data.markets, "D-cancelled-estimate").betting_closes_at,
@@ -79,13 +75,12 @@ export async function proposeReplacement(d: Demo): Promise<void> {
   );
   step(
     d,
-    "5b",
     "The admin marks the Q3 2025 advance estimate as cancelled",
     "skipped: the oracle answers Unavailable for it",
     await skipVersion(d, { ...Q3_2025, label: "ADV" }),
   );
   const { figure, source, tx } = await propose(d, "gdp3q25-ini.pdf");
-  step(d, "5b", `2025Q3 ${figure} (${source})`, "proposed", tx);
+  step(d, `2025Q3 ${figure} (${source})`, "proposed", tx);
 }
 
 /**
@@ -93,6 +88,7 @@ export async function proposeReplacement(d: Demo): Promise<void> {
  * exists for them.
  */
 export async function proposePayrolls(d: Demo): Promise<void> {
+  section(d, "US jobs in June 2025, in four versions (attested-only: no government hash exists)");
   for (const e of loadLaborIndex(d.root).entries) {
     const csv = readFileSync(join(d.root, "fixtures/labor", e.file), "utf8");
     const { outcome, value } = await proposePayems(d, {
@@ -106,7 +102,6 @@ export async function proposePayrolls(d: Demo): Promise<void> {
       throw new Error(`the figure in ${e.file} was already proposed`);
     step(
       d,
-      "7b",
       `June 2025 payrolls ${e.label} = ${jobs(value)} (attested-only, ALFRED vintage ${e.vintage})`,
       "proposed",
       outcome.record,

@@ -1,6 +1,6 @@
 /**
- * Chapter 4: attempts to cheat. All of them fail, and those that reach a contract stay on the
- * ledger as failed transactions.
+ * Attempts to cheat. All of them fail, and those that reach a contract stay on the ledger as failed
+ * transactions.
  */
 import { networkId, sha256Hex, type VintageInput } from "@first-print/core";
 import { marketClient, oracleClient } from "@first-print/chain";
@@ -37,7 +37,7 @@ function signedBy(d: Demo, n: number, at: typeof Q3, v: VintageInput) {
 }
 
 export async function editDocument(d: Demo): Promise<void> {
-  section("4a", "Tamper: an edited PDF");
+  section(d, "Tamper: an edited PDF");
   const real = pdf(d, "gdp3q26-2nd.pdf");
   const edited = real.slice();
   edited[edited.length - 1]! ^= 0x01;
@@ -47,14 +47,13 @@ export async function editDocument(d: Demo): Promise<void> {
   const [got, memo] = [edited, real].map((bytes) => `${sha256Hex(bytes).slice(0, 16)}…`);
   step(
     d,
-    "4a",
     "Edited copy of gdp3q26-2nd.pdf (one byte)",
     `refused: sha256 ${got} matches no Commerce memo (the Nov 25 memo is ${memo})`,
   );
 }
 
 export async function overwriteFigure(d: Demo): Promise<void> {
-  section("4b", "Tamper: overwrite the advance estimate");
+  section(d, "Tamper: overwrite the advance estimate");
   const { extraction, docSha256, posting } = await prepareGdp(pdf(d, "gdp3q26-adv.pdf"), d);
   const forged = { ...gdpVintage(extraction, docSha256, posting), value: 41n };
   const oracle = oracleOfAdmin(d);
@@ -65,11 +64,11 @@ export async function overwriteFigure(d: Demo): Promise<void> {
     oracle.propose(signedBy(d, 3, Q3, forged)),
     oracle.period(Q3),
   );
-  step(d, "4b", "Re-propose Q3 ADV as 4.1%, signed by all three attestors", r.outcome, r.tx);
+  step(d, "Re-propose Q3 ADV as 4.1%, signed by all three attestors", r.outcome, r.tx);
 }
 
 export async function signWithOneKey(d: Demo): Promise<void> {
-  section("4c", "Tamper: too few attestor signatures");
+  section(d, "Tamper: too few attestor signatures");
   const { extraction, docSha256, posting } = await prepareGdp(pdf(d, "gdp2q26-2nd.pdf"), d);
   const real = gdpVintage(extraction, docSha256, posting);
   const oracle = oracleOfAdmin(d);
@@ -80,11 +79,11 @@ export async function signWithOneKey(d: Demo): Promise<void> {
     oracle.propose(signedBy(d, 1, Q2, real)),
     oracle.period(Q2),
   );
-  step(d, "4c", "Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2)", r.outcome, r.tx);
+  step(d, "Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2)", r.outcome, r.tx);
 }
 
 export async function betLate(d: Demo): Promise<void> {
-  section("4e", "Cheat: bet once the figure is known");
+  section(d, "Cheat: bet once the figure is known");
   const id = BigInt(named(d.file.data.markets, "A-first-print").id);
   const bettor = d.keys.keypair("bettor-no");
   const market = marketClient(d.net, d.file.contract("market").id, bettor);
@@ -95,17 +94,11 @@ export async function betLate(d: Demo): Promise<void> {
     amount: 50n * XLM,
   });
   const r = await refused(d, "bet after the close", "bettor-no", bet, market.market({ id }));
-  step(
-    d,
-    "4e",
-    `Bet 50 XLM on NO in market #${id}, now that the first print is out`,
-    r.outcome,
-    r.tx,
-  );
+  step(d, `Bet 50 XLM on NO in market #${id}, now that the first print is out`, r.outcome, r.tx);
 }
 
 export async function voidFinalFigure(d: Demo): Promise<void> {
-  section("4f", "Cheat: the admin throws out a figure that is final");
+  section(d, "Cheat: the admin throws out a figure that is final");
   const oracle = oracleOfAdmin(d);
   const r = await refused(
     d,
@@ -114,5 +107,5 @@ export async function voidFinalFigure(d: Demo): Promise<void> {
     oracle.resolve_dispute({ ...Q3, label: "ADV", keep: false }),
     oracle.period(Q3),
   );
-  step(d, "4f", "The admin tries to void the first print of Q3 2026", r.outcome, r.tx);
+  step(d, "The admin tries to void the first print of Q3 2026", r.outcome, r.tx);
 }
