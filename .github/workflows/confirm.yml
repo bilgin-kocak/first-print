@@ -1,0 +1,18 @@
+# Calls the workflow that reads the official figures again and has GitHub sign
+# what it found (witness.yml), at the commit that the contract asks for.
+name: confirm
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/confirm.yml]
+
+permissions: {}
+
+jobs:
+  witness:
+    permissions:
+      contents: read
+      id-token: write
+    uses: bilgin-kocak/first-print/.github/workflows/witness.yml@e8af58a0675a5312679f92f54b385e413a21a97f
