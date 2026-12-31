@@ -187,9 +187,12 @@
 
 .heist-run .run-note,
 .heist-run .run-links {
+  grid-column: 2;
+}
+
+.heist-run .run-links {
   display: flex;
   flex-wrap: wrap;
-  grid-column: 2;
   gap: 4px 14px;
 }
 

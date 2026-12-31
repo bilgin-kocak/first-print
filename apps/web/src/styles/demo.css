@@ -64,9 +64,12 @@
 
 .demo .run-note,
 .demo .run-links {
+  grid-column: 2;
+}
+
+.demo .run-links {
   display: flex;
   flex-wrap: wrap;
-  grid-column: 2;
   gap: 4px 14px;
 }
 
