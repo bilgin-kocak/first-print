@@ -3,10 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import bond from "../../../fixtures/cases/mexico-storm-bond-2015.json";
 import demand from "../../../fixtures/markets/stellar-demand.json";
 import { Cases } from "../src/components/Cases";
-import { Evidence } from "../src/components/Evidence";
 import { Pensions } from "../src/components/Pensions";
-import { Revision } from "../src/components/Revision";
-import { Rules } from "../src/components/Rules";
 import { REPO_URL } from "../src/config";
 import { DEPLOYMENTS, PATRICIA, stormDoc } from "../src/data";
 import { deploymentOf } from "./builders";
@@ -14,15 +11,11 @@ import { deploymentOf } from "./builders";
 afterEach(cleanup);
 
 const card = (who: string) => screen.getByRole("listitem", { name: who });
-const WHO = [
-  "Storm insurance and aid",
-  "Bonds linked to growth or inflation",
-  "Prediction markets",
-] as const;
-const [STORMS, LINKED, MARKETS] = WHO;
+const WHO = ["Storm insurance and aid", "Prediction markets"] as const;
+const [STORMS, MARKETS] = WHO;
 
 describe("Cases", () => {
-  it("shows one real case for each kind of contract: two figures, and what each meant for the money", () => {
+  it("shows a real case for two kinds of contract: two figures, and what each meant for the money", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "On Stellar",
@@ -37,10 +30,6 @@ describe("Cases", () => {
         "Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million",
         "Final report, Feb\u00a01,\u00a02016932 mbPaid $50 million",
       ],
-      [
-        "Target as Argentina read it3.22%Nothing owed",
-        "Target as the courts read it1.26%€1.33 billion owed",
-      ],
       ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
     ]);
   });
@@ -54,29 +43,19 @@ describe("Cases", () => {
     expect(bond.usd_millions_paid).toBe(bond.usd_millions / 2);
   });
 
-  it("links every case to its story, and the storm to the oracle", () => {
-    render(
-      <>
-        <Cases deployments={DEPLOYMENTS} />
-        <Evidence deployments={DEPLOYMENTS} />
-        <Rules />
-        <Revision />
-      </>,
-    );
+  it("links the market to its story, and the storm to the oracle", () => {
+    render(<Cases deployments={DEPLOYMENTS} />);
     const links = (who: string) =>
       within(card(who))
         .getAllByRole("link")
         .map((a) => a.getAttribute("href"));
-    expect(links(MARKETS)).toEqual(["#evidence"]);
-    expect(links(LINKED)).toEqual(["#note", "#court", "#rules"]);
+    expect(links(MARKETS)).toEqual(["more.html#evidence"]);
     expect(links(STORMS)).toEqual([
       "more.html#aid",
       "more.html#ask=NHC_LANDFALL_MB/2015220",
       bond.terms.version.source_url,
       bond.paid.confirmed.source_url,
     ]);
-    for (const id of ["evidence", "court", "rules", "revision"])
-      expect(document.getElementById(id)).toBeTruthy();
   });
 
   it("tells how a correction was paid to pensioners, and what does that by itself", () => {
@@ -122,22 +101,12 @@ describe("Cases", () => {
       expect.stringMatching(/EVIDENCE\.md#who-builds-markets-on-stellar/),
       demand.feeds.source_url,
       demand.debt.source_url,
+      "more.html#note",
     ]);
   });
 
   it("doesn't send anyone to an oracle that never heard of the storm", () => {
     render(<Cases deployments={[deploymentOf()]} />);
     expect(within(card(STORMS)).queryByRole("link", { name: "Ask the oracle" })).toBeNull();
-  });
-
-  it("says what our own notes paid only when they did", () => {
-    render(<Cases deployments={DEPLOYMENTS} />);
-    expect(card(LINKED).textContent).toContain("two notes with the same terms paid 44 and 53 XLM");
-    cleanup();
-    render(<Cases deployments={[]} />);
-    expect(card(LINKED).textContent).toContain(
-      "On First Print: paying on the first print is the rule the US Treasury wrote",
-    );
-    expect(card(LINKED).textContent).not.toContain("XLM");
   });
 });

@@ -123,8 +123,9 @@ export function VersionCard({
         <Fact name="Document">
           {fixture?.extraction.bea_release && (
             <>
-              <Ext href={fixture.url}>{fixture.extraction.bea_release}</Ext>,{" "}
-              <Ext href={`${REPO_URL}/blob/main/fixtures/bea/${fixture.file}`}>our copy</Ext>
+              <Ext href={fixture.url}>{fixture.extraction.bea_release}</Ext>, or{" "}
+              <Ext href={`${REPO_URL}/blob/main/fixtures/bea/${fixture.file}`}>our copy</Ext> when
+              BEA’s server doesn’t find it
             </>
           )}
         </Fact>

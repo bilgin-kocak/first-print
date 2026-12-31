@@ -64,7 +64,7 @@ describe("Build", () => {
     // The examples give the same command.
     expect(readFileSync(join(root, "docs/EXAMPLES.md"), "utf8")).toContain(command);
     expect(screen.getByRole("link", { name: "another author’s market" }).getAttribute("href")).toBe(
-      "#outside",
+      "more.html#outside",
     );
   });
 

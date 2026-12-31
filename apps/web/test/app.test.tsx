@@ -41,22 +41,20 @@ vi.mock("../src/components/Revision", () => parts.part("Revision"));
 vi.mock("../src/components/Pensions", () => parts.part("Pensions"));
 vi.mock("../src/components/Tests", () => parts.part("Tests"));
 
-const RECORDS = [
-  "Tests",
-  "Limits",
+const RECORDS = ["Tests", "Limits", "OnChain"];
+const STORIES = [
+  "Evidence",
   "Markets",
-  "OnChain",
-  "Payrolls",
   "Notes",
+  "Payrolls",
   "Outside",
   "Feed",
-  "Evidence",
   "Rules",
   "Revision",
   "Pensions",
 ];
-const FIRST = ["Hero", "Keys", "Cases", "Timeline", "Bets", "Build", ...RECORDS];
-const SECOND = ["Storms", "Often", "TryIt", "Attack"];
+const FIRST = ["Hero", "Keys", "Cases", "Timeline", "Build", ...RECORDS];
+const SECOND = ["Storms", "Bets", "Often", "TryIt", "Attack", ...STORIES];
 
 const page = () => render(<App deployments={[deploymentOf()]} />);
 const second = () => render(<More deployments={[deploymentOf()]} />);
@@ -85,29 +83,22 @@ describe("the pages", () => {
 });
 
 describe("the page's clock", () => {
-  it("renders the parts that show the time again, and leaves the long ones that don't", () => {
-    vi.useFakeTimers();
-    page();
-    const first = { ...parts.renders };
-    act(() => {
-      vi.advanceTimersByTime(5_000);
-    });
-    const again = Object.keys(first).filter((name) => parts.renders[name] !== first[name]);
-    expect(again).toEqual(expect.arrayContaining(["Timeline", "Bets", "Markets", "Payrolls"]));
-    for (const long of [
-      "Hero",
-      "Keys",
-      "Cases",
-      "OnChain",
-      "Notes",
-      "Feed",
-      "Evidence",
-      "Rules",
-      "Revision",
-      "Pensions",
-    ])
-      expect(again).not.toContain(long);
-  });
+  it.each([
+    ["first", page, ["Timeline"]],
+    ["second", second, ["Bets", "Markets", "Payrolls", "Outside"]],
+  ] as const)(
+    "renders only the parts that show the time again, on the %s page",
+    (_name, show, timed) => {
+      vi.useFakeTimers();
+      show();
+      const first = { ...parts.renders };
+      act(() => {
+        vi.advanceTimersByTime(5_000);
+      });
+      const again = Object.keys(first).filter((name) => parts.renders[name] !== first[name]);
+      expect(again).toEqual(timed);
+    },
+  );
 });
 
 describe("a part that can't be rendered", () => {
@@ -117,13 +108,14 @@ describe("a part that can't be rendered", () => {
     ["Keys", "keys"],
     ["Timeline", "timeline"],
     ["Cases", "cases"],
-    ["Bets", "bets"],
     ["Build", "build"],
-    ["Markets", "records"],
+    ["OnChain", "records"],
     ["Storms", "aid"],
+    ["Bets", "bets"],
     ["Often", "often"],
     ["TryIt", "try"],
     ["Attack", "attack"],
+    ["Markets", "stories"],
   ])("leaves the others standing, and links to it still lead there: %s", (name, id) => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     parts.broken.add(name);
@@ -132,8 +124,8 @@ describe("a part that can't be rendered", () => {
     else page();
     expect(within(document.getElementById(id)!).getByRole("alert").textContent).toBe(sentence);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
-    // All of the records are one part of the page.
-    const gone = id === "records" ? RECORDS : [name];
+    // All of the records are one part of the page, and so are all of the stories.
+    const gone = id === "records" ? RECORDS : id === "stories" ? STORIES : [name];
     expect(shown()).toEqual(all.filter((other) => !gone.includes(other)));
     expect(document.body.textContent).not.toContain("is broken");
     expect(logged.mock.calls.flat().map(String).join()).toContain(`${name} is broken`);

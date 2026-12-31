@@ -1,15 +1,13 @@
 import type { ReactNode } from "react";
-import court from "../../../../fixtures/cases/argentina-gdp-2013.json";
 import bond from "../../../../fixtures/cases/mexico-storm-bond-2015.json";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import { REPO_URL } from "../config";
 import { GDP, PATRICIA, firstOut, release, stormDoc, type Deployment } from "../data";
-import { BONDS, KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
+import { KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
-import { day, oneLine, scaled, xlm } from "../format";
+import { day, oneLine, scaled } from "../format";
 import { askLink, onMore } from "../links";
-import { paidNotes } from "../notes";
 import { askablePeriods } from "../question";
 import { Ext, Section, Stamp } from "./ui";
 
@@ -33,14 +31,12 @@ interface Case {
 }
 
 /**
- * One case for each kind of contract that pays on official figures, from the documents in fixtures/
- * (`pnpm fetch:evidence`).
+ * One case for each of two kinds of contract that pay on official figures, from the documents in
+ * fixtures/ (`pnpm fetch:evidence`).
  */
 function cases(deployments: readonly Deployment[]): Case[] {
   const { kalshi } = cancelled;
   const first = release(20253, "INITIAL")!.extraction;
-  const { growth, target_argentina, target_courts, payment } = court.figures;
-  const notes = paidNotes(deployments.find((d) => d.kind === "demo")).map((n) => xlm(n.pay.amount));
   const bulletin = stormDoc(PATRICIA, "UPDATE")!;
   const report = stormDoc(PATRICIA, "REPORT")!;
   return [
@@ -79,35 +75,6 @@ function cases(deployments: readonly Deployment[]): Case[] {
       ),
     },
     {
-      who: "Bonds linked to growth or inflation",
-      size: `${BONDS} of US inflation-protected bonds`,
-      question: "Did Argentina owe its bondholders for 2013?",
-      sides: [
-        { name: "Target as Argentina read it", figure: target_argentina.value, so: "Nothing owed" },
-        {
-          name: "Target as the courts read it",
-          figure: target_courts.value,
-          so: `${payment.value} owed`,
-        },
-      ],
-      text: `Growth was ${growth.value}. The target was written in old prices, the statistics had moved to new ones, and one clause could be read two ways.`,
-      rule:
-        notes.length === 2 ? (
-          <>
-            two notes with the same terms <a href="#note">paid {notes.join(" and ")} XLM</a>, each
-            on the estimate it named.
-          </>
-        ) : (
-          "paying on the first print is the rule the US Treasury wrote for its own bonds."
-        ),
-      links: (
-        <>
-          <a href="#court">The case</a>
-          <a href="#rules">The Treasury’s rule</a>
-        </>
-      ),
-    },
-    {
       who: "Prediction markets",
       size: `${KALSHI_CONTRACTS.both} contracts traded on Kalshi’s US growth and jobs markets`,
       question: `“${kalshi.flipped.question}”`,
@@ -123,9 +90,9 @@ function cases(deployments: readonly Deployment[]): Case[] {
           so: "Would be YES",
         },
       ],
-      text: `The estimate its rule named was cancelled. The market settled anyway, on the ${kalshi.settled_on}% of the quarter before.`,
+      text: `The estimate its rule named was cancelled. The market settled at ${kalshi.settled_on}% anyway, the same as BEA’s number for the quarter before.`,
       rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
-      links: <a href="#evidence">Day by day, with the replay</a>,
+      links: <a href={onMore("#evidence")}>Day by day, with the replay</a>,
     },
   ];
 }
@@ -166,14 +133,15 @@ function OnStellar() {
         <p className="case-figure">{STELLAR_DEBT}</p>
         <p>
           of government debt had tokens there at the end of {debt.quarter}, by{" "}
-          <Ext href={debt.source_url}>Blockworks’ count</Ext>
+          <Ext href={debt.source_url}>Blockworks’ count</Ext>. Two{" "}
+          <a href={onMore("#note")}>test notes</a> of ours pay by the estimate they name.
         </p>
       </div>
     </div>
   );
 }
 
-/** Who has the problem: one real case each. Records.tsx has the longer stories behind them. */
+/** Who has the problem, and two real cases. Stories.tsx has more, and the longer versions. */
 export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
   return (
     <Section
@@ -182,8 +150,8 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
       title="Who needs this"
       say={
         <>
-          Anyone whose contract pays on an official number. In each of the three cases below there
-          were two figures to pay on, and two outcomes.
+          Anyone whose contract pays on an official number. In both cases below there were two
+          figures to pay on, and two outcomes.
         </>
       }
     >

@@ -17,6 +17,9 @@ export type Page = "main" | "more";
 /** The parts of the second page. Every other name belongs to the first one. */
 const ON_MORE: ReadonlySet<string> = new Set([
   "aid",
+  "bets",
+  "days",
+  "heat",
   "often",
   "cover",
   "standing",
@@ -25,6 +28,18 @@ const ON_MORE: ReadonlySet<string> = new Set([
   "try",
   "open",
   "attack",
+  "stories",
+  "markets",
+  "evidence",
+  "note",
+  "swap",
+  "payrolls",
+  "outside",
+  "feed",
+  "rules",
+  "court",
+  "revision",
+  "pensions",
 ]);
 
 /** Parts that have moved, by the name that older links have for them. */

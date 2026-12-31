@@ -1,5 +1,5 @@
 import { REPO_URL } from "../config";
-import { onMain, onMore } from "../links";
+import { onMore } from "../links";
 import { Ext } from "./ui";
 
 export function Footer() {
@@ -21,7 +21,7 @@ export function Footer() {
             <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>
             <Ext href={`${REPO_URL}/blob/main/docs/COSTS.md`}>Costs</Ext>
             <a href={onMore("#try")}>Ask the oracle</a>
-            <a href={onMain("#markets")}>Markets</a>
+            <a href={onMore("#markets")}>Markets</a>
           </nav>
         </div>
       </div>

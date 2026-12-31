@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Market } from "@first-print/bindings/market";
 import type { PeriodState, Resolution, Vintage } from "@first-print/bindings/oracle";
 import { App } from "../src/App";
+import { More } from "../src/More";
 import { Markets } from "../src/components/Markets";
 import { Timeline } from "../src/components/Timeline";
 import { VersionCard } from "../src/components/VersionCard";
@@ -336,8 +337,8 @@ describe("VersionCard", () => {
   });
 });
 
-describe("App", () => {
-  it("combines fixtures, the deployment file and on-chain status", async () => {
+describe("the pages", () => {
+  it("combine fixtures, the deployment file and on-chain status", async () => {
     render(<App deployments={[deployment]} />);
     const advCard = screen.getByRole("article", { name: "Advance estimate, Q3 2026" });
     const secondCard = screen.getByRole("article", { name: "Second estimate, Q3 2026" });
@@ -349,7 +350,10 @@ describe("App", () => {
       ),
     ).toBeTruthy();
     expect(chain.readPeriod).toHaveBeenCalledWith(deployment, "US_REAL_GDP_SAAR", 20263);
+    expect(screen.getByText("rejected by the contract: LabelExists")).toBeTruthy();
+    cleanup();
 
+    render(<More deployments={[deployment]} />);
     const market = screen.getByRole("article", { name: "market 0" });
     await within(market).findByText("The oracle answered ADV 3.4%, so NO won.");
     expect(within(market).getByText("NO")).toBeTruthy();
@@ -357,7 +361,6 @@ describe("App", () => {
     expect(
       within(market).getByText("bettor-no claimed 100 XLM").closest("a")?.getAttribute("href"),
     ).toBe(`https://stellar.expert/explorer/testnet/tx/${"9".repeat(64)}`);
-    expect(screen.getByText("rejected by the contract: LabelExists")).toBeTruthy();
   });
 
   it("says why a market is void: a cancelled estimate, none in time, no answer, or nobody on the winning side", async () => {
@@ -375,7 +378,7 @@ describe("App", () => {
         answer,
         state: { tag: "Void", values: undefined },
       });
-      render(<App deployments={[deployment]} />);
+      render(<Markets deployments={[deployment]} now={0n} />);
       const market = screen.getByRole("article", { name: "market 0" });
       await within(market).findByText(`${why}, so everyone gets their stake back.`);
       expect(within(market).getByText("VOID")).toBeTruthy();
@@ -477,7 +480,7 @@ describe("App", () => {
   });
 
   it("shows June 2025 payrolls as attested-only, with no government hash", async () => {
-    render(<App deployments={[deployment]} />);
+    render(<More deployments={[deployment]} />);
     const section = openFold("Jobs figures flip too");
     const first = within(section).getByRole("article", { name: "First print, June 2025" });
     await within(first).findByText("Final on the oracle");
@@ -510,28 +513,32 @@ describe("App", () => {
       label: "FIRST",
       value: "147",
     };
-    render(<App deployments={[{ ...deployment, vintages: [...deployment.vintages, record] }]} />);
+    render(<More deployments={[{ ...deployment, vintages: [...deployment.vintages, record] }]} />);
     const link = within(openFold("Jobs figures flip too")).getByRole("link", {
       name: "Ask the oracle about it",
     });
     expect(link.getAttribute("href")).toBe("more.html#ask=US_PAYEMS_CHG/202506");
   });
 
-  it("keeps the records behind the page in folds, all closed at first", () => {
+  it("keep the records and the stories in folds, all closed at first", () => {
+    const folds = (part: string) => {
+      const all = [...document.querySelectorAll<HTMLDetailsElement>(`${part} .fold`)];
+      expect(all.some((f) => f.open)).toBe(false);
+      return all.map((f) => f.id);
+    };
     render(<App deployments={[deployment]} />);
-    const folds = [...document.querySelectorAll<HTMLDetailsElement>("#records .fold")];
-    expect(folds.map((f) => f.id)).toEqual([
-      "limits",
+    expect(folds("#records")).toEqual(["limits", "config"]);
+    cleanup();
+    render(<More deployments={[deployment]} />);
+    expect(folds("#stories")).toEqual([
+      "evidence",
       "markets",
-      "config",
       "payrolls",
       "feed",
-      "evidence",
       "rules",
       "revision",
       "pensions",
     ]);
-    expect(folds.some((f) => f.open)).toBe(false);
   });
 
   it("switches quarters, without a frame of the one before", async () => {
@@ -569,9 +576,11 @@ describe("App", () => {
     expect(quarter("Q3 2026")!.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("works with no deployment file", () => {
+  it("work with no deployment file", () => {
     render(<App deployments={[]} />);
     expect(document.querySelector("header.top img")?.getAttribute("src")).toMatch(/logo\.svg$/);
+    cleanup();
+    render(<More deployments={[]} />);
     expect(screen.getByText("No deployment file in this build.")).toBeTruthy();
     expect(screen.getAllByText("No oracle in this build").length).toBeGreaterThan(0);
   });

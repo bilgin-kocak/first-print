@@ -1,10 +1,8 @@
-import { memo } from "react";
-import { betting } from "./bets";
+import { memo, useRef } from "react";
 import { useNow } from "./clock";
 import type { Deployment } from "./data";
 import { useLinks } from "./links";
 import { SHOWN } from "./shown";
-import { Bets } from "./components/Bets";
 import { Boundary } from "./components/Boundary";
 import { Build } from "./components/Build";
 import { Cases } from "./components/Cases";
@@ -19,21 +17,28 @@ import { Timeline } from "./components/Timeline";
  * The clock renders the page again every five seconds. These parts are long and don't show the
  * time, so they sit it out.
  */
-const Still = { Hero: memo(Hero), Keys: memo(Keys), Cases: memo(Cases) };
+const Still = {
+  Hero: memo(Hero),
+  Keys: memo(Keys),
+  Cases: memo(Cases),
+  Build: memo(Build),
+  Records: memo(Records),
+};
 
 /** The first page. More.tsx is the second. */
 export function App({ deployments = SHOWN }: { deployments?: readonly Deployment[] }) {
   // The live oracle comes first when the build has one.
   const [deployment] = deployments;
   const now = useNow();
+  const demo = useRef<HTMLButtonElement>(null);
   useLinks("main");
 
   return (
     <>
-      <Header betting={betting(deployment, now)} />
+      <Header demo={demo} />
       <main>
         <Boundary id="bet">
-          <Still.Hero deployment={deployment} />
+          <Still.Hero deployment={deployment} start={demo} />
         </Boundary>
         <Boundary id="keys">
           <Still.Keys deployment={deployment} />
@@ -44,14 +49,11 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         <Boundary id="timeline">
           <Timeline deployments={deployments} now={now} />
         </Boundary>
-        <Boundary id="bets">
-          <Bets deployment={deployment} now={now} />
-        </Boundary>
         <Boundary id="build">
-          <Build deployment={deployment} />
+          <Still.Build deployment={deployment} />
         </Boundary>
         <Boundary id="records">
-          <Records deployments={deployments} now={now} />
+          <Still.Records deployments={deployments} />
         </Boundary>
       </main>
       <Footer />

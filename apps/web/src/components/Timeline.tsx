@@ -4,6 +4,7 @@ import { readPeriod } from "../chain";
 import { commerceAccount } from "../config";
 import { GDP, type Deployment } from "../data";
 import { periodName } from "../format";
+import { onMore } from "../links";
 import { useReadings } from "../readings";
 import { gdpPeriods, nextFinal, recordsOf, versionRows } from "../versions";
 import { Growth } from "./Growth";
@@ -42,15 +43,20 @@ export function Timeline({
       title="US growth is checked against the government’s own hash"
       say={
         <>
-          Since August 2025 the{" "}
-          <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has posted
-          hashes of its GDP reports on Stellar mainnet, in payment memos that contracts can’t read.
-          First Print records a figure only if its report has the posted hash, and never replaces
-          one that is there.
+          A temperature has no such proof. But since August 2025 the{" "}
+          <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has put the
+          hash of almost every GDP report on Stellar mainnet, in payment memos that contracts can’t
+          read. Our programs sign a figure only if its report has that hash, and the oracle never
+          replaces one that it has.
         </>
       }
     >
       <Growth deployments={deployments} />
+      <p className="growth-next">
+        <strong>This is about to change.</strong> From January 2027 BEA publishes GDP only as a web
+        page. Our reader for that page is ready, but nobody knows yet what Commerce will hash.{" "}
+        <a href="#limits">What happens if no hash comes</a>
+      </p>
       <h3 className="versions-h">Check each version yourself</h3>
       <p className="versions-say">
         Each blue pattern is drawn from the hash that the Commerce Department posted. Press verify,
@@ -68,7 +74,7 @@ export function Timeline({
         {!periods.includes(CANCELLED) && (
           <span>
             BEA cancelled the first estimate of {periodName(CANCELLED)}.{" "}
-            <a href="#evidence">That quarter’s story</a>
+            <a href={onMore("#evidence")}>That quarter’s story</a>
           </span>
         )}
       </div>

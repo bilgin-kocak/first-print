@@ -117,7 +117,7 @@ describe("Outside", () => {
     );
     expect(
       screen.getByRole("link", { name: "Use the feed in your own contract" }).getAttribute("href"),
-    ).toBe("#build");
+    ).toBe("./#build");
   });
 
   it("keeps to what the feed told the market, whatever it says now", async () => {

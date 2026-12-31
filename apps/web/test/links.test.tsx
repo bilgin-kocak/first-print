@@ -150,9 +150,11 @@ describe("useLinks", () => {
         "more.html#ask=US_PAYEMS_CHG/202506",
       );
       expect(leaves("more", "#keys")).toBe("./#keys");
-      expect(leaves("more", "#weather", "?deployment=testnet.json")).toBe(
-        "./?deployment=testnet.json#weather",
+      expect(leaves("more", "#timeline", "?deployment=testnet.json")).toBe(
+        "./?deployment=testnet.json#timeline",
       );
+      for (const old of ["#weather", "#bets", "#court", "#account=S123"])
+        expect(leaves("main", old)).toBe(`more.html${old}`);
       const cover = hashOf(accountLink(Keypair.random(), "cover-next"));
       expect(leaves("main", cover)).toBe(`more.html${cover}`);
     });

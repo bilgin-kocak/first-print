@@ -261,9 +261,10 @@ export function Attack({
       <p className="attack-limit">
         <strong>What would work today is the author’s own keys.</strong> One person holds all of
         them in this version: {target.attestors.threshold} of the {target.attestors.count} attestor
-        keys can publish a false new figure, and the admin’s key can name new attestors. No key
+        keys can publish a false new figure, and the admin’s key can name new attestors. A contract
+        that asks the oracle would believe it, and one that asks the witness wouldn’t. No key
         changes a figure that is already final, and anyone can check a new one against what Commerce
-        posted. <a href={onMain("#keys")}>Do it with a copy of the keys</a>{" "}
+        posted. <a href={onMain("#keys")}>Try both with a copy of the keys</a>{" "}
         <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>Trust model</Ext>{" "}
         <Ext href={explorer(deployment).contract(deployment.contracts.oracle.id)}>
           Oracle contract

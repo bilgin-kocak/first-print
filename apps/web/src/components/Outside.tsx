@@ -5,6 +5,7 @@ import { idOf, readFeed } from "../chain";
 import { REPO_URL, explorer } from "../config";
 import type { Deployment, HedgeRecord } from "../data";
 import { labelName, periodName, scaled, xlm } from "../format";
+import { onMain } from "../links";
 import { useReadings, type Reading } from "../readings";
 import { MarketSide } from "./Markets";
 import { Ext, Fold, Stamp } from "./ui";
@@ -120,7 +121,7 @@ export function Outside({ deployments }: { deployments: readonly Deployment[] })
         <p>
           Until an estimate is final, and whenever it is disputed or cancelled, the feed has no
           price for it. This market would then refund everyone.{" "}
-          <a href="#build">Use the feed in your own contract</a>.
+          <a href={onMain("#build")}>Use the feed in your own contract</a>.
         </p>
         <div className="quiet">
           <p>

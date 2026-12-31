@@ -1,6 +1,7 @@
 import { EXPLORER } from "@first-print/core";
 import { FERMATA, REPO_URL } from "../config";
 import type { Deployment } from "../data";
+import { onMore } from "../links";
 import { AID_RULE, askCommand, feedCommand } from "../snippets";
 import { Ext, Terminal } from "./ui";
 
@@ -103,7 +104,7 @@ export function Build({ deployment }: { deployment?: Deployment }) {
                 Our feed answers SEP-40, the calls that Reflector’s feeds answer, in the same 14
                 decimals. If your contract lets you set its price source, point it here and ask for
                 the estimate by name. That takes no new code: we tested it on{" "}
-                <a href="#outside">another author’s market</a>.
+                <a href={onMore("#outside")}>another author’s market</a>.
               </p>
               <Terminal title={`Ask the ${live}feed for the second estimate`} command={price} />
             </div>

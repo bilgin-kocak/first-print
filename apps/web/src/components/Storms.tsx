@@ -19,7 +19,7 @@ const { differ, compared, largest_mb } = landfalls.totals;
 export function Storms({ deployment }: { deployment?: Deployment }) {
   return (
     <section className="hero wrap" aria-labelledby="storms-h">
-      <h1 id="storms-h">Official numbers get corrected. Pay on the first, the final, or both.</h1>
+      <h1 id="storms-h">More to try: aid, bets and cover on numbers that get corrected</h1>
       <StormAid deployment={deployment}>
         <p>
           A hurricane’s official strength is out the same day. The final report comes months later

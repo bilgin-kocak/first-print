@@ -17,6 +17,8 @@ const KIND_NOTES: Record<Deployment["kind"], string> = {
 const CONTRACTS = [
   ["oracle", "Oracle"],
   ["market", "Market"],
+  ["witness", "Witness"],
+  ["aid", "Bets and aid in parts"],
   ["feed", "Price feed"],
   ["swap", "Swap"],
   ["cover", "Revision cover"],
@@ -72,9 +74,10 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
     >
       <p className="fold-say">
         The answers, statuses, notes and markets above are read from these contracts while you look,
-        and “Verify in your browser” fetches the government’s memo from Horizon. The page sends a
-        transaction only when you bet, settle, collect, open a market or press “Send it anyway”: on
-        testnet, from accounts your browser makes.
+        and “Verify in your browser” fetches the government’s memo from Horizon. Transactions are
+        sent only when you press a button for one: to settle or rob a contract, to bet, to collect,
+        to send aid, to buy cover, to open a market or to attack the oracle. They go to testnet,
+        from accounts that your browser makes.
       </p>
       {deployments.length === 0 && <p>This build has no deployment file.</p>}
       <div className="contracts">
@@ -117,12 +120,9 @@ export function OnChain({ deployments }: { deployments: readonly Deployment[] })
           two commands check it
         </Ext>
         . GitHub built the live contracts from the public source and signed the hash of each one.
-        Every change to the code runs more than 1,500 tests, three minutes of fuzzing and the whole
+        Every change to the code runs more than 2,000 tests, three minutes of fuzzing and the whole
         demo on a local network (
-        <Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>). A tool also put 439
-        mistakes into the contracts, one at a time, and{" "}
-        <Ext href={`${REPO_URL}/actions/workflows/mutants.yml`}>the tests noticed each of them</Ext>
-        .
+        <Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>latest runs</Ext>).
       </p>
       <p className="quiet">Commerce’s postings are read from {HORIZON_URL}, on Stellar mainnet.</p>
       {demo && <DemoRun d={demo} />}

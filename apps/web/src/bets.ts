@@ -19,15 +19,16 @@ export function betting(d: Deployment | undefined, now: bigint): "open" | "close
 }
 
 /**
- * The pair to open with. An address that ends in "next" asks for a US figure, and otherwise it is
- * the next day in New York, as long as one takes bets. `now` in unix seconds.
+ * The pair to open with. An address that ends in "weather" asks for the next day in New York, and
+ * otherwise it is a US figure, as long as one takes bets. `now` in unix seconds.
  */
 export function opensWith(pairs: readonly Pair[], now: number, hash: string): Pair | undefined {
   const days = pairs.filter(isDay);
   const figures = pairs.filter((p) => !isDay(p));
   const figure = figures[startWith(figures, now)];
   const asked = linksAccount(hash) ? accountPart(hash) : hash.slice(1);
-  if (asked === "next" && figure) return figure;
   const open = (p: Pair) => now < p.closesAt;
-  return days.find(open) ?? (figure && open(figure) ? figure : (days.at(-1) ?? figure));
+  const nextDay = days.find(open);
+  if (asked === "weather" && nextDay) return nextDay;
+  return figure && open(figure) ? figure : (nextDay ?? figure ?? days.at(-1));
 }

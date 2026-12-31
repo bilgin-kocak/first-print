@@ -124,7 +124,7 @@ describe("the pairs of markets", () => {
     expect(at(due(growth, 1) + 1)).toBe(jobs);
   });
 
-  it("are linked from the top of the page while they take bets, and as markets afterwards", () => {
+  it("are linked from the top of their page while they take bets, and as markets afterwards", () => {
     expect([
       betting(live, before),
       betting(live, BigInt(growth.closesAt)),
@@ -132,7 +132,7 @@ describe("the pairs of markets", () => {
       betting(undefined, before),
     ]).toEqual(["open", "closed", undefined, undefined]);
     const links = (state: ReturnType<typeof betting>) => {
-      const { container, unmount } = render(<Header betting={state} />);
+      const { container, unmount } = render(<Header page="more" betting={state} />);
       const said = [...container.querySelectorAll('a[href="#bets"]')].map((a) => a.textContent);
       unmount();
       return said;
