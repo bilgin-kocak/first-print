@@ -89,15 +89,20 @@ export function parisBlock(i: Inputs): string {
   );
   const { paid, record, around } = days.at(-1)!;
   const [, before, high, after] = around;
-  const complaint = i.paris.press.find((p) => p.quote.includes("a complaint had been filed"));
-  if (!d || settled.length !== days.length || lines.size !== 1 || !complaint)
+  const says = (words: string) => i.paris.press.find((p) => p.quote.includes(words));
+  const [complaint, stake, profit] = [
+    says("a complaint had been filed"),
+    says("The trader bet $119"),
+    says("the trader netted $21,398 in profit"),
+  ];
+  if (!d || settled.length !== days.length || lines.size !== 1 || !complaint || !stake || !profit)
     throw new Error("there isn't one settled bet on each evening in Paris");
   const [first] = settled;
-  const [stake] = first!.parts;
+  const [part1] = first!.parts;
   const earlier = days[0]!;
   return [
-    `**One evening, two temperatures.** On ${formatPeriod(paid.period)} Paris's main airport reported ${before!.degrees} °C at ${before!.at}, **${high!.degrees} °C** at ${high!.at}, and ${after!.degrees} °C again at ${after!.at}. Polymarket ${link(`paid on ${paid.paid} °C`, event(paid))}, as its rules say, and shows a volume of ${dollars(paid.volume_usd)} for that day's high. A complaint about ${part(complaint.quote, "possible tampering")} with the weather service's equipment ${link("went to the airport police", complaint.url)}. The service's official record for the day says **${celsius(record.value)}**. On ${formatPeriod(earlier.paid.period)} Polymarket had ${link(`paid on ${earlier.paid.paid} °C`, event(earlier.paid))}, and the record says ${celsius(earlier.record.value)} (${link("both evenings", STORY)}).`,
-    `First Print keeps both numbers on Stellar. We settled a test bet of our own on each day by both of them, with ${xlm(stake!.amount)} XLM on each. The question was the same: did it reach ${celsius(stake!.threshold)}?`,
+    `**One evening, two temperatures.** On ${formatPeriod(paid.period)} Paris's main airport reported ${before!.degrees} °C at ${before!.at}, **${high!.degrees} °C** at ${high!.at}, and ${after!.degrees} °C again at ${after!.at}. Polymarket ${link(`paid on ${paid.paid} °C`, event(paid))}, as its rules say, and shows a volume of ${dollars(paid.volume_usd)} for that day's high. One trader ${link("made $21,398 with a $119 bet", profit.url)}. A complaint about ${part(complaint.quote, "possible tampering")} with the weather service's equipment ${link("went to the airport police", complaint.url)}. The service's official record for the day says **${celsius(record.value)}**. On ${formatPeriod(earlier.paid.period)} Polymarket had ${link(`paid on ${earlier.paid.paid} °C`, event(earlier.paid))}, and the record says ${celsius(earlier.record.value)} (${link("both evenings", STORY)}).`,
+    `First Print keeps both numbers on Stellar. We settled a test bet of our own on each day by both of them, with ${xlm(part1!.amount)} XLM on each. The question was the same: did it reach ${celsius(part1!.threshold)}?`,
     table(
       ["Paris", "By the airport's reports", "By the official record", "Settled in"],
       days.map((day) => {

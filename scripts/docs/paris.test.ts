@@ -59,6 +59,9 @@ describe("two evenings in Paris", () => {
     expect(block).toContain("[paid on 22 °C](https://polymarket.com/event/");
     expect(block).toContain("shows a volume of $590,527 for that day's high");
     expect(block).toContain("The service's official record for the day says **18.9 °C**");
+    expect(block).toMatch(
+      /One trader \[made \$21,398 with a \$119 bet\]\(https:\/\/www\.gpb\.org\//,
+    );
     expect(block).toContain("A complaint about “possible tampering” with the weather service's");
     expect(block).toMatch(
       /On Apr 6, 2026 Polymarket had \[paid on 21 °C\]\(.*\), and the record says 17\.8 °C/,

@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-12-31T11:35:28Z",
+  "retrieved_at": "2026-12-31T13:01:39Z",
   "polymarket": {
     "sentence": "Any revisions to temperatures recorded after data is finalized for this market's timeframe will not be considered for this market's resolution.",
     "days": [
@@ -26,13 +26,19 @@
       "publisher": "NPR",
       "date": "2026-04-24",
       "url": "https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet",
-      "quote": "The French weather service, Météo-France, told NPR a complaint had been filed with airport police about possible tampering with its equipment."
+      "quote": "The trader bet $119 that the weather in Paris on April 15 would jump past the equivalent of 64 degrees Fahrenheit."
     },
     {
       "publisher": "NPR",
       "date": "2026-04-24",
       "url": "https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet",
       "quote": "After the temperature climb was logged, the trader netted $21,398 in profit."
+    },
+    {
+      "publisher": "NPR",
+      "date": "2026-04-24",
+      "url": "https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet",
+      "quote": "The French weather service, Météo-France, told NPR a complaint had been filed with airport police about possible tampering with its equipment."
     },
     {
       "publisher": "Decrypt",

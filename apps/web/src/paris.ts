@@ -66,7 +66,15 @@ export const PAID_URL =
   "https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026";
 /** Its rule on later corrections. */
 export const NO_REVISIONS = polymarket.sentence;
+/** What one trader made of it, as NPR reported. */
+export const TRADER = {
+  stake: "$119",
+  profit: "$21,398",
+  url: press.find((p) => p.quote.includes("the trader netted"))!.url,
+};
 /** The report on the complaint to the police. */
 export const COMPLAINT = press.find((p) => p.quote.includes("a complaint had been filed"))!;
+/** When both numbers went onto the live oracle: the bets on them are replays. */
+export const ON_ORACLE = "2026-12-31";
 /** How the two numbers compare on all other days. */
 export const COMPARED = compared;

@@ -58,7 +58,7 @@ describe("Hero", () => {
     );
     // The police have a complaint. Nobody has been found to have done anything.
     expect(container.textContent).toContain(
-      "Polymarket paid on the jump, as its rules say, and a complaint about possible tampering went to the police.",
+      "Polymarket paid on the jump, as its rules say, and one trader made $21,398 with a $119 bet. A complaint about possible tampering went to the police.",
     );
     expect(container.textContent.match(/tamper|hack|manipulat|cheat/gi)).toEqual(["tamper"]);
   });

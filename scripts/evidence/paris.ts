@@ -33,13 +33,20 @@ const PRESS: Quoted[] = [
     date: "2026-04-24",
     url: NPR,
     quote:
-      "The French weather service, Météo-France, told NPR a complaint had been filed with airport police about possible tampering with its equipment.",
+      "The trader bet $119 that the weather in Paris on April 15 would jump past the equivalent of 64 degrees Fahrenheit.",
   },
   {
     publisher: "NPR",
     date: "2026-04-24",
     url: NPR,
     quote: "After the temperature climb was logged, the trader netted $21,398 in profit.",
+  },
+  {
+    publisher: "NPR",
+    date: "2026-04-24",
+    url: NPR,
+    quote:
+      "The French weather service, Météo-France, told NPR a complaint had been filed with airport police about possible tampering with its equipment.",
   },
   {
     publisher: "Decrypt",

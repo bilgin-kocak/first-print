@@ -4,7 +4,7 @@ import weather from "../../../../fixtures/markets/weather.json";
 import { REPO_URL } from "../config";
 import type { Deployment } from "../data";
 import { onMore } from "../links";
-import { COMPLAINT, PAID_URL, RECORDED, REPORTED, celsius } from "../paris";
+import { COMPLAINT, PAID_URL, RECORDED, REPORTED, TRADER, celsius } from "../paris";
 import { jobs } from "../revised-answers";
 import { ParisBet } from "./ParisBet";
 import { Ext } from "./ui";
@@ -35,8 +35,11 @@ export function Hero({
         <p>
           On the evening of April 15, 2026, one report from a Paris airport jumped to 22 °C. Half an
           hour later it was back at 16. <Ext href={PAID_URL}>Polymarket paid on the jump</Ext>, as
-          its rules say, and <Ext href={COMPLAINT.url}>a complaint about possible tampering</Ext>{" "}
-          went to the police.
+          its rules say, and{" "}
+          <Ext href={TRADER.url}>
+            one trader made {TRADER.profit} with a {TRADER.stake} bet
+          </Ext>
+          . <Ext href={COMPLAINT.url}>A complaint about possible tampering</Ext> went to the police.
         </p>
         <p>
           First Print is an oracle on Stellar that keeps both numbers. A bet or an insurance
