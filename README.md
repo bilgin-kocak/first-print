@@ -22,7 +22,7 @@
 
 **Run it:** `pnpm install`, then `pnpm demo`. It needs no keys or accounts, and builds, deploys and settles everything on testnet in six to ten minutes ([what to install first](#quickstart)). To install nothing, [open the repo in GitHub Codespaces](https://codespaces.new/bilgin-kocak/first-print) and run `pnpm demo` there.
 
-It uses test money on Stellar testnet, and no outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)).
+It uses test money on Stellar testnet, and no outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)). The bets on Paris replay a day that is over. [Two markets a day on New York's next high](#open-right-now) are live, and an hourly job settles them.
 
 ## The problem
 
