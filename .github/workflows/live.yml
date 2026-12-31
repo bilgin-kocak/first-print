@@ -11,7 +11,8 @@
 # 2026's jobs figure and offers cover on its revisions), prices (registers PCE prices
 # and proposes them from the same BEA PDFs), labor (proposes the four versions of
 # June 2025's jobs figure, attested-only), storm (registers the hurricane series
-# and proposes both versions of one landfall, attested-only), houston (registers
+# and proposes both versions of two landfalls, attested-only), aid (deploys the aid
+# contract and pays storm aid on those figures once they are final), houston (registers
 # Houston's daily high and proposes the three official figures of July 4, 2026,
 # attested-only), weather (one pass of weather.yml), next (opens the
 # markets on the next official figures), skip (tells the oracle that an official
@@ -52,7 +53,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|cover|cover-next|prices|labor|storm|houston|weather|next|skip|rule|status|settle) ;;
+            probe|bootstrap|feed|cover|cover-next|prices|labor|storm|aid|houston|weather|next|skip|rule|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"
@@ -81,10 +82,10 @@ jobs:
         if: steps.req.outputs.action != 'probe'
 
       - uses: ./.github/actions/setup-contracts
-        if: contains(fromJSON('["bootstrap", "feed", "cover"]'), steps.req.outputs.action)
+        if: contains(fromJSON('["bootstrap", "feed", "cover", "aid"]'), steps.req.outputs.action)
 
       - name: Build the contracts
-        if: contains(fromJSON('["bootstrap", "feed", "cover"]'), steps.req.outputs.action)
+        if: contains(fromJSON('["bootstrap", "feed", "cover", "aid"]'), steps.req.outputs.action)
         run: |
           pnpm build:contracts
           sha256sum target/wasm/*.wasm

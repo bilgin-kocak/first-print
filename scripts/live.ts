@@ -16,6 +16,7 @@ import {
   Keys,
   LIVE_PARAMS,
   buyCover,
+  deployAid,
   deployCover,
   deployFeed,
   deployStack,
@@ -25,9 +26,11 @@ import {
   loadBuiltWasm,
   marketClient,
   nativeSac,
+  openAid,
   openCover,
   openMarket,
   oracleClient,
+  payAid,
   read,
   registerSeries,
   send,
@@ -76,6 +79,7 @@ import {
 import { SCHEDULE_PATH, loadSchedule, nextMarkets } from "./next-markets";
 import { captureRelease, recordGrowth, recordJobs, type Documents } from "./record-release";
 import { WEATHER_PATH } from "./docs/format";
+import { AID_ROLES, stormAid } from "./storm-aid";
 import { loadStormIndex } from "./storm-fixtures";
 import { trace } from "./trace";
 import { loadWeatherIndex, readWeather } from "./weather-fixtures";
@@ -290,8 +294,8 @@ async function cmdLabor(o: Opts) {
 }
 
 /**
- * Hurricane Patricia's pressure at landfall, as given that evening and in the final report.
- * Attested-only: NHC posts no hash either.
+ * The pressure of two hurricanes at landfall, as given in the first bulletin and in the final
+ * report. Attested-only: NHC posts no hash either.
  */
 async function cmdStorm(o: Opts) {
   const ctx = open(o);
@@ -302,6 +306,20 @@ async function cmdStorm(o: Opts) {
   });
   for (const e of loadStormIndex(root).entries)
     await proposeLandfall(ctx, readFileSync(join(root, "fixtures/storms", e.file)), e.url);
+}
+
+/**
+ * Deploys the aid contract, and pays aid for each of these storms. Both figures have to be final by
+ * then, so one call decides both parts.
+ */
+async function cmdAid(o: Opts) {
+  const ctx = open(o);
+  await deployAid({ ...ctx, wasm: loadBuiltWasm(root).aid });
+  await fundAccounts(ctx.net, ctx.keys, AID_ROLES, log);
+  const fallbackAt = BigInt((await ledgerTime(ctx.net)) + 3_600);
+  const storms = new Map(loadStormIndex(root).entries.map((e) => [e.period, e]));
+  for (const storm of storms.values())
+    await payAid({ ...ctx, aid: await openAid({ ...ctx, spec: stormAid(storm, fallbackAt) }) });
 }
 
 async function cmdOpenMarket(o: Opts) {
@@ -572,6 +590,12 @@ program
     "register the hurricane series and propose the committed versions, attested-only; safe to rerun",
   )
   .action(run(cmdStorm));
+program
+  .command("aid")
+  .description(
+    "deploy the aid contract, then open and pay storm aid on the hurricanes' figures; safe to rerun",
+  )
+  .action(run(cmdAid));
 program
   .command("open-market")
   .description("create the THIRD market and place the two bets")
