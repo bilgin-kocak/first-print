@@ -1,0 +1,65 @@
+{
+  "retrieved_at": "2026-12-31T08:59:46Z",
+  "polymarket": {
+    "sentence": "Any revisions to temperatures recorded after data is finalized for this market's timeframe will not be considered for this market's resolution.",
+    "days": [
+      {
+        "period": 20260406,
+        "url": "https://gamma-api.polymarket.com/events?slug=highest-temperature-in-paris-on-april-6-2026",
+        "title": "Highest temperature in Paris on April 6?",
+        "volume_usd": 778403,
+        "paid": 21,
+        "paid_at": "2026-04-07T00:44:43Z"
+      },
+      {
+        "period": 20260415,
+        "url": "https://gamma-api.polymarket.com/events?slug=highest-temperature-in-paris-on-april-15-2026",
+        "title": "Highest temperature in Paris on April 15?",
+        "volume_usd": 590527,
+        "paid": 22,
+        "paid_at": "2026-04-16T00:04:34Z"
+      }
+    ]
+  },
+  "press": [
+    {
+      "publisher": "NPR",
+      "date": "2026-04-24",
+      "url": "https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet",
+      "quote": "The French weather service, Météo-France, told NPR a complaint had been filed with airport police about possible tampering with its equipment."
+    },
+    {
+      "publisher": "NPR",
+      "date": "2026-04-24",
+      "url": "https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet",
+      "quote": "After the temperature climb was logged, the trader netted $21,398 in profit."
+    },
+    {
+      "publisher": "Decrypt",
+      "date": "2026-04-23",
+      "url": "https://decrypt.co/365276/french-weather-agency-alerts-police-to-sensor-interference-after-35k-polymarket-payouts",
+      "quote": "spiked by more than three degrees Celsius before snapping back to normal within minutes"
+    }
+  ],
+  "compared": {
+    "reports_url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=LFPG&data=metar&sts=2025-01-01T06:00Z&ets=2026-12-31T06:00Z&format=onlycomma",
+    "record_url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+    "from": 20250101,
+    "to": 20261229,
+    "days": 654,
+    "same": 541,
+    "one_apart": 111,
+    "further_apart": [
+      {
+        "period": 20260406,
+        "reports": 21,
+        "record": 17.8
+      },
+      {
+        "period": 20260415,
+        "reports": 22,
+        "record": 18.9
+      }
+    ]
+  }
+}
