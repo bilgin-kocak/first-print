@@ -4,6 +4,7 @@
  */
 import { useRef, useState } from "react";
 import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
+import hedge from "../../../../fixtures/third-party/stellar-hedge/source.json";
 import { aidChain, type AidChain } from "../aid-chain";
 import { STAKE, newBetRun, runBothWays, type BetRun, type BetStep } from "../both-ways";
 import { REPO_URL, commerceTx, explorer } from "../config";
@@ -41,6 +42,27 @@ const FIRST_FIGURE = release(20253, "INITIAL")!.extraction;
  */
 const nameOf = (label: string) => (label === "ADV" ? "First print" : labelName(label));
 
+/** The same question in another author's market, which settled it on both estimates too. */
+function OtherMarket({ demo }: { demo: Deployment | undefined }) {
+  const settled = (version: string, status: string) =>
+    demo?.hedge?.markets.find(
+      (m) => m.asset === `${QUESTION.period}_${version}` && m.resolve?.status === status,
+    )?.resolve?.tx;
+  const no = settled("FIRST_PRINT", "ResolvedNo");
+  const yes = settled("SECOND", "ResolvedYes");
+  if (!no || !yes) return null;
+  const { tx } = explorer(demo);
+  return (
+    <p className="other-market">
+      <strong>It works with markets that already exist.</strong> Our copy of {hedge.project},
+      another author’s market on Stellar, settled this question{" "}
+      <Ext href={tx(no)}>NO on the first print</Ext> and{" "}
+      <Ext href={tx(yes)}>YES on the second estimate</Ext>, without a changed line of its code.{" "}
+      <a href={onMore("#outside")}>See both markets</a>
+    </p>
+  );
+}
+
 export function Hero({
   deployments,
   chainFor = aidChain,
@@ -72,10 +94,10 @@ export function Hero({
       </h1>
       <div className="hero-say">
         <p>
-          The US Commerce Department posts hashes of its GDP reports on Stellar, but a contract
-          can’t read them. First Print matches the reports to their hashes and keeps every version
-          on chain, so a market, a bond or an insurance policy can name the one it pays on before
-          any money moves.
+          Prediction markets pay on official numbers, and those get corrected after the money has
+          moved. First Print keeps every version on Stellar, so a contract names the one it pays on
+          before anyone bets. The US Commerce Department already posts hashes of its GDP reports on
+          Stellar, but a contract can’t read them. First Print checks each report against its hash.
         </p>
         <div ref={actions}>
           <p className="actions">
@@ -164,6 +186,7 @@ export function Hero({
           />
         )}
       </div>
+      <OtherMarket demo={demo} />
 
       <h2 className="stakes-title">Prediction markets need it first</h2>
       <ul className="stakes">

@@ -211,6 +211,11 @@ h1 {
   }
 }
 
+.other-market {
+  max-width: 96ch;
+  margin-top: 26px;
+}
+
 .stakes-title {
   margin-top: clamp(32px, 5vh, 56px);
   padding-top: 22px;

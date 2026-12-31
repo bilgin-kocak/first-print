@@ -105,8 +105,30 @@ describe("Hero", () => {
     expect(screen.getByRole("button", { name: "Settle it again" })).toBeTruthy();
   });
 
+  it("names who has the problem before it says what Commerce posts", () => {
+    const { container } = render(<Hero deployments={[live, demo]} />);
+    const [say] = texts(container, ".hero-say p");
+    expect(say).toMatch(/^Prediction markets pay on official numbers/);
+    expect(say!.indexOf("US Commerce Department")).toBeGreaterThan(0);
+  });
+
+  it("links what another author's market paid on both estimates, and says whose copy it is", () => {
+    const { container } = render(<Hero deployments={[live, demo]} />);
+    expect(texts(container, ".other-market")).toEqual([
+      "It works with markets that already exist. Our copy of Stellar Hedge, another author’s market on Stellar, settled this question NO on the first print and YES on the second estimate, without a changed line of its code. See both markets",
+    ]);
+    const { threshold, markets } = demo.hedge!;
+    // The same line as the question above, in the feed's 14 decimals.
+    expect(BigInt(threshold)).toBe(4n * 10n ** 14n);
+    const links = hrefs(container.querySelector<HTMLElement>(".other-market")!);
+    expect(links.slice(0, 2).map((l) => l!.split("/").pop())).toEqual(
+      markets.map((m) => m.resolve!.tx),
+    );
+  });
+
   it("still asks the question when the build has no contracts to settle it", () => {
     const { container } = render(<Hero deployments={[]} />);
+    expect(container.querySelector(".other-market")).toBeNull();
     expect(settle()).toBeNull();
     expect(texts(container, ".print-value")).toEqual(["3.4%", "4.3%"]);
     expect(screen.queryByRole("link", { name: /^Test market settled/ })).toBeNull();
