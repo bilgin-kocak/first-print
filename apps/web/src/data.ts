@@ -150,15 +150,22 @@ export interface OpenOracle {
   witness: string;
   /** How many of its keys have to sign. */
   threshold: number;
+  /** An aid contract that nobody but its robbers uses. Its code is that of the live one. */
+  aid: string;
+  /** The hash of the witness's code. */
+  witnessCode?: string;
 }
 
 export function openOracle(modules = deploymentModules): OpenOracle | undefined {
-  const { contracts, attestors } = Object.values(modules).find((d) => d.kind === "open") ?? {};
-  if (!contracts?.oracle || !contracts.witness || !attestors) return undefined;
+  const open = Object.values(modules).find((d) => d.kind === "open");
+  const { contracts, attestors, wasm } = open ?? {};
+  if (!contracts?.oracle || !contracts.witness || !contracts.aid || !attestors) return undefined;
   return {
     oracle: contracts.oracle.id,
     witness: contracts.witness.id,
     threshold: attestors.threshold,
+    aid: contracts.aid.id,
+    witnessCode: wasm?.witness?.sha256,
   };
 }
 

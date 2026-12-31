@@ -100,7 +100,10 @@ describe("the chart", () => {
     render(<Evening />);
     expect(slider().getAttribute("aria-valuetext")).toBe("21:30, 22 °C");
     expect(texts("figcaption strong")).toEqual(["21:30 22 °C"]);
-    expect(texts(".evening-line")).toEqual(["The bet: 20 °C or more", "Checked record: 18.9 °C"]);
+    expect(texts(".evening-line")).toEqual([
+      "Our test bet: 20 °C or more",
+      "Official record: 18.9 °C",
+    ]);
     expect(texts(".evening-peak")).toEqual(["22 °C at 21:30, in one report"]);
     expect(document.querySelector(".evening-dot.is-jump")).not.toBeNull();
   });
@@ -200,7 +203,7 @@ describe("runBothWays", () => {
       ["done", "t-pay"],
     ]);
     expect(plain(betResult({ ...run, seconds: 21 }))).toBe(
-      "Same day, same question: the bettor got 100 XLM on the airport’s reports and nothing on the checked record, 21 seconds after your click.",
+      "Same day, same question: the bettor got 100 XLM on the airport’s reports and nothing on the official record, 21 seconds after your click.",
     );
   });
 
@@ -250,10 +253,10 @@ describe("ParisBet", () => {
     expect(plain(screen.getByRole("heading", { level: 2 }).textContent)).toBe(
       "Did Paris reach 20 °C on Apr 15, 2026?",
     );
-    expect(texts(".way-by")).toEqual(["By the airport’s reports", "By the checked record"]);
+    expect(texts(".way-by")).toEqual(["By the airport’s reports", "By the official record"]);
     expect(texts(".way-pays strong")).toEqual(["22 °C", "18.9 °C"]);
     expect(texts(".way .stamp")).toEqual(["Pays 100 XLM", "Pays nothing"]);
-    const ways = within(screen.getByRole("list", { name: "One question, two official answers" }));
+    const ways = within(screen.getByRole("list", { name: "One question, two answers" }));
     expect(ways.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
       REPORTED.url,
       RECORDED.url,
@@ -271,7 +274,8 @@ describe("ParisBet", () => {
     expect(screen.getByRole("button", { name: "Settling…" }).getAttribute("aria-disabled")).toBe(
       "true",
     );
-    await waitFor(() => expect(texts(".demo-result")[0]).toContain("went back to the house"));
+    expect(texts(".run-status")[0]).toContain("Step 1 of 3: Make two test accounts");
+    await waitFor(() => expect(texts(".run-status")[0]).toContain("went back to the house"));
     expect(texts(".way .stamp")).toEqual(["Paid 100 XLM", "Paid nothing"]);
     expect(screen.getByRole("link", { name: "the settlement" }).getAttribute("href")).toContain(
       "t-pay",

@@ -1,15 +1,23 @@
 /*
- * A demo on testnet: the words and the button on the left, and what happens on the right.
- * ParisBet.tsx, StormAid.tsx and RunSteps.tsx.
+ * A demo on testnet: the words, the button and its status on the left, and what happens on the
+ * right. ParisBet.tsx, StormAid.tsx and RunSteps.tsx.
  */
 
 .demo {
   display: grid;
+  grid-template-rows: auto 1fr;
   grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-  column-gap: clamp(40px, 5.4vw, 88px);
-  row-gap: 36px;
+  gap: 18px clamp(40px, 5.4vw, 88px);
   align-items: start;
   margin-top: clamp(20px, 3.4vh, 36px);
+}
+
+/* Below the header, where a run brings them. */
+.demo,
+.heist,
+.demo .actions,
+.heist-go {
+  scroll-margin-block: 88px 24px;
 }
 
 .demo-ask > p + p {
@@ -17,24 +25,29 @@
 }
 
 .demo .actions {
+  gap: 12px 20px;
   margin-top: 24px;
 }
 
-.demo .actions-main {
-  gap: 12px 20px;
-  align-items: center;
+.run-status {
+  min-height: 3em;
+  margin-top: 14px;
+  color: var(--ink-2);
 }
 
-.demo-ask > .demo-trust {
-  margin-top: 16px;
+.run-status strong {
+  color: var(--ink);
+}
+
+.demo-trust {
   color: var(--ink-2);
   font-size: 15px;
 }
 
 .demo-stage {
   display: grid;
+  grid-area: 1 / 2 / span 2;
   gap: 22px;
-  scroll-margin-block: 92px 24px;
 }
 
 .demo .run-steps {
@@ -66,6 +79,13 @@
   color: var(--ink-2);
 }
 
-.demo-result {
-  min-height: 3.2em;
+@media (max-width: 960px) {
+  .demo {
+    grid-template-rows: none;
+    row-gap: 26px;
+  }
+
+  .demo-stage {
+    grid-area: auto;
+  }
 }

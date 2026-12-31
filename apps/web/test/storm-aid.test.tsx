@@ -282,15 +282,14 @@ describe("StormAid", () => {
   it("sends the aid at one press, shows what each family holds, and forgets it with another choice", async () => {
     show();
     press("Send storm aid on testnet");
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
     expect(screen.getByRole("button", { name: "Sending…" }).getAttribute("aria-disabled")).toBe(
       "true",
     );
     press("Melissa, 2025");
     expect(texts(".print-value")).toEqual(["920 mb", "932 mb"]);
 
-    await waitFor(() => expect(texts(".demo-result")[0]).toContain("Each family got 10 USDC"));
-    await waitFor(() => expect(texts(".demo-result")[0]).toContain("0.004 XLM in network fees"));
+    await waitFor(() => expect(texts(".run-status")[0]).toContain("Each family got 10 USDC"));
+    await waitFor(() => expect(texts(".run-status")[0]).toContain("0.004 XLM in network fees"));
     expect(texts(".print .stamp")).toEqual(["Paid 10 USDC each", "100 USDC went back"]);
     expect(homes().getAllByRole("link", { name: /^10.USDC$/ })).toHaveLength(10);
     expect(document.querySelectorAll(".home-first.is-paid")).toHaveLength(10);
@@ -298,7 +297,7 @@ describe("StormAid", () => {
     expect(screen.getByRole("link", { name: "payment" }).getAttribute("href")).toContain("t-pay");
 
     press("Melissa, 2025");
-    expect(texts(".demo-result")).toEqual([""]);
+    expect(texts(".run-status")[0]).toContain("Runs on Stellar testnet with test money");
     expect(homes().queryAllByRole("link")).toEqual([]);
     expect(screen.getByRole("button", { name: "Send storm aid on testnet" })).toBeTruthy();
   });
@@ -307,7 +306,7 @@ describe("StormAid", () => {
     show(() => ({ open: async () => Promise.reject(new ContractCallError("open", "Bad")) }));
     press("Send storm aid on testnet");
     await waitFor(() =>
-      expect(texts(".demo-result")[0]).toContain(
+      expect(texts(".run-status")[0]).toContain(
         "The run stopped: the contract answered Bad. Only test money was involved.",
       ),
     );

@@ -267,8 +267,7 @@
 
 /* The narrowest phones. The footer links to GitHub too. */
 @media (max-width: 350px) {
-  .top nav a:not(.button),
-  .actions > a:last-of-type {
+  .top nav a:not(.button) {
     display: none;
   }
 

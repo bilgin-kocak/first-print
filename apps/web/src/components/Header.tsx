@@ -1,25 +1,38 @@
+import type { RefObject } from "react";
 import { REPO_URL } from "../config";
 import { onMain, onMore, type Page } from "../links";
 
-/** `betting` says whether the first page has markets, and whether any of them still takes bets. */
-export function Header({ page = "main", betting }: { page?: Page; betting?: "open" | "closed" }) {
+/**
+ * `betting` says whether the second page has markets, and whether any of them still takes bets.
+ * `demo` is the button of the demo that the page opens with, which the one here presses.
+ */
+export function Header({
+  page = "main",
+  betting,
+  demo,
+}: {
+  page?: Page;
+  betting?: "open" | "closed";
+  demo?: RefObject<HTMLButtonElement | null>;
+}) {
   const main = page === "main";
   const parts: ReadonlyArray<[name: string, href: string]> = main
     ? [
         ["Our keys", "#keys"],
         ["Who needs it", "#cases"],
         ["Growth", "#timeline"],
-        ...(betting
-          ? [[betting === "open" ? "Bets" : "Markets", "#bets"] as [string, string]]
-          : []),
         ["Developers", "#build"],
-        ["Storms and jobs", onMore()],
+        ["More to try", onMore()],
       ]
     : [
         ["Storm aid", "#aid"],
+        ...(betting
+          ? [[betting === "open" ? "Bets" : "Markets", "#bets"] as [string, string]]
+          : []),
         ["Cover", "#often"],
         ["Ask the oracle", "#try"],
         ["Attack it", "#attack"],
+        ["Cases", "#stories"],
       ];
   return (
     <header className="top" id="top">
@@ -37,7 +50,16 @@ export function Header({ page = "main", betting }: { page?: Page; betting?: "ope
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             GitHub
           </a>
-          <a className="button button-small" href={main ? "#bet" : onMain()}>
+          <a
+            className="button button-small"
+            href={main ? "#bet" : onMain()}
+            onClick={(e) => {
+              const button = demo?.current;
+              if (!button || button.getAttribute("aria-disabled")) return;
+              e.preventDefault();
+              button.click();
+            }}
+          >
             {main ? "Try it live" : "Main page"}
           </a>
         </nav>

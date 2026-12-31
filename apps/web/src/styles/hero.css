@@ -44,13 +44,6 @@ h1 {
   font-weight: 600;
 }
 
-.actions-main {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  gap: 10px 12px;
-}
-
 .watch svg {
   width: 11px;
   height: 13px;
@@ -184,13 +177,6 @@ h1 {
   font-weight: 760;
   line-height: 1.2;
   letter-spacing: -0.035em;
-}
-
-.actions-note {
-  flex-basis: 100%;
-  color: var(--ink-2);
-  font-size: 15px;
-  font-weight: 480;
 }
 
 /*

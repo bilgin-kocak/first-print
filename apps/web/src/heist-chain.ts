@@ -21,28 +21,37 @@ import { PARIS, type Deployment, type OpenOracle } from "./data";
 /** The version that a contract asks for, and that the thief makes up. */
 export const LABEL = PARIS.labels[0];
 
-export interface HeistChain
-  extends
-    Pick<AidChain, "ledgerTime" | "fund" | "open" | "pay" | "outcomes" | "sleep">,
-    Pick<OpenOracle, "oracle" | "witness"> {
+/** One of the two contracts that hold money, and whom it asks for the temperature. */
+export interface Vault extends Pick<AidChain, "open" | "pay" | "outcomes"> {
+  id: string;
+  asks: string;
+}
+
+export interface HeistChain extends Pick<AidChain, "ledgerTime" | "fund" | "sleep"> {
+  /** It asks the oracle, so it believes whoever has its keys. */
+  trusting: Vault;
+  /** It asks the witness, so it wants GitHub's signature too. */
+  careful: Vault;
   /** Test XLM. */
   token: string;
   /** Whether the oracle has no number for this day yet. */
   isFree(day: number): Promise<boolean>;
   /** Signs this temperature with the published keys and puts it on the oracle. */
   lie(kp: Keypair, day: number, tenths: bigint): Promise<string>;
-  /** Asks a contract to pay that won't. The failed transaction stays on the ledger. */
+  /** Asks the careful one to pay. It won't, and the failed transaction stays on the ledger. */
   refused(kp: Keypair, id: bigint, day: number): Promise<{ code: string; tx: string }>;
 }
 
-/** The contracts that get robbed are aids of `d`, on the same network as the open oracle. */
-export function heistChain(d: Deployment, { oracle, witness, threshold }: OpenOracle): HeistChain {
+/** The careful contract is the aid contract of `d`, which is on the same network. */
+export function heistChain(d: Deployment, open: OpenOracle): HeistChain {
+  const { oracle, witness, threshold } = open;
   const net = netOf(d);
   const aid = aidChain(d);
+  const id = idOf(d, "aid");
   return {
     ...aid,
-    oracle,
-    witness,
+    trusting: { ...aidChain(d, open.aid), id: open.aid, asks: oracle },
+    careful: { ...aid, id, asks: witness },
     token: aid.tokens.XLM,
     isFree: async (period) => {
       const at = { series: PARIS.id, period };
@@ -76,14 +85,14 @@ export function heistChain(d: Deployment, { oracle, witness, threshold }: OpenOr
       );
       return sent.record.hash;
     },
-    refused: async (kp, id, period) => {
-      const client = aidClient(net, idOf(d, "aid"), kp);
+    refused: async (kp, number, period) => {
+      const client = aidClient(net, id, kp);
       const { refused, hash } = await sendRefused(
         net,
         "pay",
         kp,
-        client.pay({ id }),
-        client.aid({ id }),
+        client.pay({ id: number }),
+        client.aid({ id: number }),
         witnessClient(net, witness, kp).resolve({
           series: PARIS.id,
           period,

@@ -6,8 +6,8 @@
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import { PARIS } from "./data";
-import { LABEL, type HeistChain } from "./heist-chain";
-import { after, newSteps, numbered, track, unlessDone, type Steps } from "./run";
+import { LABEL, type HeistChain, type Vault } from "./heist-chain";
+import { after, newSteps, numbered, track, unlessDone, untilClear, type Steps } from "./run";
 
 /** What lies in each contract, in stroops. */
 export const LOOT = 100n * 10_000_000n;
@@ -27,8 +27,8 @@ export interface HeistRun extends Steps<HeistStep> {
   tenths: bigint;
   /** The day it is for, 20110303. */
   day?: number;
-  /** Public keys only. */
-  owner?: string;
+  /** Public keys only: the owners of the first and of the second contract's money. */
+  owners?: readonly [string, string];
   thief?: string;
   /** Whether the first contract has paid the thief. */
   robbed?: boolean;
@@ -65,14 +65,14 @@ export async function rob(
 ): Promise<HeistRun> {
   const t = track<HeistStep, HeistRun>(newHeist(tenths), report);
   const began = Date.now();
-  const [owner, thief] = [Keypair.random(), Keypair.random()];
+  const [first, second, thief] = [Keypair.random(), Keypair.random(), Keypair.random()];
 
-  /** The owner's money in a contract that asks `source`. */
-  async function fill(source: string, name: string, day: number): Promise<bigint> {
+  /** Puts an owner's money into one of the contracts. */
+  async function fill(vault: Vault, owner: Keypair, name: string, day: number): Promise<bigint> {
     const beaten = (tx: string, n: number) => t.landed("open", `try ${n} failed`, tx, true);
     const { id, tx } = await numbered(chain, beaten, async () =>
-      chain.open(owner, {
-        oracle: source,
+      vault.open(owner, {
+        oracle: vault.asks,
         series: PARIS.id,
         period: day,
         cmp: { tag: "Gte", values: undefined },
@@ -88,13 +88,12 @@ export async function rob(
     return id;
   }
 
-  async function empty(id: bigint): Promise<void> {
+  async function empty({ outcomes, pay }: Vault, id: bigint): Promise<void> {
     const paid = await unlessDone(
       chain,
-      async () => (await chain.outcomes(id))[0]!.tag === "Paid",
+      async () => (await outcomes(id))[0]!.tag === "Paid",
       // A figure is final a second after it was signed.
-      () =>
-        after(chain, "NotFinalYet", () => after(chain, "AidUnknown", () => chain.pay(thief, id))),
+      () => after(chain, "NotFinalYet", () => after(chain, "AidUnknown", () => pay(thief, id))),
       "NothingLeft",
     );
     if (paid) t.landed("rob", "the payment", paid.tx);
@@ -103,8 +102,8 @@ export async function rob(
 
   async function ask(id: bigint, day: number): Promise<void> {
     // Only a node that has the contract's money on record can say why it doesn't pay.
-    await after(chain, "AidUnknown", () => chain.outcomes(id));
-    const { code, tx } = await chain.refused(owner, id, day);
+    await after(chain, "AidUnknown", () => chain.careful.outcomes(id));
+    const { code, tx } = await untilClear(chain, () => chain.refused(second, id, day));
     t.landed("rob", "the refusal", tx);
     t.set({ refused: code });
   }
@@ -113,18 +112,24 @@ export async function rob(
     const day = await t.step("accounts", async () => {
       const [free] = await Promise.all([
         freeDay(chain),
-        ...[owner, thief].map((kp) => chain.fund(kp.publicKey())),
+        ...[first, second, thief].map((kp) => chain.fund(kp.publicKey())),
       ]);
-      t.set({ day: free, owner: owner.publicKey(), thief: thief.publicKey() });
+      t.set({
+        day: free,
+        owners: [first.publicKey(), second.publicKey()],
+        thief: thief.publicKey(),
+      });
       return free;
     });
 
-    // The thief signs with another account, so the lie needn't wait for the owner's transactions.
-    const [[first, second]] = await Promise.all([
-      t.step("open", async () => [
-        await fill(chain.oracle, "the first contract", day),
-        await fill(chain.witness, "the second", day),
-      ]),
+    // Everybody has an account of their own, so nobody waits for somebody else's transaction.
+    const [[money, kept]] = await Promise.all([
+      t.step("open", () =>
+        Promise.all([
+          fill(chain.trusting, first, "the first contract", day),
+          fill(chain.careful, second, "the second", day),
+        ]),
+      ),
       t.step("lie", async () => {
         const lie = await unlessDone(
           chain,
@@ -136,7 +141,7 @@ export async function rob(
     ]);
 
     await t.step("rob", async () => {
-      await Promise.all([empty(first!), ask(second!, day)]);
+      await Promise.all([empty(chain.trusting, money), ask(kept, day)]);
       t.set({ seconds: Math.round((Date.now() - began) / 1000) });
     });
   } catch (e) {

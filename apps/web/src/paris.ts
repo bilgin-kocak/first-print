@@ -19,7 +19,7 @@ function number(label: ParisLabel) {
   const doc = documents.entries.find((e) => e.period === EVENING && e.label === label)!;
   return { ...doc, label, value: BigInt(doc.value) };
 }
-/** The highest that the airport reported, and the highest in the checked record. */
+/** The highest that the airport reported, and the highest in the official record. */
 export const REPORTED = number("REPORTS");
 export const RECORDED = number("RECORD");
 

@@ -2,7 +2,7 @@
  * The visitor robs a contract with the oracle's own keys, and fails at one that wants GitHub's
  * signature as well. It happens on a copy of the oracle whose keys are published.
  */
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { REPO_URL, explorer } from "../config";
 import { openOracle, type Deployment, type OpenOracle } from "../data";
 import { xlm } from "../format";
@@ -11,7 +11,7 @@ import { heistChain, type HeistChain } from "../heist-chain";
 import { celsius } from "../paris";
 import { finished } from "../run";
 import { Join } from "./Join";
-import { RunEnd, RunSteps } from "./RunSteps";
+import { RunStatus, RunSteps, follow } from "./RunSteps";
 import { Button, Ext, Section, Stamp } from "./ui";
 
 const money = `${xlm(LOOT)}\u00a0XLM`;
@@ -27,11 +27,11 @@ const PROOF = [
   },
   {
     title: "The official file",
-    text: "That code downloads the file from the official source and reads the number in it.",
+    text: "That code gets the file from the agency or a public archive and reads the number in it. Our own copy counts only if it has the hash that Commerce posted.",
   },
   {
     title: "GitHub’s signature",
-    text: "GitHub signs which code ran, for which account, and what it read. Nobody else has that key.",
+    text: "GitHub signs which code ran, for which account, and a hash of what that code found. We don’t have GitHub’s keys.",
   },
   {
     title: "A check on Stellar",
@@ -44,12 +44,15 @@ function Vault({
   name,
   say,
   is,
-  code,
+  why,
+  children,
 }: {
   name: string;
   say: string;
   is: "full" | "robbed" | "kept";
-  code?: string;
+  why?: string;
+  /** Where to look it up. */
+  children: ReactNode;
 }) {
   return (
     <li className={`vault is-${is}`}>
@@ -68,8 +71,9 @@ function Vault({
         ) : (
           <Stamp is="VOID">{money} inside</Stamp>
         )}
-        {code && <code>{code}</code>}
+        {why && <span>{why}</span>}
       </p>
+      <p className="links">{children}</p>
     </li>
   );
 }
@@ -86,21 +90,25 @@ export function Keys({
 }) {
   const [degrees, setDegrees] = useState(START);
   const [run, setRun] = useState<HeistRun>();
-  if (!deployment?.contracts.aid || !open) return null;
+  const action = useRef<HTMLParagraphElement>(null);
+  const vaults = useRef<HTMLUListElement>(null);
+  const { aid, witness } = deployment?.contracts ?? {};
+  if (!deployment || !aid || !open) return null;
   const tenths = BigInt(degrees * 10);
   const busy = run !== undefined && !finished(run);
-  const { contracts } = deployment;
   const ex = explorer(deployment);
-  const [path, commit] = contracts.witness?.workflow.split("@") ?? [];
+  const [path, commit] = witness?.workflow.split("@") ?? [];
   const file = path?.split("/").slice(2).join("/");
+  const sameCode = open.witnessCode && open.witnessCode === deployment.wasm?.witness?.sha256;
 
   function go() {
     setRun(newHeist(tenths));
+    follow(action.current, vaults.current);
     void rob(chainFor(deployment!, open!), tenths, setRun);
   }
   const titles: Record<HeistStep, string> = {
-    accounts: "Make an owner and a thief",
-    open: `The owner puts ${money} into each contract`,
+    accounts: "Make two owners and a thief",
+    open: `Each owner puts ${money} into a contract`,
     lie: `Sign ${celsius(tenths)} with ${open.threshold} of the published keys`,
     rob: "Ask both contracts to pay",
   };
@@ -113,17 +121,18 @@ export function Keys({
       say={
         <>
           Three keys sign every number on our oracle, any two are enough, and one person holds them
-          all. So here is a copy of the oracle whose keys everybody has. Make up a temperature, sign
-          it, and rob a contract that believes it.
+          all. So here is a copy of the oracle, and everybody has its three keys. Make up a
+          temperature, sign it, and rob a contract that believes it.
         </>
       }
     >
       <div className="heist">
         <div className="heist-ask">
-          <label className="heist-claim">
-            <span>Say that Paris reached</span>
-            <output>{celsius(tenths)}</output>
+          <div className="heist-claim">
+            <label htmlFor="heist-degrees">Say that Paris reached</label>
+            <output htmlFor="heist-degrees">{celsius(tenths)}</output>
             <input
+              id="heist-degrees"
               type="range"
               min={Number(TRIGGER) / 10}
               max={Number(HOTTEST) / 10}
@@ -137,56 +146,77 @@ export function Keys({
                 setDegrees(Number(e.target.value));
               }}
             />
-          </label>
+          </div>
           <p>
-            No thermometer says so. Both contracts pay if it was {celsius(TRIGGER)} or more on a
-            past day that your browser picks.
+            No thermometer says so. Two contracts with the same code pay if it was{" "}
+            {celsius(TRIGGER)} or more on a past day that your browser picks. They only ask
+            different sources.
           </p>
-          <p>
+          <p className="heist-go" ref={action}>
             <Button off={busy} onClick={go}>
               {busy ? "Robbing…" : run ? "Rob them again" : "Rob both contracts"}
             </Button>
           </p>
-          <p className="heist-note">
-            On testnet, with test money and without a wallet. The keys of this copy are public on
-            purpose. The live oracle’s are not.
-          </p>
+          <RunStatus
+            run={run}
+            titles={titles}
+            result={
+              run?.seconds !== undefined && (
+                <p>
+                  <strong>
+                    You emptied the first contract with a number that nobody measured. It took{" "}
+                    {run.seconds} seconds.
+                  </strong>{" "}
+                  The second one still has its {money}: GitHub never signed {celsius(run.tenths)},
+                  and no key of ours can do it instead.
+                </p>
+              )
+            }
+          >
+            <p>
+              On testnet, with test money and without a wallet. These three keys are public on
+              purpose. The live oracle’s are not.
+            </p>
+          </RunStatus>
         </div>
-        <ul className="vaults" aria-label="The two contracts">
+        <ul className="vaults" aria-label="The two contracts" ref={vaults}>
           <Vault
             name="Believes our keys"
-            say="It asks the oracle, which takes any number that two of the keys have signed."
+            say="It asks the oracle: did two of our keys sign this number?"
             is={run?.robbed ? "robbed" : "full"}
-          />
+          >
+            <Ext href={ex.contract(open.aid)}>This contract</Ext>
+            <Ext href={ex.contract(open.oracle)}>The oracle it asks</Ext>
+          </Vault>
           <Vault
             name="Wants GitHub’s signature too"
-            say="It asks the witness, a contract that passes a number on only if GitHub signed that our code read it in the official file."
+            say="It asks the witness: did GitHub sign that our code read this number in the official file?"
             is={run?.refused ? "kept" : "full"}
-            code={run?.refused}
-          />
+            why={run?.refused && `GitHub never signed ${celsius(run.tenths)}`}
+          >
+            <Ext href={ex.contract(aid.id)}>This contract</Ext>
+            <Ext href={ex.contract(open.witness)}>The witness it asks</Ext>
+          </Vault>
         </ul>
         <div className="heist-run">
           <RunSteps
             steps={(run ?? newHeist(tenths)).steps}
             titles={titles}
+            notes={{
+              rob: run?.refused && (
+                <>
+                  The second one’s error is <code>{run.refused}</code>: the witness has no such
+                  number.
+                </>
+              ),
+            }}
             accounts={[
-              ["the owner", run?.owner],
+              ["the first owner", run?.owners?.[0]],
+              ["the second owner", run?.owners?.[1]],
               ["the thief", run?.thief],
             ]}
             ex={ex}
           />
-          <RunEnd run={run}>
-            {run?.seconds !== undefined && (
-              <p>
-                <strong>
-                  You emptied the first contract with a number that nobody measured. It took{" "}
-                  {run.seconds} seconds.
-                </strong>{" "}
-                The second one still has its {money}: GitHub never signed {celsius(run.tenths)}, and
-                no key of ours can do it instead.
-              </p>
-            )}
-          </RunEnd>
         </div>
       </div>
 
@@ -201,17 +231,19 @@ export function Keys({
       </ol>
       <div className="proof-end">
         <p>
-          <strong>Our keys can still hold a number back or cancel it.</strong> Then the money goes
-          back to where it came from. They can’t bend a number.
+          <strong>Our keys can still hold a number back, or cancel it.</strong> A market then
+          refunds both sides. A contract like the two above gives the money back to whoever put it
+          in, so the one who waited for it gets nothing. What our keys can’t do is bend the number.
         </p>
         <p>
-          <strong>You trust GitHub and the public code instead of us.</strong> The live oracle has
-          the same witness beside it, and any contract can ask that one.
+          <strong>
+            You trust GitHub, our public code and the websites it reads, instead of our keys.
+          </strong>{" "}
+          The live oracle has a witness {sameCode && "with the same code "}beside it, and any
+          contract can ask that one.
         </p>
         <p className="links">
-          <Ext href={contracts.witness && ex.contract(contracts.witness.id)}>
-            The witness contract
-          </Ext>
+          <Ext href={witness && ex.contract(witness.id)}>The live oracle’s witness</Ext>
           {commit && <Ext href={`${REPO_URL}/blob/${commit}/${file}`}>What GitHub runs</Ext>}
           <Ext href={`${REPO_URL}/actions/workflows/confirm.yml`}>Its latest runs</Ext>
           <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>What you still have to trust</Ext>

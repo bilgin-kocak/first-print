@@ -32,7 +32,14 @@ describe("build-time data", () => {
     const open: OpenOracle = openOracle()!;
     expect(open.oracle).toMatch(/^C[A-Z2-7]{55}$/);
     expect(open.witness).toMatch(/^C[A-Z2-7]{55}$/);
+    expect(open.aid).toMatch(/^C[A-Z2-7]{55}$/);
     expect(open.threshold).toBe(2);
     expect(openOracle({})).toBeUndefined();
+  });
+
+  it("has the same witness code and the same aid contract beside the live oracle", () => {
+    const [live] = loadDeployments();
+    expect(openOracle()!.witnessCode).toBe(live!.wasm!.witness!.sha256);
+    expect(openOracle()!.aid).not.toBe(live!.contracts.aid!.id);
   });
 });

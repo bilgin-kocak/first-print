@@ -2,7 +2,7 @@
  * What the page opens with: one question about one day, the two official numbers that answer it
  * differently, and a contract that pays on both.
  */
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type Ref } from "react";
 import { aidChain, type AidChain } from "../aid-chain";
 import { STAKE, newBetRun, runBothWays, type BetRun, type BetStep } from "../both-ways";
 import { explorer } from "../config";
@@ -11,7 +11,7 @@ import { day, xlm } from "../format";
 import { EVENING_DAY, LINE, RECORDED, REPORTED, celsius, type ParisLabel } from "../paris";
 import { finished } from "../run";
 import { Evening } from "./Evening";
-import { RunEnd, RunSteps } from "./RunSteps";
+import { RunStatus, RunSteps, follow } from "./RunSteps";
 import { Button, Ext, Stamp } from "./ui";
 import { Watch } from "./Watch";
 
@@ -23,8 +23,12 @@ const TITLES: Record<BetStep, string> = {
 
 /** The two numbers, by the version that a contract names. */
 const SIDES: Record<ParisLabel, { doc: typeof REPORTED; by: string; file: string }> = {
-  REPORTS: { doc: REPORTED, by: "By the airport’s reports", file: "The 48 reports" },
-  RECORD: { doc: RECORDED, by: "By the checked record", file: "Météo-France’s file" },
+  REPORTS: {
+    doc: REPORTED,
+    by: "By the airport’s reports",
+    file: "The 48 reports (their times are in UTC)",
+  },
+  RECORD: { doc: RECORDED, by: "By the official record", file: "Météo-France’s file" },
 };
 
 const money = `${xlm(STAKE)}\u00a0XLM`;
@@ -33,7 +37,7 @@ const money = `${xlm(STAKE)}\u00a0XLM`;
 export function betResult({ decided, seconds }: BetRun): string | undefined {
   if (!decided || seconds === undefined) return undefined;
   const got = (label: ParisLabel) => (decided[label] === "Paid" ? money : "nothing");
-  return `Same day, same question: the bettor got ${got("REPORTS")} on the airport’s reports and ${got("RECORD")} on the checked record, ${seconds} seconds after your click.`;
+  return `Same day, same question: the bettor got ${got("REPORTS")} on the airport’s reports and ${got("RECORD")} on the official record, ${seconds} seconds after your click.`;
 }
 
 /** What the money does if a contract names this version: as the rule has it, then as it went. */
@@ -61,14 +65,18 @@ function Side({ label, run }: { label: ParisLabel; run?: BetRun }) {
 export function ParisBet({
   deployment,
   chainFor = aidChain,
+  start,
   children,
 }: {
   deployment?: Deployment;
   /** Tests pass a contract in memory. */
   chainFor?: (d: Deployment) => AidChain;
+  /** Its button, for the one in the header. */
+  start?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }) {
   const [run, setRun] = useState<BetRun>();
+  const actions = useRef<HTMLParagraphElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const busy = run !== undefined && !finished(run);
   const result = run && betResult(run);
@@ -77,7 +85,7 @@ export function ParisBet({
 
   function settle() {
     setRun(newBetRun());
-    stage.current?.scrollIntoView({ block: "nearest" });
+    follow(actions.current, stage.current);
     void runBothWays(chainFor(deployment!), source!, setRun);
   }
 
@@ -85,24 +93,27 @@ export function ParisBet({
     <div className="demo bet" id="bet">
       <div className="demo-ask">
         {children}
-        <p className="actions">
-          <span className="actions-main">
-            {source && (
-              <Button off={busy} onClick={settle}>
-                {busy ? "Settling…" : run ? "Settle it again" : "Settle this bet both ways"}
-              </Button>
-            )}
-            <Watch quiet />
-          </span>
-          <span className="actions-note">
-            Runs on Stellar testnet with test money. You don’t need a wallet.
-          </span>
+        <p className="actions" ref={actions}>
+          {source && (
+            <Button off={busy} onClick={settle} ref={start}>
+              {busy ? "Settling…" : run ? "Settle it again" : "Settle this bet both ways"}
+            </Button>
+          )}
+          <Watch quiet />
         </p>
-        <p className="demo-trust">
-          Neither service posts a hash of its files, so both numbers are attested-only. The contract
-          still doesn’t take our word for them: GitHub had to sign that our public code read them in
-          those files. <a href="#keys">Try to rob it</a>
-        </p>
+        <RunStatus
+          run={run}
+          titles={TITLES}
+          result={
+            result && (
+              <p>
+                <strong>{result}</strong> What the record didn’t pay went back to the house.
+              </p>
+            )
+          }
+        >
+          <p>Runs on Stellar testnet with test money. You don’t need a wallet.</p>
+        </RunStatus>
       </div>
 
       <div className="demo-stage" ref={stage}>
@@ -110,7 +121,7 @@ export function ParisBet({
           Did Paris reach {celsius(LINE)} on {day(EVENING_DAY)}?
         </h2>
         <Evening />
-        <ul className="ways" aria-label="One question, two official answers">
+        <ul className="ways" aria-label="One question, two answers">
           {PARIS.labels.map((label) => (
             <Side key={label} label={label} run={run} />
           ))}
@@ -124,14 +135,13 @@ export function ParisBet({
           ]}
           ex={explorer(deployment)}
         />
-        <RunEnd run={run}>
-          {result && (
-            <p>
-              <strong>{result}</strong> What the record didn’t pay went back to the house.
-            </p>
-          )}
-        </RunEnd>
       </div>
+
+      <p className="demo-trust">
+        Nobody posts a hash of these files on Stellar, so our keys vouch for both numbers: they are
+        attested-only. The contract wants more than that: <a href="#signed">GitHub’s signature</a>{" "}
+        that our public code read them in the files. <a href="#keys">Try to rob it</a>
+      </p>
     </div>
   );
 }

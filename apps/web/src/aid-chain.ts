@@ -49,9 +49,8 @@ const START = 20_000_000n;
 /** The most to pay for one USDC, in XLM. In December 2026 it cost 0.73 on testnet. */
 const MOST = 10n;
 
-/** The aid contract of `d`. */
-export function aidChain(d: Deployment): AidChain {
-  const contractId = idOf(d, "aid");
+/** The aid contract of `d`, or another one on its network. */
+export function aidChain(d: Deployment, contractId = idOf(d, "aid")): AidChain {
   const net = netOf(d);
   const usdc = new Asset(TEST_USDC.code, TEST_USDC.issuer);
   const tokens = { USDC: usdc.contractId(net.passphrase), XLM: nativeSac(net) };

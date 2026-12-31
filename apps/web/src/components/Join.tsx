@@ -78,9 +78,8 @@ export function Join({
         <h3>Don’t trust our account? Use yours.</h3>
         <p>
           Name a public repository of your own. GitHub opens with a nine-line file filled in. Once
-          you commit it, GitHub reads all our numbers again in the official files, signs what it
-          found for your account, and does it again every day. It takes no key, no wallet and no
-          copy of our code.
+          you commit it, GitHub reads our numbers again, signs the result for your account, and
+          looks for new ones every day. It takes no key, no wallet and no copy of our code.
         </p>
         <form onSubmit={open}>
           <label htmlFor="join-repository">Your repository on GitHub</label>

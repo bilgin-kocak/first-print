@@ -26,7 +26,7 @@ import { askLink } from "../links";
 import { finished } from "../run";
 import { newAidRun, runAid, type AidRun, type AidStep } from "../send-aid";
 import { Prints, type Print as Side } from "./Prints";
-import { RunEnd, RunSteps } from "./RunSteps";
+import { RunStatus, RunSteps, follow } from "./RunSteps";
 import { Button, Ext, Segments, Stamp } from "./ui";
 import { Watch } from "./Watch";
 
@@ -175,6 +175,7 @@ export function StormAid({
   const [picked, setPicked] = useState<Storm>();
   const [plan, setPlan] = useState<Plan>("both");
   const [run, setRun] = useState<AidRun>();
+  const actions = useRef<HTMLParagraphElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const storm = picked ?? all[0];
   if (!deployment || !storm)
@@ -197,7 +198,7 @@ export function StormAid({
   }
   function send() {
     setRun(newAidRun(ask));
-    stage.current?.scrollIntoView({ block: "nearest" });
+    follow(actions.current, stage.current);
     void runAid(chainFor(deployment!), ask, setRun);
   }
 
@@ -230,23 +231,30 @@ export function StormAid({
           </div>
         </div>
         <p className="aid-rule">{RULES[plan]}</p>
-        <p className="actions">
-          <span className="actions-main">
-            {deployment.contracts.aid && (
-              <Button off={busy} onClick={send}>
-                {busy ? "Sending…" : run ? "Send it again" : "Send storm aid on testnet"}
-              </Button>
-            )}
-            <Watch quiet />
-          </span>
-          <span className="actions-note">
-            Runs on Stellar testnet with test money. You don’t need a wallet.
-          </span>
+        <p className="actions" ref={actions}>
+          {deployment.contracts.aid && (
+            <Button off={busy} onClick={send}>
+              {busy ? "Sending…" : run ? "Send it again" : "Send storm aid on testnet"}
+            </Button>
+          )}
+          <Watch quiet />
         </p>
-        <p className="demo-trust">
-          The hurricane center posts no hash of its documents, so our own keys vouch for these two
-          numbers: they are attested-only. <a href="#attack">Try to cheat the oracle</a>
-        </p>
+        <RunStatus
+          run={run}
+          titles={TITLES}
+          result={
+            result && (
+              <p>
+                <strong>{result}</strong>
+                {run.fee !== undefined && (
+                  <> The payment cost {(Number(run.fee) / 1e7).toFixed(3)} XLM in network fees.</>
+                )}
+              </p>
+            )
+          }
+        >
+          <p>Runs on Stellar testnet with test money. You don’t need a wallet.</p>
+        </RunStatus>
       </div>
 
       <div className="demo-stage" ref={stage}>
@@ -258,17 +266,12 @@ export function StormAid({
           accounts={[["the fund", run?.fund]]}
           ex={explorer(deployment)}
         />
-        <RunEnd run={run}>
-          {result && (
-            <p>
-              <strong>{result}</strong>
-              {run.fee !== undefined && (
-                <> The payment cost {(Number(run.fee) / 1e7).toFixed(3)} XLM in network fees.</>
-              )}
-            </p>
-          )}
-        </RunEnd>
       </div>
+
+      <p className="demo-trust">
+        The hurricane center posts no hash of its documents on Stellar, so our own keys vouch for
+        these two numbers: they are attested-only. <a href="#attack">Try to cheat the oracle</a>
+      </p>
     </div>
   );
 }

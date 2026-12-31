@@ -6,7 +6,8 @@ import { ContractCallError, FriendbotError } from "@first-print/chain/tx";
 import { Keys } from "../src/components/Keys";
 import type { OpenOracle } from "../src/data";
 import { HOTTEST, LOOT, TRIGGER, newHeist, rob, someDay } from "../src/heist";
-import type { HeistChain } from "../src/heist-chain";
+import type { HeistChain, Vault } from "../src/heist-chain";
+import { LOST_TRIES } from "../src/run";
 import { deploymentOf } from "./builders";
 import { later, losing } from "./helpers";
 
@@ -20,17 +21,50 @@ afterEach(() => {
 
 const unlocked = (tag: Outcome["tag"]): Outcome[] => [{ tag, values: undefined }];
 
+/** One of the contracts with money, which asks `asks` and gets the answer `says`. */
+function fakeVault(
+  id: string,
+  asks: string,
+  calls: string[],
+  says: (day: number) => bigint | undefined,
+) {
+  const aids: Array<{ terms: Terms; outcomes: Outcome[] }> = [];
+  const vault: Vault = {
+    id,
+    asks,
+    open: async (kp, terms) => {
+      expect(kp.publicKey()).toBe(terms.fund);
+      calls.push(`${id} opens`);
+      aids.push({ terms, outcomes: unlocked("Waiting") });
+      return { id: BigInt(aids.length - 1), tx: `t-open-${id}` };
+    },
+    pay: async (kp, n) => {
+      const aid = aids[Number(n)]!;
+      if (aid.outcomes[0]!.tag !== "Waiting") throw new ContractCallError("pay", "NothingLeft");
+      const said = says(aid.terms.period);
+      if (said === undefined) throw new ContractCallError("pay", "NotFinalYet");
+      expect(aid.terms.people).toEqual([kp.publicKey()]);
+      calls.push(`${id} pays`);
+      aid.outcomes = unlocked(said >= aid.terms.parts[0]!.threshold ? "Paid" : "Returned");
+      return { outcomes: aid.outcomes, tx: "t-pay" };
+    },
+    outcomes: async (n) => aids[Number(n)]!.outcomes,
+  };
+  return { vault, aids };
+}
+
 /**
- * The oracle, the witness and the contracts that ask them, in memory. The witness has nothing from
- * GitHub for a number that somebody made up.
+ * The oracle, the witness and the two contracts that ask them, in memory. The witness has nothing
+ * from GitHub for a number that somebody made up.
  */
 function fakeChain(over: (c: HeistChain) => Partial<HeistChain> = () => ({})) {
   const calls: string[] = [];
   const oracle = new Map<number, bigint>();
-  const aids: Array<{ terms: Terms; outcomes: Outcome[] }> = [];
+  const trusting = fakeVault("CTRUSTING", "COPEN", calls, (day) => oracle.get(day));
+  const careful = fakeVault("CCAREFUL", "CWITNESS", calls, () => undefined);
   const chain: HeistChain = {
-    oracle: "COPEN",
-    witness: "CWITNESS",
+    trusting: trusting.vault,
+    careful: careful.vault,
     token: "CXLM",
     ledgerTime: async () => 1_000,
     fund: async () => void calls.push("fund"),
@@ -40,32 +74,15 @@ function fakeChain(over: (c: HeistChain) => Partial<HeistChain> = () => ({})) {
       oracle.set(day, tenths);
       return `t-lie-${kp.publicKey()}`;
     },
-    open: async (kp, terms) => {
-      expect(kp.publicKey()).toBe(terms.fund);
-      calls.push(`open ${terms.oracle}`);
-      aids.push({ terms, outcomes: unlocked("Waiting") });
-      return { id: BigInt(aids.length - 1), tx: `t-open-${aids.length}` };
-    },
-    pay: async (kp, id) => {
-      const aid = aids[Number(id)]!;
-      if (aid.outcomes[0]!.tag !== "Waiting") throw new ContractCallError("pay", "NothingLeft");
-      const said = aid.terms.oracle === "COPEN" ? oracle.get(aid.terms.period) : undefined;
-      if (said === undefined) throw new ContractCallError("pay", "NotFinalYet");
-      expect(aid.terms.people).toEqual([kp.publicKey()]);
-      calls.push(`pay ${id}`);
-      aid.outcomes = unlocked(said >= aid.terms.parts[0]!.threshold ? "Paid" : "Returned");
-      return { outcomes: aid.outcomes, tx: "t-pay" };
-    },
-    outcomes: async (id) => aids[Number(id)]!.outcomes,
-    refused: async (_kp, id, day) => {
-      expect(aids[Number(id)]!.terms).toMatchObject({ oracle: "CWITNESS", period: day });
-      calls.push(`refused ${id}`);
+    refused: async (kp, id, day) => {
+      expect(careful.aids[Number(id)]!.terms).toMatchObject({ fund: kp.publicKey(), period: day });
+      calls.push("CCAREFUL refuses");
       return { code: "NotFinalYet", tx: "t-refused" };
     },
     sleep: async () => {},
   };
   Object.assign(chain, over({ ...chain }));
-  return { chain, calls, aids, oracle };
+  return { chain, calls, aids: [trusting.aids, careful.aids].map((a) => () => a[0]!), oracle };
 }
 const play = async (over?: (c: HeistChain) => Partial<HeistChain>) => {
   const f = fakeChain(over);
@@ -83,14 +100,13 @@ describe("rob", () => {
     const { run, calls, aids, oracle } = await play();
     expect(run.error).toBeUndefined();
     expect(run).toMatchObject({ tenths: 600n, robbed: true, refused: "NotFinalYet" });
-    expect(calls.slice(0, 2)).toEqual(["fund", "fund"]);
-    expect([...calls].sort()).toEqual(
-      ["fund", "fund", "lie 600", "open COPEN", "open CWITNESS", "pay 0", "refused 1"].sort(),
-    );
+    expect(calls.slice(0, 3)).toEqual(["fund", "fund", "fund"]);
+    expect(calls.slice(3, 6).sort()).toEqual(["CCAREFUL opens", "CTRUSTING opens", "lie 600"]);
+    expect(calls.slice(6).sort()).toEqual(["CCAREFUL refuses", "CTRUSTING pays"]);
     expect(oracle).toEqual(new Map([[run.day!, 600n]]));
-    // The two contracts have the same terms, apart from whom they ask.
-    const [believes, asks] = aids.map((a) => a.terms);
-    expect({ ...asks!, oracle: "" }).toEqual({ ...believes!, oracle: "" });
+    // The two contracts have the same terms, apart from whom they ask and whose money it is.
+    const [believes, asks] = aids.map((a) => a().terms);
+    expect(asks).toEqual({ ...believes!, oracle: "CWITNESS", fund: run.owners![1] });
     expect(believes).toMatchObject({
       oracle: "COPEN",
       series: "PAR_HIGH_TEMP_C",
@@ -98,11 +114,11 @@ describe("rob", () => {
       scale: 1,
       parts: [{ on: [{ tag: "Label", values: ["REPORTS"] }], threshold: TRIGGER, amount: LOOT }],
       people: [run.thief],
-      fund: run.owner,
+      fund: run.owners![0],
       token: "CXLM",
       fallback_at: 4_600n,
     });
-    expect(aids.map((a) => a.outcomes[0]!.tag)).toEqual(["Paid", "Waiting"]);
+    expect(aids.map((a) => a().outcomes[0]!.tag)).toEqual(["Paid", "Waiting"]);
     expect(run.steps.map((s) => [s.state, s.txs.map((t) => t.label).sort()])).toEqual([
       ["done", []],
       ["done", ["the first contract", "the second"]],
@@ -111,9 +127,10 @@ describe("rob", () => {
     ]);
   });
 
-  it("lets the thief's own account sign the number, not the owner's", async () => {
+  it("gives everybody an account of their own, so that nobody waits for another", async () => {
     const { run } = await play();
     expect(run.steps[2]!.txs[0]!.hash).toBe(`t-lie-${run.thief!}`);
+    expect(new Set([...run.owners!, run.thief]).size).toBe(3);
   });
 
   it("picks another day if somebody has made one up already", async () => {
@@ -132,23 +149,47 @@ describe("rob", () => {
   });
 
   it("does nothing twice when an answer gets lost", async () => {
-    const { run, calls } = await play((c) => ({ lie: losing(c.lie), pay: losing(c.pay) }));
+    const { run, calls } = await play((c) => ({
+      lie: losing(c.lie),
+      trusting: { ...c.trusting, pay: losing(c.trusting.pay) },
+    }));
     expect(run.error).toBeUndefined();
     expect(run).toMatchObject({ robbed: true, refused: "NotFinalYet" });
-    expect(calls.filter((c) => /^(lie|pay)/.test(c)).sort()).toEqual(["lie 600", "pay 0"]);
+    expect(calls.filter((c) => /lie|pays/.test(c))).toEqual(["lie 600", "CTRUSTING pays"]);
     expect(run.steps.map((s) => s.txs.length)).toEqual([0, 2, 0, 1]);
   });
 
   it("waits until the number is final, and for a node that is behind", async () => {
-    const { run } = await play((c) => ({
-      pay: later(
-        new ContractCallError("pay", "AidUnknown"),
-        later(new ContractCallError("pay", "NotFinalYet"), c.pay),
-      ),
-      outcomes: later(new ContractCallError("aid", "AidUnknown"), c.outcomes),
+    const { run } = await play(({ trusting, careful }) => ({
+      trusting: {
+        ...trusting,
+        pay: later(
+          new ContractCallError("pay", "AidUnknown"),
+          later(new ContractCallError("pay", "NotFinalYet"), trusting.pay),
+        ),
+      },
+      careful: {
+        ...careful,
+        outcomes: later(new ContractCallError("aid", "AidUnknown"), careful.outcomes),
+      },
     }));
     expect(run.error).toBeUndefined();
     expect(run).toMatchObject({ robbed: true, refused: "NotFinalYet" });
+  });
+
+  it("asks for the refusal again if the network gave no clear answer", async () => {
+    const behind = new Error("pay: transaction t failed with #3, the simulation with #2");
+    const { run, calls } = await play((c) => ({
+      refused: later(behind, later(behind, c.refused)),
+    }));
+    expect(run.error).toBeUndefined();
+    expect(run.refused).toBe("NotFinalYet");
+    expect(calls.filter((c) => /refuses/.test(c))).toHaveLength(1);
+
+    const never = vi.fn(() => Promise.reject(behind));
+    const { run: stopped } = await play(() => ({ refused: never }));
+    expect(stopped.error).toBe("the network gave no clear answer");
+    expect(never).toHaveBeenCalledTimes(LOST_TRIES);
   });
 
   it("says what stopped it, and claims nothing that didn't happen", async () => {
@@ -167,11 +208,18 @@ describe("rob", () => {
 });
 
 describe("Keys", () => {
-  const open: OpenOracle = { oracle: "COPEN", witness: "CWITNESS", threshold: 2 };
+  const open: OpenOracle = {
+    oracle: "COPEN",
+    witness: "CWITNESS",
+    threshold: 2,
+    aid: "CTRUSTING",
+    witnessCode: "4a42",
+  };
   const commit = "4ed1b2388259f84c4d16c7a04fe3c061b281fff5";
   const deployment = deploymentOf({
+    wasm: { witness: { sha256: "4a42", upload_tx: "u" } },
     contracts: {
-      aid: { id: "CAID", deploy_tx: "d" },
+      aid: { id: "CCAREFUL", deploy_tx: "d" },
       witness: {
         id: "CLIVEWITNESS",
         deploy_tx: "w",
@@ -193,17 +241,27 @@ describe("Keys", () => {
       "Don’t trust us? Take our keys.",
     );
     expect(texts("output")).toEqual(["60 °C"]);
+    expect(screen.getByRole("slider", { name: "Say that Paris reached" })).toBeTruthy();
     expect(texts(".vault .stamp")).toEqual(["100 XLM inside", "100 XLM inside"]);
-    expect(texts(".heist-note")[0]).toContain(
-      "The keys of this copy are public on purpose. The live oracle’s are not.",
+    expect(texts(".run-status")[0]).toContain(
+      "These three keys are public on purpose. The live oracle’s are not.",
     );
     expect(texts(".run-steps li")[2]).toContain("Sign 60 °C with 2 of the published keys");
     expect(screen.getByRole("link", { name: "What GitHub runs" }).getAttribute("href")).toBe(
       `https://github.com/bilgin-kocak/first-print/blob/${commit}/.github/workflows/witness.yml`,
     );
     expect(
-      screen.getByRole("link", { name: "The witness contract" }).getAttribute("href"),
+      screen.getByRole("link", { name: "The live oracle’s witness" }).getAttribute("href"),
     ).toContain("CLIVEWITNESS");
+    expect(texts(".proof-end")[0]).toContain("The live oracle has a witness with the same code");
+  });
+
+  it("names both contracts, and the oracle and the witness that they ask", () => {
+    show();
+    const hrefs = [...document.querySelectorAll(".vault a")].map((a) =>
+      a.getAttribute("href")!.split("/").at(-1),
+    );
+    expect(hrefs).toEqual(["CTRUSTING", "COPEN", "CCAREFUL", "CWITNESS"]);
   });
 
   it("offers only temperatures that make both contracts pay", () => {
@@ -222,10 +280,13 @@ describe("Keys", () => {
     fireEvent.change(slider(), { target: { value: "50" } });
     expect(texts("output")).toEqual(["87 °C"]);
 
-    await waitFor(() => expect(texts(".demo-result")[0]).toContain("You emptied the first"));
-    expect(texts(".demo-result")[0]).toContain("GitHub never signed 87 °C");
+    await waitFor(() => expect(texts(".run-status")[0]).toContain("You emptied the first"));
+    expect(texts(".run-status")[0]).toContain("GitHub never signed 87 °C");
     expect(texts(".vault .stamp")).toEqual(["Empty", "Still 100 XLM"]);
-    expect(texts(".vault code")).toEqual(["NotFinalYet"]);
+    expect(texts(".vault-is")[1]).toContain("GitHub never signed 87 °C");
+    expect(texts(".run-note")).toEqual([
+      "The second one’s error is NotFinalYet: the witness has no such number.",
+    ]);
     expect(screen.getByRole("link", { name: "the refusal" }).getAttribute("href")).toContain(
       "t-refused",
     );
@@ -233,14 +294,14 @@ describe("Keys", () => {
     // Another number is another robbery.
     fireEvent.change(slider(), { target: { value: "70" } });
     expect(texts(".vault .stamp")).toEqual(["100 XLM inside", "100 XLM inside"]);
-    expect(texts(".demo-result")).toEqual([""]);
+    expect(texts(".run-status")[0]).toContain("On testnet, with test money");
   });
 
   it("says why a run stopped", async () => {
     show(() => ({ lie: async () => Promise.reject(new ContractCallError("propose", "Bad")) }));
     press("Rob both contracts");
     await waitFor(() =>
-      expect(texts(".demo-result")[0]).toContain("The run stopped: the contract answered Bad."),
+      expect(texts(".run-status")[0]).toContain("The run stopped: the contract answered Bad."),
     );
     expect(texts(".vault .stamp")).toEqual(["100 XLM inside", "100 XLM inside"]);
     expect(screen.getByRole("button", { name: "Rob them again" })).toBeTruthy();

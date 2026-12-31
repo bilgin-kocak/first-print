@@ -85,6 +85,21 @@ export async function after<T>(chain: Sleeper, early: string, call: () => Promis
 }
 
 /**
+ * Makes a call that changes nothing, once more whenever the network gives no clear answer. Of two
+ * nodes that are asked at the same time, one can be behind.
+ */
+export async function untilClear<T>(chain: Sleeper, call: () => Promise<T>): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await call();
+    } catch (e) {
+      if (!unclear(e) || i === LOST_TRIES) throw e;
+      await chain.sleep(2_000);
+    }
+  }
+}
+
+/**
  * Makes a call again if its answer got lost, but only while the contract shows that it isn't done.
  * Returns nothing if it is, also when somebody else has done it: then the contract refuses the call
  * with `already`. An account's transactions are numbered, so of two that are on their way at the

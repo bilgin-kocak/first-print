@@ -10,19 +10,63 @@ const MARKS = {
   failed: "failed",
 } as const satisfies Record<Step["state"], string>;
 
-/** How a run ended: `children` if it went well, or what stopped it. */
-export function RunEnd({ run, children }: { run?: Steps; children: ReactNode }) {
+function Now<Id extends string>({
+  run: { steps },
+  at,
+  titles,
+}: {
+  run: Steps<Id>;
+  at: number;
+  titles: Record<Id, string>;
+}) {
   return (
-    <div className="demo-result" role="status">
-      {children}
-      {run?.error && (
+    <p>
+      <Icon mark="running" /> Step {at + 1} of {steps.length}: {titles[steps[at]!.id]}
+    </p>
+  );
+}
+
+/**
+ * What a demo is doing, right under its button, where the visitor looks: `children` before the
+ * first run, then each step, and at the end the `result` or what stopped it.
+ */
+export function RunStatus<Id extends string>({
+  run,
+  titles,
+  result,
+  children,
+}: {
+  run?: Steps<Id>;
+  titles: Record<Id, string>;
+  /** Nothing until the run has one. */
+  result: ReactNode;
+  children: ReactNode;
+}) {
+  const at = run ? run.steps.findIndex((s) => s.state !== "done") : -1;
+  return (
+    <div className="run-status" role="status">
+      {run?.error ? (
         <p>
           <Icon mark="failed" /> The run stopped: {run.error}. Only test money was involved. You can
           start it again.
         </p>
+      ) : (
+        result || (run && at >= 0 ? <Now run={run} at={at} titles={titles} /> : children)
       )}
     </div>
   );
+}
+
+/**
+ * Moves the page so that a run can be watched. If the stage stands below the button, as on a phone,
+ * the button goes to the top, with its status and the stage under it. Otherwise the whole demo
+ * comes into view.
+ */
+export function follow(button: Element | null, stage: Element | null): void {
+  if (!button || !stage) return;
+  const below = stage.getBoundingClientRect().top >= button.getBoundingClientRect().bottom;
+  if (below) button.scrollIntoView({ block: "start" });
+  else stage.parentElement?.scrollIntoView({ block: "nearest" });
 }
 
 /** The steps of a run on testnet, each with links to its transactions. */

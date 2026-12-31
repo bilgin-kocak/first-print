@@ -57,8 +57,10 @@ describe("Hero", () => {
       ]),
     );
     // The police have a complaint. Nobody has been found to have done anything.
-    expect(container.textContent).toContain("a complaint went to the police");
-    expect(container.textContent).not.toMatch(/tamper|hack|manipulat|cheat/i);
+    expect(container.textContent).toContain(
+      "Polymarket paid on the jump, as its rules say, and a complaint about possible tampering went to the police.",
+    );
+    expect(container.textContent.match(/tamper|hack|manipulat|cheat/gi)).toEqual(["tamper"]);
   });
 
   it("still says what the page is for when the build has no deployment", () => {
@@ -73,10 +75,10 @@ describe("Hero", () => {
     expect(weather.polymarket.volume_usd).toBeGreaterThan(34_650_000);
     expect(weather.polymarket.volume_usd).toBeLessThan(34_750_000);
     expect(bet).toContain(
-      "$34.7 million was bet on daily temperatures on Polymarket from December 1 to 25, 2026.",
+      "$34.7 million is the volume that Polymarket shows on cities’ daily highs and lows, December 1 to 25, 2026.",
     );
     expect(reports).toBe(
-      "30 of 44 US jobs reports were corrected later in a way that changed an answer Kalshi had already paid. See when",
+      "30 of 44 US jobs reports were followed by an estimate that gives another answer than the one Kalshi had paid by its rules. See when",
     );
     expect([jobs.changed.reports, jobs.followed.reports]).toEqual([30, 44]);
     expect(screen.getByRole("link", { name: "See when" }).getAttribute("href")).toBe(
@@ -93,7 +95,7 @@ describe("Storms", () => {
   it("opens the second page with one storm's two official figures and the button that pays on them", () => {
     const { container } = render(<Storms deployment={aided} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Official numbers get corrected. Pay on the first, the final, or both.",
+      "More to try: aid, bets and cover on numbers that get corrected",
     );
     expect(texts(container, ".print-value")).toEqual(["920 mb", "932 mb"]);
     expect(screen.getByRole("button", { name: "Send storm aid on testnet" })).toBeTruthy();

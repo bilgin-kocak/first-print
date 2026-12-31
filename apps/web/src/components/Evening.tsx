@@ -16,7 +16,7 @@ const points = (from: number, to: number) =>
     .map((r, i) => `${from + i},${HIGH - r.degrees}`)
     .join(" ");
 
-/** The airport's temperature that day, one report every half hour, beside the checked record. */
+/** The airport's temperature that day, one report every half hour, beside the official record. */
 export function Evening() {
   const [picked, setPicked] = useState(JUMP);
   const shown = READINGS[picked]!;
@@ -30,7 +30,7 @@ export function Evening() {
   return (
     <figure className="evening">
       <figcaption>
-        <span>Temperature at Charles de Gaulle airport, a report every half hour</span>
+        <span>Charles de Gaulle airport, a report every half hour, Paris time</span>
         <strong>
           {shown.at} {shown.degrees}
           {"\u00a0"}°C
@@ -49,14 +49,14 @@ export function Evening() {
         ))}
         <span className="evening-line" style={{ bottom: up(degrees(LINE)) }}>
           <span>
-            The bet: {celsius(LINE)} <span className="evening-more">or more</span>
+            Our test bet: {celsius(LINE)} <span className="evening-more">or more</span>
           </span>
         </span>
         <span
           className="evening-line evening-record"
           style={{ bottom: up(degrees(RECORDED.value)) }}
         >
-          <span>Checked record: {celsius(RECORDED.value)}</span>
+          <span>Official record: {celsius(RECORDED.value)}</span>
         </span>
         <svg viewBox={`0 0 ${LAST} ${HIGH - LOW}`} preserveAspectRatio="none" aria-hidden="true">
           <polyline points={points(0, LAST)} />

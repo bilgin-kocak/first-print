@@ -3,11 +3,12 @@
 #keys .say p,
 .proof p,
 .proof-end p,
-.heist-note {
+.heist .run-status {
   color: var(--pale);
 }
 
-.proof-end strong {
+.proof-end strong,
+.heist .run-status strong {
   color: #fff;
 }
 
@@ -25,6 +26,9 @@
 
 .heist-claim {
   display: grid;
+}
+
+.heist-claim label {
   font-weight: 640;
 }
 
@@ -93,8 +97,8 @@
   background: #d6e0ee;
 }
 
-.heist-note {
-  font-size: 15px;
+.heist .run-status {
+  margin-top: 0;
 }
 
 .vaults {
@@ -107,7 +111,7 @@
 /* The dots and the marks below them stand level in both. */
 .vault {
   display: grid;
-  grid-row: span 4;
+  grid-row: span 5;
   grid-template-rows: subgrid;
   row-gap: 10px;
   padding: clamp(18px, 2vw, 28px);
@@ -115,9 +119,15 @@
   background: #18283f;
 }
 
-.vault > p:not(.vault-is) {
+.vault > p {
   color: var(--pale);
   font-size: 16px;
+}
+
+.vault > .links {
+  align-self: end;
+  color: #fff;
+  font-size: 15px;
 }
 
 /* A hundred of them, one for each XLM. */
@@ -147,7 +157,8 @@
 .vault-is {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  gap: 6px 14px;
+  align-content: start;
   align-items: center;
 }
 
@@ -159,10 +170,6 @@
   color: #fff;
 }
 
-.vault-is code {
-  color: var(--pale);
-}
-
 .heist-run {
   grid-column: 1 / -1;
   padding-top: 24px;
@@ -170,7 +177,7 @@
 }
 
 .heist-run .run-steps {
-  margin-block: 0 22px;
+  margin-block: 0;
 }
 
 .heist-run .run-steps li {
@@ -184,10 +191,6 @@
   flex-wrap: wrap;
   grid-column: 2;
   gap: 4px 14px;
-}
-
-.heist-run .demo-result {
-  max-width: 82ch;
 }
 
 /* What GitHub's signature stands for. */
@@ -243,6 +246,7 @@
 .join-in,
 .join-who {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
 }
@@ -331,14 +335,42 @@
   }
 }
 
+/* On a phone both contracts stay in sight under the button. */
 @media (max-width: 680px) {
-  .vaults,
   .proof,
   .proof-end {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .vaults {
+    gap: 10px;
+  }
+
+  .vault {
+    row-gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .vault h3 {
+    font-size: 17px;
+  }
+
+  .vault > p,
+  .vault > .links {
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+
+  .vault-is .stamp {
+    font-size: 14px;
+  }
+
   .coins {
-    grid-template-columns: repeat(25, minmax(0, 1fr));
+    gap: 2px;
+    margin-block: 2px;
+  }
+
+  .coins i {
+    border-width: 1px;
   }
 }
