@@ -15,11 +15,11 @@ import {
   sendRefused,
 } from "@first-print/chain/tx";
 import { nextPeriod, sha256, signMessage, utf8 } from "@first-print/core";
-import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
+import { Keypair, type contract } from "@stellar/stellar-sdk";
 import { idOf, netOf } from "./chain";
 import { claimToSign } from "./claims";
+import { readCall, type ContractCall } from "./contract-call";
 import { GDP, type Deployment } from "./data";
-import { getJson } from "./horizon";
 import { STAKE } from "./open-market";
 import { trouble } from "./trouble";
 
@@ -120,12 +120,7 @@ export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
       return v.input;
     },
     now: async () => BigInt(await ledgerTime(net)),
-    signatures: async (tx) => {
-      const { envelope_xdr } = await getJson<{ envelope_xdr: string }>(
-        `${net.horizonUrl}/transactions/${tx}`,
-      );
-      return signaturesIn(envelope_xdr, net.passphrase);
-    },
+    signatures: async (tx) => signaturesIn(await readCall(net, tx)),
     message: (period, v) => claimToSign(net, oracleId, { series: GDP.id, period }, v),
     propose: (period, v, sigs) => {
       const at = { series: GDP.id, period };
@@ -153,13 +148,9 @@ export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
   };
 }
 
-/** The attestor signatures in a `propose` transaction. */
-export function signaturesIn(envelope: string, passphrase: string): AttestorSig[] {
-  const tx = TransactionBuilder.fromXDR(envelope, passphrase);
-  const op = tx.operations[0];
-  if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract")
-    throw new Error("not a contract call");
-  const sigs: unknown = op.func.invokeContract.args.map(scValToNative)[3];
+/** The attestor signatures in a call of `propose`. */
+export function signaturesIn({ args }: ContractCall): AttestorSig[] {
+  const sigs = args[3];
   if (!Array.isArray(sigs) || sigs.length === 0)
     throw new Error("the original transaction carries no signatures");
   return sigs.map(({ index, sig }: AttestorSig) => ({ index, sig }));

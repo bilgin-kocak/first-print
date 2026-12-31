@@ -23,6 +23,7 @@ import {
   type attackForReal,
 } from "../src/attack";
 import { Attack } from "../src/components/Attack";
+import { callIn } from "../src/contract-call";
 import { deploymentOf } from "./builders";
 import { posting } from "./helpers";
 import { live } from "./live";
@@ -140,7 +141,9 @@ describe("attack", () => {
   });
 
   it("reads the attestors' real signatures, which fit the figure they signed and no other", async () => {
-    const sigs = signaturesIn(original.envelope_xdr, live.network_passphrase);
+    const call = callIn(original.envelope_xdr, live.network_passphrase);
+    expect([call.contract, call.name]).toEqual([live.contracts.oracle.id, "propose"]);
+    const sigs = signaturesIn(call);
     expect(original.hash).toBe(target.proposeTx);
     expect(sigs.map((s) => s.index)).toEqual([0, 1, 2]);
     const stored = live.vintages.find((v) => v.propose_tx === target.proposeTx)!;
