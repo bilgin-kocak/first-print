@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deployAid, openAid, payAid } from "@first-print/chain";
 import { proposeLandfall } from "@first-print/watcher";
-import { EACH, FAMILIES, stormAid } from "../storm-aid";
+import { EACH, FAMILIES, LINE, stormAid } from "../storm-aid";
 import { loadStormIndex, stormName } from "../storm-fixtures";
 import { inSeconds, named, section, step, untilFinal, xlm, type Demo } from "./context";
 
@@ -25,7 +25,7 @@ export async function openStormAid(d: Demo): Promise<void> {
     });
     step(
       d,
-      `Aid for ${stormName(storm)}: ${xlm(EACH)} for each of ${FAMILIES.length} families at 932 mb or lower in the first bulletin, and ${xlm(EACH)} more at 920 mb or lower in the final report`,
+      `Aid for ${stormName(storm)}: ${FAMILIES.length} families get ${xlm(EACH)} each at ${LINE} mb or lower in the first bulletin, and ${xlm(EACH)} more at ${LINE} mb or lower in the final report`,
       `open; ${xlm(2n * EACH * BigInt(FAMILIES.length))} paid in by the fund`,
       aid.open_tx,
     );

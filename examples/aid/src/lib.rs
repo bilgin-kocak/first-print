@@ -9,8 +9,8 @@
 //! that count for it and the line that one of them has to reach. That covers
 //! the rules that real programs use:
 //!
-//! - half at 932 mb in the evening's bulletin, the rest at 920 mb in the final
-//!   report: two parts with a version each;
+//! - half on the evening's bulletin, the rest on the final report: two parts
+//!   with a version each;
 //! - paid on the bulletin, or later if only the final report reaches the line:
 //!   one part with both versions. The US insures its farmers against hurricanes
 //!   this way: later storm data can add a county and never removes one.

@@ -10,7 +10,7 @@ Five consumers of the oracle besides the market in [`contracts/market`](../contr
 
 ## Storm aid in parts
 
-[`examples/aid`](../examples/aid/src/lib.rs) holds a fund's money for the people on its list. The money has parts, and each part names the official figure that decides it. `pnpm demo` opens aid for two real hurricanes: half goes out at 932 mb or lower in the first bulletin, the other half at 920 mb or lower in the final report. These are the two lines of [Mexico's storm bond](EVIDENCE.md#the-bond-that-waited), which waited for the report and paid 104 days after the storm. The lower the pressure, the stronger the storm. Storm figures are attested-only: no government hash stands behind them.
+[`examples/aid`](../examples/aid/src/lib.rs) holds a fund's money for the people on its list. The money has parts, and each part names the official figure that decides it. `pnpm demo` opens aid for two real hurricanes, with one line for both halves: 920 mb or lower. Half goes out if the first bulletin says so, the other half if the final report does. The lower the pressure, the stronger the storm. [Mexico's storm bond](EVIDENCE.md#the-bond-that-waited) had the same line for paying in full. It waited for the report and paid 104 days after the storm. Storm figures are attested-only: no government hash stands behind them.
 
 <!-- BEGIN generated:aid -->
 
@@ -18,7 +18,7 @@ No aid yet: run `pnpm demo`.
 
 <!-- END generated:aid -->
 
-After Patricia the families got the first half at once. The final report found a weaker storm, so the second half went back, and what they had was theirs to keep. Together that is half, the same as the bond paid.
+Patricia's bulletin said 920 mb, so the families got the first half at once. The final report said 932 mb, so the second half went back to the fund, and what the families had was theirs to keep. A fund that waited for the report would have paid them nothing.
 
 The contract asks about each version by its name:
 
