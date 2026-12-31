@@ -15,7 +15,8 @@ const GDP = { series: "US_REAL_GDP_SAAR", period: 20263 };
  * Replays the recording to the calls that a refusal makes, and keeps the envelope that would have
  * been sent.
  */
-function replay(over: { refused?: object; sent?: object; final?: object } = {}) {
+function replay(over: { refused?: object; sent?: object; final?: object; second?: object } = {}) {
+  let reads = 0;
   const sent: string[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
     const { method, params } = JSON.parse(init.body) as {
@@ -28,7 +29,9 @@ function replay(over: { refused?: object; sent?: object; final?: object } = {}) 
       method === "simulateTransaction"
         ? proposes
           ? (over.refused ?? answers.simulate_refused)
-          : answers.simulate_read
+          : reads++ && over.second
+            ? over.second
+            : answers.simulate_read
         : method === "getTransaction"
           ? (over.final ?? answers.getTransaction)
           : method === "sendTransaction"
@@ -59,6 +62,7 @@ function replay(over: { refused?: object; sent?: object; final?: object } = {}) 
         kp,
         oracle.propose({ ...GDP, v, sigs: [] }),
         oracle.period(GDP),
+        ...(over.second ? [oracle.attestors()] : []),
       ),
   };
 }
@@ -69,6 +73,16 @@ function parse(envelope: string) {
   return { tx, op, call: op.func.invokeContract };
 }
 const calls = (envelope: string) => parse(envelope).call.functionName.toString();
+
+/** What a transaction says that it looks at. */
+function footprint(envelope: string): SorobanDataBuilder {
+  const { value } = parse(envelope).tx.toEnvelope() as {
+    value: { tx: { ext: { value: ConstructorParameters<typeof SorobanDataBuilder>[0] } } };
+  };
+  return new SorobanDataBuilder(value.tx.ext.value);
+}
+const recordedRead = () => new SorobanDataBuilder(answers.simulate_read.transactionData as string);
+const entries = (b: SorobanDataBuilder) => b.getReadOnly().map((k) => k.toXDR("base64"));
 
 /** A recorded event, with another error in it. */
 function withError(recordedEvent: string, error: xdr.ScError): string {
@@ -104,14 +118,25 @@ describe("sendRefused", () => {
     expect(tx.source).toBe(kp.publicKey());
     expect(kp.verify(tx.hash(), tx.signatures[0]!.signature.value)).toBe(true);
     expect(op.auth!.map((a) => a.credentials.type)).toEqual(["sorobanCredentialsSourceAccount"]);
-    const envelope = tx.toEnvelope().value as {
-      tx: { ext: { value: ConstructorParameters<typeof SorobanDataBuilder>[0] } };
-    };
-    const uses = new SorobanDataBuilder(envelope.tx.ext.value);
-    const read = new SorobanDataBuilder(answers.simulate_read.transactionData as string);
-    const keys = (b: SorobanDataBuilder) => b.getReadOnly().map((k) => k.toXDR("base64"));
-    expect(keys(uses)).toEqual(keys(read));
-    expect(uses.getReadWrite()).toEqual([]);
+    expect(entries(footprint(sent[0]!))).toEqual(entries(recordedRead()));
+    expect(footprint(sent[0]!).getReadWrite()).toEqual([]);
+  });
+
+  it("borrows from several reads, and names an entry that they share only once", async () => {
+    const [shared, ...others] = recordedRead().getReadOnly();
+    // The second read needs the first entry of the other one, and the sender's account.
+    const own = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: kp.xdrAccountId() }));
+    const { sent, run } = replay({
+      second: {
+        ...answers.simulate_read,
+        transactionData: recordedRead().setFootprint([shared!], [own]).build().toXDR("base64"),
+      },
+    });
+    await run();
+    expect(entries(footprint(sent[0]!))).toEqual(
+      [shared!, ...others, own].map((k) => k.toXDR("base64")),
+    );
+    expect(footprint(sent[0]!).getReadWrite()).toEqual([]);
   });
 
   it("doesn't send a call that the contract would accept", async () => {

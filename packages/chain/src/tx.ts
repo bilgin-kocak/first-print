@@ -287,7 +287,7 @@ const REFUSAL = { instructions: 30_000_000, diskReadBytes: 100_000, resourceFee:
 /**
  * Sends a call that the contract refuses, so that the refusal is a failed
  * transaction which anyone can look up. Simulation gives such a call no
- * footprint, so it borrows the one of `like`, a read of the same entries.
+ * footprint, so it borrows those of `like`, reads that need the same entries.
  * Returns only if the network refused it for the reason that the simulation
  * gave.
  */
@@ -296,9 +296,9 @@ export async function sendRefused(
   label: string,
   kp: Keypair,
   call: Promise<contract.AssembledTransaction<unknown>>,
-  like: Promise<contract.AssembledTransaction<unknown>>,
+  ...like: ReadonlyArray<Promise<contract.AssembledTransaction<unknown>>>
 ): Promise<TxRecord & { refused: string }> {
-  const [t, reads] = await Promise.all([call, like]);
+  const [t, ...reads] = await Promise.all([call, ...like]);
   let why: string | undefined;
   try {
     void t.simulationData;
@@ -324,11 +324,15 @@ export async function sendRefused(
       subInvocations: [],
     }),
   });
-  const { readOnly, readWrite } = new SorobanDataBuilder(
-    reads.simulationData.transactionData,
-  ).getFootprint();
+  const entries = reads.flatMap((r) => {
+    const { readOnly, readWrite } = new SorobanDataBuilder(
+      r.simulationData.transactionData,
+    ).getFootprint();
+    return [...readOnly, ...readWrite];
+  });
   const data = new SorobanDataBuilder()
-    .setReadOnly([...readOnly, ...readWrite])
+    // Each entry once, also if two reads need it.
+    .setReadOnly([...new Map(entries.map((key) => [key.toXDR("base64"), key])).values()])
     .setResources(REFUSAL.instructions, REFUSAL.diskReadBytes, 0)
     .setResourceFee(REFUSAL.resourceFee)
     .build();
