@@ -1,8 +1,9 @@
 /**
- * An oracle, a market and cover in memory, behind the same functions as the real
- * ones: enough of their rules to run our side of them, to lose the answer to a
+ * An oracle, a market, cover and aid in memory, behind the same functions as the
+ * real ones: enough of their rules to run our side of them, to lose the answer to a
  * transaction that went through, and to look its event up afterwards.
  */
+import type { Aid, Outcome as AidOutcome, Terms as AidTerms } from "@first-print/bindings/aid";
 import type { Cover, Offer, Terms as CoverTerms } from "@first-print/bindings/cover";
 import type { Market, Position, Side, Terms } from "@first-print/bindings/market";
 import type { PeriodState, Policy, Resolution, VintageInput } from "@first-print/bindings/oracle";
@@ -33,6 +34,9 @@ export class FakeChain {
   coverOutcome: "Changed" | "Stood" | "Refund" = "Changed";
   /** Offers that the contract doesn't settle, with what it says instead. */
   refusesToSettle = new Map<bigint, string>();
+  aids: Aid[] = [];
+  /** What the figures decide by now for the parts of any aid. */
+  decides: Array<AidOutcome["tag"]> = [];
   periods = new Map<string, PeriodState>();
   /** The registered series, with their units, scales and labels. */
   series = new Map<string, { unit: string; scale: number; labels: string[] }>();
@@ -299,6 +303,40 @@ export class FakeChain {
       boughtEventFilter: bought,
       settledEventFilter: settled,
     });
+    const aid = (id: bigint) => this.aids[Number(id)] ?? refuse("aid", "AidUnknown");
+    const decided = ({ id, part }: { id: bigint; part: number }) => topics("decided", id, part);
+    const aidClient = () => ({
+      open:
+        ({ terms }: { terms: AidTerms }) =>
+        () => {
+          const outcomes = terms.parts.map(() => ({ tag: "Waiting", values: undefined }) as const);
+          const id = BigInt(this.aids.push({ terms, outcomes }) - 1);
+          emit(opened({ id }));
+          return id;
+        },
+      pay:
+        ({ id }: { id: bigint }) =>
+        () => {
+          const { outcomes } = aid(id);
+          if (outcomes.every((o) => o.tag !== "Waiting")) refuse("pay", "NothingLeft");
+          let news = 0;
+          for (const [part, { tag }] of outcomes.entries()) {
+            const now = this.decides[part] ?? "Waiting";
+            if (tag !== "Waiting" || now === "Waiting") continue;
+            outcomes[part] = { tag: now, values: undefined };
+            emit(decided({ id, part }));
+            news++;
+          }
+          if (!news) refuse("pay", "NotFinalYet");
+          return [...outcomes];
+        },
+      aid:
+        ({ id }: { id: bigint }) =>
+        () =>
+          structuredClone(aid(id)),
+      openedEventFilter: opened,
+      decidedEventFilter: decided,
+    });
     const record = (label: string, hash: string) => ({
       label,
       hash,
@@ -308,6 +346,7 @@ export class FakeChain {
       marketClient,
       oracleClient,
       coverClient,
+      aidClient,
       read: async (_what: string, call: Call<unknown>) => call(),
       send: async (_net: unknown, label: string, call: Call<unknown>) => {
         const { hash, result } = this.submit(label, call);

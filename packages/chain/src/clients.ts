@@ -1,3 +1,4 @@
+import { Client as AidClient, Error as AidErrors } from "@first-print/bindings/aid";
 import { Client as CoverClient, Error as CoverErrors } from "@first-print/bindings/cover";
 import { Client as FeedClient, Error as FeedErrors } from "@first-print/bindings/feed";
 import { Client as MarketClient, Error as MarketErrors } from "@first-print/bindings/market";
@@ -8,7 +9,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import type { Net } from "./network";
 import { clientOptions, nativeSac, registerErrorNames, type ErrorNames } from "./tx";
 
-export { CoverClient, FeedClient, MarketClient, NoteClient, OracleClient, SwapClient };
+export { AidClient, CoverClient, FeedClient, MarketClient, NoteClient, OracleClient, SwapClient };
 
 /** How Stellar's own token contract refuses a transfer. Our contracts pass that on. */
 const TOKEN_ERRORS: ErrorNames = {
@@ -42,3 +43,6 @@ export const swapClient = (net: Net, contractId: string, kp?: Keypair) =>
 
 export const coverClient = (net: Net, contractId: string, kp?: Keypair) =>
   new CoverClient(optionsFor(net, contractId, CoverErrors, kp));
+
+export const aidClient = (net: Net, contractId: string, kp?: Keypair) =>
+  new AidClient(optionsFor(net, contractId, AidErrors, kp));

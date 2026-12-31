@@ -10,7 +10,8 @@
     "./feed": "./src/feed/index.ts",
     "./note": "./src/note/index.ts",
     "./swap": "./src/swap/index.ts",
-    "./cover": "./src/cover/index.ts"
+    "./cover": "./src/cover/index.ts",
+    "./aid": "./src/aid/index.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

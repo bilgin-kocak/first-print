@@ -16,6 +16,7 @@ import {
   askUntil,
   clientOptions,
   deployContract,
+  ledgerTime,
   read,
   registerErrorNames,
   rpcServer,
@@ -200,7 +201,7 @@ export async function openHedge(opts: {
   }
 
   const marketClient = await client<MarketCalls>(net, market.id, kp);
-  const lock = BigInt(Math.floor(Date.now() / 1000) + 120);
+  const lock = BigInt((await ledgerTime(net)) + 120);
   for (const asset of spec.assets) {
     const times = { lock_time: lock, resolve_time: lock + MARKET_CONFIG.min_lock_gap };
     const { record, result } = await send(

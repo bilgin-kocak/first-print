@@ -5,6 +5,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Terms as AidTerms } from "@first-print/bindings/aid";
 import type { Terms } from "@first-print/bindings/cover";
 import type { Resolution } from "@first-print/bindings/oracle";
 import { SERIES, bytesToHex, sha256Hex } from "@first-print/core";
@@ -16,17 +17,21 @@ import {
   DeploymentFile,
   Keys,
   buyCover,
+  deployAid,
   deployCover,
   deployFeed,
   deployStack,
   issueNote,
+  openAid,
   openCover,
   openSwap,
+  payAid,
   payNote,
   settleCover,
   settleCovers,
   settleSwap,
   writeNetwork,
+  type AidSpec,
   type CoverSpec,
   type NoteSpec,
   type SwapSpec,
@@ -71,7 +76,7 @@ vi.mock("../src/tx", async (original) => {
   };
 });
 vi.mock("../src/clients", async (original) => {
-  const { marketClient, oracleClient, coverClient } = await functions();
+  const { marketClient, oracleClient, coverClient, aidClient } = await functions();
   const deployed = (kind: string, args: unknown, options: { wasmHash: string }) => () =>
     `C${held.deployed.push({ kind, code: options.wasmHash, args }) - 1}`;
   const contract = (kind: string) => ({
@@ -83,6 +88,7 @@ vi.mock("../src/clients", async (original) => {
     marketClient,
     oracleClient,
     coverClient,
+    aidClient,
     OracleClient: contract("oracle"),
     MarketClient: contract("market"),
     FeedClient: contract("feed"),
@@ -92,6 +98,9 @@ vi.mock("../src/clients", async (original) => {
     },
     CoverClient: {
       deploy: (options: { wasmHash: string }) => deployed("cover", undefined, options),
+    },
+    AidClient: {
+      deploy: (options: { wasmHash: string }) => deployed("aid", undefined, options),
     },
     noteClient: () => ({
       coupon_bps: () => () => 440n,
@@ -380,6 +389,15 @@ describe("a swap", () => {
   });
 });
 
+/** Runs a step until it comes to its end, and loses the answer to each of its transactions. */
+const unlucky = async <T>(step: () => Promise<T>): Promise<T> => {
+  for (;;) {
+    held.chain.losesAnswerTo = held.chain.sent.length;
+    const done = await step().catch((e: Error) => void expect(e.message).toBe("socket hang up"));
+    if (done) return done;
+  }
+};
+
 describe("cover", () => {
   const label = (name: string) => ({ tag: "Label" as const, values: [name] as const });
   const spec: CoverSpec = {
@@ -444,15 +462,6 @@ describe("cover", () => {
     expect((await settle()).paid).toMatchObject([{ role: "issuer", amount: "1200" }]);
     expect(ofCover().slice(SOLD.length)).toEqual(["settle cover jobs", "pay writer jobs"]);
   });
-
-  /** Runs a step until it comes to its end, and loses the answer to each of its transactions. */
-  const unlucky = async <T>(step: () => Promise<T>): Promise<T> => {
-    for (;;) {
-      held.chain.losesAnswerTo = held.chain.sent.length;
-      const done = await step().catch((e: Error) => void expect(e.message).toBe("socket hang up"));
-      if (done) return done;
-    }
-  };
 
   it("never offers, buys, settles or pays again after an answer got lost", async () => {
     await stack();
@@ -531,5 +540,112 @@ describe("cover", () => {
       .coverClient()
       .open({ terms: {} as Terms })();
     expect((await openCover({ ...c, spec })).id).toBe(1);
+  });
+});
+
+describe("aid", () => {
+  const FIRST = { tag: "FirstPrint", values: undefined } as const;
+  const REPORT = { tag: "Label", values: ["REPORT"] } as const;
+  const spec: AidSpec = {
+    name: "patricia",
+    series: SERIES.NHC_LANDFALL_MB.id,
+    period: 2015220,
+    cmp: "Lte",
+    scale: 0,
+    parts: [
+      { on: [FIRST], threshold: 932n, amount: 100n },
+      { on: [FIRST, REPORT], threshold: 910n, amount: 50n },
+    ],
+    fund: "issuer",
+    people: ["holder", "bettor-yes"],
+    fallbackAt: 1_800_000_000n,
+  };
+  const open = async (name = spec.name) => {
+    const c = common();
+    await deployAid({ ...c, wasm: code("aid") });
+    return openAid({ ...c, spec: { ...spec, name } });
+  };
+  const pay = () => {
+    const c = common();
+    return payAid({ ...c, aid: c.file.require("aids")[0]! });
+  };
+  const ofAid = () => held.chain.sent.filter((l) => l.includes("aid"));
+  const OPENED = ["upload aid wasm", "deploy aid", "open aid patricia"];
+  const decided = () => saved().aids![0]!.parts.map((p) => p.decided?.outcome);
+
+  it("is opened once, and each part is paid once its figures decide it", async () => {
+    await expect(open()).rejects.toThrow("has no contracts yet");
+    await stack();
+    const aid = await open();
+    expect(held.chain.aids[0]!.terms).toMatchObject({
+      oracle: "C0",
+      people: [keys.publicKey("holder"), keys.publicKey("bettor-yes")],
+      fund: keys.publicKey("issuer"),
+      token: "CNATIVE",
+      parts: spec.parts,
+    });
+    expect(aid).toMatchObject({
+      id: 0,
+      parts: [
+        { on: ["FirstPrint"], threshold: "932", amount: "100" },
+        { on: ["FirstPrint", "Label(REPORT)"], threshold: "910", amount: "50" },
+      ],
+      fund: "issuer",
+      people: ["holder", "bettor-yes"],
+    });
+    expect(await open()).toEqual(aid);
+    expect(ofAid()).toEqual(OPENED);
+
+    await expect(pay()).rejects.toThrow("NotFinalYet");
+    held.chain.decides = ["Paid"];
+    await pay();
+    expect(decided()).toEqual(["Paid", undefined]);
+    await expect(pay()).rejects.toThrow("NotFinalYet");
+    held.chain.decides = ["Paid", "Returned"];
+    const done = await pay();
+    expect(done.parts.map((p) => p.decided?.outcome)).toEqual(["Paid", "Returned"]);
+    expect(done.parts[0]!.decided!.tx).not.toBe(done.parts[1]!.decided!.tx);
+    // Nothing is left to pay, so nothing more is sent.
+    expect(await pay()).toEqual(done);
+    expect(saved().aids).toEqual([done]);
+    expect(ofAid()).toEqual([...OPENED, "pay aid patricia", "pay aid patricia"]);
+  });
+
+  it("never opens or pays again after an answer got lost", async () => {
+    await stack();
+    await deployAid({ ...common(), wasm: code("aid") });
+    const sentAs = (label: string) => `tx${held.chain.sent.indexOf(label)}`;
+    expect(await unlucky(open)).toMatchObject({ id: 0, open_tx: sentAs("open aid patricia") });
+    held.chain.decides = ["Paid", "Paid"];
+    const tx = "pay aid patricia";
+    expect((await unlucky(pay)).parts.map((p) => p.decided)).toEqual([
+      { outcome: "Paid", tx: sentAs(tx) },
+      { outcome: "Paid", tx: sentAs(tx) },
+    ]);
+    expect(ofAid()).toEqual([...OPENED, tx]);
+    // One transaction paid both parts, so it's on the list once.
+    expect(saved().txs.filter((t) => t.label === tx)).toHaveLength(1);
+  });
+
+  it("takes over what somebody else paid, also when the network has forgotten it", async () => {
+    await stack();
+    await open();
+    held.chain.decides = ["Paid", "Returned"];
+    held.chain.forgetful = true;
+    held.chain.functions(ContractCallError).aidClient().pay({ id: 0n })();
+    expect((await pay()).parts.map((p) => p.decided)).toEqual([
+      { outcome: "Paid", tx: undefined },
+      { outcome: "Returned", tx: undefined },
+    ]);
+    expect(ofAid()).toEqual(OPENED);
+  });
+
+  it("doesn't take another fund's aid for its own", async () => {
+    await stack();
+    const c = common();
+    await deployAid({ ...c, wasm: code("aid") });
+    const others = { people: [], parts: [] } as unknown as AidTerms;
+    held.chain.functions(ContractCallError).aidClient().open({ terms: others })();
+    expect((await openAid({ ...c, spec })).id).toBe(1);
   });
 });

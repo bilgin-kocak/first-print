@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { bytesToHex, sha256 } from "@first-print/core";
 import { contract } from "@stellar/stellar-sdk";
 
-export const CONTRACTS = ["oracle", "market", "feed", "note", "swap", "cover"] as const;
+export const CONTRACTS = ["oracle", "market", "feed", "note", "swap", "cover", "aid"] as const;
 export type ContractName = (typeof CONTRACTS)[number];
 
 /** The wasm hash the committed bindings were generated from (their header comment). */

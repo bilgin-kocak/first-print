@@ -145,6 +145,36 @@ export interface CoverRecord {
 }
 
 /**
+ * Aid in parts (examples/aid): a fund pays it in, and each part goes to the people or back to the
+ * fund on the official figures that it names.
+ */
+export interface AidRecord {
+  name: string;
+  /** Its number in the aid contract, `contracts.aid`. */
+  id: number;
+  series: string;
+  period: number;
+  cmp: string;
+  scale: number;
+  parts: Array<{
+    /** The versions that count, the line that one of them has to reach, and what each person gets. */
+    on: string[];
+    threshold: string;
+    amount: string;
+    /**
+     * What became of it. `tx` is absent when its answer got lost and the next run could no longer
+     * tell which one it was.
+     */
+    decided?: { outcome: "Paid" | "Returned"; tx?: string };
+  }>;
+  /** Roles in `accounts`. */
+  fund: string;
+  people: string[];
+  fallback_at: number;
+  open_tx: string;
+}
+
+/**
  * Markets in another author's contracts (fixtures/third-party/stellar-hedge), which read GDP from
  * the feed.
  */
@@ -191,6 +221,7 @@ export interface Contracts {
   feed?: { id: string; deploy_tx: string; series: string; first_period: number };
   swap?: { id: string; deploy_tx: string };
   cover?: { id: string; deploy_tx: string };
+  aid?: { id: string; deploy_tx: string };
 }
 
 export interface Deployment {
@@ -213,6 +244,7 @@ export interface Deployment {
   notes?: NoteRecord[];
   swaps?: SwapRecord[];
   covers?: CoverRecord[];
+  aids?: AidRecord[];
   hedge?: HedgeRecord;
   forecasts?: ForecastRecord[];
   txs: TxRecord[];
