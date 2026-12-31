@@ -1,6 +1,6 @@
 # Trust model
 
-What First Print guarantees, who has to be trusted for what, and what this version simplifies. The contract behaviour described here is in `contracts/oracle/src/lib.rs`, `contracts/market/src/lib.rs` and `crates/fp-types`. The C-numbers refer to the decisions in [PLAN.md §3](PLAN.md).
+What First Print guarantees, who has to be trusted for what, and what this version simplifies. The contract behaviour described here is in `contracts/oracle/src/lib.rs`, `contracts/witness/src/lib.rs`, `contracts/market/src/lib.rs` and `crates/fp-types`. The C-numbers refer to the decisions in [PLAN.md §3](PLAN.md).
 
 ## The chain of evidence
 
@@ -98,6 +98,35 @@ The four [example contracts](EXAMPLES.md), [`examples/aid`](../examples/aid/src/
 - **What gets lost.** SEP-40 returns a number and a time. A consumer can't tell "not out yet" from "cancelled" or "disputed", nor see the trust tier. A contract that needs those should call the oracle.
 - **What the consumer decides.** How long it waits and what it does without a price are its own rules. Commerce has posted 0.5–28.5 h after a release, and the challenge window follows, so a deadline sooner than that ends without an answer. Some consumers also refuse prices of zero or below. GDP growth can be negative.
 
+## The witness
+
+[`contracts/witness`](../contracts/witness/src/lib.rs) has the oracle's `resolve`, and the signatures of the oracle's keys aren't enough for it (C47). It answers with a version only if GitHub has signed that our public code, at one fixed commit, made the same claim from the official document: the same value, release time, document hash, posting and extractor, for the same oracle, series, period and version.
+
+1. GitHub runs [`witness.yml`](../.github/workflows/witness.yml) on a machine of its own. Our deployment files on `main` tell it which versions there are and where their documents should be. [`derive.ts`](../apps/watcher/src/derive.ts) refuses every address that isn't the agency's or that of the archive named for it, downloads the document, and reads the figure.
+2. The code asks GitHub for a job token whose audience is the hash of the claims it made. GitHub signs in the token which commit of which workflow ran, on whose machine, and for which account.
+3. `confirm` checks all of that on chain: GitHub's RSA signature, the issuer, the commit, the machine and the hash. Then it keeps each claim with the run that made it. Anybody can send a token in.
+
+**What our keys can still do:** leave a number out, challenge it, void it, or cancel the release. The witness then says `Pending` or `Unavailable`, and a contract that waits for the number refunds at its deadline. They can't make the witness answer with a number that the code didn't read in the document. [Try it](https://bilgin-kocak.github.io/first-print/#keys): the keys of one of our oracles are published.
+
+**What you trust instead:**
+
+- **GitHub**, its machines and its signing keys. Whoever controls them can confirm anything.
+- **The code at that commit.** Everybody can read it. Its packages are pinned by hash in the lockfile.
+- **The websites it reads**, over TLS. For US growth and inflation that is bea.gov, and Commerce's hash on Stellar mainnet has to match, as SDF's Horizon shows it. Hurricane pressures come from the hurricane center, and Paris's checked record from Météo-France's own file. The rest comes from public archives: the St. Louis Fed's for US jobs, and Iowa State University's for the weather service's bulletins and the airport's reports.
+- **That the named account is a personal one.** An organisation can have GitHub start its larger machines from a disk image of its own, and the token says the same about those. A personal account can't. `config` shows the account's number, and `https://api.github.com/user/<number>` whether it is a `User`.
+- **That the contract began with GitHub's keys.** With a key of their own in the first list, whoever deployed the contract could have signed anything until the next renewal. `config` keeps the hash of that list as `first_keys`.
+
+**Limits:**
+
+- **`AsOf` has no answer here.** It means the latest version on record, and no signature can show that a later one wasn't left out.
+- **`FirstPrint` is the series' first version, and no other.** If that release is cancelled, the oracle goes on to the next one. The witness says `Unavailable`, or whoever cancels could choose the number.
+- **The first document counts.** Where an agency can publish two that both say they are the same version, such as two evening bulletins for one day, the code takes the first one.
+- **Paris's record comes out anew every morning.** Its release time is that of the edition we committed in `fixtures/paris/`. Each run checks that the day's line is still the same, and refuses if it isn't.
+- **An older reader stays unconfirmed.** Hurricane Patricia's two pressures were recorded with an earlier version of our reader, so the live witness has no answer for them.
+- **GitHub changes its keys.** The same code reads the new list, and a known key signs for it. If GitHub replaced all of them before that, this witness could learn nothing new, and a new one would be needed.
+- **A job token becomes public.** Everybody can read it on the ledger. It names one hash as its audience, so it opens nothing elsewhere, and it runs out after a few minutes.
+- **The signature check is our own code**, because Soroban has no function for RSA. [Its tests](../contracts/witness/src/test.rs) give it a real token of GitHub's and many broken ones. Nobody outside has reviewed it.
+
 ## Who must be trusted, for what
 
 | Actor | Can | Cannot |
@@ -105,6 +134,7 @@ The four [example contracts](EXAMPLES.md), [`examples/aid`](../examples/aid/src/
 | **BEA and Commerce** | Publish and hash the official document. The source of truth. | — |
 | **Attestors** (threshold of N keys) | Sign claims. A threshold of them could sign a wrong value or a false anchor. | Change or delete a stored record; skip the challenge window; get a claim accepted for another network, oracle or attempt |
 | **Submitter** (anyone) | Pay the fee to put a signed claim on chain | Alter a signed claim |
+| **GitHub** and the account named in a witness | Confirm what the code at the named commit read. Only contracts that ask the witness depend on it. | Put a version on the oracle; make the witness answer with one that the oracle doesn't hold |
 | **Challenger** (anyone, with the bond) | Freeze a `Proposed` record inside its window. Markets on it then wait, and void at `resolve_by` if it is not ruled on. | Challenge a `Final` record or after the window |
 | **Admin** | <ul><li>Register series (immutable once registered, C9)</li><li>Skip a label (a cancelled release)</li><li>Replace the attestor set</li><li>Rule on disputes: keep, and the bond goes to the admin; or void, and the challenger is refunded</li></ul> | Edit or delete a record; move bettors' funds; touch the market contract |
 | **Market settler** (anyone) | Trigger settlement once the answer is known. For a late estimate the moment of that call can matter ([limits](#limits-worth-knowing)). | Settle on anything but the oracle's answer at that moment, or settle twice |
@@ -120,11 +150,13 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 
 ## This version, stated plainly
 
-- **One operator runs everything.** In the live deployment the admin and all three attestor keys are derived from one secret: `HMAC-SHA256(FP_MASTER_SEED, "first-print/v1/key/" + role)`. That secret is held as a GitHub Actions secret. In `pnpm demo` they are random keys in `.keys/`. "2 of 3 signatures" exercises the mechanism; it is not independence.
+- **One operator runs everything.** In the live deployment the admin and all three attestor keys are derived from one secret: `HMAC-SHA256(FP_MASTER_SEED, "first-print/v1/key/" + role)`. That secret is held as a GitHub Actions secret. In `pnpm demo` they are random keys in `.keys/`. "2 of 3 signatures" exercises the mechanism; it is not independence. A contract that doesn't want to rely on it can ask [the witness](#the-witness).
+- **One oracle has no secret at all.** `deployments/testnet-open.json` is a copy whose three attestor keys are published, with Paris's real figures on it. It is there to be cheated. Whatever else it holds came from visitors.
 - **Testnet only.** Stakes are testnet XLM through the native asset contract. Commerce postings are read from mainnet and never written.
 - **Challenge windows are short.** The demo uses 30 s and the live oracle 1 h (C17). The production default would be 24 h.
 - **Labor data is attested-only.** No government hash exists for BLS releases. `pnpm demo` proposes the four June 2025 payroll versions (`US_PAYEMS_CHG`: FIRST +147K, REV1 +14K, REV2 −13K, BENCH −20K) as `AttestedOnly` with an all-zero anchor, and the live oracle holds the same four. The documents are ALFRED vintages of PAYEMS, committed in `fixtures/labor/` with their source URLs; `pnpm verify:fixtures` rehashes and re-extracts them. Nothing but the attestors' signatures says those files are what BLS published, and the web app, the README and [DEPLOYMENTS.md](DEPLOYMENTS.md#june-2025-payrolls-attested-only) label them that way.
 - **The weather is attested-only.** The US National Weather Service posts no hash of its reports. The oracle stores the SHA-256 of each text, without the archive's own marks around it. The hourly job reads a report from the service's own server and signs it only if Iowa State University's archive has the same text. The site's "Check in your browser" compares both with the oracle again.
+- **Paris's temperatures are attested-only.** Neither the airport nor France's weather service posts a hash. The live oracle holds two versions of the high of two days (`PAR_HIGH_TEMP_C`): `REPORTS`, the highest of the airport's half-hourly reports, and `RECORD`, the checked climate record. For the reports it stores the hash of the day's 48 lines, and for the record that of the table's heading and the station's line for the day. The table itself marks the number as checked. Both are in `fixtures/paris/`, and `pnpm verify:fixtures` reads them again.
 - **Storm data is attested-only too.** The US National Hurricane Center posts no hash of its documents. The live oracle holds two versions each of the pressure at landfall of Hurricane Patricia (`NHC_LANDFALL_MB`: UPDATE 920 mb, REPORT 932 mb) and Hurricane Melissa (892 and 897 mb), read from the documents in `fixtures/storms/`. A report's cover gives a date without an hour, so its release time is set to the end of that day (UTC), never earlier than the report itself. Both reports are later editions of the first ones, and carry the date of the edition that was read.
 - **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week. A simulated read extends nothing, and most readers of the feed only simulate, so the live action `feed` sends one call that renews it.
 
@@ -142,7 +174,7 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 
 ## Roadmap
 
-- **Independent attestors**, staked, each running the open extractor; the threshold then means something.
+- **Independent attestors**, staked, each running the open extractor; the threshold then means something. Until then, [other GitHub accounts](EXAMPLES.md#confirm-the-numbers-from-your-own-github-account) can already confirm the figures.
 - **A dispute council** (a multisig or a vote) instead of one admin, with the ruling recorded on chain.
-- **zkTLS proofs** for agencies that don't post hashes: prove that a document came from bls.gov or nhc.noaa.gov over TLS, which would upgrade attested-only data.
+- **zkTLS proofs** for agencies that don't post hashes: prove that a document came from bls.gov or nhc.noaa.gov over TLS, which would upgrade attested-only data. The witness's GitHub signature is a first step: it says that a public program read the page, not that the agency signed it.
 - **More series** as agencies post hashes, and a production challenge window of 24 h.

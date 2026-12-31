@@ -16,22 +16,25 @@ flowchart TB
   bindings -. "typed calls" .-> contracts
   subgraph contracts["contracts on Stellar"]
     market["contracts/market"] --> oracle["contracts/oracle"]
+    witness["contracts/witness"] --> oracle
     feed["contracts/feed"] --> oracle
     aid["examples/aid"] --> oracle
+    aid -. "or" .-> witness
     note["examples/note"] --> oracle
     swap["examples/swap"] --> oracle
     cover["examples/cover"] --> oracle
   end
 ```
 
-Every TypeScript part also uses `packages/core`. The oracle, the market and the feed share `crates/fp-types`. The four examples know the oracle only through `examples/first_print.rs`, as a contract elsewhere would.
+Every TypeScript part also uses `packages/core`. The oracle, the market, the feed and the witness share `crates/fp-types`. The four examples know the oracle only through `examples/first_print.rs`, as a contract elsewhere would.
 
 | Part | What it does |
 |---|---|
-| `crates/fp-types` | The types that the oracle, the market and the feed share, the bytes that attestors sign, and the answer to each policy. Pure functions, without storage or calls. |
+| `crates/fp-types` | The types that our own contracts share, the bytes that attestors sign, and the answer to each policy. Pure functions, without storage or calls. |
 | `crates/fp-testkit` | For tests only: fixed keys, signed claims, a check of how long storage is kept, and a second, independent answer to each policy to compare the oracle with |
 | `contracts/oracle` | Checks a signed figure, stores it as a new version, and handles disputes |
 | `contracts/market` | Yes/no markets that ask the oracle which side won |
+| `contracts/witness` | The oracle's answers, but only those that GitHub has confirmed. A contract can name its address instead of the oracle's. |
 | `contracts/feed` | One of the oracle's series in the shape of a price feed (SEP-40), for contracts that read prices |
 | `examples/first_print.rs` | The oracle's interface in one file, for contracts elsewhere to copy |
 | `examples/aid`, `examples/note`, `examples/swap`, `examples/cover` | Four contracts that ask the oracle through that file |
@@ -58,9 +61,21 @@ Every step before the oracle can refuse, and a refusal ends there: nothing is pr
 | 7. Answer a policy | `resolve_policy` in [`crates/fp-types/src/lib.rs`](../crates/fp-types/src/lib.rs) |
 | 8. Turn the answer into a payment | `outcome` and `payout` in [`contracts/market/src/lib.rs`](../contracts/market/src/lib.rs) |
 
+## From a document to GitHub's signature
+
+The witness asks for a second reading that needs none of our keys. It takes nothing from the first one but the address of the document.
+
+| Step | Where |
+|---|---|
+| 1. Start the code at the commit that the contract names, on a machine of GitHub's | [`confirm.yml`](../.github/workflows/confirm.yml) calls [`witness.yml`](../.github/workflows/witness.yml) four times a day, and any account may |
+| 2. Read each figure again from its document, or refuse | [`apps/watcher/src/derive.ts`](../apps/watcher/src/derive.ts) |
+| 3. Compare it with the oracle's record, and have GitHub sign the hash of the claims that agree | [`apps/watcher/src/witness.ts`](../apps/watcher/src/witness.ts), started by [`scripts/witness.ts`](../scripts/witness.ts) |
+| 4. Check the signature and what it says, and keep the claims | `confirm` in [`contracts/witness/src/lib.rs`](../contracts/witness/src/lib.rs), with [`rsa.rs`](../contracts/witness/src/rsa.rs) and [`token.rs`](../contracts/witness/src/token.rs) |
+| 5. Pass on the oracle's answer if its record is one of those claims | `resolve` in the same file |
+
 ## The site
 
-One page without a server. The figures and links come from committed files (`fixtures/`, `deployments/`), and everything a contract says is asked while the page is open.
+Two pages without a server: [`App.tsx`](../apps/web/src/App.tsx) tells the story, and [`More.tsx`](../apps/web/src/More.tsx) has the other uses. [`links.ts`](../apps/web/src/links.ts) says which part is on which page. The figures and links come from committed files (`fixtures/`, `deployments/`), and everything a contract says is asked while the page is open.
 
 | Step | Where |
 |---|---|
@@ -68,10 +83,10 @@ One page without a server. The figures and links come from committed files (`fix
 | 2. Ask the contracts by simulated calls, without a signature or a fee | [`chain.ts`](../apps/web/src/chain.ts), kept under each question by [`readings.ts`](../apps/web/src/readings.ts) |
 | 3. Turn an answer into an outcome: YES, NO, refund or wait | [`question.ts`](../apps/web/src/question.ts) |
 | 4. Pair the markets on the same number | [`next.ts`](../apps/web/src/next.ts) for growth and jobs, [`weather.ts`](../apps/web/src/weather.ts) for New York's days |
-| 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`send-aid.ts`](../apps/web/src/send-aid.ts), [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
+| 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`both-ways.ts`](../apps/web/src/both-ways.ts) for the bet on Paris, [`heist.ts`](../apps/web/src/heist.ts) for the robbery, [`send-aid.ts`](../apps/web/src/send-aid.ts), [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
 | 6. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
 
-Each section of the page is a component in [`apps/web/src/components`](../apps/web/src/components) with a stylesheet of its own. If one fails, a sentence stands in its place and the others stay.
+Each section of the pages is a component in [`apps/web/src/components`](../apps/web/src/components) with a stylesheet of its own. If one fails, a sentence stands in its place and the others stay.
 
 ## The states of a record
 
@@ -116,6 +131,7 @@ The contracts decide. TypeScript works the same things out again, so that anyone
 | The claim's bytes | `canonical_claim` | [`packages/core/src/claim.ts`](../packages/core/src/claim.ts) | Both test suites, on [`fixtures/vectors/claims.json`](../fixtures/vectors/claims.json) |
 | The answer to a policy | `resolve_policy` | [`packages/core/src/policy.ts`](../packages/core/src/policy.ts) | Both test suites, on [`fixtures/vectors/policy.json`](../fixtures/vectors/policy.json), and `pnpm fp markets`, on the live oracle |
 | What a market pays | `payout` | [`packages/chain/src/payout.ts`](../packages/chain/src/payout.ts) | The TypeScript tests, on the claims that the contract paid in the last `pnpm demo` |
+| What a job token has to say | `check_token` | [`packages/core/src/job-token.ts`](../packages/core/src/job-token.ts) | Both test suites, on a real token of GitHub's in [`fixtures/vectors/job-token.json`](../fixtures/vectors/job-token.json) |
 | The contracts' interfaces | the wasm | `packages/bindings` | `pnpm check:wasm`, in CI |
 
 The types that other contracts need from `crates/fp-types` stand a second time in [`examples/first_print.rs`](../examples/first_print.rs), so that an author can copy one file and needs no crate of ours. `pnpm check:sdk` builds a contract on that file with every major version of the SDK since 22 and lets each build ask the oracle.
@@ -127,6 +143,8 @@ The types that other contracts need from `crates/fp-types` stand a second time i
 | oracle | `Config`, `Attestors` | The settings of the constructor, and the attestors' keys with their threshold |
 | oracle | `Series(id)` | Unit, decimals and the ordered names of the estimates. Written once. |
 | oracle | `Period(series, period)` | Every record of one period in the order it was proposed, and the skipped estimates |
+| witness | `Config` | The oracle, the code and the account that count, and GitHub's keys |
+| witness | `Needed(claim)`, `Others(claim)` | The run of that account that made this claim; and those of other accounts, at most 20 |
 | market | `Config`, `NextId` | The oracle and the token, and the next market's number |
 | market | `Market(id)`, `Position(id, user)` | Terms, pools and outcome; and one person's stakes |
 

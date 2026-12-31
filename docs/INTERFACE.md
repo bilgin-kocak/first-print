@@ -1,6 +1,6 @@
 # Contract interface
 
-Every function, error and event of the three contracts that First Print runs. A test compares this page with the contracts' own specification (`scripts/docs/interface.test.ts`). Addresses are in [DEPLOYMENTS.md](DEPLOYMENTS.md). In Rust, most contracts need only the two calls in [`examples/first_print.rs`](../examples/first_print.rs), and the [README](../README.md#use-it-in-your-contract) shows how to use that file.
+Every function, error and event of the four contracts that First Print runs. A test compares this page with the contracts' own specification (`scripts/docs/interface.test.ts`). Addresses are in [DEPLOYMENTS.md](DEPLOYMENTS.md). In Rust, most contracts need only the two calls in [`examples/first_print.rs`](../examples/first_print.rs), and the [README](../README.md#use-it-in-your-contract) shows how to use that file.
 
 - A **period** is a number: `20263` is the third quarter of 2026, and `202506` is June 2025.
 - A **value** is a whole number with the series' decimals: with one decimal, `43` is 4.3%.
@@ -69,6 +69,34 @@ Soroban passes on the error of a contract that was called. So when the token ref
 ### Events
 
 `series_registered`, `proposed`, `skipped`, `challenged`, `dispute_resolved` and `attestors_set`. The events about one version have the series, the period and the label as topics.
+
+## Witness
+
+The oracle's answers, but only those that GitHub has confirmed. The two calls in [`examples/first_print.rs`](../examples/first_print.rs) are the same here, so a contract can name this address instead of the oracle's. What that changes is in the [trust model](TRUST_MODEL.md#the-witness).
+
+| Function | Who | What it does |
+|---|---|---|
+| `resolve(series, period, policy)` | Anyone | The oracle's answer if a run on GitHub has confirmed the version, and `Pending` until then. `FirstPrint` is the series' first version and no other, and `AsOf(time)` is always `Unavailable`. |
+| `series(id)` | Anyone | As on the oracle |
+| `runs(series, period, label)` | Anyone | The runs that confirmed the version: the one of the account that counts first, then those of up to 20 others |
+| `config()` | Anyone | The oracle, the code and the account that count, GitHub's keys, the hash of the first ones, and the run that renewed them last |
+| `confirm(token, key, claims)` | Anyone with a job token of GitHub's | Checks the token and keeps the claims that the run made. `key` is the place of GitHub's key in the list. |
+| `renew(token, key, keys)` | Anyone with a job token of the account that counts | Replaces GitHub's keys with the list that the run has read |
+
+| Code | Error | When |
+|---|---|---|
+| 1 | `InvalidKeys` | The list of keys is empty, or something in it isn't a 2048-bit RSA modulus. |
+| 2 | `UnknownKey` | The list has no key at this place. |
+| 3 | `NotAToken` | It isn't made like a job token, or a field is missing. |
+| 4 | `BadSignature` | GitHub didn't sign it, or not with this key. |
+| 5 | `OtherIssuer` | It isn't from GitHub Actions. |
+| 6 | `OtherCode` | Another workflow ran, or another commit of it. |
+| 7 | `OtherMachine` | The code ran on a machine that isn't GitHub's. |
+| 8 | `OtherResult` | The run made other claims than these, or read other keys. |
+| 9 | `OtherAccount` | Only the account that counts can renew the keys. |
+| 10 | `NothingNew` | The contract knows all of this already, or has a newer list of keys, or its list of other accounts is full. |
+
+Its events are `confirmed` and `keys_renewed`.
 
 ## Market
 
