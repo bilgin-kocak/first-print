@@ -33,7 +33,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-31T08:27:50.005Z",
+  "updated_at": "2026-12-31T09:03:24.382Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -310,6 +310,54 @@
       "tier": "AttestedOnly",
       "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612310623-KOKX-CDUS41-CLINYC",
       "propose_tx": "cc8cd4c82ed5390c73fac43bc34b75fc5690c9bf56c382757a56fdbf73ade57e"
+    },
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260406,
+      "label": "REPORTS",
+      "attempt": 0,
+      "value": "210",
+      "released_at": 1775511000,
+      "doc_sha256": "2696c8eda8680a8f4e7dcb3d9cbd156d960254426f2324e2a55fc90c8f690dab",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=LFPG&data=metar&sts=2026-04-05T22:00Z&ets=2026-04-06T22:00Z&format=onlycomma",
+      "propose_tx": "b4115984f7e8875d30347f7d63cac0489c2a81c17e673eb02ad2727101e3f153"
+    },
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260406,
+      "label": "RECORD",
+      "attempt": 0,
+      "value": "178",
+      "released_at": 1798700489,
+      "doc_sha256": "a4d33864c0c7f5224ba5ee1362e75037ceaf489e6a4c6a8cb59178ed288b1d67",
+      "tier": "AttestedOnly",
+      "source_url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "propose_tx": "82b798052521e02e8f624148e6937a48b6defa9d7321ca0182af47feea4446cb"
+    },
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260415,
+      "label": "REPORTS",
+      "attempt": 0,
+      "value": "220",
+      "released_at": 1776288600,
+      "doc_sha256": "390548cdd3305875ea8ff02eb7b517c141d351866c907e33bcf32ea57002ab80",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=LFPG&data=metar&sts=2026-04-14T22:00Z&ets=2026-04-15T22:00Z&format=onlycomma",
+      "propose_tx": "731a7463ee0a8b2e69c72beb31d8d2b9588f51416cf65154cc41a0bad02d71d8"
+    },
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260415,
+      "label": "RECORD",
+      "attempt": 0,
+      "value": "189",
+      "released_at": 1798700489,
+      "doc_sha256": "5c51a18fe433068aa22b83b2bbb1c1a9956e99c85ded6cca00d674fe8a781ada",
+      "tier": "AttestedOnly",
+      "source_url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "propose_tx": "5859f5e1f2bf8e19e647e450ee1b8b7f9079eb180322b8fc014903002b3984af"
     }
   ],
   "markets": [
@@ -1227,6 +1275,41 @@
       "ledger": 6536401,
       "at": "2026-12-31T08:27:50.004Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/bd7abf4e9610f26000f8a6ab5ec099b68718dcc1bb3b79df94e067d4ea19eae2"
+    },
+    {
+      "label": "register PAR_HIGH_TEMP_C",
+      "hash": "ead3c6f6677d03b632bfda927532e525518388df072ea1d71ef5d7d494657ce7",
+      "ledger": 6536824,
+      "at": "2026-12-31T09:03:03.774Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ead3c6f6677d03b632bfda927532e525518388df072ea1d71ef5d7d494657ce7"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260406 REPORTS",
+      "hash": "b4115984f7e8875d30347f7d63cac0489c2a81c17e673eb02ad2727101e3f153",
+      "ledger": 6536825,
+      "at": "2026-12-31T09:03:09.533Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b4115984f7e8875d30347f7d63cac0489c2a81c17e673eb02ad2727101e3f153"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260406 RECORD",
+      "hash": "82b798052521e02e8f624148e6937a48b6defa9d7321ca0182af47feea4446cb",
+      "ledger": 6536826,
+      "at": "2026-12-31T09:03:15.256Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/82b798052521e02e8f624148e6937a48b6defa9d7321ca0182af47feea4446cb"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260415 REPORTS",
+      "hash": "731a7463ee0a8b2e69c72beb31d8d2b9588f51416cf65154cc41a0bad02d71d8",
+      "ledger": 6536827,
+      "at": "2026-12-31T09:03:18.694Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/731a7463ee0a8b2e69c72beb31d8d2b9588f51416cf65154cc41a0bad02d71d8"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260415 RECORD",
+      "hash": "5859f5e1f2bf8e19e647e450ee1b8b7f9079eb180322b8fc014903002b3984af",
+      "ledger": 6536828,
+      "at": "2026-12-31T09:03:24.382Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5859f5e1f2bf8e19e647e450ee1b8b7f9079eb180322b8fc014903002b3984af"
     }
   ],
   "series": [
@@ -1251,6 +1334,16 @@
         "CORRECTED"
       ],
       "tx": "d573b543fc7f1a151e3d76bbe38d2d119790a1649d4345bad4932d2df85e2862"
+    },
+    {
+      "id": "PAR_HIGH_TEMP_C",
+      "unit": "degC",
+      "scale": 1,
+      "labels": [
+        "REPORTS",
+        "RECORD"
+      ],
+      "tx": "ead3c6f6677d03b632bfda927532e525518388df072ea1d71ef5d7d494657ce7"
     }
   ],
   "forecasts": [

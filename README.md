@@ -160,7 +160,7 @@ stellar contract invoke --network testnet --send=no \
 
 It answers `{"Ready":["34","ADV",1793277000]}` (3.4%). With `--policy '{"Label":"SECOND"}'` the same question answers `{"Ready":["43","SECOND",1795613400]}` (4.3%).
 
-The live oracle holds **54 versions** of 6 series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and two cities' daily highs are attested-only. [Their names, periods and versions](docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked).
+The live oracle holds **58 versions** of 7 series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and two cities' daily highs are attested-only. [Their names, periods and versions](docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked).
 
 <!-- END generated:ask -->
 
