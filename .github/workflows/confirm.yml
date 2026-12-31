@@ -1,9 +1,14 @@
 # Calls the workflow that reads the official figures again and has GitHub sign
-# what it found (witness.yml), at the commit that the contract asks for.
+# what it found (witness.yml), at the commit that the contracts ask for. One
+# job for each contract in contracts/witness that we have on testnet.
 name: confirm
 
 on:
   workflow_dispatch:
+  schedule:
+    # After New York's reports of the evening and the morning, and after the
+    # hour in which most US figures come out.
+    - cron: "50 0,8,12,14 * * *"
   push:
     branches: [main]
     paths: [.github/workflows/confirm.yml]
@@ -11,10 +16,10 @@ on:
 permissions: {}
 
 jobs:
-  witness:
+  live:
     permissions:
       contents: read
       id-token: write
-    uses: bilgin-kocak/first-print/.github/workflows/witness.yml@d6231427db279929443a657af77f762fc386971e
+    uses: bilgin-kocak/first-print/.github/workflows/witness.yml@4ed1b2388259f84c4d16c7a04fe3c061b281fff5
     with:
-      contract: CBVVOF4WCXFB7KQK7RG6HUK33GY7WGWHRPJKR34ACM62O7RIJBHKGQLE
+      contract: CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI
