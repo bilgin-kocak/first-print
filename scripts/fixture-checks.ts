@@ -9,6 +9,7 @@ import {
   extractPayemsChange,
   formatPeriod,
   formatQuarterPeriod,
+  parisLastReport,
   scaled,
   sha256Hex,
   unixSeconds,
@@ -20,14 +21,17 @@ import {
   type ReleaseFigures,
 } from "@first-print/core/extract";
 import {
+  parisDocHash,
   paths,
   readJson,
+  readParis,
   type BeaIndexEntry,
   type BeaIndexFile,
   type BeaSource,
   type PostingsFile,
 } from "@first-print/watcher";
 import { loadLaborIndex } from "./labor-fixtures";
+import { loadParisIndex } from "./paris-fixtures";
 import { loadStormIndex } from "./storm-fixtures";
 import { loadWeatherIndex, readWeather, weatherHash } from "./weather-fixtures";
 
@@ -246,6 +250,31 @@ export function checkWeather(root: string): Row[] {
       release: `${formatPeriod(entry.period)} ${entry.file}`,
       label: entry.label,
       value: x.ok ? `${x.value}°F` : NONE,
+      released: short(entry.released_at),
+      problems,
+    };
+  });
+}
+
+/** Paris's highest temperature on two days, in the airport's reports and in the climate record. */
+export function checkParis(root: string): Row[] {
+  return loadParisIndex(root).entries.map((entry) => {
+    const { period, label } = entry;
+    const { bytes, problems } = readRecorded(join(root, "fixtures/paris"), entry);
+    const x = readParis(entry, bytes);
+    if (!x.ok) problems.push(`extractor refused: ${x.reason}`);
+    else {
+      const edition = Date.parse(entry.http.last_modified ?? "") / 1000;
+      const released = label === "REPORTS" ? parisLastReport(period) : edition;
+      const read = `${x.value} ${released} ${parisDocHash(x)}`;
+      const recorded = `${entry.value} ${unixSeconds(entry.released_at)} ${entry.doc_sha256}`;
+      if (read !== recorded) problems.push(`reads ${read}, the index says ${recorded}`);
+    }
+    return {
+      ...ATTESTED_ONLY,
+      release: `${formatPeriod(period)} ${entry.file}`,
+      label,
+      value: x.ok ? `${scaled(x.value, 1)}°C` : NONE,
       released: short(entry.released_at),
       problems,
     };

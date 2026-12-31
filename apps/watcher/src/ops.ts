@@ -9,6 +9,7 @@ import {
   blsReleaseTime,
   checkPayemsLabel,
   extractPayemsChange,
+  scaled,
   sha256Hex,
   utf8,
   type OfficialPosting,
@@ -28,6 +29,7 @@ import {
 import { type AttestedFigure, attestedOnlyVintage, gdpVintage } from "./attest";
 import type { DownloadedPdf } from "./bea";
 import { paths, readJson, repoRoot, type BeaIndexFile } from "./fixtures";
+import { parisFigure, type ParisDocument } from "./paris";
 import { RefusedError, prepareGdp } from "./pipeline";
 import { proposeVintage, type ProposeOutcome } from "./propose";
 import type { WeatherReport } from "./weather";
@@ -238,6 +240,18 @@ export async function proposeLandfall(
   const series = SERIES.NHC_LANDFALL_MB.id;
   ctx.log(`${series} ${ex.storm} ${ex.label} = ${ex.value} mb (attested-only)`);
   return proposeAttestedOnly(ctx, { ...ex, series, docSha256: sha256Hex(bytes) }, sourceUrl);
+}
+
+/** One of the two numbers for Paris's highest temperature of a day, for PAR_HIGH_TEMP_C. */
+export async function proposeParisHigh(
+  ctx: OpsContext,
+  which: Pick<ParisDocument, "period" | "label">,
+  file: Uint8Array,
+  sourceUrl: string,
+): Promise<ProposeOutcome> {
+  const x = parisFigure(which, file, sourceUrl, ctx.root);
+  ctx.log(`${x.series} ${x.period} ${x.label} = ${scaled(x.value, 1)}°C (attested-only)`);
+  return proposeAttestedOnly(ctx, x, sourceUrl);
 }
 
 /** A city's highest temperature of one day, from one of the weather service's reports. */

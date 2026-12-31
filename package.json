@@ -39,6 +39,7 @@
     "fetch:labor": "tsx scripts/fetch-labor.ts",
     "fetch:storms": "tsx scripts/fetch-storms.ts",
     "fetch:weather": "tsx scripts/fetch-weather.ts",
+    "fetch:paris": "tsx scripts/fetch-paris.ts",
     "fetch:evidence": "tsx scripts/fetch-evidence.ts"
   },
   "devDependencies": {

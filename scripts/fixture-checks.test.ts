@@ -17,9 +17,17 @@ import {
   type PostingsFile,
 } from "@first-print/watcher";
 import { afterEach, describe, expect, it } from "vitest";
-import { GOV_ANCHORED, checkBea, checkLabor, checkStorms, checkWeather } from "./fixture-checks";
+import {
+  GOV_ANCHORED,
+  checkBea,
+  checkLabor,
+  checkParis,
+  checkStorms,
+  checkWeather,
+} from "./fixture-checks";
 import type { LaborIndexFile } from "./labor-fixtures";
 import { checkReleasePages, type ReleasePagesFile } from "./release-pages";
+import type { ParisIndexFile } from "./paris-fixtures";
 import type { StormIndexFile } from "./storm-fixtures";
 import { weatherHash, type WeatherIndexFile } from "./weather-fixtures";
 
@@ -39,7 +47,7 @@ function copyOf(...pdfs: string[]): string {
   writeFileSync(join(root, "pnpm-workspace.yaml"), "");
   for (const dir of ["bea", "bea-html", "commerce"])
     mkdirSync(join(root, "fixtures", dir), { recursive: true });
-  for (const dir of ["labor", "storms", "weather"])
+  for (const dir of ["labor", "storms", "weather", "paris"])
     cpSync(join(repo, "fixtures", dir), join(root, "fixtures", dir), { recursive: true });
   cpSync(from.beaSources, to.beaSources);
 
@@ -180,11 +188,17 @@ describe("BEA's documents", () => {
 describe("the attested-only documents", () => {
   it("pass as they are", async () => {
     const root = copyOf();
-    const rows = [...checkLabor(root), ...(await checkStorms(root)), ...checkWeather(root)];
+    const rows = [
+      ...checkLabor(root),
+      ...(await checkStorms(root)),
+      ...checkWeather(root),
+      ...checkParis(root),
+    ];
     expect(rows.map((r) => [r.value, r.finding, r.problems])).toEqual(
       [
         ...["+147K", "+14K", "-13K", "-20K", "920 mb", "932 mb", "892 mb", "897 mb"],
         ...["98°F", "99°F", "95°F", "47°F", "47°F"],
+        ...["21.0°C", "17.8°C", "22.0°C", "18.9°C"],
       ].map((v) => [v, "verified: attested-only", []]),
     );
   });
@@ -208,6 +222,31 @@ describe("the attested-only documents", () => {
       ["the bulletin's hash isn't the index's"],
       [expect.stringMatching(/refused: it reads 20261226 EVENING, not 20261226 MORNING/)],
       [],
+    ]);
+  });
+
+  it("fail when one of Paris's numbers, its time or its file changes", () => {
+    const root = copyOf();
+    const index = join(root, "fixtures/paris/index.json");
+    const { entries } = readJson<ParisIndexFile>(index);
+    const reports = join(root, "fixtures/paris", entries[0]!.file);
+    writeFileSync(reports, readFileSync(reports, "utf8").replace(" 21/03 ", " 18/03 "));
+    changeJson<ParisIndexFile>(index, (f) => {
+      f.entries[2]!.value = "180";
+      f.entries[3]!.released_at = "2026-04-16T07:00:00Z";
+    });
+    const [spike, record, value, time] = checkParis(root).map((r) => r.problems);
+    expect(spike).toEqual([
+      expect.stringMatching(/^file hash /),
+      expect.stringMatching(/^reads 200 .+, the index says 210 /),
+    ]);
+    expect(record).toEqual([]);
+    expect(value).toEqual([expect.stringMatching(/^reads 220 .+, the index says 180 /)]);
+    expect(time).toEqual([expect.stringMatching(/^reads 189 1798700489 .+ says 189 1776322800 /)]);
+    changeLastByte(join(root, "fixtures/paris", entries[1]!.file));
+    expect(checkParis(root)[1]!.problems).toEqual([
+      expect.stringMatching(/^file hash /),
+      expect.stringMatching(/^extractor refused: the file can't be unpacked/),
     ]);
   });
 

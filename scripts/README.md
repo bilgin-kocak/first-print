@@ -28,7 +28,7 @@ These need the keys that only GitHub Actions has. [ops/README.md](../ops/README.
 | `pnpm live <action>` | `live.ts` | `live.yml` | `deployments/testnet-live.json` |
 | `pnpm live watch` | `live.ts`; what it still waits for is in `live-state.ts`, and how a release gets onto the oracle in `record-release.ts` | `watch.yml` | the same, and the captured document in `ops/live/captured/` |
 | `pnpm live due` | `due.ts`, with `record-release.ts`; the markets and release times are in `next-markets.ts`, and the open offer of cover in `november-jobs-cover.ts` | `due.yml`, hourly around a release | the same |
-| `pnpm live houston` | `live.ts` | `live.yml` | Houston's corrected high, in `deployments/testnet-weather.json` |
+| `pnpm live houston`, `pnpm live paris` | `live.ts` | `live.yml` | Houston's corrected high and Paris's two numbers, in `deployments/testnet-weather.json` |
 | `pnpm live weather` | `weather.ts`: what to record, open and settle on each pass | `weather.yml`, hourly while reports come out | the same file |
 | | `ci/commit-results.sh` | these four workflows | a commit with the results |
 
@@ -46,7 +46,7 @@ The results are committed, so nobody has to run these. All of them refuse a sour
 | Command | File | Writes |
 |---|---|---|
 | `pnpm fetch:fixtures`, `pnpm fetch:release-pages` | `fetch-fixtures.ts`, `fetch-release-pages.ts` | BEA's PDFs and web pages in `fixtures/bea/` and `bea-html/` |
-| `pnpm fetch:labor`, `pnpm fetch:storms`, `pnpm fetch:weather` | `fetch-labor.ts`, `fetch-storms.ts`, `fetch-weather.ts` | the attested-only documents in `fixtures/labor/`, `storms/` and `weather/` |
+| `pnpm fetch:labor`, `pnpm fetch:storms`, `pnpm fetch:weather`, `pnpm fetch:paris` | `fetch-labor.ts`, `fetch-storms.ts`, `fetch-weather.ts`, `fetch-paris.ts` | the attested-only documents in `fixtures/labor/`, `storms/`, `weather/` and `paris/` |
 | `pnpm fetch:archive-fixtures` | `archive-fixtures.ts` | ledger records from Stellar's history archive in `fixtures/commerce/archive/` |
 | `pnpm fetch:evidence <topic>` | `fetch-evidence.ts`; the reading is in `evidence/`, and the files below check what was read | one topic each: |
 | `… markets`, `… open` | `market-evidence.ts` | how Kalshi and Polymarket settled GDP and jobs, in `fixtures/markets/` |
@@ -57,6 +57,7 @@ The results are committed, so nobody has to run these. All of them refuse a sour
 | `… rules` | `treasury-rule.ts`, `swap-indices.ts` | the US Treasury's rule and the index names of inflation swaps, in `fixtures/rules/` |
 | `… storm` | `storm-bond.ts`, `stellar-aid.ts` | two bonds that paid by a hurricane's pressure, and aid that people get on Stellar, in `fixtures/cases/` |
 | `… landfalls` | `landfalls.ts` | the first and the final pressure of every major hurricane that came ashore since 2015, in `fixtures/cases/`. It downloads 500 MB. |
+| `… paris` | `paris-evidence.ts` | what bets on Paris's temperature paid on after two evenings on which the airport's thermometer jumped, and what the climate record says, in `fixtures/markets/` |
 | `… correction` | `index-correction.ts` | what the US did for its bonds and its pensions when it corrected its price index in 2000, in `fixtures/cases/` |
 | `… feeds` | `feed-history.ts`, `ampleforth.ts` | Chainlink's GDP feed and what a BEA revision did to Ampleforth, in `fixtures/feeds/` |
 | `… contracts` | `evidence/stellar.ts` | another author's published contracts, in `fixtures/third-party/` |

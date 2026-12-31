@@ -4,6 +4,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import type { Deployment } from "@first-print/chain";
 import { bytesToHex, sha256Hex, utf8, type OfficialPosting } from "@first-print/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ import {
   readJson,
   repoRoot,
   type BeaIndexFile,
+  type ParisDocument,
   type Pointer,
   type PostingsFile,
 } from "../src/index";
@@ -29,7 +31,7 @@ const { postings } = readJson<PostingsFile>(paths(root).postings);
 const documents = new Map<string, Uint8Array>();
 for (const e of readJson<BeaIndexFile>(join(root, "fixtures/bea/index.json")).entries)
   documents.set(e.url, file("fixtures/bea", e.file));
-for (const kind of ["labor", "storms", "weather"]) {
+for (const kind of ["labor", "storms", "weather", "paris"]) {
   const { entries } = readJson<{ entries: Array<{ file: string; url: string }> }>(
     join(root, "fixtures", kind, "index.json"),
   );
@@ -284,6 +286,67 @@ describe("a pressure at landfall and a day's high", () => {
     expect(await refusal(high)).toMatch(/this isn't one bulletin/);
     pages.set(storm.source_url!, utf8("NO NEWS TODAY"));
     expect(await refusal(storm)).toMatch(/isn't one Tropical Cyclone Update/);
+  });
+});
+
+describe("Paris's two numbers for a day", () => {
+  const { entries } = readJson<{ entries: ParisDocument[] }>(
+    join(root, "fixtures/paris/index.json"),
+  );
+  const pointer = ({ period, label, url }: ParisDocument): Pointer => ({
+    series: "PAR_HIGH_TEMP_C",
+    period,
+    label,
+    source_url: url,
+  });
+  const [, , reports, record] = entries.map(pointer) as [Pointer, Pointer, Pointer, Pointer];
+
+  it.each(entries)("$period $label is read as it was recorded", async (d) => {
+    const x = await deriveVintage(pointer(d), where);
+    expect(String(x.value)).toBe(d.value);
+    expect(bytesToHex(x.docSha256)).toBe(d.doc_sha256);
+    expect(Number(x.releasedAt) * 1000).toBe(Date.parse(d.released_at));
+  });
+
+  it.each([
+    ["the other day's list", reports, { period: 20260406 }, /isn't the list of that day/],
+    ["a list as the record", reports, { label: "RECORD" }, /isn't the climate record/],
+    ["the record as a list", record, { label: "REPORTS" }, /isn't the list of that day/],
+    ["a day without a copy", record, { period: 20260416 }, /no copy of the edition with 20260416/],
+    ["another version", record, { label: "FINAL" }, /isn't the climate record/],
+    [
+      "another airport",
+      reports,
+      { source_url: reports.source_url!.replace("LFPG", "LFPB") },
+      /not where these documents are kept/,
+    ],
+    [
+      "another year's file",
+      record,
+      { source_url: record.source_url!.replace("2025-2026", "2026-2027") },
+      /isn't the climate record of that year/,
+    ],
+  ])("isn't read from %s", async (_name, v, change, why) => {
+    expect(await refusal({ ...v, ...change })).toMatch(why);
+  });
+
+  it("takes the record's day from the next year's file when this one is gone", async () => {
+    const file = pages.get(record.source_url!)!;
+    pages.delete(record.source_url!);
+    await expect(deriveVintage(record, where)).rejects.toThrow("HTTP 404");
+    pages.set(record.source_url!.replace("2025-2026", "2026-2027"), file);
+    expect(await deriveVintage(record, where)).toMatchObject({ value: 189n });
+  });
+
+  it("refuses the record once the service has another number for the day", async () => {
+    const table = gunzipSync(pages.get(record.source_url!)!).toString("utf8");
+    const changed = table.replace(
+      /^(95527001;.*;20260415;.*;)8\.0(;1;.*;)18\.9(;1;)/m,
+      "$19.0$219.9$3",
+    );
+    expect(changed).not.toBe(table);
+    pages.set(record.source_url!, gzipSync(changed));
+    expect(await refusal(record)).toMatch(/the line of 20260415 isn't our copy's/);
   });
 });
 

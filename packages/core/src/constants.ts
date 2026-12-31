@@ -121,6 +121,16 @@ export const SERIES = {
     description:
       "Highest temperature of the day at Hobby Airport, Houston, °F (US National Weather Service); attested-only, no government hash exists",
   },
+  PAR_HIGH_TEMP_C: {
+    id: "PAR_HIGH_TEMP_C",
+    name: "Paris’s high",
+    unit: "degC",
+    scale: 1,
+    labels: ["REPORTS", "RECORD"],
+    maxTier: "AttestedOnly",
+    description:
+      "Highest temperature of the day at Charles de Gaulle airport, Paris, °C (Météo-France): in the airport’s half-hourly reports, then in the checked climate record; attested-only, no government hash exists",
+  },
 } as const satisfies Record<string, SeriesDefinition>;
 
 /** The series that takes a BEA estimate with this label. */

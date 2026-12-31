@@ -19,6 +19,7 @@ const ATTESTED_SOURCES: Record<string, string> = {
   NHC_LANDFALL_MB: "The hurricane center's bulletin and final report",
   HOU_HIGH_TEMP_F: "The weather service's reports",
   NYC_HIGH_TEMP_F: "The weather service's reports",
+  PAR_HIGH_TEMP_C: "The airport's reports and France's climate record",
 };
 
 /** The quarter, the month or the day after this one. */

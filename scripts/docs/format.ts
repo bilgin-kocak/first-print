@@ -74,7 +74,7 @@ export const seriesMeaning = (series: string): string =>
   definition(series).description.split(";")[0]!;
 
 /** What stands behind a value; a unit without a sign is written out. */
-const UNIT_SIGNS: Record<string, string> = { pct: "%", thousands: "K", degF: "°F" };
+const UNIT_SIGNS: Record<string, string> = { pct: "%", thousands: "K", degF: "°F", degC: "°C" };
 
 export function formatValue(series: string, value: string): string {
   const { scale, unit } = definition(series);

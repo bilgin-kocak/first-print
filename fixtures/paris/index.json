@@ -1,0 +1,79 @@
+{
+  "description": "Paris's highest temperature on two days, twice: in the half-hourly reports of Charles de Gaulle airport (REPORTS), as Iowa State University's archive has them, and in the climate record of France's weather service (RECORD). Attested-only: neither has a hash that the service posted. doc_sha256 is the hash of the lines that were read: the day's 48 reports, or the names of the record's columns and the station's line. The service puts the record out anew every morning; released_at is the time of the edition that is here. The values are in tenths of a degree Celsius.",
+  "generated_by": "scripts/fetch-paris.ts",
+  "extractors": [
+    "metar-daily-high/1",
+    "meteofrance-daily-high/1"
+  ],
+  "licence": "The climate record is Météo-France's “Données climatologiques de base - quotidiennes”, under the Licence Ouverte / Open Licence 2.0 (https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes).",
+  "entries": [
+    {
+      "file": "LFPG-20260406.csv",
+      "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=LFPG&data=metar&sts=2026-04-05T22:00Z&ets=2026-04-06T22:00Z&format=onlycomma",
+      "retrieved_at": "2026-12-31T08:56:07Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=UTF-8",
+        "last_modified": null
+      },
+      "size": 3378,
+      "sha256": "cc7ec26419fd54078fe024857a6eecca66e9498ed0a31aa49f896b8f11766e84",
+      "doc_sha256": "2696c8eda8680a8f4e7dcb3d9cbd156d960254426f2324e2a55fc90c8f690dab",
+      "period": 20260406,
+      "label": "REPORTS",
+      "value": "210",
+      "released_at": "2026-04-06T21:30:00Z"
+    },
+    {
+      "file": "Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "retrieved_at": "2026-12-31T08:56:08Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/gzip",
+        "last_modified": "Thu, 31 Dec 2026 07:01:29 GMT"
+      },
+      "size": 153588,
+      "sha256": "95b80834bb43807b5cb3c3d7df62a17a13bebe52eb0c315bc71ea453558bcd10",
+      "doc_sha256": "a4d33864c0c7f5224ba5ee1362e75037ceaf489e6a4c6a8cb59178ed288b1d67",
+      "period": 20260406,
+      "label": "RECORD",
+      "value": "178",
+      "released_at": "2026-12-31T07:01:29Z"
+    },
+    {
+      "file": "LFPG-20260415.csv",
+      "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=LFPG&data=metar&sts=2026-04-14T22:00Z&ets=2026-04-15T22:00Z&format=onlycomma",
+      "retrieved_at": "2026-12-31T08:56:09Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=UTF-8",
+        "last_modified": null
+      },
+      "size": 3587,
+      "sha256": "9e8c4696906d96643b41a6b1ea7cf273f2700c92d9dee38269f30ae3f72efaf5",
+      "doc_sha256": "390548cdd3305875ea8ff02eb7b517c141d351866c907e33bcf32ea57002ab80",
+      "period": 20260415,
+      "label": "REPORTS",
+      "value": "220",
+      "released_at": "2026-04-15T21:30:00Z"
+    },
+    {
+      "file": "Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "retrieved_at": "2026-12-31T08:56:08Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/gzip",
+        "last_modified": "Thu, 31 Dec 2026 07:01:29 GMT"
+      },
+      "size": 153588,
+      "sha256": "95b80834bb43807b5cb3c3d7df62a17a13bebe52eb0c315bc71ea453558bcd10",
+      "doc_sha256": "5c51a18fe433068aa22b83b2bbb1c1a9956e99c85ded6cca00d674fe8a781ada",
+      "period": 20260415,
+      "label": "RECORD",
+      "value": "189",
+      "released_at": "2026-12-31T07:01:29Z"
+    }
+  ]
+}

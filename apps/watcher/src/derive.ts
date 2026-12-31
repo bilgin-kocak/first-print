@@ -34,6 +34,7 @@ import { downloadPdf } from "./bea";
 import { paths, readJson, repoRoot, type PostingsFile } from "./fixtures";
 import { HttpError, fetchWithRetry } from "./http";
 import { RefusedError, prepareGdp } from "./pipeline";
+import { parisFigure, parisRecordUrl, parisReportsUrl } from "./paris";
 import { archiveUrl, archivedBetween, archivedBulletin } from "./weather";
 
 /** Which version is meant, and where to look for it. */
@@ -52,6 +53,8 @@ const NHC =
   /^https:\/\/www\.nhc\.noaa\.gov\/(?:archive\/text\/(TCU[A-Z]{2}\d)\/\d{4}\/\1\.\d{12}\.txt|data\/tcr\/[A-Z]{2}\d{6}_[A-Z][a-z]+\.pdf)$/;
 const IOWA =
   /^https:\/\/mesonet\.agron\.iastate\.edu\/api\/1\/nwstext\/\d{12}-[A-Z]{4}-[A-Z]{4}\d{2}-[A-Z0-9]{6}(?:-[A-Z]{3})?$/;
+const PARIS =
+  /^https:\/\/(?:mesonet\.agron\.iastate\.edu\/cgi-bin\/request\/asos\.py\?station=LFPG&|meteofrance\.s3\.sbg\.io\.cloud\.ovh\.net\/data\/synchro_ftp\/BASE\/QUOT\/Q_95_latest-)/;
 
 const refuse = (url: string, why: string): never => {
   throw new RefusedError(`${url}: ${why}`);
@@ -182,8 +185,33 @@ async function dailyHigh({ series, period, label }: Pointer, url: string): Promi
   return { ...x, series, docSha256: sha256Hex(utf8(text)) };
 }
 
+/**
+ * One of Paris's two numbers for a day. Both files are found by the day alone. The climate record's
+ * has another name each year, so the one of the next year has the day too.
+ */
+async function parisHigh(
+  { period, label }: Pointer,
+  url: string,
+  { root }: Sources,
+): Promise<AttestedFigure> {
+  const year = Math.floor(period / 10_000);
+  if (label === "REPORTS") {
+    if (url !== parisReportsUrl(period)) return refuse(url, "it isn't the list of that day");
+    return parisFigure({ period, label }, await download(url), url, root);
+  }
+  if (label !== "RECORD" || url !== parisRecordUrl(year))
+    return refuse(url, "it isn't the climate record of that year");
+  const file = await download(url).catch((e: unknown) => {
+    if (e instanceof HttpError && e.status === 404) return download(parisRecordUrl(year + 1));
+    throw e;
+  });
+  return parisFigure({ period, label }, file, url, root);
+}
+
+type Reader = (v: Pointer, url: string, sources: Sources) => Promise<AttestedFigure>;
+
 /** Where each series' documents may come from, and how to read them. */
-const READERS: Record<string, { from: RegExp; read: typeof dailyHigh } | ReleaseFigure> = {
+const READERS: Record<string, { from: RegExp; read: Reader } | ReleaseFigure> = {
   [SERIES.US_REAL_GDP_SAAR.id]: "growth",
   [SERIES.US_GDP_2025Q3.id]: "growth",
   [SERIES.US_PCE_PRICES_SAAR.id]: "prices",
@@ -192,6 +220,7 @@ const READERS: Record<string, { from: RegExp; read: typeof dailyHigh } | Release
   ...Object.fromEntries(
     Object.values(STATIONS).map((s) => [s.series, { from: IOWA, read: dailyHigh }]),
   ),
+  [SERIES.PAR_HIGH_TEMP_C.id]: { from: PARIS, read: parisHigh },
 };
 
 /** What the document says about this version, as the oracle would have to hold it. */
@@ -206,7 +235,7 @@ export async function deriveVintage(v: Pointer, sources: Sources): Promise<Vinta
     return r.series === series ? r.vintage : refuse(url, `it is of ${r.series}`);
   }
   if (!reader.from.test(url)) return refuse(url, "not where these documents are kept");
-  const x = await reader.read(v, url);
+  const x = await reader.read(v, url, sources);
   if (x.period !== period || x.label !== label)
     return refuse(url, `it is ${x.label} of ${x.period}`);
   return attestedOnlyVintage(x);
