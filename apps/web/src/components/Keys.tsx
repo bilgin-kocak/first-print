@@ -28,7 +28,7 @@ const PROOF = [
   },
   {
     title: "The official file",
-    text: "That code gets the file from the agency or a public archive and reads the number in it. Our own copy counts only if it has the hash that Commerce posted.",
+    text: "That code gets the file from the agency or a public archive and reads the number in it. Our own copy counts only if it has the hash that the US Commerce Department posted.",
   },
   {
     title: "GitHub’s signature",
@@ -226,16 +226,16 @@ export function Keys({
       <div className="proof-end">
         <p>
           <strong>
-            The second contract trusts GitHub, our public code and the websites it reads, instead of
-            our keys.
+            The second contract wants two of our keys and GitHub’s signature, so our keys alone
+            can’t fake its number.
           </strong>{" "}
-          The live oracle has a witness {sameCode && "with the same code "}beside it, and any
-          contract can ask that one.
+          It still trusts GitHub, our public code and the websites that the code reads. The live
+          oracle has a witness {sameCode && "with the same code "}beside it, and any contract can
+          ask that one.
         </p>
         <p>
-          <strong>Our keys can still hold a number back, or cancel it.</strong> A market then
-          refunds both sides, and a contract like these two pays nothing to the one who waited. What
-          our keys can’t do is bend the number.
+          <strong>Our keys can still hold its number back, or cancel it.</strong> A market then
+          refunds both sides, and a contract like these two pays nothing to the one who waited.
         </p>
         <p className="links">
           <Ext href={witness && ex.contract(witness.id)}>The live oracle’s witness</Ext>

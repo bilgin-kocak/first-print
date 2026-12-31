@@ -11,6 +11,10 @@ import { askLink, onMore } from "../links";
 import { askablePeriods } from "../question";
 import { Ext, Section, Stamp } from "./ui";
 
+const EVIDENCE = `${REPO_URL}/blob/main/docs/EVIDENCE.md`;
+const RULES = `${EVIDENCE}#market-terms-already-say-that-later-revisions-dont-count`;
+const BUILDERS = `${EVIDENCE}#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them`;
+
 interface Side {
   name: string;
   figure: string;
@@ -20,7 +24,7 @@ interface Side {
 
 interface Case {
   who: string;
-  size: string;
+  size: ReactNode;
   question: string;
   /** The figure that came first or was wrong, in red, and the other one, in blue. */
   sides: readonly [Side, Side];
@@ -42,7 +46,12 @@ function cases(deployments: readonly Deployment[]): Case[] {
   return [
     {
       who: "Prediction markets",
-      size: `${POLYMARKET.volume} traded on Polymarket in a year under rules that say if a later correction counts`,
+      size: (
+        <>
+          {POLYMARKET.volume} traded on Polymarket in a year under{" "}
+          <Ext href={RULES}>rules that say if a later correction counts</Ext>
+        </>
+      ),
       question: `“${kalshi.flipped.question}”`,
       sides: [
         {
@@ -56,13 +65,18 @@ function cases(deployments: readonly Deployment[]): Case[] {
           so: "Would be YES",
         },
       ],
-      text: `The estimate its rule named was cancelled. The market settled at ${kalshi.settled_on}% anyway, the same as BEA’s number for the quarter before.`,
+      text: `The estimate its rule named was cancelled by the Bureau of Economic Analysis (BEA). The market settled at ${kalshi.settled_on}% anyway, the same as BEA’s number for the quarter before.`,
       rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
       links: <a href={onMore("#evidence")}>Day by day, with the replay</a>,
     },
     {
       who: "Storm insurance and aid",
-      size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
+      size: (
+        <>
+          Over ${bond.market.usd_billions} billion of{" "}
+          <Ext href={bond.market.source_url}>catastrophe bonds outstanding</Ext>
+        </>
+      ),
       question: "What did Mexico’s bond pay after Hurricane Patricia?",
       sides: [
         {
@@ -76,15 +90,11 @@ function cases(deployments: readonly Deployment[]): Case[] {
           so: `Paid $${bond.usd_millions_paid} million`,
         },
       ],
-      text: "Its terms named the final report. Both figures are on the live oracle, as attested-only: no government hash backs them.",
-      rule: (
-        <>
-          a contract can wait for the final report, as the bond did, or{" "}
-          <a href={onMore("#aid")}>pay half on each number</a>.
-        </>
-      ),
+      text: "The lower the pressure, the stronger the storm. The bond’s terms named the final report. Both figures are on the live oracle, as attested-only: no government hash backs them.",
+      rule: "a contract can wait for the final report, as the bond did, or pay half on each number, as our storm aid does.",
       links: (
         <>
+          <a href={onMore("#aid")}>Send storm aid on testnet</a>
           {deployments[0] &&
             askablePeriods(deployments[0], STORM.series).includes(bulletin.period) && (
               <a href={askLink(STORM, bulletin.period)}>Ask the oracle</a>
@@ -96,8 +106,6 @@ function cases(deployments: readonly Deployment[]): Case[] {
     },
   ];
 }
-
-const BUILDERS = `${REPO_URL}/blob/main/docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them`;
 
 /**
  * What the data is for on Stellar, in its foundation's words, who builds for it there, and the
@@ -126,7 +134,10 @@ function OnStellar() {
       </div>
       <div>
         <p className="case-figure">{relief.accounts}</p>
-        <p>have one for crop or weather insurance or for disaster aid.</p>
+        <p>
+          have one for crop or weather insurance or for disaster aid. We know of none that uses
+          First Print yet.
+        </p>
       </div>
       <div>
         <p className="case-figure">{STELLAR_DEBT}</p>

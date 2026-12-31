@@ -316,7 +316,7 @@ describe("Keys", () => {
     ).toContain("CLIVEWITNESS");
     expect(texts(".proof-end")[0]).toContain("The live oracle has a witness with the same code");
     expect(texts(".proof-end")[0]).toContain(
-      "Our keys can still hold a number back, or cancel it.",
+      "Our keys can still hold its number back, or cancel it.",
     );
   });
 

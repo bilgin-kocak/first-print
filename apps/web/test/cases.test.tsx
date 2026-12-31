@@ -57,14 +57,20 @@ describe("Cases", () => {
     expect(bond.usd_millions_paid).toBe(bond.usd_millions / 2);
   });
 
-  it("links the market to its story, and the storm to the oracle", () => {
+  it("links each size to its source, the market to its story, and the storm to the demo and the oracle", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     const links = (who: string) =>
       within(card(who))
         .getAllByRole("link")
         .map((a) => a.getAttribute("href"));
-    expect(links(MARKETS)).toEqual(["more.html#evidence"]);
+    expect(links(MARKETS)).toEqual([
+      expect.stringMatching(
+        /EVIDENCE\.md#market-terms-already-say-that-later-revisions-dont-count$/,
+      ),
+      "more.html#evidence",
+    ]);
     expect(links(STORMS)).toEqual([
+      bond.market.source_url,
       "more.html#aid",
       "more.html#ask=NHC_LANDFALL_MB/2015220",
       bond.terms.version.source_url,

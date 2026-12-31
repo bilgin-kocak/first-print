@@ -12,7 +12,7 @@ export function Footer() {
         <div className="bottom-row">
           <p>
             Open-source code reads the numbers in the official files, and checks each GDP report
-            against the hash that Commerce posted. Anyone can repeat it with{" "}
+            against the hash that the US Commerce Department posted. Anyone can repeat it with{" "}
             <code>pnpm fp verify</code>. In this version the author runs the attestors and resolves
             disputes.
           </p>
