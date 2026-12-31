@@ -11,15 +11,12 @@ import { Evening } from "../src/components/Evening";
 import { ParisBet, betResult } from "../src/components/ParisBet";
 import { PARIS } from "../src/data";
 import {
-  COMPARED,
   COMPLAINT,
   EVENING,
   EVENING_DAY,
   JUMP,
   LINE,
-  NO_REVISIONS,
   ON_ORACLE,
-  PAID,
   READINGS,
   RECORDED,
   REPORTED,
@@ -70,10 +67,12 @@ describe("the evening", () => {
   });
 
   it("was paid on the jump, within hours, by a rule that ignores later corrections", () => {
-    expect(BigInt(PAID.paid * 10)).toBe(REPORTED.value);
-    expect(PAID.paid_at.slice(0, 10)).toBe("2026-04-16");
+    const { days, sentence } = evidence.polymarket;
+    const day = days.find((d) => d.period === EVENING)!;
+    expect(BigInt(day.paid * 10)).toBe(REPORTED.value);
+    expect(day.paid_at.slice(0, 10)).toBe("2026-04-16");
     expect(String(EVENING)).toBe(EVENING_DAY.replaceAll("-", ""));
-    expect(NO_REVISIONS).toContain("will not be considered");
+    expect(sentence).toContain("will not be considered");
     expect(COMPLAINT.quote).toContain("possible tampering");
     const said = evidence.press.filter((p) => p.url === TRADER.url).map((p) => p.quote);
     expect(said.some((q) => q.startsWith(`The trader bet ${TRADER.stake} that`))).toBe(true);
@@ -81,8 +80,9 @@ describe("the evening", () => {
   });
 
   it("is one of the two days on which rounding doesn't explain the difference", () => {
-    expect(COMPARED.further_apart).toHaveLength(2);
-    expect(COMPARED.same + COMPARED.one_apart + COMPARED.further_apart.length).toBe(COMPARED.days);
+    const { days, same, one_apart, further_apart } = evidence.compared;
+    expect(further_apart).toHaveLength(2);
+    expect(same + one_apart + further_apart.length).toBe(days);
   });
 
   it("is read from the reports as they are, or not at all", () => {

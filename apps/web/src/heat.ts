@@ -2,18 +2,15 @@
  * How much is bet on the weather, and how often an official high changed after it was given: the
  * page's words for fixtures/markets/weather.json (`pnpm fetch:evidence weather`).
  */
-import { billions, millions, periodDay } from "@first-print/core";
+import { millions, periodDay } from "@first-print/core";
 import weather from "../../../fixtures/markets/weather.json";
 import { monthDay } from "./format";
 
-const { kalshi, polymarket, highs } = weather;
+const { polymarket, highs } = weather;
 const DAY = 86_400_000;
 const midnight = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const dateOf = (date: string) => monthDay(midnight(date) / 1000);
 const withYear = (date: string) => `${dateOf(date)}, ${date.slice(0, 4)}`;
-
-/** Contracts traded on Kalshi's markets on the weather, all of them. */
-export const KALSHI_WEATHER = billions(kalshi.contracts);
 
 /** Polymarket's events on a day's temperature somewhere, by the day they ended on. */
 export const POLYMARKET_WEATHER = {

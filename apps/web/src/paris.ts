@@ -58,14 +58,11 @@ export const READINGS: readonly Reading[] = readings(reports);
 /** The report that was paid on. */
 export const JUMP = READINGS.findIndex((r) => BigInt(r.degrees * 10) === REPORTED.value);
 
-const { polymarket, press, compared } = evidence;
+const { press } = evidence;
 
-/** What Polymarket paid on, and when. */
-export const PAID = polymarket.days.find((d) => d.period === EVENING)!;
+/** Polymarket's market on that day. */
 export const PAID_URL =
   "https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026";
-/** Its rule on later corrections. */
-export const NO_REVISIONS = polymarket.sentence;
 /** What one trader made of it, as NPR reported. */
 export const TRADER = {
   stake: "$119",
@@ -76,5 +73,3 @@ export const TRADER = {
 export const COMPLAINT = press.find((p) => p.quote.includes("a complaint had been filed"))!;
 /** When both numbers went onto the live oracle: the bets on them are replays. */
 export const ON_ORACLE = "2026-12-31";
-/** How the two numbers compare on all other days. */
-export const COMPARED = compared;
