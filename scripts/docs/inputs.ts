@@ -195,9 +195,10 @@ export interface Inputs {
   /** fixtures/cases/us-cpi-error-2000.json: one corrected index, and two rules about it. */
   correction: IndexCorrection;
   /**
-   * The source of the example contracts, compiled and tested by `pnpm test:rust`.
+   * The source of the example contracts, compiled and tested by `pnpm test:rust`, and of the
+   * script that asks the live witness.
    */
-  examples: Record<"aid" | "cover" | "swap", string>;
+  examples: Record<"aid" | "ask" | "cover" | "swap", string>;
   /** docs/costs.json, written by `pnpm cost-report`. */
   costs?: { source: string; transactions: TxCost[] };
 }
@@ -251,6 +252,7 @@ export function readInputs(root: string): Inputs {
     correction: read<"correction">("fixtures/cases/us-cpi-error-2000.json"),
     examples: {
       aid: text("examples/aid/src/lib.rs"),
+      ask: text("examples/ask.mjs"),
       cover: text("examples/cover/src/lib.rs"),
       swap: text("examples/swap/src/lib.rs"),
     },

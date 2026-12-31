@@ -1,9 +1,11 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { CoverOutcome } from "@first-print/chain";
 import { JOBS_MEASURE, bucketOf, buckets, coverPrice, distance } from "@first-print/core";
 import { juneJobsCover } from "../june-jobs-cover";
 import {
   aidBlock,
+  askJsBlock,
   coverBlock,
   coverOutcome,
   exampleBlocks,
@@ -17,6 +19,16 @@ const inputs = readInputs(resolve(__dirname, "../.."));
 const demo = inputs.demo!;
 
 describe("docs/EXAMPLES.md", () => {
+  it("prints the script that asks the live witness, and what the records make it say", () => {
+    const block = askJsBlock(inputs);
+    expect(block).toMatch(/^```js\nimport \{ contract \} from "@stellar\/stellar-sdk";\n/);
+    expect(block).toMatch(/It prints:\n\n```\nREPORTS 22 °C\nRECORD 18\.9 °C\n```$/);
+    const other = { ...inputs, live: { ...inputs.live!, contracts: demo.contracts! } };
+    expect(() => askJsBlock(other)).toThrow("doesn't ask the live witness");
+    const none = { ...inputs, days: { ...inputs.days!, vintages: [] } };
+    expect(() => askJsBlock(none)).toThrow("asks for PAR_HIGH_TEMP_C 20260415 REPORTS");
+  });
+
   it("shows what each of the storms' two figures decided", () => {
     const rows = (block: string) =>
       block
@@ -103,22 +115,23 @@ describe("docs/EXAMPLES.md", () => {
     const cover = demo.covers![0]!;
     const without = { ...demo, vintages: demo.vintages.filter((v) => v.label !== "REV1") };
     expect(() => coverBlock({ ...inputs, demo: without })).toThrow(/no figure for Label\(REV1\)/);
-    const settled = (outcome: string) => coverOutcome({ ...cover, settle: { outcome, tx: "t" } });
+    const settled = (outcome: CoverOutcome) =>
+      coverOutcome({ ...cover, settle: { outcome, tx: "t" } });
     expect(settled("Stood")).toBe("**The answer stood**: the writer keeps the 33 XLM");
     expect(settled("Refund")).toBe("A version is missing: the buyers get their 33 XLM back");
   });
 
   it("counts what visitors bought too, and doesn't say that they have collected", () => {
     const [cover] = demo.covers!;
-    const came = (outcome: string, sold: string, premiums: string) =>
+    const came = (outcome: CoverOutcome, sold: string, premiums: string) =>
       coverOutcome({ ...cover!, bought: [], paid: [], settle: { outcome, sold, premiums } });
-    const visitors = (outcome: string) => came(outcome, "2000000000", "1000000000");
+    const visitors = (outcome: CoverOutcome) => came(outcome, "2000000000", "1000000000");
     expect(visitors("Changed")).toBe(
       "**The answer changed**: the cover cost 100 XLM and pays **200 XLM**",
     );
     expect(visitors("Stood")).toBe("**The answer stood**: the writer keeps the 100 XLM");
     expect(visitors("Refund")).toBe("A version is missing: the buyers get their 100 XLM back");
-    const nobody = (outcome: string) => came(outcome, "0", "0");
+    const nobody = (outcome: CoverOutcome) => came(outcome, "0", "0");
     expect(nobody("Changed")).toBe("**The answer changed**: nobody had bought cover");
     expect(nobody("Stood")).toBe("**The answer stood**: nobody had bought cover");
     expect(nobody("Refund")).toBe("A version is missing: nobody had bought cover");
