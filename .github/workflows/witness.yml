@@ -1,0 +1,27 @@
+# A trial of what GitHub signs for a job of a reusable workflow. The contract in
+# contracts/witness is going to check such a token on chain. The audience is the
+# hash of two made-up claims, so the token opens nothing anywhere.
+name: witness
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Ask GitHub for a token
+        env:
+          COMMIT: ${{ job.workflow_sha }}
+          FILE: ${{ job.workflow_ref }}
+        run: |
+          echo "this file is $FILE at $COMMIT"
+          claims="$(printf one | sha256sum | cut -d' ' -f1)$(printf two | sha256sum | cut -d' ' -f1)"
+          audience="first-print:$(printf %s "$claims" | xxd -r -p | sha256sum | cut -d' ' -f1)"
+          curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$audience" | jq -r .value | tr . '\n'
