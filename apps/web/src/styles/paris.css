@@ -171,10 +171,14 @@
 .ways {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px clamp(24px, 3.4vw, 52px);
+  gap: 0 clamp(24px, 3.4vw, 52px);
 }
 
+/* Shared rows: the two numbers stay level when only one of the names above them takes two lines. */
 .way {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   padding-top: 12px;
   border-top: 4px solid var(--red);
 }
@@ -234,6 +238,10 @@
   .evening-line > span,
   .evening-peak {
     font-size: 13px;
+  }
+
+  .way-pays .stamp {
+    font-size: clamp(13px, 4vw, 16px);
   }
 }
 
