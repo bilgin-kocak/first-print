@@ -9,16 +9,10 @@ const SPAN = 10_000;
 const MARGIN = 100;
 
 /**
- * The newest transaction in which the contract emitted this event, as far back
- * as the RPC node remembers: a week on testnet. `topics` comes from a client's
- * `…EventFilter`.
+ * The events of this kind that the contract emitted, newest first, as far back as the RPC node
+ * remembers: a week on testnet. `topics` comes from a client's `…EventFilter`.
  */
-export async function eventTx(
-  net: Net,
-  contractId: string,
-  topics: string[],
-  label: string,
-): Promise<TxRecord | undefined> {
+export async function* emitted(net: Net, contractId: string, topics: string[]) {
   const server = rpcServer(net);
   const filters = [{ type: "contract" as const, contractIds: [contractId], topics: [topics] }];
   const { latestLedger, oldestLedger } = await server.getHealth();
@@ -26,15 +20,24 @@ export async function eventTx(
   for (let end = latestLedger + 1; end > oldestLedger + MARGIN; end -= SPAN) {
     const startLedger = Math.max(end - SPAN, oldestLedger + MARGIN);
     const { events } = await server.getEvents({ filters, startLedger, endLedger: end, limit: 100 });
-    const e = events.at(-1);
-    if (e)
-      return {
-        label,
-        hash: e.txHash,
-        ledger: e.ledger,
-        at: e.ledgerClosedAt,
-        explorer: net.explorerTx(e.txHash),
-      };
+    yield* events.toReversed();
   }
+}
+
+/** The newest transaction in which the contract emitted this event, if the node remembers it. */
+export async function eventTx(
+  net: Net,
+  contractId: string,
+  topics: string[],
+  label: string,
+): Promise<TxRecord | undefined> {
+  for await (const e of emitted(net, contractId, topics))
+    return {
+      label,
+      hash: e.txHash,
+      ledger: e.ledger,
+      at: e.ledgerClosedAt,
+      explorer: net.explorerTx(e.txHash),
+    };
   return undefined;
 }

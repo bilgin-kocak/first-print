@@ -1,15 +1,19 @@
+import { nativeToScVal } from "@stellar/stellar-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { eventTx, nativeSac, writeNetwork } from "../src";
+import { confirmations, eventTx, nativeSac, witnessClient, writeNetwork } from "../src";
 
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
 const CONTRACT = nativeSac(net);
 const HASHES = ["a", "b", "c"].map((c) => c.repeat(64));
+/** How the SDK is told which contract type each field has. */
+type Hints = Parameters<typeof nativeToScVal>[1];
 
 /** A node that has the events of these ledgers, between its oldest and its latest one. */
 function node(
   oldestLedger: number,
   latestLedger: number,
-  events: Array<{ ledger: number; txHash: string }>,
+  events: Array<{ ledger: number; txHash: string; topic?: string[]; value?: string }>,
+  wanted = ["AAAA", "*"],
 ) {
   const asked: Array<[number, number]> = [];
   vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
@@ -25,9 +29,7 @@ function node(
     };
     if (method === "getEvents") {
       const { startLedger, endLedger, filters } = params;
-      expect(filters).toEqual([
-        { type: "contract", contractIds: [CONTRACT], topics: [["AAAA", "*"]] },
-      ]);
+      expect(filters).toEqual([{ type: "contract", contractIds: [CONTRACT], topics: [wanted] }]);
       if (startLedger < oldestLedger || startLedger > latestLedger)
         throw new Error("startLedger must be within the ledger range");
       asked.push([startLedger, endLedger]);
@@ -83,5 +85,41 @@ describe("eventTx", () => {
   it("says so when the network has forgotten it", async () => {
     node(1_000, 5_000, []);
     expect(await find()).toBeUndefined();
+  });
+});
+
+describe("confirmations", () => {
+  it("are read from the witness's events, oldest first", async () => {
+    const wanted = witnessClient(net, CONTRACT).confirmedEventFilter();
+    /** What the contract emits when a run with this number confirms so many figures. */
+    const confirmed = (id: number, figures: number) => {
+      const run = { at: 1_798_000_000n, id: BigInt(id), owner: 7n, repository: "somebody/reads" };
+      const claims = Array.from({ length: figures }, () => new Uint8Array(32));
+      const u64 = ["symbol", "u64"];
+      const fields = { at: u64, id: u64, owner: u64, repository: ["symbol", "string"] };
+      const spec = { type: { claims: ["symbol"], run: ["symbol", fields] } };
+      return {
+        topic: wanted.filter((t) => t !== "*"),
+        value: nativeToScVal({ claims, run }, spec as unknown as Hints).toXDR("base64"),
+      };
+    };
+    node(
+      1_000,
+      30_000,
+      [
+        { ledger: 2_000, txHash: HASHES[0]!, ...confirmed(501, 3) },
+        { ledger: 29_000, txHash: HASHES[1]!, ...confirmed(502, 1) },
+        { ledger: 29_500, txHash: HASHES[2]!, ...confirmed(503, 2) },
+      ],
+      wanted,
+    );
+    const of = (run: string, figures: number, at: string, tx: string) => ({
+      ...{ repository: "somebody/reads", run, figures, at, tx },
+    });
+    expect(await confirmations(net, CONTRACT)).toEqual([
+      of("501", 3, "closed 2000", HASHES[0]!),
+      of("502", 1, "closed 29000", HASHES[1]!),
+      of("503", 2, "closed 29500", HASHES[2]!),
+    ]);
   });
 });

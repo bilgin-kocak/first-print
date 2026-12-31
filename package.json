@@ -24,6 +24,7 @@
     "gen:bindings": "tsx scripts/gen-bindings.ts",
     "live": "tsx scripts/live.ts",
     "witness": "tsx scripts/witness.ts",
+    "deploy:witness": "tsx scripts/deploy-witness.ts",
     "fetch:archive-fixtures": "tsx scripts/archive-fixtures.ts",
     "fp": "tsx apps/cli/src/cli.ts",
     "demo": "pnpm build:contracts && tsx scripts/demo.ts",

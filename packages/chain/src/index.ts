@@ -12,5 +12,6 @@ export * from "./notes";
 export * from "./covers";
 export * from "./aids";
 export * from "./swaps";
+export * from "./witness";
 export * from "./stellar-hedge";
 export * from "./wasm";

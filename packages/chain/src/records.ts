@@ -222,6 +222,17 @@ export interface Contracts {
   swap?: { id: string; deploy_tx: string };
   cover?: { id: string; deploy_tx: string };
   aid?: { id: string; deploy_tx: string };
+  /** Passes on what a run of `workflow` on GitHub, started by account `owner`, has read as well. */
+  witness?: { id: string; deploy_tx: string; workflow: string; owner: string };
+}
+
+/** A run on GitHub that read figures of the oracle again, and showed the witness that it did. */
+export interface ConfirmationRecord {
+  repository: string;
+  run: string;
+  figures: number;
+  at: string;
+  tx: string;
 }
 
 export interface Deployment {
@@ -247,6 +258,7 @@ export interface Deployment {
   aids?: AidRecord[];
   hedge?: HedgeRecord;
   forecasts?: ForecastRecord[];
+  confirmations?: ConfirmationRecord[];
   txs: TxRecord[];
   /** `pnpm demo`: one line per step of the SPEC §2 story. */
   demo_steps?: DemoStep[];

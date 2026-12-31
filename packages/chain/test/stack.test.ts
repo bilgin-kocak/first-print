@@ -21,6 +21,7 @@ import {
   deployCover,
   deployFeed,
   deployStack,
+  deployWitness,
   issueNote,
   openAid,
   openCover,
@@ -102,6 +103,7 @@ vi.mock("../src/clients", async (original) => {
     AidClient: {
       deploy: (options: { wasmHash: string }) => deployed("aid", undefined, options),
     },
+    WitnessClient: contract("witness"),
     noteClient: () => ({
       coupon_bps: () => () => 440n,
       pay: pays(440_000_000n),
@@ -540,6 +542,38 @@ describe("cover", () => {
       .coverClient()
       .open({ terms: {} as Terms })();
     expect((await openCover({ ...c, spec })).id).toBe(1);
+  });
+});
+
+describe("a witness", () => {
+  const spec = { workflow: "somebody/reads/.github/workflows/w.yml@c0de", owner: 7n, keys: [] };
+  const deploy = (workflow = spec.workflow) => {
+    const { net, file, log } = common();
+    const kp = keys.keypair("admin");
+    return deployWitness({
+      ...{ net, kp, file, log, wasm: code("witness") },
+      spec: { ...spec, workflow },
+    });
+  };
+
+  it("belongs to the file's oracle, and is deployed once for each workflow", async () => {
+    await stack();
+    expect([await deploy(), await deploy()]).toEqual(["C2", "C2"]);
+    expect(held.deployed[2]).toEqual({
+      kind: "witness",
+      code: sha256Hex(code("witness")),
+      args: { oracle: "C0", ...spec },
+    });
+    expect(saved().contracts!.witness).toEqual({
+      id: "C2",
+      deploy_tx: `tx${held.chain.sent.indexOf("deploy witness")}`,
+      workflow: spec.workflow,
+      owner: "7",
+    });
+    // The reading program has changed, so its commit has another name.
+    expect(await deploy("somebody/reads/.github/workflows/w.yml@beef")).toBe("C3");
+    const sent = held.chain.sent.filter((l) => l.includes("witness"));
+    expect(sent).toEqual(["upload witness wasm", "deploy witness", "deploy witness"]);
   });
 });
 
