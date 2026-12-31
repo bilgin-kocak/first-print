@@ -60,6 +60,9 @@ const folder = (...names: string[]) =>
 documents.set(`${NHC}/TCUEP5/2015/`, folder("TCUEP5.201510232328.txt"));
 documents.set(`${NHC}/TCUAT3/2025/`, folder("TCUAT3.202510281701.txt"));
 const iowa = (id: string) => `https://mesonet.agron.iastate.edu/api/1/nwstext/${id}`;
+/** Iowa's archive answers at a new address, and the records keep the old one. */
+const named = (url: string) =>
+  url.replace("https://iem.weather.im/", "https://mesonet.agron.iastate.edu/");
 /** Houston's table for July 2026, in which July 4 is no longer 99 °F but 95 °F. */
 const TABLE = "202607131410-KHGX-CXUS54-CF6HOU";
 /** The one of the day before, still without the correction: 94 °F of July 12 less, and 4 °F more. */
@@ -90,7 +93,7 @@ const serve = (transactions = postings.map((p) => postingRecord(p))) => {
   vi.stubGlobal(
     "fetch",
     horizon.fetch((url) => {
-      const page = pages.get(url) ?? listed(url);
+      const page = pages.get(named(url)) ?? listed(url);
       return page ? new Response(Buffer.from(page)) : new Response("", { status: 404 });
     }),
   );
@@ -434,7 +437,7 @@ describe("an agency's second document of the same kind", () => {
     vi.stubGlobal(
       "fetch",
       horizon.fetch((url) => {
-        const page = pages.get(url);
+        const page = pages.get(named(url));
         return page ? new Response(Buffer.from(page)) : new Response("");
       }),
     );

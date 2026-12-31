@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeploymentFile } from "@first-print/chain";
 import type { FakeChain } from "@first-print/chain/testing";
-import { STATIONS } from "@first-print/core";
+import { STATIONS, iowaAnswers, iowaReport } from "@first-print/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   archiveUrl,
@@ -29,7 +29,8 @@ const EVENING = "202612262135-KOKX-CDUS41-CLINYC";
 const MORNING = "202612270635-KOKX-CDUS41-CLINYC";
 const text = (id: string) =>
   readFileSync(join(repoRoot(), "fixtures/weather", `${id}.txt`), "utf8");
-const inArchive = (id: string) => `https://mesonet.agron.iastate.edu/api/1/nwstext/${id}`;
+const inArchive = iowaReport;
+const answersAt = (id: string) => iowaAnswers(iowaReport(id));
 const LIST = "https://api.weather.gov/products/types/CLI/locations/NYC";
 const FORECAST = "https://api.weather.gov/gridpoints/OKX/34,45/forecast";
 
@@ -112,7 +113,7 @@ describe("the archive", () => {
   const report = async () => (await dailyReports(NYC, DAY, log))[0]!;
 
   it("confirms a report that it has in the same words", async () => {
-    serve({ ...service(evening), [inArchive(EVENING)]: text(EVENING) });
+    serve({ ...service(evening), [answersAt(EVENING)]: text(EVENING) });
     await expect(confirmInArchive(await report())).resolves.toBeUndefined();
   });
 
@@ -120,7 +121,7 @@ describe("the archive", () => {
     ["other words", evening[1].replace("MAXIMUM         47", "MAXIMUM         48"), /another one/],
     ["no bulletin", "<html>", /this isn't one bulletin/],
   ])("refuses one that it has with %s", async (_what, page, reason) => {
-    serve({ ...service(evening), [inArchive(EVENING)]: page });
+    serve({ ...service(evening), [answersAt(EVENING)]: page });
     await expect(confirmInArchive(await report())).rejects.toThrow(reason);
   });
 

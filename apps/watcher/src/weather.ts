@@ -7,6 +7,8 @@
 import {
   bulletinText,
   extractDailyHigh,
+  iowaAnswers,
+  iowaReport,
   isoSeconds,
   periodDay,
   sha256Hex,
@@ -18,7 +20,6 @@ import { HttpError, fetchJson, fetchWithRetry } from "./http";
 import { RefusedError } from "./pipeline";
 
 const SERVICE = "https://api.weather.gov";
-const ARCHIVE = "https://mesonet.agron.iastate.edu/api/1/nwstext";
 /** The archive's bulletins of one name, all in one answer. */
 const ARCHIVE_LIST = "https://mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py";
 /** More than it has of one name in a month. */
@@ -46,7 +47,7 @@ export function archiveUrl(text: string, releasedAt: number): string {
   const time = isoSeconds(releasedAt * 1000)
     .slice(0, 16)
     .replace(/\D/g, "");
-  return `${ARCHIVE}/${[time, office, kind, name, letters].filter(Boolean).join("-")}`;
+  return iowaReport([time, office, kind, name, letters].filter(Boolean).join("-"));
 }
 
 /**
@@ -81,7 +82,7 @@ export async function dailyReports(
 
 /** A bulletin from the archive, without what the archive puts around it. */
 export async function archivedBulletin(url: string): Promise<string> {
-  const res = await fetchWithRetry(url, { headers });
+  const res = await fetchWithRetry(iowaAnswers(url), { headers });
   if (res.status === 404) throw new RefusedError(`${url}: the archive doesn't have it (yet)`);
   if (!res.ok) throw new HttpError(url, res.status);
   const text = bulletinText(await res.text());
