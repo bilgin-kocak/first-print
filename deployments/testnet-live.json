@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-31T06:45:03.808Z",
+  "updated_at": "2026-12-31T09:02:49.479Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -1085,6 +1085,27 @@
       "ledger": 6535168,
       "at": "2026-12-31T06:45:03.808Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/057da6b7699969aebee6093a18e8a4426cac76dece61bd550e52e306b694932d"
+    },
+    {
+      "label": "upload witness wasm",
+      "hash": "aa5dc7b9ff3dffed9ac487e85b9c5e574dbacdf75f8b3c4e73b001da300ea288",
+      "ledger": 6536608,
+      "at": "2026-12-31T08:45:03.292Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/aa5dc7b9ff3dffed9ac487e85b9c5e574dbacdf75f8b3c4e73b001da300ea288"
+    },
+    {
+      "label": "deploy witness",
+      "hash": "6f637514af3d04cf8b1327ad07035d88d74f0ca35f2857a6b7e042432a53bf8d",
+      "ledger": 6536609,
+      "at": "2026-12-31T08:45:08.530Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6f637514af3d04cf8b1327ad07035d88d74f0ca35f2857a6b7e042432a53bf8d"
+    },
+    {
+      "label": "deploy witness",
+      "hash": "8af23364be5950506560229196e2c525d490b660e92a22f453f5625f190320a9",
+      "ledger": 6536821,
+      "at": "2026-12-31T09:02:49.478Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8af23364be5950506560229196e2c525d490b660e92a22f453f5625f190320a9"
     }
   ],
   "wasm": {
@@ -1107,6 +1128,10 @@
     "aid": {
       "sha256": "94f93d5f409a89ddbba3696db722ba495c85e9addccb41b8c5a75393c4780909",
       "upload_tx": "fe0871e565ec65c78774bc2cf997f9796584caf45ddde4dfedf7c709e8bfa449"
+    },
+    "witness": {
+      "sha256": "4a42190abad31b747ef576b9ba8f953a5e0aaa2bd1d6d8eb04aac2a3c4b97d2d",
+      "upload_tx": "aa5dc7b9ff3dffed9ac487e85b9c5e574dbacdf75f8b3c4e73b001da300ea288"
     }
   },
   "contracts": {
@@ -1134,6 +1159,12 @@
     "aid": {
       "id": "CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE",
       "deploy_tx": "47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0"
+    },
+    "witness": {
+      "id": "CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI",
+      "deploy_tx": "8af23364be5950506560229196e2c525d490b660e92a22f453f5625f190320a9",
+      "workflow": "bilgin-kocak/first-print/.github/workflows/witness.yml@4ed1b2388259f84c4d16c7a04fe3c061b281fff5",
+      "owner": "30844607"
     }
   },
   "attestors": {
