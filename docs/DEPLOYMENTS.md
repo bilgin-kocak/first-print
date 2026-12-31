@@ -35,7 +35,7 @@ That is **58 versions**. Any other period answers `Pending`.
 
 The live deployment has its own oracle with a 1 h challenge window, and a [witness](TRUST_MODEL.md#the-witness) that passes on only what GitHub has confirmed. Its estimates went through the real pipeline. Its first market asked *"Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?"* (`Label(THIRD)`). It opened on Dec 21, 2026, and betting closed on Dec 23 at 13:29 UTC, one minute before BEA's release. The third estimate would have been proposed only with Commerce's hash of it, and none had been posted by the market's deadline, Dec 28 at 12:00 UTC. So the market refunded every stake. The watcher's timestamped log is in [LIVE_CAPTURE.md](LIVE_CAPTURE.md).
 
-Four more markets opened on Dec 24, 2026, before the figures they ask about were out. Until betting closes, [anyone can bet on them](https://bilgin-kocak.github.io/first-print/more.html#bets) from a browser, without a wallet:
+Four more markets opened on Dec 24, 2026, before the figures they ask about were out. Until betting closes, [anyone can bet on them](https://bilgin-kocak.github.io/first-print/#bets) from a browser, without a wallet:
 - Each question has two markets. One pays on the first print, the other on the next estimate, a month later. Kalshi [takes real money](../fixtures/markets/kalshi-open-questions.json) on the same two questions, and pays on the first version.
 - An hourly job records the figures and settles the markets ([`due.yml`](../.github/workflows/due.yml)), but anyone can call `settle`.
 - The jobs figures are attested-only. From January, BEA publishes its GDP release only as a web page, and what Commerce will hash isn't known: without a hash that matches BEA's file, the two GDP markets refund everyone.
@@ -142,7 +142,7 @@ Cover on answers that a later figure can change:
 
 ## Daily highs (attested-only)
 
-Every day two markets open on New York's high two days ahead, on the live oracle and market. One pays on the weather service's evening report, the other on the next morning's. The question is the forecast of the time, so both answers are open. [Anyone can bet](https://bilgin-kocak.github.io/first-print/more.html#bets) until the day begins in New York. [`weather.yml`](../.github/workflows/weather.yml) runs hourly while reports come out, from 20:20 to 11:20 UTC. If a report is missing or can't be read, both markets of that day refund everyone three days later.
+Every day two markets open on New York's high two days ahead, on the live oracle and market. One pays on the weather service's evening report, the other on the next morning's. The question is the forecast of the time, so both answers are open. [Anyone can bet](https://bilgin-kocak.github.io/first-print/#bets) until the day begins in New York. [`weather.yml`](../.github/workflows/weather.yml) runs hourly while reports come out, from 20:20 to 11:20 UTC. If a report is missing or can't be read, both markets of that day refund everyone three days later.
 
 The weather service posts no hash of its reports. The oracle stores the hash of each text, and Iowa State University's archive keeps the texts, so anyone can compare them. Houston's July 4, 2026 is here too, with the high that was corrected, and so are [two evenings in Paris](EVIDENCE.md#two-evenings-in-paris).
 

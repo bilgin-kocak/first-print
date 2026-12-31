@@ -33,12 +33,12 @@ const pages = [
 const [, second = ""] = /const ON_MORE[^[]*\[([^\]]*)\]/.exec(read("apps/web/src/links.ts")) ?? [];
 const onMore = new Set([...second.matchAll(/"([^"]+)"/g)].map(([, id]) => id));
 
-/** What is wrong with a link into the site: "", "#keys", "more.html#try" or "more.html#ask=…". */
+/** What is wrong with a link into the site: "", "#keys", "#try" or "#ask=…". */
 function brokenOnSite(link: string): string | undefined {
   const [, page, id] = /^(more\.html)?(?:#(.+))?$/.exec(link) ?? [];
   if (link === "" || link === page) return undefined;
   if (!id) return `${link} isn't a page`;
-  const onSecond = id.startsWith("ask=") || onMore.has(id);
+  const onSecond = onMore.has(id);
   if (!id.startsWith("ask=") && !pages.includes(`id="${id}"`)) return `the page has no #${id}`;
   return onSecond === (page !== undefined) ? undefined : `#${id} is on the other page`;
 }

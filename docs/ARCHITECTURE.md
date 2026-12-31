@@ -84,7 +84,7 @@ Two pages without a server: [`App.tsx`](../apps/web/src/App.tsx) tells the story
 | 2. Ask the contracts by simulated calls, without a signature or a fee | [`chain.ts`](../apps/web/src/chain.ts), kept under each question by [`readings.ts`](../apps/web/src/readings.ts) |
 | 3. Turn an answer into an outcome: YES, NO, refund or wait | [`question.ts`](../apps/web/src/question.ts) |
 | 4. Pair the markets on the same number | [`next.ts`](../apps/web/src/next.ts) for growth and jobs, [`weather.ts`](../apps/web/src/weather.ts) for New York's days |
-| 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`both-ways.ts`](../apps/web/src/both-ways.ts) for the bet on Paris, [`heist.ts`](../apps/web/src/heist.ts) for the robbery, [`send-aid.ts`](../apps/web/src/send-aid.ts), [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
+| 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`both-ways.ts`](../apps/web/src/both-ways.ts) for one bet on two estimates of growth ([`headline.ts`](../apps/web/src/headline.ts)) or on two temperatures in Paris ([`paris.ts`](../apps/web/src/paris.ts)), [`heist.ts`](../apps/web/src/heist.ts) for the robbery, [`send-aid.ts`](../apps/web/src/send-aid.ts), [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
 | 6. Check what GitHub signed for two of the figures | [`signed.ts`](../apps/web/src/signed.ts), with [`job-token.ts`](../packages/core/src/job-token.ts) |
 | 7. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
 

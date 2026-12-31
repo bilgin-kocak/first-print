@@ -4,13 +4,15 @@
 
 [![Tests and checks on every change](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml)
 
-**Official numbers get corrected, sometimes after a contract has already paid. First Print is an oracle on Stellar that keeps the first number and later ones side by side, so a contract can name the one it pays on before any money moves.**
+**Official numbers get revised. First Print lets a Stellar contract choose, before any money moves, which version it will pay on.**
 
 > *When reality gets revised, which version should your smart contract believe?*
 
-[![The site's first screen: the temperature at a Paris airport on the evening of April 15, 2026, with a jump to 22 °C at 21:30. The bet paid on 22 °C, and the official record says 18.9 °C.](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
+[![One question, two official answers: the first print of 3.4% says NO, the second estimate of 4.3% says YES](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
 
-**[Settle a test bet both ways](https://bilgin-kocak.github.io/first-print/)** (half a minute on testnet, no wallet) · **[Rob a contract with our keys](https://bilgin-kocak.github.io/first-print/#keys)** · **[Watch the demo](https://bilgin-kocak.github.io/first-print/#watch)** (1:46) · **[Use it in your contract](#use-it-in-your-contract)** · **[Run it yourself](#quickstart)**
+**[Settle it both ways](https://bilgin-kocak.github.io/first-print/)** (15 seconds on testnet, no wallet) · **[Rob a contract with our keys](https://bilgin-kocak.github.io/first-print/#keys)** · **[Watch the demo](https://bilgin-kocak.github.io/first-print/#watch)** (1:46) · **[Use it in your contract](#use-it-in-your-contract)** · **[Run it yourself](#quickstart)**
+
+**The government's part is on Stellar already.** The US Commerce Department posts hashes of its growth reports there. A contract can't read them, so First Print matches each report to its hash, reads the figure and keeps every version on chain, where a contract can ask for the one that it named.
 
 <!-- BEGIN generated:audience -->
 
@@ -22,9 +24,44 @@
 
 **Run it:** `pnpm install`, then `pnpm demo`. It needs no keys or accounts, and builds, deploys and settles everything on testnet in six to ten minutes ([what to install first](#quickstart)). To install nothing, [open the repo in GitHub Codespaces](https://codespaces.new/bilgin-kocak/first-print) and run `pnpm demo` there.
 
-It uses test money on Stellar testnet, and no outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)). The bets on Paris replay a day that is over. [Two markets a day on New York's next high](#open-right-now) are live, and an hourly job settles them.
+It uses test money on Stellar testnet, and no outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)). The question about Q3 2026 replays figures that are out. [Two markets a day on New York's next high](#open-right-now) are live, and an hourly job settles them.
 
 ## The problem
+
+**Two contracts asked the same question. One paid NO, the other paid YES, and both were right.** The US Bureau of Economic Analysis (BEA) normally estimates each quarter's growth three times. For Q3 2026 its first two estimates fall on opposite sides of 4.0%:
+
+<!-- BEGIN generated:problem -->
+
+| Q3 2026 estimate | Released by BEA | Real GDP growth | SHA-256 of BEA's PDF = Commerce's memo | “Above 4.0%?” on testnet |
+|---|---|---|---|---|
+| Advance | 2026-10-29 12:30 UTC | **3.4%** | ✅ [`43eb3ff0c3…`](https://stellar.expert/explorer/public/tx/43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3) on Stellar mainnet | **NO**, settled in [`b254bad72b…`](https://stellar.expert/explorer/testnet/tx/b254bad72b820ec0cca83c4c2d179a69db043bce1d66ae91f80f46995d07399d) |
+| Second | 2026-11-25 13:30 UTC | **4.3%** | ✅ [`1380dc13b6…`](https://stellar.expert/explorer/public/tx/1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3) on Stellar mainnet | **YES**, settled in [`583d7cd7b3…`](https://stellar.expert/explorer/testnet/tx/583d7cd7b39ae9ac857e0e581275481d28670f2578449e62b40e1884af0c9a0c) |
+
+<!-- END generated:problem -->
+
+A contract that asks "what was Q3 growth?" without saying *which* estimate can pay either side, depending on the day it settles.
+
+<!-- BEGIN generated:often -->
+
+**It happens often**, and some contracts have paid by then:
+
+- **Jobs and growth.** **74 of 601 times**, a later estimate gave another answer than the one that Kalshi had paid by its rules. It happened after 30 of 44 US jobs reports and 11 of 22 quarters of growth ([every question](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
+- **Temperatures.** In 20 US cities the evening report has the day's high so far. By the next morning it was another one on **975 of 14,254 days** ([where and when](docs/EVIDENCE.md#bets-on-the-weather)). For 2026-12-01 to 2026-12-25, Polymarket shows a volume of $34.7 million on cities' daily highs and lows.
+- **Hurricanes.** Of 25 major ones that came ashore from 2015 to 2025, **19 have another air pressure** in the final report, months after the first bulletin, and 9 of them by 3 millibars or more ([every storm](docs/EVIDENCE.md#how-often-the-final-report-differs)).
+
+<!-- END generated:often -->
+
+<!-- BEGIN generated:cases -->
+
+| Real money, without First Print | One figure | The other figure |
+|---|---|---|
+| **Storm insurance.** [Mexico's $100 million bond](docs/EVIDENCE.md#the-bond-that-waited) named the final report, and waited 101 days for it. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid |
+| **Bonds linked to growth.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said |
+| **Prediction markets.** [Kalshi asked](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed): “Will real GDP increase by more than 4.0% in Q3 2025?” The estimate that its rule named was cancelled. The market settled at 3.8%, the same as BEA's number for Q2 2025. | 3.8%: settled **NO** | 4.3%, a month later: would be **YES** |
+
+The same choice is in the terms of $2.19 trillion of US inflation-protected bonds, in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), and in the rules of Polymarket events with a volume of **$3.8 billion** in a year. There it is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) that people apply. A contract can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
+
+<!-- END generated:cases -->
 
 <!-- BEGIN generated:paris -->
 
@@ -40,41 +77,6 @@ First Print keeps both numbers on Stellar. We settled a test bet of our own on e
 The days, the numbers and what Polymarket paid are real. The bets are ours: both sides are test accounts, and both numbers were out when we opened them. Neither the airport nor the weather service posts a hash, so these numbers are attested-only. That is why the bets took them from [a contract that also asks GitHub](#a-contract-that-doesnt-take-our-word).
 
 <!-- END generated:paris -->
-
-<!-- BEGIN generated:often -->
-
-**It isn't only Paris.** Official numbers often change after they first come out, and some contracts have paid by then:
-
-- **Temperatures.** In 20 US cities the evening report has the day's high so far. By the next morning it was another one on **975 of 14,254 days** ([where and when](docs/EVIDENCE.md#bets-on-the-weather)). For 2026-12-01 to 2026-12-25, Polymarket shows a volume of $34.7 million on cities' daily highs and lows.
-- **Jobs and growth.** **74 of 601 times**, a later estimate gave another answer than the one that Kalshi had paid by its rules. It happened after 30 of 44 US jobs reports and 11 of 22 quarters of growth ([every question](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
-- **Hurricanes.** Of 25 major ones that came ashore from 2015 to 2025, **19 have another air pressure** in the final report, months after the first bulletin, and 9 of them by 3 millibars or more ([every storm](docs/EVIDENCE.md#how-often-the-final-report-differs)).
-
-<!-- END generated:often -->
-
-**The US government stands behind each version of its growth figure**, and since August 2025 it has put a hash of almost every one on Stellar. Its Bureau of Economic Analysis (BEA) normally estimates a quarter's growth three times. Two markets on testnet asked the same question about Q3 2026. One paid NO, the other paid YES, and both were right:
-
-<!-- BEGIN generated:problem -->
-
-| Q3 2026 estimate | Released by BEA | Real GDP growth | SHA-256 of BEA's PDF = Commerce's memo | “Above 4.0%?” on testnet |
-|---|---|---|---|---|
-| Advance | 2026-10-29 12:30 UTC | **3.4%** | ✅ [`43eb3ff0c3…`](https://stellar.expert/explorer/public/tx/43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3) on Stellar mainnet | **NO**, settled in [`b254bad72b…`](https://stellar.expert/explorer/testnet/tx/b254bad72b820ec0cca83c4c2d179a69db043bce1d66ae91f80f46995d07399d) |
-| Second | 2026-11-25 13:30 UTC | **4.3%** | ✅ [`1380dc13b6…`](https://stellar.expert/explorer/public/tx/1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3) on Stellar mainnet | **YES**, settled in [`583d7cd7b3…`](https://stellar.expert/explorer/testnet/tx/583d7cd7b39ae9ac857e0e581275481d28670f2578449e62b40e1884af0c9a0c) |
-
-<!-- END generated:problem -->
-
-A contract that asks "what was Q3 growth?" without saying *which* estimate can pay either side, depending on the day it settles.
-
-<!-- BEGIN generated:cases -->
-
-| Real money, without First Print | One figure | The other figure |
-|---|---|---|
-| **Storm insurance.** [Mexico's $100 million bond](docs/EVIDENCE.md#the-bond-that-waited) named the final report, and waited 101 days for it. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid |
-| **Bonds linked to growth.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said |
-| **Prediction markets.** [Kalshi asked](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed): “Will real GDP increase by more than 4.0% in Q3 2025?” The estimate that its rule named was cancelled. The market settled at 3.8%, the same as BEA's number for Q2 2025. | 3.8%: settled **NO** | 4.3%, a month later: would be **YES** |
-
-The same choice is in the terms of $2.19 trillion of US inflation-protected bonds, in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), and in the rules of Polymarket events with a volume of **$3.8 billion** in a year. There it is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) that people apply. A contract can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
-
-<!-- END generated:cases -->
 
 ## Why Stellar
 
@@ -296,7 +298,7 @@ The last `pnpm demo` run was on 2026-12-31 05:43 UTC, with 97 transactions. Besi
 
 ### Open right now
 
-Two markets a day on New York's next high, and four on the next US jobs and growth figures: [anyone can bet](https://bilgin-kocak.github.io/first-print/more.html#bets) test money from a browser until each closes, always before its number is out. Hourly jobs record the figures and settle the markets. [What each has paid](docs/DEPLOYMENTS.md#live-deployment-testnet).
+Two markets a day on New York's next high, and four on the next US jobs and growth figures: [anyone can bet](https://bilgin-kocak.github.io/first-print/#bets) test money from a browser until each closes, always before its number is out. Hourly jobs record the figures and settle the markets. [What each has paid](docs/DEPLOYMENTS.md#live-deployment-testnet).
 
 Our first live market waited for the government's hash of BEA's report of Dec 23, 2026. Commerce hadn't posted it by the deadline on Dec 28, so the market [refunded every stake](docs/LIVE_CAPTURE.md).
 
