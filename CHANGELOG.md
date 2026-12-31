@@ -6,12 +6,16 @@ The code of the oracle and of the market is the same since the live ones were de
 
 ## December 31, 2026
 
-- **Storm aid:** a new contract, [`examples/aid`](examples/aid/src/lib.rs). A fund pays its money in, and each part of it names the official figures that decide it, for example half on the first bulletin and half on the final report. Nobody returns anything, and what can't become due any more goes back to the fund. `pnpm demo` and the live deployment paid it for Hurricane Patricia and Hurricane Melissa.
-- **Site:** opens with it. Choose a hurricane and the number to pay on, and your browser sends 200 USDC of test money to ten families in about half a minute. All the bets on numbers that aren't out yet stand in one section, and the page is shorter.
+- **A contract that doesn't take our word:** [`contracts/witness`](contracts/witness/src/lib.rs) answers only with a number that a run on GitHub has read again in the official document, and checks GitHub's signature on the ledger. The runs start four times a day. Any other GitHub account can confirm the numbers too, [with a file of nine lines](docs/EXAMPLES.md#confirm-the-numbers-from-your-own-github-account).
+- **An oracle whose keys are public:** a copy on testnet to be cheated. On the site you sign a false temperature with its keys. The bet that asks this oracle pays you, and the bet that asks the witness doesn't.
+- **Paris:** both highest temperatures of April 6 and 15, 2026 on the live oracle (attested-only), the airport's reports that Polymarket paid on and France's checked record. We settled a bet on each day by both.
+- **Site:** opens with the evening of April 15, and your browser settles that bet by both numbers in about half a minute. Storm aid, the questions to the live oracle and the refused calls are on a second page, `more.html`.
+- **Storm aid:** a new contract, [`examples/aid`](examples/aid/src/lib.rs). A fund pays its money in, and each part of it names the official figures that decide it, for example half on the first bulletin and half on the final report. Nobody returns anything, and what can't become due any more goes back to the fund. `pnpm demo` and the live deployment paid it for Hurricane Patricia and Hurricane Melissa. On the site, choose a hurricane and the number to pay on, and your browser sends 200 USDC of test money to ten families.
 - **Live oracle:** Hurricane Melissa's two pressures at landfall (attested-only).
-- **README:** a third shorter. It opens with two storms, says in which order to read the code, and leaves the long tables to `docs/`.
-- **Evidence:** the final report changed the pressure at landfall of 19 of 25 major hurricanes, three real programs pay by such a figure in three ways, and 43 GitHub accounts build weather insurance or disaster aid on Stellar.
-- **Documents:** what `FirstPrint` and `AsOf` answer after a version was voided, and why a challenge is too cheap for production.
+- **README:** a third shorter. It opens with the evening in Paris, says in which order to read the code, and leaves the long tables to `docs/`.
+- **Evidence:** what was paid and reported on two evenings in Paris, and how the airport's reports compare with the checked record on 654 days. The final report changed the pressure at landfall of 19 of 25 major hurricanes, three real programs pay by such a figure in three ways, and 43 GitHub accounts build weather insurance or disaster aid on Stellar.
+- **Fixed:** a transaction that a testnet node took and no ledger has is sent again, and a file that bea.gov says isn't there is asked for six times.
+- **Documents:** what `FirstPrint` and `AsOf` answer after a version was voided, why a challenge is too cheap for production, and [what you trust when you ask the witness](docs/TRUST_MODEL.md#the-witness).
 
 ## December 27, 2026
 
