@@ -78,9 +78,8 @@ export function Join({
   }
 
   return (
-    <div className="join" id="your-account">
+    <div className="join">
       <div className="join-in">
-        <h3>Don’t trust our account? Use yours.</h3>
         <p>
           Name a public repository of your own. GitHub opens with a nine-line file filled in. Once
           you commit it, GitHub reads our numbers again, signs the result for your account, and

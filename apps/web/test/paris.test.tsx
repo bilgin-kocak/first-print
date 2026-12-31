@@ -277,9 +277,9 @@ describe("ParisBet", () => {
       RECORDED.url,
     ]);
     expect(texts(".demo-trust")[0]).toContain(
-      "This is a replay: both numbers went onto the oracle on Dec 31, 2026.",
+      "This is a replay: both numbers went onto the oracle on Dec 31, 2026, and",
     );
-    expect(texts(".demo-trust")[0]).toContain("only our keys’ word for them (attested-only)");
+    expect(texts(".demo-trust")[0]).toContain("only our keys vouch for them there (attested-only)");
   });
 
   it("settles the bet at one press, and says who got what", async () => {

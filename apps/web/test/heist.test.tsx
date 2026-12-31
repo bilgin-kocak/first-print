@@ -315,6 +315,34 @@ describe("Keys", () => {
       screen.getByRole("link", { name: "The live oracle’s witness" }).getAttribute("href"),
     ).toContain("CLIVEWITNESS");
     expect(texts(".proof-end")[0]).toContain("The live oracle has a witness with the same code");
+    expect(texts(".proof-end")[0]).toContain(
+      "Our keys can still hold a number back, or cancel it.",
+    );
+  });
+
+  it("keeps the proof and the way in for other accounts closed, under the names that links use", () => {
+    const { container, rerender } = show();
+    const folds = () =>
+      [...container.querySelectorAll("details.fold")].map((d) => [
+        d.id,
+        (d as HTMLDetailsElement).open,
+        d.querySelector("h3")!.textContent.replaceAll("\u00a0", " "),
+      ]);
+    const account = ["your-account", false, "Don’t trust our account? Use yours."];
+    // Before the witness has seen a run there is nothing that GitHub signed.
+    expect(folds()).toEqual([account]);
+    const confirmations = [
+      { repository: "bilgin-kocak/first-print", run: "1", figures: 56, at: "2026-12-31", tx: "t" },
+    ];
+    rerender(<Keys deployment={{ ...deployment, confirmations }} open={open} />);
+    expect(folds()).toEqual([
+      ["signed", false, "What GitHub signed for 22 °C and 18.9 °C"],
+      account,
+    ]);
+    expect(container.querySelectorAll("#signed .proof li")).toHaveLength(4);
+    const { aid } = deployment.contracts;
+    rerender(<Keys deployment={deploymentOf({ contracts: { aid } })} open={open} />);
+    expect(folds()).toEqual([]);
   });
 
   it("names both contracts, and the oracle and the witness that they ask", () => {

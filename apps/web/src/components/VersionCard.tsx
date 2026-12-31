@@ -85,8 +85,9 @@ export function VersionCard({
             {facts.early
               ? ", before Commerce began posting hashes. There is none to check it against, so it isn’t on the oracle."
               : facts.awaited
-                ? ". The oracle has no value for it, because Commerce hasn’t posted the hash."
+                ? ". The oracle has no value for it, because Commerce hasn’t posted the hash. "
                 : "."}
+            {facts.awaited && <a href="#limits">What if none comes?</a>}
           </p>
         )}
         {status.note && !facts.awaited && <p className="quiet">{status.note}</p>}

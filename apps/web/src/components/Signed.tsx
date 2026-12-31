@@ -117,9 +117,8 @@ export function Signed({
     }, "The network didn’t answer. Try again.");
 
   return (
-    <div className="signed" id="signed">
+    <div className="signed">
       <div className="signed-ask">
-        <h3>What GitHub signed for {both}</h3>
         <p>
           GitHub signs hashes, so nobody can read a temperature in its signature. Your browser can
           still find both numbers: it takes the signed list from the ledger, checks the signature,

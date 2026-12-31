@@ -8,12 +8,12 @@ import { openOracle, type Deployment, type OpenOracle } from "../data";
 import { xlm } from "../format";
 import { HOTTEST, LOOT, TRIGGER, newHeist, rob, type HeistRun, type HeistStep } from "../heist";
 import { heistChain, type HeistChain } from "../heist-chain";
-import { celsius } from "../paris";
+import { RECORDED, REPORTED, celsius } from "../paris";
 import { finished } from "../run";
 import { Join } from "./Join";
 import { RunStatus, RunSteps, follow } from "./RunSteps";
 import { Signed } from "./Signed";
-import { Button, Ext, Section, Stamp } from "./ui";
+import { Button, Ext, Fold, Section, Stamp } from "./ui";
 
 const money = `${xlm(LOOT)}\u00a0XLM`;
 /** What the slider starts with, in degrees. */
@@ -121,9 +121,10 @@ export function Keys({
       title="Don’t trust us? Take our keys."
       say={
         <>
-          Three keys sign every number on our oracle, any two are enough, and one person holds them
-          all. So here is a copy of the oracle, and everybody has its three keys. Make up a
-          temperature, sign it, and rob a contract that believes it.
+          We hold all three keys of our oracle, and two are enough to sign a number. A contract
+          doesn’t have to trust them: it can ask for GitHub’s signature as well. Try both on a copy
+          of the oracle whose keys are public. Make up a temperature, sign it, and see which
+          contract pays.
         </>
       }
     >
@@ -222,28 +223,19 @@ export function Keys({
         </div>
       </div>
 
-      <h3 className="proof-h">What must be true before the second contract pays</h3>
-      <ol className="proof">
-        {PROOF.map((p) => (
-          <li key={p.title}>
-            <h4>{p.title}</h4>
-            <p>{p.text}</p>
-          </li>
-        ))}
-      </ol>
-      <Signed key={degrees} deployment={deployment} lie={tenths} />
       <div className="proof-end">
+        <p>
+          <strong>
+            The second contract trusts GitHub, our public code and the websites it reads, instead of
+            our keys.
+          </strong>{" "}
+          The live oracle has a witness {sameCode && "with the same code "}beside it, and any
+          contract can ask that one.
+        </p>
         <p>
           <strong>Our keys can still hold a number back, or cancel it.</strong> A market then
           refunds both sides. A contract like the two above gives the money back to whoever put it
           in, so the one who waited for it gets nothing. What our keys can’t do is bend the number.
-        </p>
-        <p>
-          <strong>
-            You trust GitHub, our public code and the websites it reads, instead of our keys.
-          </strong>{" "}
-          The live oracle has a witness {sameCode && "with the same code "}beside it, and any
-          contract can ask that one.
         </p>
         <p className="links">
           <Ext href={witness && ex.contract(witness.id)}>The live oracle’s witness</Ext>
@@ -252,7 +244,34 @@ export function Keys({
           <Ext href={`${REPO_URL}/blob/main/docs/TRUST_MODEL.md`}>What you still have to trust</Ext>
         </p>
       </div>
-      <Join deployment={deployment} />
+      {witness && (
+        <div className="folds">
+          {deployment.confirmations?.length ? (
+            <Fold
+              id="signed"
+              title={`What GitHub signed for ${celsius(REPORTED.value)} and ${celsius(RECORDED.value)}`}
+              say="What has to be true before the second contract pays, and a check in your browser"
+            >
+              <ol className="proof">
+                {PROOF.map((p) => (
+                  <li key={p.title}>
+                    <h4>{p.title}</h4>
+                    <p>{p.text}</p>
+                  </li>
+                ))}
+              </ol>
+              <Signed key={degrees} deployment={deployment} lie={tenths} />
+            </Fold>
+          ) : null}
+          <Fold
+            id="your-account"
+            title="Don’t trust our account? Use yours."
+            say="One file in a repository of your own confirms our numbers, without a key or a wallet"
+          >
+            <Join deployment={deployment} />
+          </Fold>
+        </div>
+      )}
     </Section>
   );
 }

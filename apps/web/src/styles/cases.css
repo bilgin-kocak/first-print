@@ -25,11 +25,11 @@
   letter-spacing: -0.024em;
 }
 
-/* As wide as two cards side by side, with the gap between them in the same place. */
+/* As wide as two cards side by side: what it is about, and three numbers. */
 .wide-card {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px 20px;
+  grid-template-columns: minmax(0, 7fr) repeat(3, minmax(0, 4fr));
+  gap: 28px clamp(20px, 2.4vw, 36px);
   margin-bottom: 20px;
   padding: clamp(22px, 2.8vw, 38px);
   border-radius: 20px;

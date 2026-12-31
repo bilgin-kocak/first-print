@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import demand from "../../../../fixtures/markets/stellar-demand.json";
+import { postings } from "../../../../fixtures/commerce/postings.json";
 import weather from "../../../../fixtures/markets/weather.json";
 import { REPO_URL } from "../config";
 import type { Deployment } from "../data";
@@ -12,7 +12,7 @@ import { Ext } from "./ui";
 const { polymarket } = weather;
 const { changed, followed } = jobs;
 
-/** The opening: one evening with two official numbers, what the project does, and who needs it. */
+/** The opening: one evening with two official numbers, what the project does, and three facts. */
 export function Hero({
   deployment,
   start,
@@ -60,9 +60,9 @@ export function Hero({
           had paid by its rules. <a href={onMore("#often")}>See when</a>
         </li>
         <li>
-          <strong>{demand.builders.accounts} GitHub accounts</strong> have a repository for a
-          prediction market on Stellar, and {demand.relief.accounts} for crop or weather insurance
-          or for disaster aid. <a href="#cases">Who needs this</a>
+          <strong>{postings.length} hashes</strong> of GDP reports are on Stellar mainnet, posted by
+          the US Commerce Department. We sign a growth figure only if its report has one of them.{" "}
+          <a href="#timeline">Check one</a>
         </li>
       </ul>
     </section>

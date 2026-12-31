@@ -158,10 +158,10 @@ export function ParisBet({
       </div>
 
       <p className="demo-trust">
-        This is a replay: both numbers went onto the oracle on {day(ON_ORACLE)}. Nobody posts a hash
-        of these files on Stellar, so the oracle has only our keys’ word for them (attested-only).
-        The contract wants more than that: <a href="#signed">GitHub’s signature</a> that our public
-        code read them in the files. <a href="#keys">Try to rob it</a>
+        This is a replay: both numbers went onto the oracle on {day(ON_ORACLE)}, and only our keys
+        vouch for them there (attested-only). So this contract also wants{" "}
+        <a href="#signed">GitHub’s signature</a> that our public code read them in the files.{" "}
+        <a href="#keys">Try to rob it</a>
       </p>
     </div>
   );

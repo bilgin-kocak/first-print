@@ -219,6 +219,9 @@ describe("VersionCard", () => {
         "BEA published 4.3% on Dec 23, 2026. The oracle has no value for it, because Commerce hasn’t posted the hash.",
       ),
     ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "What if none comes?" }).getAttribute("href")).toBe(
+      "#limits",
+    );
     expect(screen.queryByRole("button")).toBeNull();
   });
 

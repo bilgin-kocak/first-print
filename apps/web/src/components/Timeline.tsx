@@ -52,11 +52,6 @@ export function Timeline({
       }
     >
       <Growth deployments={deployments} />
-      <p className="growth-next">
-        <strong>This is about to change.</strong> From January 2027 BEA publishes GDP only as a web
-        page. Our reader for that page is ready, but nobody knows yet what Commerce will hash.{" "}
-        <a href="#limits">What happens if no hash comes</a>
-      </p>
       <h3 className="versions-h">Check each version yourself</h3>
       <p className="versions-say">
         Each blue pattern is drawn from the hash that the Commerce Department posted. Press verify,

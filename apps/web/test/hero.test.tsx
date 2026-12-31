@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import aid from "../../../fixtures/cases/aid-on-stellar.json";
 import landfalls from "../../../fixtures/cases/landfalls.json";
 import paris from "../../../fixtures/markets/paris.json";
-import demand from "../../../fixtures/markets/stellar-demand.json";
+import { postings } from "../../../fixtures/commerce/postings.json";
 import weather from "../../../fixtures/markets/weather.json";
 import { Growth } from "../src/components/Growth";
 import { Heat } from "../src/components/Heat";
@@ -69,9 +69,9 @@ describe("Hero", () => {
     expect(screen.getByText(/First Print is an oracle on Stellar/)).toBeTruthy();
   });
 
-  it("says how much is bet, how often a number changes and who builds for it, as the sources have it", () => {
+  it("says how much is bet, how often a number changes and what the government posts, as the sources have it", () => {
     const { container } = render(<Hero />);
-    const [bet, reports, builders] = texts(container, ".stakes li");
+    const [bet, reports, hashes] = texts(container, ".stakes li");
     expect(weather.polymarket.volume_usd).toBeGreaterThan(34_650_000);
     expect(weather.polymarket.volume_usd).toBeLessThan(34_750_000);
     expect(bet).toContain(
@@ -84,10 +84,10 @@ describe("Hero", () => {
     expect(screen.getByRole("link", { name: "See when" }).getAttribute("href")).toBe(
       "more.html#often",
     );
-    expect(builders).toBe(
-      "62 GitHub accounts have a repository for a prediction market on Stellar, and 43 for crop or weather insurance or for disaster aid. Who needs this",
+    expect(hashes).toBe(
+      "15 hashes of GDP reports are on Stellar mainnet, posted by the US Commerce Department. We sign a growth figure only if its report has one of them. Check one",
     );
-    expect([demand.builders.accounts, demand.relief.accounts]).toEqual([62, 43]);
+    expect(postings).toHaveLength(15);
   });
 });
 

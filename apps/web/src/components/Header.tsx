@@ -18,9 +18,9 @@ export function Header({
   const main = page === "main";
   const parts: ReadonlyArray<[name: string, href: string]> = main
     ? [
-        ["Our keys", "#keys"],
         ["Who needs it", "#cases"],
-        ["Growth", "#timeline"],
+        ["Rob it", "#keys"],
+        ["US growth", "#timeline"],
         ["Developers", "#build"],
         ["More to try", onMore()],
       ]

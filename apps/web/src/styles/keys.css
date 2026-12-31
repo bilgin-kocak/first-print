@@ -197,10 +197,6 @@
 }
 
 /* What GitHub's signature stands for. */
-.proof-h {
-  margin-block: clamp(32px, 4vw, 56px) 18px;
-}
-
 .proof {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

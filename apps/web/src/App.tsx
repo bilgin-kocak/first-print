@@ -19,8 +19,8 @@ import { Timeline } from "./components/Timeline";
  */
 const Still = {
   Hero: memo(Hero),
-  Keys: memo(Keys),
   Cases: memo(Cases),
+  Keys: memo(Keys),
   Build: memo(Build),
   Records: memo(Records),
 };
@@ -40,11 +40,11 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         <Boundary id="bet">
           <Still.Hero deployment={deployment} start={demo} />
         </Boundary>
-        <Boundary id="keys">
-          <Still.Keys deployment={deployment} />
-        </Boundary>
         <Boundary id="cases">
           <Still.Cases deployments={deployments} />
+        </Boundary>
+        <Boundary id="keys">
+          <Still.Keys deployment={deployment} />
         </Boundary>
         <Boundary id="timeline">
           <Timeline deployments={deployments} now={now} />

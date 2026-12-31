@@ -53,7 +53,7 @@ const STORIES = [
   "Revision",
   "Pensions",
 ];
-const FIRST = ["Hero", "Keys", "Cases", "Timeline", "Build", ...RECORDS];
+const FIRST = ["Hero", "Cases", "Keys", "Timeline", "Build", ...RECORDS];
 const SECOND = ["Storms", "Bets", "Often", "TryIt", "Attack", ...STORIES];
 
 const page = () => render(<App deployments={[deploymentOf()]} />);

@@ -97,6 +97,14 @@
   padding-block: 10px clamp(44px, 5vw, 72px);
 }
 
+.ink .folds {
+  --rule: #334662;
+}
+
+.ink .fold > summary span {
+  color: var(--pale);
+}
+
 .limits {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

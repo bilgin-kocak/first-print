@@ -4,7 +4,7 @@ import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import { REPO_URL } from "../config";
 import { GDP, PATRICIA, firstOut, release, stormDoc, type Deployment } from "../data";
-import { KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
+import { POLYMARKET, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
 import { day, oneLine, scaled } from "../format";
 import { askLink, onMore } from "../links";
@@ -41,6 +41,26 @@ function cases(deployments: readonly Deployment[]): Case[] {
   const report = stormDoc(PATRICIA, "REPORT")!;
   return [
     {
+      who: "Prediction markets",
+      size: `${POLYMARKET.volume} traded on Polymarket in a year under rules that say if a later correction counts`,
+      question: `“${kalshi.flipped.question}”`,
+      sides: [
+        {
+          name: `Kalshi, ${day(kalshi.settled_at)}`,
+          figure: `${kalshi.settled_on}%`,
+          so: `Settled ${kalshi.flipped.result.toUpperCase()}`,
+        },
+        {
+          name: `BEA, ${day(first.released_at!)}`,
+          figure: `${scaled(first.value!, GDP.scale)}%`,
+          so: "Would be YES",
+        },
+      ],
+      text: `The estimate its rule named was cancelled. The market settled at ${kalshi.settled_on}% anyway, the same as BEA’s number for the quarter before.`,
+      rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
+      links: <a href={onMore("#evidence")}>Day by day, with the replay</a>,
+    },
+    {
       who: "Storm insurance and aid",
       size: `Over $${bond.market.usd_billions} billion of catastrophe bonds outstanding`,
       question: "What did Mexico’s bond pay after Hurricane Patricia?",
@@ -74,26 +94,6 @@ function cases(deployments: readonly Deployment[]): Case[] {
         </>
       ),
     },
-    {
-      who: "Prediction markets",
-      size: `${KALSHI_CONTRACTS.both} contracts traded on Kalshi’s US growth and jobs markets`,
-      question: `“${kalshi.flipped.question}”`,
-      sides: [
-        {
-          name: `Kalshi, ${day(kalshi.settled_at)}`,
-          figure: `${kalshi.settled_on}%`,
-          so: `Settled ${kalshi.flipped.result.toUpperCase()}`,
-        },
-        {
-          name: `BEA, ${day(first.released_at!)}`,
-          figure: `${scaled(first.value!, GDP.scale)}%`,
-          so: "Would be YES",
-        },
-      ],
-      text: `The estimate its rule named was cancelled. The market settled at ${kalshi.settled_on}% anyway, the same as BEA’s number for the quarter before.`,
-      rule: "a market on the cancelled estimate refunds everyone, and one on the first figure BEA published pays YES. We replayed both on testnet.",
-      links: <a href={onMore("#evidence")}>Day by day, with the replay</a>,
-    },
   ];
 }
 
@@ -110,24 +110,23 @@ function OnStellar() {
       <div>
         <h3 id="on-stellar-h">On Stellar</h3>
         <p>
-          When Commerce posted its first hash there, the Stellar Development Foundation{" "}
-          <Ext href={postings.source_url}>quoted the uses</Ext>: “real-time prediction markets for
-          macroeconomic developments” and “tokenized government bonds” are among them.
-        </p>
-      </div>
-      <div>
-        <p className="case-figure">{relief.accounts}</p>
-        <p>
-          GitHub accounts <Ext href={BUILDERS}>have a repository</Ext> for crop or weather insurance
-          or for disaster aid on Stellar
+          The US Commerce Department has posted hashes of its GDP reports there since August 2025.
+          The Stellar Development Foundation{" "}
+          <Ext href={postings.source_url}>quoted uses for such data</Ext>: “real-time prediction
+          markets for macroeconomic developments” and “tokenized government bonds” are among them.
         </p>
       </div>
       <div>
         <p className="case-figure">{builders.accounts}</p>
         <p>
-          have one for a prediction market. Chainlink’s feeds there{" "}
-          <Ext href={feeds.source_url}>cover “nine assets”</Ext>, all priced in dollars.
+          GitHub accounts <Ext href={BUILDERS}>have a repository</Ext> for a prediction market on
+          Stellar. Chainlink’s feeds there <Ext href={feeds.source_url}>cover “nine assets”</Ext>,
+          all priced in dollars.
         </p>
+      </div>
+      <div>
+        <p className="case-figure">{relief.accounts}</p>
+        <p>have one for crop or weather insurance or for disaster aid.</p>
       </div>
       <div>
         <p className="case-figure">{STELLAR_DEBT}</p>
@@ -150,8 +149,8 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
       title="Who needs this"
       say={
         <>
-          Anyone whose contract pays on an official number. In both cases below there were two
-          figures to pay on, and two outcomes.
+          Anyone who builds a bet, an insurance, aid or a bond that pays on an official number.
+          Agencies correct those numbers, so the contract has to say which one counts.
         </>
       }
     >

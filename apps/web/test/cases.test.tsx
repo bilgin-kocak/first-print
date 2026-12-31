@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import bond from "../../../fixtures/cases/mexico-storm-bond-2015.json";
+import revisions from "../../../fixtures/markets/revision-rules.json";
 import demand from "../../../fixtures/markets/stellar-demand.json";
 import { Cases } from "../src/components/Cases";
 import { Pensions } from "../src/components/Pensions";
@@ -11,8 +12,8 @@ import { deploymentOf } from "./builders";
 afterEach(cleanup);
 
 const card = (who: string) => screen.getByRole("listitem", { name: who });
-const WHO = ["Storm insurance and aid", "Prediction markets"] as const;
-const [STORMS, MARKETS] = WHO;
+const WHO = ["Prediction markets", "Storm insurance and aid"] as const;
+const [MARKETS, STORMS] = WHO;
 
 describe("Cases", () => {
   it("shows a real case for two kinds of contract: two figures, and what each meant for the money", () => {
@@ -26,12 +27,25 @@ describe("Cases", () => {
         [...card(who).querySelectorAll(".case-sides > div")].map((side) => side.textContent),
       ),
     ).toEqual([
+      ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
       [
         "Bulletin, Oct\u00a023,\u00a02015920 mbWould be $100 million",
         "Final report, Feb\u00a01,\u00a02016932 mbPaid $50 million",
       ],
-      ["Kalshi, Nov 24, 20253.8%Settled NO", "BEA, Dec 23, 20254.3%Would be YES"],
     ]);
+  });
+
+  it("says how much is bet under rules that name a version, as Polymarket counts it", () => {
+    render(<Cases deployments={DEPLOYMENTS} />);
+    expect(card(MARKETS).textContent).toContain(
+      "$3.8 billion traded on Polymarket in a year under rules that say if a later correction counts",
+    );
+    const { rules, from, retrieved_at } = { ...revisions, ...revisions.polymarket };
+    const traded = rules.reduce((sum, rule) => sum + rule.volume_usd, 0);
+    expect(traded).toBeGreaterThan(3_800_000_000);
+    expect(traded).toBeLessThan(3_900_000_000);
+    const days = (Date.parse(retrieved_at) - Date.parse(from)) / 86_400_000;
+    expect(Math.round(days / 365)).toBe(1);
   });
 
   it("pays the storm bond by its own limits", () => {
@@ -88,7 +102,10 @@ describe("Cases", () => {
     for (const words of quoted)
       expect(`${postings.uses} ${postings.also} ${feeds.quote}`).toContain(words);
     expect(text).toContain(
-      `${relief.accounts}GitHub accounts have a repository for crop or weather insurance or for disaster aid on Stellar${builders.accounts}have one for a prediction market.`,
+      `${builders.accounts}GitHub accounts have a repository for a prediction market on Stellar.`,
+    );
+    expect(text).toContain(
+      `${relief.accounts}have one for crop or weather insurance or for disaster aid.`,
     );
     expect(feeds.quote).toContain("all priced against USD");
     expect(text).toContain("$1.4 billionof government debt had tokens there at the end of Q3 2026");
