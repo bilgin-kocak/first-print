@@ -127,8 +127,8 @@ export function ParisBet({
         >
           <p>
             Our own test bet: a house puts {money} on each number, and the bettor wins at{" "}
-            {celsius(LINE)} or more. All of First Print is on Stellar testnet, with test money and
-            without a wallet.
+            {celsius(LINE)} or more. All of First Print runs on Stellar testnet, with test money.
+            You don’t need a wallet.
           </p>
         </RunStatus>
       </div>

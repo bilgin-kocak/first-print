@@ -65,8 +65,8 @@ export function Limits({ deployment }: { deployment?: Deployment }) {
             {shortest.toFixed(1)} to {longest.toFixed(1)} hours after the release. The report of
             December 23, 2026 still had none a week later. Each market sets its own deadline and
             refunds everyone once that passes without a figure. From January 2027 BEA publishes GDP
-            only as a web page. An extractor for that page is ready, but nobody knows yet what
-            Commerce will hash.
+            only as a web page. An extractor for that page is ready, but we don’t know yet what the
+            Commerce Department will hash.
           </dd>
         </div>
         <div>

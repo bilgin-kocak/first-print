@@ -45,8 +45,8 @@ export function Timeline({
           <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has put the
           hash of almost every report on Stellar mainnet, in payment memos that contracts can’t
           read. Our programs sign a figure only if its report has that hash, and the oracle never
-          replaces one that it has. From January 2027 the report is only a web page, and nobody
-          knows yet what the department will hash.
+          replaces one that it has. From January 2027 the report is only a web page, and we don’t
+          know yet what the department will hash then.
         </>
       }
     >

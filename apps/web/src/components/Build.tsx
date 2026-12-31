@@ -33,8 +33,8 @@ function Rust({ code }: { code: string }) {
   );
 }
 
-/** The three ways to say which number counts. */
-const VERSIONS = [
+/** The three ways to say which version of a number counts. */
+const POLICIES = [
   { name: "FirstPrint", text: "The first number that was published." },
   {
     name: "Label(SECOND)",
@@ -78,16 +78,16 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <h2 id="build-h">Settle your own contract with one call</h2>
           <p>
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
-            your Soroban contract and make one call: <code>resolve(series, period, version)</code>.
-            The version says which number counts for you.
+            your Soroban contract and make one call: <code>resolve(series, period, policy)</code>.
+            The policy says which version of the number counts:
           </p>
           <dl>
-            {VERSIONS.map((v) => (
-              <div key={v.name}>
+            {POLICIES.map((p) => (
+              <div key={p.name}>
                 <dt>
-                  <code>{v.name}</code>
+                  <code>{p.name}</code>
                 </dt>
-                <dd>{v.text}</dd>
+                <dd>{p.text}</dd>
               </div>
             ))}
           </dl>
