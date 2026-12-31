@@ -1,5 +1,19 @@
+import type { MouseEvent } from "react";
 import { REPO_URL } from "../config";
-import { onMain, onMore, type Page } from "../links";
+import { onMain, onMore, opensElsewhere, type Page } from "../links";
+import { follow } from "./RunSteps";
+
+/** Shows the button that starts the demo, and points at it: at the top of the page it is near. */
+function pointAtDemo(e: MouseEvent) {
+  const button = document.querySelector("#bet .button");
+  if (!button || opensElsewhere(e)) return;
+  e.preventDefault();
+  follow(button, document.querySelector("#bet .demo-stage"));
+  button.animate(
+    [{ boxShadow: "0 0 0 4px #f2b233" }, { boxShadow: "0 0 0 16px rgb(242 178 51 / 0)" }],
+    { duration: 900, iterations: 3 },
+  );
+}
 
 /** `betting` says whether the second page has markets, and whether any of them still takes bets. */
 export function Header({ page = "main", betting }: { page?: Page; betting?: "open" | "closed" }) {
@@ -38,7 +52,11 @@ export function Header({ page = "main", betting }: { page?: Page; betting?: "ope
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             GitHub
           </a>
-          <a className="button button-small" href={main ? "#bet" : onMain()}>
+          <a
+            className="button button-small"
+            href={main ? "#bet" : onMain()}
+            onClick={main ? pointAtDemo : undefined}
+          >
             {main ? "Try it live" : "Main page"}
           </a>
         </nav>
