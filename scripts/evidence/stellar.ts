@@ -6,7 +6,13 @@ import { type ThirdPartySource, rpcServer, writeNetwork } from "@first-print/cha
 import { isoSeconds } from "@first-print/core";
 import { readJson, repoRoot, writeJson } from "@first-print/watcher";
 import { curl, document, json, writeFixture as write } from "../sources";
-import { type Repository, type StellarDemand, toStellarDemand } from "../stellar-demand";
+import {
+  type Publishers,
+  type Repository,
+  type Search,
+  type StellarDemand,
+  toStellarDemand,
+} from "../stellar-demand";
 
 /**
  * Stellar Hedge's two contracts as its author published them on testnet. The demo and the Rust
@@ -40,7 +46,7 @@ export async function contracts(): Promise<void> {
 }
 
 /** All that GitHub's search finds for these words, a hundred repositories to a page. */
-function repositories(words: string): { url: string; items: Repository[] } {
+function repositories(words: string): Search {
   const q = encodeURIComponent(words).replaceAll("%20", "+");
   const items: Repository[] = [];
   for (let page = 1; ; page++) {
@@ -56,8 +62,8 @@ function repositories(words: string): { url: string; items: Repository[] } {
 
 /**
  * Who could use official figures on Stellar: the uses its foundation quoted, the government debt
- * that has tokens there, the prediction markets people publish for it, and what Chainlink's feeds
- * give them.
+ * that has tokens there, the prediction markets, weather insurance and disaster aid that people
+ * publish for it, and what Chainlink's feeds give them.
  */
 export async function stellar(): Promise<void> {
   const file = "markets/stellar-demand.json";
@@ -65,14 +71,18 @@ export async function stellar(): Promise<void> {
     const url = `https://stellar.org/blog/${path}`;
     return { url, html: curl(url).toString("utf8") };
   };
-  const searches = ["stellar prediction market", "soroban prediction market"].map(repositories);
+  const search = (...words: string[]) =>
+    words.flatMap((w) => [`stellar ${w}`, `soroban ${w}`]).map(repositories);
   const demand = toStellarDemand(
     {
       post: blog("foundation-news/department-of-commerce-posts-gdp-data-on-stellar"),
       report: await document(
         "https://blockworks.com/api/investor-report/stellar-token-holder-report-q3-2026/pdf",
       ),
-      searches,
+      searches: {
+        markets: search("prediction market"),
+        relief: search("insurance", "disaster", "humanitarian"),
+      },
       guide: blog(
         "developers/ways-to-read-chainlink-prices-on-stellar-data-feeds-and-data-streams",
       ),
@@ -82,12 +92,16 @@ export async function stellar(): Promise<void> {
     },
     isoSeconds(),
   );
-  const known = readJson<Partial<StellarDemand>>(join(repoRoot(), "fixtures", file)).builders;
-  const added = demand.builders.repositories.filter((r) => !known?.repositories.includes(r));
+  const known = readJson<Partial<StellarDemand>>(join(repoRoot(), "fixtures", file));
   write(file, demand);
-  if (added.length) console.log(`  new on GitHub, so read what they are: ${added.join(", ")}`);
+  for (const kind of ["builders", "relief"] as const) {
+    const added = demand[kind].repositories.filter((r) => !known[kind]?.repositories.includes(r));
+    if (added.length) console.log(`  new on GitHub, so read what they are: ${added.join(", ")}`);
+  }
+  const said = ({ accounts, active }: Publishers) =>
+    `${accounts} accounts, ${active.accounts} of them active since ${active.since}`;
   console.log(
-    `${demand.builders.accounts} accounts publish a prediction market for Stellar, ${demand.builders.active.accounts} of them active since ${demand.builders.active.since}; Chainlink has ${demand.feeds.listed.length} feeds there`,
+    `on GitHub for Stellar: prediction markets of ${said(demand.builders)}; weather insurance and disaster aid of ${said(demand.relief)}; Chainlink has ${demand.feeds.listed.length} feeds there`,
   );
   console.log(
     `${demand.debt.quarter}: tokens on Stellar for ${demand.debt.us.usd_millions} million USD of US Treasury debt and ${demand.debt.other.usd_millions} million USD of other government debt`,

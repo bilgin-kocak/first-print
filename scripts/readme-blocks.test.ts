@@ -95,12 +95,12 @@ describe("README.md", () => {
     expect(() => stellarBlock(changed)).toThrow(/doesn't say “tokenized government bonds”/);
   });
 
-  it("counts the prediction markets for Stellar and says what Chainlink's feeds there cover", () => {
+  it("counts who builds for this on Stellar and says what Chainlink's feeds there cover", () => {
     const { demand } = inputs;
-    const { builders, feeds } = demand;
+    const { builders, relief, feeds } = demand;
     const block = stellarBlock(inputs);
     expect(block).toContain(
-      `**${builders.accounts} accounts publish a prediction market for Stellar**, and ${builders.active.accounts} of them have changed theirs since the start of December 2026`,
+      `**${relief.accounts} accounts have a repository for crop or weather insurance or for disaster aid there**, and **${builders.accounts} for a prediction market**`,
     );
     expect(block).toContain("came to Stellar in October 2026");
     expect(block).toContain("“nine assets at the time of writing, all priced against USD”");

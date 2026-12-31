@@ -3,6 +3,7 @@ import {
   type DemandSources,
   type Repository,
   isStellarMarket,
+  isStellarRelief,
   toStellarDemand,
 } from "./stellar-demand";
 
@@ -32,25 +33,38 @@ const sources: DemandSources = {
 Private credit stood at $548 million, while corporate credit held $538 million across 7 instruments and non-
 US government debt held $319 million across 6. Real estate accounted for $139 million.`,
   },
-  searches: [
-    {
-      url: "search 1",
-      items: [
-        repository("b/market"),
-        repository("A/app", { pushed_at: "2026-12-01T00:00:00Z" }),
-        repository("a/contracts"),
-        repository("jbeloved700/soroban-playground"),
-      ],
-    },
-    {
-      url: "search 2",
-      items: [
-        repository("b/market"),
-        repository("c/Market"),
-        repository("d/web", { description: "b/market is a prediction market on Stellar" }),
-      ],
-    },
-  ],
+  searches: {
+    markets: [
+      {
+        url: "search 1",
+        items: [
+          repository("b/market"),
+          repository("A/app", { pushed_at: "2026-12-01T00:00:00Z" }),
+          repository("a/contracts"),
+          repository("jbeloved700/soroban-playground"),
+        ],
+      },
+      {
+        url: "search 2",
+        items: [
+          repository("b/market"),
+          repository("c/Market"),
+          repository("d/web", { description: "b/market is a prediction market on Stellar" }),
+        ],
+      },
+    ],
+    relief: [
+      {
+        url: "search 3",
+        items: [
+          repository("e/crops", { description: "Crop insurance on Soroban" }),
+          repository("f/stellar-disaster-aid", { description: null }),
+          repository("g/stellar-disaster-aid-main", { description: "Aid" }),
+          repository("h/health", { description: "Health insurance on Stellar" }),
+        ],
+      },
+    ],
+  },
   guide: {
     url: "guide",
     html: `<time dateTime="2026-10-19T00:00:00.000Z"></time><p>Data Feeds on Stellar mainnet cover two assets at the time of writing, all priced against USD (feeds change). The list has each.</p>
@@ -120,7 +134,19 @@ describe("toStellarDemand", () => {
       active: { since: "2026-12-01", accounts: 1 },
       repositories: ["A/app", "a/contracts", "b/market", "c/Market", "d/web"],
     });
-    expect(() => demand({ searches: [{ url: "search", items: [] }] })).toThrow(/found no/);
+    const none = [{ url: "search", items: [] }];
+    expect(() => demand({ searches: { ...sources.searches, markets: none } })).toThrow(
+      /search found nothing on Stellar/,
+    );
+  });
+
+  it("counts the accounts with weather insurance or disaster aid the same way", () => {
+    expect(demand().relief).toEqual({
+      source_urls: ["search 3"],
+      accounts: 2,
+      active: { since: "2026-12-01", accounts: 0 },
+      repositories: ["e/crops", "f/stellar-disaster-aid", "g/stellar-disaster-aid-main"],
+    });
   });
 
   it("lists Chainlink's feeds, and refuses a list that has something else than prices", () => {
@@ -174,5 +200,41 @@ describe("isStellarMarket", () => {
       "A market on Stellar",
     ])
       expect(isStellarMarket(repository("a/b", { description }))).toBe(false);
+  });
+});
+
+describe("isStellarRelief", () => {
+  const says = (description: string, more: Partial<Repository> = {}) =>
+    isStellarRelief(repository("a/b", { description, ...more }));
+
+  it("knows insurance against the weather and for crops, and aid after disasters", () => {
+    for (const description of [
+      "Parametric crop insurance on Soroban",
+      "Weather microinsurance on Stellar",
+      "Pays farmers by itself. Insurance on Stellar.",
+      "Humanitarian aid on Stellar",
+      "A public disaster relief fund on Stellar",
+      "Disaster payments on Stellar",
+    ])
+      expect(says(description), description).toBe(true);
+    expect(says("Pays when it rains", { topics: ["stellar", "crop", "insurance"] })).toBe(true);
+  });
+
+  it("leaves out other insurance, other chains, forks, and what says every word", () => {
+    for (const description of [
+      "Health insurance on Stellar",
+      "Insurance for Stellar anchors",
+      "Crop insurance on Solana",
+      "Weather data on Stellar",
+      "Finds disasters in satellite images, for Stellar",
+      `The whole film: ${"a stellar disaster for the relief fund. ".repeat(40)}`,
+    ])
+      expect(says(description), description.slice(0, 60)).toBe(false);
+    expect(says("Crop insurance on Stellar", { fork: true })).toBe(false);
+    expect(
+      isStellarRelief(
+        repository("arcVaishali/stellar-vision", { description: "Disaster relief and aid" }),
+      ),
+    ).toBe(false);
   });
 });

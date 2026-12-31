@@ -125,7 +125,7 @@ export function oftenBlock(i: Inputs): string {
  * debt already on Stellar, and the prediction markets people publish for it.
  */
 export function stellarBlock({ demand }: Inputs): string {
-  const { postings, debt, builders, feeds } = demand;
+  const { postings, debt, builders, relief, feeds } = demand;
   const us = (debt.us.usd_millions / 1000).toFixed(2);
   const uses = [
     `Of Commerce's first posting, the Stellar Development Foundation ${link("wrote", postings.source_url)}: “${postings.available}”`,
@@ -134,7 +134,7 @@ export function stellarBlock({ demand }: Inputs): string {
     "A bond that pays by growth or inflation, like a market on either, has to say which version of the figure counts.",
   ];
   const markets = [
-    `The markets are being built already. On GitHub, **${builders.accounts} accounts publish a prediction market for Stellar**, and ${builders.active.accounts} of them have changed theirs since the start of ${month(builders.active.since)} (${link("how we counted", STORY.builders)}).`,
+    `People build for this on Stellar already. On GitHub, **${relief.accounts} accounts have a repository for crop or weather insurance or for disaster aid there**, and **${builders.accounts} for a prediction market** (${link("how we counted", STORY.builders)}).`,
     `When Chainlink's feeds came to Stellar in ${month(feeds.launch.date)}, the foundation ${link("named prediction markets", feeds.launch.source_url)} among the uses. ${link("Its guide", feeds.source_url)} lists feeds for ${part(feeds.quote, "nine assets at the time of writing, all priced against USD")}.`,
     "None of those prices can settle a market on growth, inflation or jobs.",
   ];

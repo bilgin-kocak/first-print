@@ -313,14 +313,18 @@ describe("docs/EVIDENCE.md", () => {
     ).toThrow(/doesn't say “with a lifetime worth/);
   });
 
-  it("counts the prediction markets for Stellar, and lists what Chainlink prices there", () => {
-    const { builders, feeds, retrieved_at } = inputs.demand;
+  it("counts who builds for this on Stellar, and lists what Chainlink prices there", () => {
+    const { builders, relief, feeds, retrieved_at } = inputs.demand;
     const block = buildersBlock(inputs);
     expect(block).toContain(`${builders.repositories.length} public repositories`);
     expect(block).toContain(
       `**${builders.accounts} accounts**, if accounts with the same project count as one. **${builders.active.accounts} of these**`,
     );
     expect(block).toContain("[“stellar prediction market”](https://github.com/search?q=");
+    expect(block).toContain(
+      `**${relief.accounts} accounts** have a repository for crop or weather insurance or for disaster aid on Stellar, ${relief.repositories.length} repositories in all`,
+    );
+    expect(block).toContain("[“soroban disaster”](https://github.com/search?q=");
     expect(block).toContain(feeds.launch.date);
     expect(block).toContain("| Commodity (gold) | XAUM reference rate |");
     for (const { feed: name } of feeds.listed) expect(block).toContain(name);

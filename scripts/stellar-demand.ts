@@ -1,12 +1,22 @@
 /**
  * What fixtures/markets/stellar-demand.json holds: what the Stellar Development Foundation quoted
  * as uses for the Commerce Department's postings, how much government debt has tokens on Stellar by
- * a quarterly report's count, who publishes prediction markets for Stellar on GitHub, and what
- * Chainlink's feeds there give. Every number is read out of its source. Refuses sources that don't
- * say it.
+ * a quarterly report's count, who publishes prediction markets, weather insurance and disaster aid
+ * for Stellar on GitHub, and what Chainlink's feeds there give. Every number is read out of its
+ * source. Refuses sources that don't say it.
  */
 import { htmlToText } from "@first-print/core/extract-html";
 import { sentence } from "./market-evidence";
+
+/** Public repositories on GitHub that say they are one kind of project on Stellar. */
+export interface Publishers {
+  source_urls: string[];
+  /** Whose they are. Accounts with the same project count as one. */
+  accounts: number;
+  /** The accounts that pushed to one of theirs since that day. */
+  active: { since: string; accounts: number };
+  repositories: string[];
+}
 
 export interface StellarDemand {
   retrieved_at: string;
@@ -23,15 +33,10 @@ export interface StellarDemand {
     us: { quote: string; usd_millions: number };
     other: { quote: string; usd_millions: number };
   };
-  /** Public repositories on GitHub that say they are a prediction market on Stellar. */
-  builders: {
-    source_urls: string[];
-    /** Whose they are. Accounts with the same project count as one. */
-    accounts: number;
-    /** The accounts that pushed to one of theirs since that day. */
-    active: { since: string; accounts: number };
-    repositories: string[];
-  };
+  /** Prediction markets. */
+  builders: Publishers;
+  /** Insurance against the weather or for crops, and aid after disasters. */
+  relief: Publishers;
   /** Chainlink's feeds on Stellar's mainnet, by the foundation's guide to them. */
   feeds: {
     source_url: string;
@@ -58,11 +63,16 @@ export interface Repository {
   pushed_at: string;
 }
 
+/** A search, with all it found. */
+export interface Search {
+  url: string;
+  items: Repository[];
+}
+
 export interface DemandSources {
   post: Page;
   report: { url: string; sha256: string; text: string };
-  /** Each search, with all it found. */
-  searches: { url: string; items: Repository[] }[];
+  searches: { markets: readonly Search[]; relief: readonly Search[] };
   guide: Page;
   launch: Page;
 }
@@ -98,22 +108,48 @@ const NO_MARKET = new Set([
   "VladimirRadev/Stellargon", // a market on Sepolia
 ]);
 
+/** The same for weather insurance and disaster aid. */
+const NO_RELIEF = new Set([
+  "arcVaishali/stellar-vision", // not on Stellar
+  "dennisgtz/SHAMBACHAIN", // credit histories
+  "Eniolarh/CareBridge", // hospital bills
+  "Paranoa-dev/cascade-network", // extensions of a payment platform
+  "vicistar-star/coverchain", // insurance for informal workers
+]);
+
+/** All that a repository on Stellar says about itself. A film script says every word there is. */
+function saysOfStellar(r: Repository): string | undefined {
+  const { description, topics } = r;
+  const says = [r.name.replace(/[-_]/g, " "), description ?? "", ...topics].join(" ");
+  return !r.fork && says.length < 1_000 && /\b(?:stellar|soroban)/i.test(says) ? says : undefined;
+}
+
 export function isStellarMarket(r: Repository): boolean {
-  const says = [r.name.replace(/[-_]/g, " "), r.description ?? "", ...r.topics].join(" ");
-  return (
-    !r.fork &&
-    !NO_MARKET.has(r.full_name) &&
-    /\b(?:stellar|soroban)/i.test(says) &&
-    /\bprediction[- ]markets?\b/i.test(says)
-  );
+  const says = saysOfStellar(r);
+  return !!says && !NO_MARKET.has(r.full_name) && /\bprediction[- ]markets?\b/i.test(says);
+}
+
+/** Insurance against the weather or for crops, or aid after a disaster. */
+export function isStellarRelief(r: Repository): boolean {
+  const says = saysOfStellar(r);
+  if (!says || NO_RELIEF.has(r.full_name)) return false;
+  const insures =
+    /insurance\b/i.test(says) &&
+    /\b(?:crops?|weather|climate|rainfall|droughts?|floods?|farmers?|disasters?)\b/i.test(says);
+  const helps =
+    /\b(?:humanitarian|disasters?|catastrophe)\b/i.test(says) &&
+    /\b(?:relief|aid|cash|funds?|payments?)\b/i.test(says);
+  return insures || helps;
 }
 
 const owner = (r: Repository) => r.full_name.split("/")[0]!.toLowerCase();
+/** A copy that was downloaded and published again often keeps the branch in its name. */
+const project = (r: Repository) => r.name.toLowerCase().replace(/-(?:main|master)$/, "");
 
 /** Of one account, or one project in two accounts, by its name or its description. */
 const alike = (a: Repository, b: Repository) =>
   owner(a) === owner(b) ||
-  a.name.toLowerCase() === b.name.toLowerCase() ||
+  project(a) === project(b) ||
   (!!a.description && a.description === b.description);
 
 const byPublisher = (repositories: Repository[]) =>
@@ -122,21 +158,23 @@ const byPublisher = (repositories: Repository[]) =>
     return [...groups.filter((g) => !same.includes(g)), [...same.flat(), r]];
   }, []);
 
-export function toBuilders(
-  searches: DemandSources["searches"],
+function toPublishers(
+  searches: readonly Search[],
+  is: (r: Repository) => boolean,
   retrievedAt: string,
-): StellarDemand["builders"] {
+): Publishers {
   const found = new Map(searches.flatMap((s) => s.items).map((r) => [r.full_name, r]));
-  const markets = [...found.values()].filter(isStellarMarket);
-  if (!markets.length) throw new Error("the searches found no prediction market on Stellar");
-  const publishers = byPublisher(markets);
+  const theirs = [...found.values()].filter(is);
+  if (!theirs.length)
+    throw new Error(`${searches.map((s) => s.url).join(" and ")} found nothing on Stellar`);
+  const publishers = byPublisher(theirs);
   const since = `${retrievedAt.slice(0, 7)}-01`;
   const active = publishers.filter((of) => of.some((r) => r.pushed_at >= since));
   return {
     source_urls: searches.map((s) => s.url),
     accounts: publishers.length,
     active: { since, accounts: active.length },
-    repositories: markets
+    repositories: theirs
       .map((r) => r.full_name)
       .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })),
   };
@@ -217,7 +255,8 @@ export function toStellarDemand(
         ),
       },
     },
-    builders: toBuilders(searches, retrievedAt),
+    builders: toPublishers(searches.markets, isStellarMarket, retrievedAt),
+    relief: toPublishers(searches.relief, isStellarRelief, retrievedAt),
     feeds: toFeeds(guide, launch),
   };
 }
