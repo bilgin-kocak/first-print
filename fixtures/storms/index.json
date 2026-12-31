@@ -1,5 +1,5 @@
 {
-  "description": "US National Hurricane Center documents that give a hurricane's central pressure at landfall, byte for byte. Attested-only: the center posts no hash of them. The bulletin gives its own time. The report gives a date without an hour, so released_at is the end of that day, UTC.",
+  "description": "US National Hurricane Center documents that give a hurricane's central pressure at landfall, byte for byte. Attested-only: the center posts no hash of them. The bulletin gives its own time. The report gives a date without an hour, so released_at is the end of that day, UTC. Both reports are later versions; first_dated is the day of the first one, from the cover.",
   "generated_by": "scripts/fetch-storms.ts",
   "extractor": "nhc-landfall-pressure/2",
   "entries": [
@@ -39,7 +39,8 @@
       "storm": "EP202015",
       "name": "PATRICIA",
       "value": "932",
-      "released_at": "2016-02-04T23:59:59Z"
+      "released_at": "2016-02-04T23:59:59Z",
+      "first_dated": "2016-02-01"
     },
     {
       "file": "TCUAT3.202510281701.txt",
@@ -77,7 +78,8 @@
       "storm": "AL132025",
       "name": "MELISSA",
       "value": "897",
-      "released_at": "2026-05-19T23:59:59Z"
+      "released_at": "2026-05-19T23:59:59Z",
+      "first_dated": "2026-02-25"
     }
   ]
 }

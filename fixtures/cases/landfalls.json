@@ -1,0 +1,686 @@
+{
+  "description": "A major hurricane's central pressure at landfall in millibars, as the US National Hurricane Center gave it first and last. First: in its first bulletin with a headline that reports the landfall, a Tropical Cyclone Update or a Public Advisory; released_at is the time printed in it. Final: in the best track table of its Tropical Cyclone Report. The center can put a later version in a report's place; this is the one it had at retrieved_at. sentence is from the same report, or null where its text doesn't give the figure.",
+  "retrieved_at": "2026-12-31T05:45:44Z",
+  "population": "Every storm of 2015 to 2025 in the Atlantic (AL) and the Eastern Pacific (EP) whose final report has a landfall at 100 knots or more in its best track table. A storm counts once, with its landfall at the lowest pressure, and with the first of several at the same one.",
+  "storms": [
+    {
+      "id": "EP202015",
+      "name": "Patricia",
+      "landfall": {
+        "at": "2015-10-23T23:00:00Z",
+        "place": "near Playa Cuixmala, Mexico",
+        "wind_kt": 130
+      },
+      "first": {
+        "mb": 920,
+        "released_at": "2015-10-23T23:25:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt",
+        "sha256": "3ac806ed7ab8a2cda4fa521de295eb7f4e5b29cacf43ec660b3fceb90e4f4eee",
+        "headline": "CATEGORY 5 HURRICANE PATRICIA MAKES LANDFALL ALONG THE COAST OF MEXICO WITH 165-MPH WINDS",
+        "quote": "MINIMUM CENTRAL PRESSURE...920 MB...27.17 INCHES"
+      },
+      "final": {
+        "mb": 932,
+        "report_date": "2016-02-04",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
+        "sha256": "0c59b72c5af445946d6a60a32ffed776f31e0792827f76480fe241215a20523b",
+        "quote": "23 / 2300 19.4 105.0 932 130 landfall near Playa Cuixmala, Mexico",
+        "sentence": "Patricia continued to rapidly weaken during the next couple of hours before landfall, and is estimated to have reached the southwestern coast of Mexico in the state of Jalisco, near Playa Cuixmala, around 2300 UTC 23 October with an intensity of 130 kt and a minimum pressure of around 932 mb."
+      }
+    },
+    {
+      "id": "AL162016",
+      "name": "Otto",
+      "landfall": {
+        "at": "2016-11-24T17:30:00Z",
+        "place": "in southern Nicaragua (10 n mi northwest of the Nicaragua/Costa Rica border)",
+        "wind_kt": 100
+      },
+      "first": {
+        "mb": 975,
+        "released_at": "2016-11-24T18:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPAT1/2016/TCPAT1.201611241753.txt",
+        "sha256": "7982b4eefcba115fffbb7f2665cbb05c56ffd6f17c3c2fa434d9b4c189200a08",
+        "headline": "EYE OF DANGEROUS HURRICANE OTTO MADE LANDFALL ON THE SOUTHERN NICARAGUAN COAST NEAR THE TOWN OF SAN JUAN DE NICARAGUA",
+        "quote": "MINIMUM CENTRAL PRESSURE...975 MB...28.80 INCHES"
+      },
+      "final": {
+        "mb": 975,
+        "report_date": "2017-01-30",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL162016_Otto.pdf",
+        "sha256": "7ee39d1dd221a5b2384858b8ee69177f4e66b0d80217fcfbe70f71a54dedc47f",
+        "quote": "24 / 1730 11.0 83.8 975 100 landfall in southern Nicaragua (10 n mi northwest of the Nicaragua/Costa Rica border)",
+        "sentence": null
+      }
+    },
+    {
+      "id": "AL092017",
+      "name": "Harvey",
+      "landfall": {
+        "at": "2017-08-26T03:00:00Z",
+        "place": "on San Jose Island, TX",
+        "wind_kt": 115
+      },
+      "first": {
+        "mb": 938,
+        "released_at": "2017-08-26T03:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPAT4/2017/TCPAT4.201708260300.txt",
+        "sha256": "93f57ad9107d95e79d05ba0d553cf84451c1264157b3d596f01880cd8762a0fd",
+        "headline": "EYE OF CATEGORY 4 HARVEY MAKES LANDFALL BETWEEN PORT ARANSAS AND PORT O'CONNOR TEXAS",
+        "quote": "MINIMUM CENTRAL PRESSURE...938 MB...27.70 INCHES"
+      },
+      "final": {
+        "mb": 937,
+        "report_date": "2018-05-09",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL092017_Harvey.pdf",
+        "sha256": "44f0258e178efe3ac173ae456f864d1a6776fdf7f9710afe68cfef3fd7d870e0",
+        "quote": "26 / 0300 28.0 96.9 937 115 minimum pressure, maximum winds and landfall on San Jose Island, TX",
+        "sentence": "Sustained winds of 115 kt and a minimum central pressure of 937 mb are estimated for that landfall."
+      }
+    },
+    {
+      "id": "AL152017",
+      "name": "Maria",
+      "landfall": {
+        "at": "2017-09-20T10:15:00Z",
+        "place": "near Yabucoa, Puerto Rico",
+        "wind_kt": 135
+      },
+      "first": {
+        "mb": 917,
+        "released_at": "2017-09-20T10:35:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT5/2017/TCUAT5.201709201034.txt",
+        "sha256": "e7a35a28fabc50e2234f1eee73dd2655dc008c38efff3fe4614d3af82bdc313e",
+        "headline": "MARIA MAKES LANDFALL NEAR YABUCOA PUERTO RICO",
+        "quote": "MINIMUM CENTRAL PRESSURE...917 MB...27.08 INCHES"
+      },
+      "final": {
+        "mb": 920,
+        "report_date": "2023-01-04",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL152017_Maria.pdf",
+        "sha256": "9fcf9dbc2cf527fe318ab4b43d41cf775a6d28609253876829b64b43e15bfa75",
+        "quote": "20 / 1015 18.0 65.9 920 135 landfall near Yabucoa, Puerto Rico",
+        "sentence": "The landfall pressures of the hurricane in Dominica and Puerto Rico of 922 and 920 mb, respectively, are based on an extrapolation of the system’s deepening and filling trends before making landfall in those islands."
+      }
+    },
+    {
+      "id": "AL142018",
+      "name": "Michael",
+      "landfall": {
+        "at": "2018-10-10T17:30:00Z",
+        "place": "on the Florida Panhandle near Tyndall Air Force Base",
+        "wind_kt": 140
+      },
+      "first": {
+        "mb": 919,
+        "released_at": "2018-10-10T18:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPAT4/2018/TCPAT4.201810101737.txt",
+        "sha256": "90430f7d865f741694b728a7e6890d72791001598fe84e10f285cad5a2237f0e",
+        "headline": "MICHAEL INTENSIFIES AS IT MAKES LANDFALL NEAR MEXICO BEACH FLORIDA",
+        "quote": "MINIMUM CENTRAL PRESSURE...919 MB...27.41 INCHES"
+      },
+      "final": {
+        "mb": 919,
+        "report_date": "2019-05-17",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL142018_Michael.pdf",
+        "sha256": "3e9eba8eaa5ce43a89d600e148670a31ef00b5323abf4aab0311bef0110e8bb2",
+        "quote": "10/1730 30.0 85.5 919 140 Maximum wind, minimum pressure, and landfall on the Florida Panhandle near Tyndall Air Force Base",
+        "sentence": "4) Michael’s minimum and landfall pressure is assessed at 919 mb based mainly on three data points: 1) a dropsonde measured pressure of 922 mb with a surface wind of 34 kt at 1558 UTC 10 October, 2) a pressure of 920.2 mb measured at the FCMP T3 tower at 1713 UTC 10 October, and 3) a pressure of 922.4 mb and simultaneous hurricane-force winds at the Tyndall AFB station at 1720 UTC 10 October."
+      }
+    },
+    {
+      "id": "EP242018",
+      "name": "Willa",
+      "landfall": {
+        "at": "2018-10-24T01:20:00Z",
+        "place": "near Palmito del Verde, Sinaloa state, Mexico",
+        "wind_kt": 100
+      },
+      "first": {
+        "mb": 965,
+        "released_at": "2018-10-24T01:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUEP4/2018/TCUEP4.201810240104.txt",
+        "sha256": "1691b05420911a05e8d14d1f9b80b1fce11e2fb01d85c3bd3ed1ed7e92163dda",
+        "headline": "CATEGORY 3 WILLA MAKES LANDFALL NEAR ISLA DEL BOSQUE, SINALOA",
+        "quote": "MINIMUM CENTRAL PRESSURE...965 MB...28.50 INCHES"
+      },
+      "final": {
+        "mb": 968,
+        "report_date": "2019-04-02",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/EP242018_Willa.pdf",
+        "sha256": "d664d88da633c4812139d1396e73a70b56a64b021ac7bb8ecf2628cd1950487a",
+        "quote": "24 / 0120 22.7 105.8 968 100 landfall near Palmito del Verde, Sinaloa state, Mexico",
+        "sentence": "The landfall pressure of 968 mb is based on in situ pressure data of 968 mb measured around 0129 UTC by Josh Morgerman of the iCyclone.com storm chasing team which was located near the coast at Palmito del Verde, Sinaloa, Mexico (Fig. 8)."
+      }
+    },
+    {
+      "id": "AL052019",
+      "name": "Dorian",
+      "landfall": {
+        "at": "2019-09-01T16:40:00Z",
+        "place": "Elbow Cay, Abacos",
+        "wind_kt": 160
+      },
+      "first": {
+        "mb": 911,
+        "released_at": "2019-09-01T16:45:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT5/2019/TCUAT5.201909011644.txt",
+        "sha256": "6bfbe2e45aac9040696d52d8fa5501e6187dedc31629a7f054f9f57dec47ed46",
+        "headline": "CATASTROPHIC CATEGORY 5 DORIAN MAKES LANDFALL ON ELBOW CAY IN THE ABACOS",
+        "quote": "MINIMUM CENTRAL PRESSURE...911 MB...26.90 INCHES"
+      },
+      "final": {
+        "mb": 910,
+        "report_date": "2020-04-20",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL052019_Dorian.pdf",
+        "sha256": "1666dcc77ef5b79db829a09a2cfd4d47cc26a81fe6c5101b4cf515e95971b93c",
+        "quote": "01 / 1640 26.5 77.0 910 160 landfall Elbow Cay, Abacos",
+        "sentence": "Dorian became a category 5 hurricane and then made landfall at Elbow Cay, Great Abaco, in the northwestern Bahamas (Fig. 4), at 1640 UTC 1 September with estimated winds of 160 kt and a minimum central pressure of 910 mb."
+      }
+    },
+    {
+      "id": "AL132020",
+      "name": "Laura",
+      "landfall": {
+        "at": "2020-08-27T06:00:00Z",
+        "place": "near Cameron, Louisiana",
+        "wind_kt": 130
+      },
+      "first": {
+        "mb": 938,
+        "released_at": "2020-08-27T06:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPAT3/2020/TCPAT3.202008270558.txt",
+        "sha256": "66169ddaa1292b4c04aa19807c03e68a64a6c479df3458ad6f026400b40b1587",
+        "headline": "EXTREMELY DANGEROUS CATEGORY 4 HURRICANE LAURA MAKES LANDFALL NEAR CAMERON LOUISIANA",
+        "quote": "MINIMUM CENTRAL PRESSURE...938 MB...27.70 INCHES"
+      },
+      "final": {
+        "mb": 939,
+        "report_date": "2021-05-26",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL132020_Laura.pdf",
+        "sha256": "f6afeec12db79902b35f9f1a13a69139c28b0ce874592431f463fb8c01923d12",
+        "quote": "27 / 0600 29.8 93.3 939 130 landfall near Cameron, Louisiana",
+        "sentence": "The 939-mb minimum pressure at landfall is based on a pressure report of 940.0 mb with an 11-kt wind at a National Ocean Service (NOS) station at Calcasieu Pass, Louisiana, very close to the landfall point, at 0554 UTC 27 August."
+      }
+    },
+    {
+      "id": "AL282020",
+      "name": "Zeta",
+      "landfall": {
+        "at": "2020-10-28T21:00:00Z",
+        "place": "near Cocodrie, Louisiana",
+        "wind_kt": 100
+      },
+      "first": {
+        "mb": 970,
+        "released_at": "2020-10-28T21:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPAT3/2020/TCPAT3.202010282059.txt",
+        "sha256": "e29361ac2a5b00baca5d75454f5ec3a23b387b14e30a46fda72fe3992b4b1b42",
+        "headline": "ZETA MAKING LANDFALL IN SOUTHEASTERN LOUISIANA",
+        "quote": "MINIMUM CENTRAL PRESSURE...970 MB...28.65 INCHES"
+      },
+      "final": {
+        "mb": 970,
+        "report_date": "2021-05-10",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL282020_Zeta.pdf",
+        "sha256": "73a904037d3c56f67aacf53af59d09f20aff14d672a5738d4e03c1b9f8a14da0",
+        "quote": "28 / 2100 29.2 90.6 970 100 maximum winds, minimum pressure and landfall near Cocodrie, Louisiana",
+        "sentence": "Radar and reconnaissance data indicate that Zeta made landfall near Cocodrie, Louisiana at around 2100 UTC 28 October with an intensity of 100 kt and a minimum central pressure of 970 mb."
+      }
+    },
+    {
+      "id": "AL292020",
+      "name": "Eta",
+      "landfall": {
+        "at": "2020-11-03T21:00:00Z",
+        "place": "15 n mi south-southwest of Puerto Cabezas, Nicaragua",
+        "wind_kt": 120
+      },
+      "first": {
+        "mb": 940,
+        "released_at": "2020-11-03T21:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPAT4/2020/TCPAT4.202011032045.txt",
+        "sha256": "a83656082fb23166f93b0ae2ef7dd06784e8d14bcab629012647f968783734a4",
+        "headline": "EXTREMELY DANGEROUS HURRICANE ETA MAKING LANDFALL JUST SOUTH OF PUERTO CABEZAS NICARAGUA",
+        "quote": "MINIMUM CENTRAL PRESSURE...940 MB...27.76 INCHES"
+      },
+      "final": {
+        "mb": 940,
+        "report_date": "2021-06-09",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL292020_Eta.pdf",
+        "sha256": "fed3fcf6d59526a9d5c48c74e1f419aa921859c2329d1edc22f5a8e4d1a9684a",
+        "quote": "03 / 2100 13.8 83.5 940 120 landfall 15 n mi south-southwest of Puerto Cabezas, Nicaragua",
+        "sentence": null
+      }
+    },
+    {
+      "id": "AL312020",
+      "name": "Iota",
+      "landfall": {
+        "at": "2020-11-17T03:40:00Z",
+        "place": "near Haulover, Nicaragua",
+        "wind_kt": 125
+      },
+      "first": {
+        "mb": 920,
+        "released_at": "2020-11-17T03:45:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT1/2020/TCUAT1.202011170348.txt",
+        "sha256": "57d8edefbcaa64cfaaa232161d0363c2209695482f8f78ca9ac362526838519d",
+        "headline": "EXTREMELY DANGEROUS HURRICANE IOTA MAKES LANDFALL ALONG THE COAST OF NORTHEASTERN NICARAGUA",
+        "quote": "MINIMUM CENTRAL PRESSURE...920 MB...27.17 INCHES"
+      },
+      "final": {
+        "mb": 921,
+        "report_date": "2021-05-18",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL312020_Iota.pdf",
+        "sha256": "9bb40800eb92afcba7877740fcf5ccc969f650c9a4aa2ee62c2b317619264ad0",
+        "quote": "17 / 0340 13.6 83.5 921 125 landfall near Haulover, Nicaragua",
+        "sentence": "Landfall Intensity and Pressure Iota’s intensity of 125 kt and pressure of 921 mb at landfall along the coast of Nicaragua near Haulover are based on extrapolation of the weakening trend indicated in reconnaissance aircraft data after the hurricane had reached its peak intensity at 1200 UTC 15 November."
+      }
+    },
+    {
+      "id": "AL072021",
+      "name": "Grace",
+      "landfall": {
+        "at": "2021-08-21T05:30:00Z",
+        "place": "near Tecolutla, Mexico",
+        "wind_kt": 105
+      },
+      "first": {
+        "mb": 962,
+        "released_at": "2021-08-21T06:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPAT2/2021/TCPAT2.202108210557.txt",
+        "sha256": "80f97b11cb8e90378b20ae1ad65955eec4aea1a4377f91d263cc417d6065f34b",
+        "headline": "GRACE STRENGTHENS A LITTLE MORE AS IT MAKES LANDFALL SOUTH OF TUXPAN MEXICO",
+        "quote": "MINIMUM CENTRAL PRESSURE...962 MB...28.41 INCHES"
+      },
+      "final": {
+        "mb": 967,
+        "report_date": "2022-02-18",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL072021_Grace.pdf",
+        "sha256": "d3fb902a77bf305742917f82651df8001f3afcbdabf55361e9121fbae996d911",
+        "quote": "21 / 0530 20.6 97.1 967 105 landfall near Tecolutla, Mexico",
+        "sentence": "Both of these observations support a minimum central pressure of 967 mb shortly before landfall in mainland Mexico."
+      }
+    },
+    {
+      "id": "AL092021",
+      "name": "Ida",
+      "landfall": {
+        "at": "2021-08-29T16:55:00Z",
+        "place": "at Port Fourchon, Louisiana",
+        "wind_kt": 130
+      },
+      "first": {
+        "mb": 930,
+        "released_at": "2021-08-29T16:55:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT4/2021/TCUAT4.202108291653.txt",
+        "sha256": "9f0e4ec3a08c1bdd7250d37f2af09a190eca04a8fb639bf8ef58dd46d45a03c2",
+        "headline": "EXTREMELY DANGEROUS CATEGORY 4 HURRICANE IDA MAKES LANDFALL NEAR PORT FOURCHON LOUISIANA",
+        "quote": "MINIMUM CENTRAL PRESSURE...930 MB...27.46 INCHES"
+      },
+      "final": {
+        "mb": 931,
+        "report_date": "2022-04-04",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL092021_Ida.pdf",
+        "sha256": "a081756d7eb8519760c948d0f660757962bc72d3065b8680a97c129953d59492",
+        "quote": "29 / 1655 29.1 90.2 931 130 landfall at Port Fourchon, Louisiana",
+        "sentence": "The maximum winds at landfall were 130 kt – category 4 on the Saffir-Simpson Hurricane Wind Scale – and the central pressure was near 931 mb."
+      }
+    },
+    {
+      "id": "AL092022",
+      "name": "Ian",
+      "landfall": {
+        "at": "2022-09-28T19:05:00Z",
+        "place": "near Cayo Costa, Florida",
+        "wind_kt": 130
+      },
+      "first": {
+        "mb": 940,
+        "released_at": "2022-09-28T19:10:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT4/2022/TCUAT4.202209281910.txt",
+        "sha256": "c72e35b4dacdede8128fe8ed918791bb02d73cb40c91ccac47c889ddd6b26b0b",
+        "headline": "EXTREMELY DANGEROUS CATEGORY 4 HURRICANE IAN MAKES LANDFALL IN SOUTHWESTERN FLORIDA",
+        "quote": "MINIMUM CENTRAL PRESSURE...940 MB...27.75 INCHES"
+      },
+      "final": {
+        "mb": 941,
+        "report_date": "2026-03-12",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL092022_Ian.pdf",
+        "sha256": "804d2a867917d4ab157e5b2b1e444d21d306379a08d07ffd7059d157a4b15fce",
+        "quote": "28 / 1905 26.7 82.2 941 130 Landfall near Cayo Costa, Florida",
+        "sentence": "A blend of these data was the basis for the estimated central pressure of 941 mb at the Cayo Costa landfall."
+      }
+    },
+    {
+      "id": "EP192022",
+      "name": "Roslyn",
+      "landfall": {
+        "at": "2022-10-23T11:20:00Z",
+        "place": "near Mayorquín, Nayarit, Mexico",
+        "wind_kt": 105
+      },
+      "first": {
+        "mb": 960,
+        "released_at": "2022-10-23T11:20:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUEP4/2022/TCUEP4.202210231124.txt",
+        "sha256": "5f1be1f045eb9fd5d2b64dca9d2e831e6541caed5d827e431ead5dfd35a94a65",
+        "headline": "ROSLYN MAKES LANDFALL IN WEST-CENTRAL MEXICO",
+        "quote": "MINIMUM CENTRAL PRESSURE...960 MB...28.35 INCHES"
+      },
+      "final": {
+        "mb": 961,
+        "report_date": "2023-02-15",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/EP192022_Roslyn.pdf",
+        "sha256": "1b4899df91a660d0f65efc8f6c8c0ca5b74b3ea32133c5ae98377c149fa88646",
+        "quote": "23 / 1120 21.9 105.6 961 105 landfall near Mayorquín, Nayarit, Mexico",
+        "sentence": "Dropsonde data from the Hurricane Hunter flight on the morning of 23 October indicated that Roslyn’s central pressure was gradually rising during that time, and the hurricane’s pressure at landfall at 1120 UTC is estimated to be 961 mb."
+      }
+    },
+    {
+      "id": "AL102023",
+      "name": "Idalia",
+      "landfall": {
+        "at": "2023-08-30T11:45:00Z",
+        "place": "near Keaton Beach, Florida",
+        "wind_kt": 100
+      },
+      "first": {
+        "mb": 949,
+        "released_at": "2023-08-30T11:45:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT5/2023/TCUAT5.202308301145.txt",
+        "sha256": "93b187842f96d026588e0288ec417aa5768da9dd58d31e877007aed7a1c96bcf",
+        "headline": "EXTREMELY DANGEROUS CATEGORY 3 HURRICANE IDALIA MAKES LANDFALL IN THE FLORIDA BIG BEND",
+        "quote": "MINIMUM CENTRAL PRESSURE...949 MB...28.02 INCHES"
+      },
+      "final": {
+        "mb": 950,
+        "report_date": "2026-07-08",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL102023_Idalia.pdf",
+        "sha256": "d05033440d803f868ed1fc51e85720035d81b731b14c221a7d50bb6e44e455f3",
+        "quote": "30 / 1145 29.9 83.6 950 100 landfall near Keaton Beach, Florida",
+        "sentence": null
+      }
+    },
+    {
+      "id": "EP152023",
+      "name": "Lidia",
+      "landfall": {
+        "at": "2023-10-11T00:00:00Z",
+        "place": "near Las Peñitas, Jalisco, Mexico",
+        "wind_kt": 120
+      },
+      "first": {
+        "mb": 942,
+        "released_at": "2023-10-11T00:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPEP5/2023/TCPEP5.202310102356.txt",
+        "sha256": "065329369dd2476fa2b26946f7a0b7382c48cd3216301036c55bd71765e91993",
+        "headline": "EXTREMELY DANGEROUS CATEGORY 4 HURRICANE LIDIA MAKES LANDFALL IN WEST-CENTRAL MEXICO",
+        "quote": "MINIMUM CENTRAL PRESSURE...942 MB...27.82 INCHES"
+      },
+      "final": {
+        "mb": 942,
+        "report_date": "2024-03-22",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/EP152023_Lidia.pdf",
+        "sha256": "91d09eaa1dcb43cc232fca603e5303b5a3e5ef2b822f9fc7e11aa64dde5b4f53",
+        "quote": "11 / 0000 20.1 105.5 942 120 landfall near Las Peñitas, Jalisco, Mexico",
+        "sentence": null
+      }
+    },
+    {
+      "id": "EP182023",
+      "name": "Otis",
+      "landfall": {
+        "at": "2023-10-25T06:45:00Z",
+        "place": "in Acapulco, Mexico",
+        "wind_kt": 140
+      },
+      "first": {
+        "mb": 923,
+        "released_at": "2023-10-25T06:25:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUEP3/2023/TCUEP3.202310250626.txt",
+        "sha256": "da5ff876279831aef2417e2918639880e074ff497baa1b430407d2e0d684aae1",
+        "headline": "CATEGORY 5 HURRICANE OTIS MAKES LANDFALL NEAR ACAPULCO MEXICO",
+        "quote": "MINIMUM CENTRAL PRESSURE...923 MB...27.26 INCHES"
+      },
+      "final": {
+        "mb": 929,
+        "report_date": "2024-04-02",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/EP182023_Otis.pdf",
+        "sha256": "7a6c4e25553fb7eda9df360bcd00b03d44a79bd81dfbd4e178334b235e26f16d",
+        "quote": "25 / 0645 16.8 99.9 929 140 landfall in Acapulco, Mexico",
+        "sentence": "The estimated landfall pressure of 929 mb is based on the KZC pressure-wind relationship."
+      }
+    },
+    {
+      "id": "AL022024",
+      "name": "Beryl",
+      "landfall": {
+        "at": "2024-07-01T15:20:00Z",
+        "place": "on Carriacou Island, Grenada",
+        "wind_kt": 120
+      },
+      "first": {
+        "mb": 950,
+        "released_at": "2024-07-01T15:10:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT2/2024/TCUAT2.202407011512.txt",
+        "sha256": "12bfc0d1a786ecb70d4a9eda21f746b5f892a24871f192aa46ad5bd01e5ae46c",
+        "headline": "EXTREMELY DANGEROUS CATEGORY 4 BERYL MAKES LANDFALL ON CARRIACOU ISLAND",
+        "quote": "MINIMUM CENTRAL PRESSURE...950 MB...28.05 INCHES"
+      },
+      "final": {
+        "mb": 950,
+        "report_date": "2025-05-01",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL022024_Beryl.pdf",
+        "sha256": "072e805fda1d24afb31406d4c4497096126fc3b6062030e6a34fedf24f19f42d",
+        "quote": "01 / 1520 12.5 61.5 950 120 Landfall on Carriacou Island, Grenada",
+        "sentence": null
+      }
+    },
+    {
+      "id": "EP102024",
+      "name": "John",
+      "landfall": {
+        "at": "2024-09-24T03:15:00Z",
+        "place": "near Marquelia, Guerrero, Mexico",
+        "wind_kt": 105
+      },
+      "first": {
+        "mb": 959,
+        "released_at": "2024-09-24T03:20:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUEP5/2024/TCUEP5.202409240322.txt",
+        "sha256": "e9d26bbb8ddd46927913f2bcf2d32be440f3f3f32bb9478e9835fd0db561a357",
+        "headline": "MAJOR HURRICANE JOHN MAKES LANDFALL IN MEXICO",
+        "quote": "MINIMUM CENTRAL PRESSURE...959 MB...28.32 INCHES"
+      },
+      "final": {
+        "mb": 956,
+        "report_date": "2025-02-10",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/EP102024_John.pdf",
+        "sha256": "cb2a02d398222e72817a20f245740d29d97c612e9cb0c57720eafcb876f7a204",
+        "quote": "24 / 0315 16.6 98.9 956 105 maximum winds, minimum pressure, and landfall near Marquelia, Guerrero, Mexico",
+        "sentence": null
+      }
+    },
+    {
+      "id": "AL092024",
+      "name": "Helene",
+      "landfall": {
+        "at": "2024-09-27T03:10:00Z",
+        "place": "10 miles SW of Perry, FL",
+        "wind_kt": 120
+      },
+      "first": {
+        "mb": 938,
+        "released_at": "2024-09-27T03:20:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT4/2024/TCUAT4.202409270319.txt",
+        "sha256": "be8b1bf4801da568afa80592a1edf06728bbe1d9983bc91b201422fc07f82ae0",
+        "headline": "HELENE MAKES LANDFALL IN THE FLORIDA BIG BEND",
+        "quote": "MINIMUM CENTRAL PRESSURE...938 MB...27.70 INCHES"
+      },
+      "final": {
+        "mb": 939,
+        "report_date": "2026-02-17",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL092024_Helene.pdf",
+        "sha256": "1c26d49eb1c57032c2297c064038a6cb8363660ef044175eb0c72017f417c2cb",
+        "quote": "27 / 0310 30.0 83.7 939 120 maximum wind, minimum pressure and landfall 10 miles SW of Perry, FL",
+        "sentence": "Taking into account the dropsonde data and the wind/pressure trace from the StickNet observation (Fig. 9), the landfall central pressure is analyzed to be 939 mb."
+      }
+    },
+    {
+      "id": "AL142024",
+      "name": "Milton",
+      "landfall": {
+        "at": "2024-10-10T00:30:00Z",
+        "place": "at Siesta Key, Florida",
+        "wind_kt": 100
+      },
+      "first": {
+        "mb": 954,
+        "released_at": "2024-10-10T00:30:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT4/2024/TCUAT4.202410100030.txt",
+        "sha256": "4191f0f3d718ea443dc5051462bf5c3a2c0f62ffdb961d5b7c9a31b45de2d579",
+        "headline": "EXTREMELY DANGEROUS CATEGORY 3 HURRICANE MILTON MAKES LANDFALL NEAR SIESTA KEY FLORIDA",
+        "quote": "MINIMUM CENTRAL PRESSURE...954 MB...28.17 INCHES"
+      },
+      "final": {
+        "mb": 958,
+        "report_date": "2025-03-31",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf",
+        "sha256": "565196bca8a665250cab912c9d9b4529bfed620e211aa7b7b18a450ddccefa7b",
+        "quote": "10 / 0030 27.4 82.6 958 100 landfall at Siesta Key, Florida",
+        "sentence": "The minimum pressure at landfall is estimated at near 958 mb based on reports of 959.7 mb at the Sarasota Airport, a nearby barometer reading from a storm chaser, and aircraft data prior to landfall."
+      }
+    },
+    {
+      "id": "AL182024",
+      "name": "Rafael",
+      "landfall": {
+        "at": "2024-11-06T21:15:00Z",
+        "place": "just east of Playa Majana, Artemisa, Cuba",
+        "wind_kt": 100
+      },
+      "first": {
+        "mb": 956,
+        "released_at": "2024-11-06T21:15:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT3/2024/TCUAT3.202411062114.txt",
+        "sha256": "e240d16dbb8a14a4a0ba5584119863c57b5117ddeca2222c499491cab8a7ea91",
+        "headline": "RAFAEL MAKES LANDFALL IN THE CUBAN PROVINCE OF ARTEMISA",
+        "quote": "MINIMUM CENTRAL PRESSURE...956 MB...28.23 INCHES"
+      },
+      "final": {
+        "mb": 955,
+        "report_date": "2025-03-10",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL182024_Rafael.pdf",
+        "sha256": "51f6f0f8c8c5a9e6b22a9780993ed31b080bcb84d5ac65dfc23010dd15953347",
+        "quote": "06 / 2115 22.7 82.7 955 100 landfall just east of Playa Majana, Artemisa, Cuba",
+        "sentence": "A few hours later, Rafael made landfall just east of Playa Majana in Artemisa province at 2115 UTC 6 November, maintaining its 100-kt intensity with an estimated landfall pressure of 955 mb."
+      }
+    },
+    {
+      "id": "EP052025",
+      "name": "Erick",
+      "landfall": {
+        "at": "2025-06-19T11:30:00Z",
+        "place": "near Santiago Domingo Armenta, Oaxaca, Mexico",
+        "wind_kt": 110
+      },
+      "first": {
+        "mb": 950,
+        "released_at": "2025-06-19T12:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCPEP5/2025/TCPEP5.202506191137.txt",
+        "sha256": "1b37dec4b906829352e65e6a3af16de35b2c9d134bedf68d86e1dc465765a2b2",
+        "headline": "MAJOR HURRICANE ERICK MAKES LANDFALL IN EXTREME WESTERN OAXACA MEXICO",
+        "quote": "MINIMUM CENTRAL PRESSURE...950 MB...28.05 INCHES"
+      },
+      "final": {
+        "mb": 954,
+        "report_date": "2025-11-10",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/EP052025_Erick.pdf",
+        "sha256": "0e8c5931db55f5142d6638d8f0a945bc7b6ab0112050349a121b950432f4cb1c",
+        "quote": "19 / 1130 16.3 98.3 954 110 landfall near Santiago Domingo Armenta, Oaxaca, Mexico",
+        "sentence": "The minimum central pressure at landfall was estimated to be 954 mb, based on the Knaff-Zehr-Courtney pressure–wind relationship."
+      }
+    },
+    {
+      "id": "AL132025",
+      "name": "Melissa",
+      "landfall": {
+        "at": "2025-10-28T17:25:00Z",
+        "place": "near New Hope, Jamaica",
+        "wind_kt": 160
+      },
+      "first": {
+        "mb": 892,
+        "released_at": "2025-10-28T17:00:00Z",
+        "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT3/2025/TCUAT3.202510281701.txt",
+        "sha256": "8c1f1c5c3939a16390e2de289c59b40eeab5c000297b4f7086f43dcedd018052",
+        "headline": "CATEGORY 5 MELISSA MAKES LANDFALL IN JAMAICA",
+        "quote": "MINIMUM CENTRAL PRESSURE...892 MB...26.34 INCHES"
+      },
+      "final": {
+        "mb": 897,
+        "report_date": "2026-05-19",
+        "source_url": "https://www.nhc.noaa.gov/data/tcr/AL132025_Melissa.pdf",
+        "sha256": "4712ebd68efa53f92ab7f85ea8dbce280f52e55b5bf4558021a0ac45c3dc8a99",
+        "quote": "28 / 1725 18.1 78.0 897 160 Landfall near New Hope, Jamaica",
+        "sentence": "The estimated minimum pressure of 897 mb at landfall in Jamaica is based on aircraft reconnaissance data collected before landfall, observations from the New Hope Primary School site, and data recorded by Josh Morgerman (iCyclone) in Crawford, Jamaica."
+      }
+    }
+  ],
+  "left_out": [
+    {
+      "id": "AL112015",
+      "name": "Joaquin",
+      "landfall": {
+        "at": "2015-10-02T16:00:00Z",
+        "place": "on Rum Cay",
+        "wind_kt": 110
+      },
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/AL112015_Joaquin.pdf",
+      "reason": "no bulletin within three hours says that it made landfall; the next one gave 942 mb (https://www.nhc.noaa.gov/archive/text/TCPAT1/2015/TCPAT1.201510021742.txt), the report gives 940 mb"
+    },
+    {
+      "id": "AL142016",
+      "name": "Matthew",
+      "landfall": {
+        "at": "2016-10-04T11:00:00Z",
+        "place": "near Les Anglais, Haiti",
+        "wind_kt": 130
+      },
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/AL142016_Matthew.pdf",
+      "reason": "the report's table gives both 934 and 935 mb for that moment, and its text neither; the first bulletin gave 934 mb (https://www.nhc.noaa.gov/archive/text/TCPAT4/2016/TCPAT4.201610041146.txt)"
+    },
+    {
+      "id": "AL112017",
+      "name": "Irma",
+      "landfall": {
+        "at": "2017-09-06T05:45:00Z",
+        "place": "on Barbuda",
+        "wind_kt": 155
+      },
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/AL112017_Irma.pdf",
+      "reason": "no bulletin within three hours says that it made landfall; the next one gave 914 mb (https://www.nhc.noaa.gov/archive/text/TCPAT1/2017/TCPAT1.201709060545.txt), the report gives 914 mb"
+    },
+    {
+      "id": "AL072022",
+      "name": "Fiona",
+      "landfall": {
+        "at": "2022-09-24T07:00:00Z",
+        "place": "near Lower Whitehead, Nova Scotia",
+        "wind_kt": 85
+      },
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/AL072022_Fiona.pdf",
+      "reason": "no bulletin within three hours says that it made landfall; the next one gave 931 mb (https://www.nhc.noaa.gov/archive/text/TCPAT2/2022/TCPAT2.202209240845.txt), the report gives 931 mb"
+    }
+  ],
+  "totals": {
+    "compared": 25,
+    "differ": 19,
+    "higher": 15,
+    "lower": 4,
+    "median_mb": 1,
+    "largest_mb": 12
+  }
+}

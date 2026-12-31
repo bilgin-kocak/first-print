@@ -5,6 +5,7 @@ import type { Deployment, ThirdPartySource } from "@first-print/chain";
 import type { RevisionCase } from "../ampleforth";
 import type { FeedHistory } from "../feed-history";
 import type { IndexCorrection } from "../index-correction";
+import type { Landfalls } from "../landfalls";
 import type { LaborIndexEntry } from "../labor-fixtures";
 import type {
   CancelledEstimate,
@@ -168,6 +169,8 @@ export interface Inputs {
   court: CourtCase;
   /** fixtures/storms/index.json: two hurricanes' pressure at landfall, each given twice. */
   storms: StormDocument[];
+  /** fixtures/cases/landfalls.json: how often the center's two figures on a landfall differ. */
+  landfalls: Landfalls;
   /** fixtures/cases/mexico-storm-bond-2015.json: a bond that waited for the final report. */
   bond: StormBond;
   /** fixtures/cases/jamaica-storm-bond-2025.json: a bond that paid before it was out. */
@@ -221,6 +224,7 @@ export function readInputs(root: string): Inputs {
     revision: read<"revision">("fixtures/feeds/ampleforth-bea-revision.json"),
     hedge: read<"hedge">("fixtures/third-party/stellar-hedge/source.json"),
     court: read<"court">("fixtures/cases/argentina-gdp-2013.json"),
+    landfalls: read<"landfalls">("fixtures/cases/landfalls.json"),
     bond: read<"bond">("fixtures/cases/mexico-storm-bond-2015.json"),
     quick: read<"quick">("fixtures/cases/jamaica-storm-bond-2025.json"),
     farms: read<"farms">("fixtures/rules/us-hurricane-insurance.json"),

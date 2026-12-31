@@ -14,6 +14,7 @@ import {
 import type { FeedRound } from "../feed-history";
 import type { SeriesAnswers, Tally } from "../revised-answers";
 import type { Counts } from "../revision-rules";
+import { daysToReport } from "../storm-fixtures";
 import { paidAnother } from "../weather-evidence";
 import {
   ESTIMATES,
@@ -299,8 +300,6 @@ export function payoutsBlock(i: Inputs): string {
   const { bond, quick, farms, aid } = i;
   const [bulletin, report] = i.storms.filter((s) => s.storm === bond.storm);
   if (!bulletin || !report) throw new Error("the bond's storm needs both of its figures");
-  const date = (s: Inputs["storms"][number]) => Date.parse(s.released_at.slice(0, 10));
-  const waited = (date(report) - date(bulletin)) / 86_400_000;
   const files = [
     "fixtures/cases/mexico-storm-bond-2015.json",
     "fixtures/cases/jamaica-storm-bond-2025.json",
@@ -313,7 +312,7 @@ export function payoutsBlock(i: Inputs): string {
         [
           `**Mexico's bond** of $${bond.usd_millions} million`,
           "The center's **final report**",
-          `The report came ${waited} days after Hurricane Patricia, and the bond paid $${bond.usd_millions_paid} million by it. By the first evening's figure it would have paid all of it ([below](docs/EVIDENCE.md#the-bond-that-waited))`,
+          `The report came ${daysToReport(bulletin, report)} days after Hurricane Patricia, and the bond paid $${bond.usd_millions_paid} million by it. By the first evening's figure it would have paid all of it ([below](docs/EVIDENCE.md#the-bond-that-waited))`,
           "One version: `Label(REPORT)`",
         ],
         [
@@ -372,7 +371,7 @@ export function stormBlock(i: Inputs): string {
       ],
       storms.map((s) => [
         link(STORM_DOCUMENTS[s.label] ?? s.label, s.url),
-        s.released_at.slice(0, 10),
+        s.first_dated ?? s.released_at.slice(0, 10),
         `**${s.value} mb**`,
         `$${owed(Number(s.value))} million${s === last ? ", and **it did**" : ""}`,
         onChain(s),
@@ -385,6 +384,35 @@ export function stormBlock(i: Inputs): string {
       `- **The payment.** “${bond.paid.confirmed.quote}” (${link("World Bank", bond.paid.confirmed.source_url)})`,
     ].join("\n"),
     `_${fetched(bond.retrieved_at, ["fixtures/cases/mexico-storm-bond-2015.json"])} The center's documents are in [\`fixtures/storms\`](fixtures/storms)._`,
+  ].join("\n\n");
+}
+
+/** From this difference on, a storm gets a row of its own. */
+const NOTABLE_MB = 3;
+
+/**
+ * How often the final report gives another pressure at landfall than the first bulletin, for every
+ * major hurricane that came ashore.
+ */
+export function landfallsBlock(i: Inputs): string {
+  const { storms, left_out, totals, retrieved_at } = i.landfalls;
+  const change = (s: (typeof storms)[number]) => s.final.mb - s.first.mb;
+  const size = (s: (typeof storms)[number]) => Math.abs(change(s));
+  const years = storms.map((s) => s.landfall.at.slice(0, 4));
+  const notable = storms.filter((s) => size(s) >= NOTABLE_MB).sort((a, b) => size(b) - size(a));
+  return [
+    `**${totals.differ} of ${totals.compared}** major hurricanes that came ashore from ${years[0]} to ${years.at(-1)} have another pressure at landfall in the final report than in the first bulletin. For ${totals.higher} the final figure is higher, so the storm was weaker than first said, and for ${totals.lower} it is lower. Half of the ${totals.compared} differ by ${totals.median_mb} mb or less. These ${notable.length} differ by ${NOTABLE_MB} mb or more:`,
+    table(
+      ["Hurricane", "Came ashore", "First bulletin", "Final report", "Difference"],
+      notable.map((s) => [
+        `${s.name}, ${s.landfall.place}`,
+        s.landfall.at.slice(0, 10),
+        link(`${s.first.mb} mb`, s.first.source_url),
+        link(`${s.final.mb} mb`, s.final.source_url),
+        `**${change(s) > 0 ? "+" : "−"}${size(s)} mb**`,
+      ]),
+    ),
+    `_${fetched(retrieved_at, ["fixtures/cases/landfalls.json"])} It has every storm, the line quoted from each document, and the reason why ${left_out.length} more were left out (${left_out.map((s) => s.name).join(", ")}). A bulletin can come out up to half an hour before or after the landfall, so a part of a difference can be real change._`,
   ].join("\n\n");
 }
 
@@ -596,6 +624,7 @@ export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
   cancelled: cancelledBlock(i),
   payouts: payoutsBlock(i),
   storm: stormBlock(i),
+  landfalls: landfallsBlock(i),
   revision: revisionBlock(i),
   court: courtBlock(i),
   rules: rulesBlock(i),

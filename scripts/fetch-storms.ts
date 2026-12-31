@@ -9,10 +9,15 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { NHC_EXTRACTOR_ID, SERIES, isoSeconds, sha256Hex } from "@first-print/core";
-import { extractLandfall } from "@first-print/core/extract";
+import { extractLandfall, pdfToPages } from "@first-print/core/extract";
 import { repoRoot, writeJson } from "@first-print/watcher";
 import { download, keepOrFetch, recordedDownload } from "./download";
-import { type StormIndexEntry, type StormIndexFile, loadStormIndex } from "./storm-fixtures";
+import {
+  type StormIndexEntry,
+  type StormIndexFile,
+  firstDated,
+  loadStormIndex,
+} from "./storm-fixtures";
 
 const SOURCES = [
   {
@@ -51,6 +56,7 @@ for (const { url, label, expected } of SOURCES) {
   if (!x.ok) throw new Error(`refusing ${url}: ${x.reason}`);
   if (x.label !== label || x.value !== expected)
     throw new Error(`${url} reads ${x.label} ${x.value}, expected ${label} ${expected}`);
+  const [cover] = label === "REPORT" ? await pdfToPages(bytes) : [];
   entries.push({
     file,
     url,
@@ -64,13 +70,14 @@ for (const { url, label, expected } of SOURCES) {
     name: x.name,
     value: x.value.toString(),
     released_at: isoSeconds(x.releasedAt * 1000),
+    first_dated: cover && firstDated(cover),
   });
   console.log(`✅ ${label} ${file}: ${x.value} mb, out ${entries.at(-1)!.released_at}`);
 }
 
 const out: StormIndexFile = {
   description:
-    "US National Hurricane Center documents that give a hurricane's central pressure at landfall, byte for byte. Attested-only: the center posts no hash of them. The bulletin gives its own time. The report gives a date without an hour, so released_at is the end of that day, UTC.",
+    "US National Hurricane Center documents that give a hurricane's central pressure at landfall, byte for byte. Attested-only: the center posts no hash of them. The bulletin gives its own time. The report gives a date without an hour, so released_at is the end of that day, UTC. Both reports are later versions; first_dated is the day of the first one, from the cover.",
   generated_by: "scripts/fetch-storms.ts",
   extractor: NHC_EXTRACTOR_ID,
   entries,

@@ -55,7 +55,8 @@ The results are committed, so nobody has to run these. All of them refuse a sour
 | `… weather` | `weather-evidence.ts` | how much is bet on the weather, how often a day's high changed, and what Kalshi had paid on those days, in `fixtures/markets/` |
 | `… stellar` | `stellar-demand.ts` | uses of the postings, and the government debt, prediction markets and Chainlink feeds on Stellar, in `fixtures/markets/` |
 | `… rules` | `treasury-rule.ts`, `swap-indices.ts` | the US Treasury's rule and the index names of inflation swaps, in `fixtures/rules/` |
-| `… storm` | `storm-bond.ts` | a bond that paid by a hurricane's pressure, in `fixtures/cases/` |
+| `… storm` | `storm-bond.ts`, `stellar-aid.ts` | two bonds that paid by a hurricane's pressure, and aid that people get on Stellar, in `fixtures/cases/` |
+| `… landfalls` | `landfalls.ts` | the first and the final pressure of every major hurricane that came ashore since 2015, in `fixtures/cases/`. It downloads 500 MB. |
 | `… correction` | `index-correction.ts` | what the US did for its bonds and its pensions when it corrected its price index in 2000, in `fixtures/cases/` |
 | `… feeds` | `feed-history.ts`, `ampleforth.ts` | Chainlink's GDP feed and what a BEA revision did to Ampleforth, in `fixtures/feeds/` |
 | `… contracts` | `evidence/stellar.ts` | another author's published contracts, in `fixtures/third-party/` |

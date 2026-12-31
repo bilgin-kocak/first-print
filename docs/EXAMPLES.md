@@ -10,7 +10,7 @@ Five consumers of the oracle besides the market in [`contracts/market`](../contr
 
 ## Storm aid in parts
 
-[`examples/aid`](../examples/aid/src/lib.rs) holds a fund's money for the people on its list. The money has parts, and each part names the official figure that decides it. `pnpm demo` opens aid for two real hurricanes, with one line for both halves: 920 mb or lower. Half goes out if the first bulletin says so, the other half if the final report does. The lower the pressure, the stronger the storm. [Mexico's storm bond](EVIDENCE.md#the-bond-that-waited) had the same line for paying in full. It waited for the report and paid 104 days after the storm. Storm figures are attested-only: no government hash stands behind them.
+[`examples/aid`](../examples/aid/src/lib.rs) holds a fund's money for the people on its list. The money has parts, and each part names the official figure that decides it. `pnpm demo` opens aid for two real hurricanes, with one line for both halves: 920 mb or lower. Half goes out if the first bulletin says so, the other half if the final report does. The lower the pressure, the stronger the storm. [Mexico's storm bond](EVIDENCE.md#the-bond-that-waited) had the same line for paying in full. It waited 101 days for the report. Storm figures are attested-only: no government hash stands behind them.
 
 <!-- BEGIN generated:aid -->
 

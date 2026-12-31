@@ -7,6 +7,7 @@ import {
   correctionBlock,
   courtBlock,
   feedBlock,
+  landfallsBlock,
   payoutsBlock,
   revisionBlock,
   rulesBlock,
@@ -168,7 +169,7 @@ describe("docs/EVIDENCE.md", () => {
     const [, waited, quick, farms, ...rest] = rowsOf(block);
     expect(rest).toEqual([]);
     expect(waited).toMatch(
-      /^\| \*\*Mexico's bond\*\* of \$100 million \|.*came 104 days after Hurricane Patricia, and the bond paid \$50 million by it\..*`Label\(REPORT\)` \|$/,
+      /^\| \*\*Mexico's bond\*\* of \$100 million \|.*came 101 days after Hurricane Patricia, and the bond paid \$50 million by it\..*`Label\(REPORT\)` \|$/,
     );
     expect(quick).toMatch(
       /^\| \*\*Jamaica's bond\*\* of \$150 million \|.*That is 34 days after the landfall.*`FirstPrint` \|$/,
@@ -188,7 +189,7 @@ describe("docs/EVIDENCE.md", () => {
       /^\| \[The bulletin that evening\]\(.*\) \| 2015-10-23 \| \*\*920 mb\*\* \| \$100 million \| `UPDATE` in \[/,
     );
     expect(report).toMatch(
-      /^\| \[The center's final report\]\(.*\) \| 2016-02-04 \| \*\*932 mb\*\* \| \$50 million, and \*\*it did\*\* \| `REPORT` in \[/,
+      /^\| \[The center's final report\]\(.*\) \| 2016-02-01 \| \*\*932 mb\*\* \| \$50 million, and \*\*it did\*\* \| `REPORT` in \[/,
     );
     for (const q of [
       bond.terms.all,
@@ -209,6 +210,24 @@ describe("docs/EVIDENCE.md", () => {
     expect(() => stormBlock({ ...inputs, storms: storms.slice(0, 1) })).toThrow(
       /didn't pay by the center's last figure/,
     );
+  });
+
+  it("counts how often the final report changed a hurricane's pressure at landfall", () => {
+    const block = landfallsBlock(inputs);
+    const { storms: all, totals } = inputs.landfalls;
+    expect(block).toMatch(
+      /^\*\*19 of 25\*\* major hurricanes that came ashore from 2015 to 2025 have another pressure/,
+    );
+    expect(block).toContain("For 15 the final figure is higher");
+    expect(block).toContain("for 4 it is lower. Half of the 25 differ by 1 mb or less.");
+    const [, ...rows] = rowsOf(block);
+    expect(rows).toHaveLength(9);
+    expect(rows[0]).toMatch(
+      /^\| Patricia, near Playa Cuixmala, Mexico \| 2015-10-23 \| \[920 mb\]\(.*\) \| \[932 mb\]\(.*\) \| \*\*\+12 mb\*\* \|$/,
+    );
+    expect(rows.at(-1)).toMatch(/^\| John, .* \| \*\*−3 mb\*\* \|$/);
+    expect(all).toHaveLength(totals.compared);
+    expect(block).toContain("why 4 more were left out (Joaquin, Matthew, Irma, Fiona)");
   });
 
   it("shows what a live contract divided before and after BEA moved its base year", () => {
