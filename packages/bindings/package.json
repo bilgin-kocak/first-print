@@ -8,6 +8,7 @@
     "./oracle": "./src/oracle/index.ts",
     "./market": "./src/market/index.ts",
     "./feed": "./src/feed/index.ts",
+    "./witness": "./src/witness/index.ts",
     "./note": "./src/note/index.ts",
     "./swap": "./src/swap/index.ts",
     "./cover": "./src/cover/index.ts",

@@ -5,11 +5,21 @@ import { Client as MarketClient, Error as MarketErrors } from "@first-print/bind
 import { Client as NoteClient, Error as NoteErrors } from "@first-print/bindings/note";
 import { Client as OracleClient, Error as OracleErrors } from "@first-print/bindings/oracle";
 import { Client as SwapClient, Error as SwapErrors } from "@first-print/bindings/swap";
+import { Client as WitnessClient, Error as WitnessErrors } from "@first-print/bindings/witness";
 import type { Keypair } from "@stellar/stellar-sdk";
 import type { Net } from "./network";
 import { clientOptions, nativeSac, registerErrorNames, type ErrorNames } from "./tx";
 
-export { AidClient, CoverClient, FeedClient, MarketClient, NoteClient, OracleClient, SwapClient };
+export {
+  AidClient,
+  CoverClient,
+  FeedClient,
+  MarketClient,
+  NoteClient,
+  OracleClient,
+  SwapClient,
+  WitnessClient,
+};
 
 /** How the contract of a Stellar asset refuses a transfer. Our contracts pass that on. */
 export const TOKEN_ERRORS: ErrorNames = {
@@ -34,6 +44,9 @@ export const marketClient = (net: Net, contractId: string, kp?: Keypair) =>
 
 export const feedClient = (net: Net, contractId: string, kp?: Keypair) =>
   new FeedClient(optionsFor(net, contractId, FeedErrors, kp));
+
+export const witnessClient = (net: Net, contractId: string, kp?: Keypair) =>
+  new WitnessClient(optionsFor(net, contractId, WitnessErrors, kp));
 
 export const noteClient = (net: Net, contractId: string, kp?: Keypair) =>
   new NoteClient(optionsFor(net, contractId, NoteErrors, kp));
