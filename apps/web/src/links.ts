@@ -73,7 +73,8 @@ export const opensElsewhere = (
  */
 function goTo(target: HTMLElement) {
   target.scrollIntoView();
-  target.tabIndex = -1;
+  // A link takes the focus by itself, and the keyboard has to reach it again later.
+  if (target.tabIndex < 0) target.tabIndex = -1;
   target.focus({ preventScroll: true });
 }
 

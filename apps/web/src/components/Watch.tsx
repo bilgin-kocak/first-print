@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import { REPO_URL, VIDEO_ID, VIDEO_URL } from "../config";
+import film from "../../../../docs/demo/first-print.mp4";
+import poster from "../../../../docs/demo/poster.png";
+import { REPO_URL } from "../config";
 import { opensElsewhere } from "../links";
 import { Ext } from "./ui";
 
-/** `rel=0` keeps other channels' videos off the end screen. */
-const PLAYER = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&playsinline=1&rel=0`;
+/** The address that opens the page with the player. README.md and docs/DEMO.md link to it. */
+const HERE = "#watch";
 
 /** The player lies over the page and goes away once it is closed, so the sound stops too. */
 function Player({ onClose }: { onClose: () => void }) {
@@ -26,27 +28,27 @@ function Player({ onClose }: { onClose: () => void }) {
       <button type="button" className="button button-small film-close" onClick={close}>
         Close
       </button>
-      <iframe
-        src={PLAYER}
-        title="First Print in 90 seconds"
-        allow="autoplay; encrypted-media; picture-in-picture"
-        referrerPolicy="strict-origin-when-cross-origin"
-        allowFullScreen
+      <video
+        src={film}
+        poster={poster}
+        aria-label="First Print in 90 seconds"
+        controls
+        autoPlay
+        playsInline
       />
       <p className="film-links">
         <Ext href={`${REPO_URL}/blob/main/docs/DEMO.md`}>Check each scene yourself</Ext>
-        <Ext href={VIDEO_URL}>Watch on YouTube</Ext>
       </p>
     </dialog>
   );
 }
 
 /**
- * Plays the demo video over the page. Nothing loads from YouTube before the click. `quiet` makes it
- * a plain link, beside a button that matters more.
+ * Plays the demo video over the page. Nothing of it loads before the click. `quiet` makes it a plain
+ * link, beside a button that matters more.
  */
 export function Watch({ quiet }: { quiet?: boolean }) {
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(() => window.location.hash === HERE);
   function play(e: MouseEvent) {
     if (opensElsewhere(e)) return;
     e.preventDefault();
@@ -55,15 +57,16 @@ export function Watch({ quiet }: { quiet?: boolean }) {
   return (
     <>
       <a
+        id="watch"
         className={quiet ? "watch" : "button button-line watch"}
-        href={VIDEO_URL}
+        href={HERE}
         aria-haspopup="dialog"
         onClick={play}
       >
         <svg viewBox="0 0 12 14" aria-hidden="true">
           <path d="M0 0v14l12-7z" />
         </svg>
-        Watch the demo <span className="watch-time">1:30</span>
+        Watch the demo <span className="watch-time">1:26</span>
       </a>
       {playing && createPortal(<Player onClose={() => setPlaying(false)} />, document.body)}
     </>

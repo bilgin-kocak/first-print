@@ -13,9 +13,10 @@ on:
       - packages/chain/**
       - deployments/**
       - fixtures/**
-      # The page quotes the example contract and serves the logo and link preview.
+      # The page quotes the example contract, plays the video and serves the logo and link preview.
       - examples/note/src/**
       - docs/brand/**
+      - docs/demo/**
       - .github/workflows/web.yml
   workflow_dispatch:
 

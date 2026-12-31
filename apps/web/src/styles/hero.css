@@ -74,13 +74,10 @@ h1 {
   backdrop-filter: blur(12px);
 }
 
-/* YouTube asks for a player of at least 200 by 200 pixels. */
-.film iframe {
+.film video {
   display: block;
   width: 100%;
-  min-height: 200px;
   aspect-ratio: 16 / 9;
-  border: 0;
   border-radius: 10px;
   background: #000;
 }
@@ -113,7 +110,7 @@ h1 {
     width: 100vw;
   }
 
-  .film iframe {
+  .film video {
     border-radius: 0;
   }
 

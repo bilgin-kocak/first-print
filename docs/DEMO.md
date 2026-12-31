@@ -1,10 +1,27 @@
 # The 90-second demo
 
-**[Watch the video](https://youtu.be/Be2tVrXFwQE)** (1:30, with captions).
+**[Watch the video](https://bilgin-kocak.github.io/first-print/#watch)** (1:26, with captions). The site plays [its own copy](demo/first-print.mp4).
 
-The screens were recorded on Dec 25, 2026: the live page, StellarExpert and BEA's reports. The charts are drawn from the data in this repo, and the settlements are those of the `pnpm demo` run of that day. The bet was placed on a test copy of the open markets, so that their odds stay untouched. The voice is synthetic.
+The screens were recorded on Dec 31, 2026 on the published site. The two runs on testnet are sped up, and the video says how long each took. The charts and tables are drawn from the data in this repo. The voice is synthetic.
 
 Every scene, and where to check it:
+
+| Time | In the video | Check it yourself |
+|---|---|---|
+| 0:00 | Charles de Gaulle airport on April 15, 2026. One report says 22 °C, and the next one, half an hour later, says 16. Polymarket paid on 22. The official record for that day says 18.9 °C. | [The airport's reports](../fixtures/paris/LFPG-20260415.csv) (their times are in UTC), [what was paid, and France's record](EVIDENCE.md#two-evenings-in-paris) |
+| 0:14 | First Print keeps both numbers, and a contract names the one it pays on before any money moves. | [Both numbers on the live oracle](DEPLOYMENTS.md#daily-highs-attested-only) |
+| 0:22 | Did Paris reach 20 °C? The page puts 100 XLM on each of the two numbers. The airport's report pays, and the official record doesn't. | [Settle it yourself](https://bilgin-kocak.github.io/first-print/) |
+| 0:33 | The robbery. Somebody signs 60 °C with the published keys of a copy of the oracle. The contract that asks this copy pays out. The one that asks the witness keeps its money, because GitHub never signed that number. | [Rob both yourself](https://bilgin-kocak.github.io/first-print/#keys), [what the witness checks](TRUST_MODEL.md#the-witness) |
+| 0:55 | Polymarket shows a volume of $34.7 million on cities' daily highs and lows for December 1 to 25, 2026. In 20 US cities, the evening's number for the day had changed by the next morning on 975 of 14,254 days. | [Both counts](EVIDENCE.md#bets-on-the-weather) |
+| 1:03 | After 30 of 44 US jobs reports, a later estimate gave another answer than the one that Kalshi had paid by its rules. | [Every report](https://bilgin-kocak.github.io/first-print/more.html#reports), [every question](EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid) |
+| 1:11 | One call asks the oracle, in the contract that settled the two bets. | [Its code](../examples/aid/src/lib.rs), [use it in yours](../README.md#use-it-in-your-contract) |
+| 1:15 | Four first numbers and the later ones: Paris, US growth, Hurricane Patricia and US jobs. | [Ask the live oracle](https://bilgin-kocak.github.io/first-print/more.html#try) |
+| 1:20 | Where to try it, and what this version is: testnet, test money, and one developer's keys. | [Whom you have to trust](TRUST_MODEL.md#who-must-be-trusted-for-what) |
+
+<details>
+<summary>The first video, of Dec 25, on US growth</summary>
+
+[It is on YouTube](https://youtu.be/Be2tVrXFwQE) (1:30, with captions). Its settlements are those of the `pnpm demo` run of that day, and the bet was placed on a test copy of the open markets, so that their odds stay untouched.
 
 | Time | In the video | Check it yourself |
 |---|---|---|
@@ -19,9 +36,11 @@ Every scene, and where to check it:
 | 1:17 | One call reads the oracle, in the contract that paid the two notes. | [The code](../README.md#use-it-in-your-contract) |
 | 1:21 | The choice itself: pay on the first print, or on the second estimate. | |
 
+</details>
+
 ## Show it live
 
-Start with the first two rows, which are newer than the video. Then open the links above in their order. The other rows add what the video leaves out:
+The video leaves out most of this:
 
 | On screen | What it shows |
 |---|---|
@@ -35,6 +54,8 @@ Start with the first two rows, which are newer than the video. Then open the lin
 | [The Commerce account](https://stellar.expert/explorer/public/account/GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2) on StellarExpert (mainnet) | The official postings are payments from the account to itself with a hash memo. They are buried under spam payments from other accounts. |
 | Explorer, **Change the rule and the answer changes** ([`more.html#try`](https://bilgin-kocak.github.io/first-print/more.html#try)): "Hurricanes" | A hurricane's pressure flips the answer the same way, and a real bond paid Mexico by it. |
 | Explorer, **US growth is checked against the government’s own hash** ([`#timeline`](https://bilgin-kocak.github.io/first-print/#timeline)): "Verify in your browser" on both versions | The browser hashes BEA's PDF and fetches the memo from Horizon mainnet. The file's red pattern lands on the memo's blue one and they merge. |
+| Explorer, **Change one byte and nothing lines up** ([`#tamper`](https://bilgin-kocak.github.io/first-print/#tamper)) | An edited PDF has another hash than the one Commerce posted, so it is refused. |
+| Explorer, **Now try to cheat the contract** ([`more.html#attack`](https://bilgin-kocak.github.io/first-print/more.html#attack)): "Send it anyway" | Six attempts to cheat the live contracts, for example a new figure for the first print, or one signature where two are needed. Each is refused, and each stays on testnet's ledger as a failed transaction. |
 | Explorer, **When it’s close, half of the paid answers change** ([`more.html#often`](https://bilgin-kocak.github.io/first-print/more.html#often)): "Buy cover on testnet" | A contract that covers an answer that was already paid. June 2025's jobs figure was revised across the line, so the cover costs 33 XLM and pays 100, within a minute. "Cover a number that hasn’t been revised yet" is on November 2026's jobs figure, which the US revises on Jan 8 and Feb 5, 2027. |
 | Explorer, **Who needs this** ([`#cases`](https://bilgin-kocak.github.io/first-print/#cases)) | Who builds for this on Stellar, and two real cases with two figures each: Mexico's storm bond and a prediction market. |
 | Explorer, **Markets that named their version first** ([`more.html#markets`](https://bilgin-kocak.github.io/first-print/more.html#markets)) | The demo's five markets. One was challenged with a bond, so the value froze and the market refunded both sides instead of paying on it. [DEPLOYMENTS.md](DEPLOYMENTS.md#last-pnpm-demo-run-testnet) has the transactions. |

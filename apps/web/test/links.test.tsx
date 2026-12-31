@@ -35,7 +35,9 @@ function Parts({ page = "main" }: { page?: Page }) {
       </Fold>
       <Fold id="feed" title="Feed" say="Every round" children={null} />
       <section id="bets" />
-      <a href="#court">The case</a>
+      <a href="#court" id="case">
+        The case
+      </a>
       <a href="#ask=US_PAYEMS_CHG/202506">Jobs</a>
     </>
   );
@@ -73,6 +75,20 @@ describe("useLinks", () => {
     render(<Parts />);
     expect(visited).toEqual(["court"]);
     expect([isOpen("rules"), isOpen("feed")]).toEqual([true, false]);
+  });
+
+  it("gives the focus to the part it goes to, and keeps a link there in the keyboard's order", () => {
+    for (const [hash, tabIndex] of [
+      ["#bets", -1],
+      ["#case", 0],
+    ] as const) {
+      window.location.hash = hash;
+      render(<Parts />);
+      const part = document.getElementById(hash.slice(1))!;
+      expect(document.activeElement).toBe(part);
+      expect(part.tabIndex).toBe(tabIndex);
+      cleanup();
+    }
   });
 
   it("stays where it is without a name, or with one that isn't on the page", () => {

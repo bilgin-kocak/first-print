@@ -3,10 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import demo from "../../../docs/DEMO.md?raw";
 import readme from "../../../README.md?raw";
 import { Hero } from "../src/components/Hero";
-import { VIDEO_ID, VIDEO_URL } from "../src/config";
 
 const link = () => screen.getByRole("link", { name: /^Watch the demo/ });
-const player = () => document.querySelector("iframe");
+const player = () => document.querySelector("video");
 
 beforeEach(() => {
   // jsdom has the element without its methods.
@@ -21,14 +20,17 @@ beforeEach(() => {
   });
   render(<Hero />);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.location.hash = "";
+});
 
 describe("demo video", () => {
-  it("asks YouTube for nothing until someone wants to watch, and for nothing more once it is closed", () => {
+  it("loads nothing until someone wants to watch, and stops once it is closed", () => {
     expect(player()).toBeNull();
     fireEvent.click(link());
     expect(screen.getByRole("dialog", { name: "Demo video" })).toBeTruthy();
-    expect(new URL(player()!.src).pathname).toBe(`/embed/${VIDEO_ID}`);
+    expect(new URL(player()!.src).pathname).toMatch(/\/first-print\.mp4$/);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(player()).toBeNull();
     fireEvent.click(link());
@@ -44,8 +46,7 @@ describe("demo video", () => {
     expect(player()).toBeNull();
   });
 
-  it("is a plain link to YouTube for a click that opens it elsewhere", () => {
-    expect(link().getAttribute("href")).toBe(VIDEO_URL);
+  it("plays at once on a page that is opened with its address, as in another tab", () => {
     let followed = false;
     // jsdom can't follow the link, so the click ends here.
     const end = (e: Event) => {
@@ -56,12 +57,16 @@ describe("demo video", () => {
     fireEvent.click(link(), { ctrlKey: true });
     expect(followed).toBe(true);
     expect(player()).toBeNull();
+    const { hash } = link() as HTMLAnchorElement;
+    cleanup();
+    window.location.hash = hash;
+    render(<Hero />);
+    expect(player()).not.toBeNull();
   });
 
   it("is the one that the README and the demo document link to", () => {
-    for (const text of [readme, demo]) {
-      const links = text.match(/https:\/\/(?:youtu\.be|www\.youtube[\w.-]*)\/[\w=?/-]+/g) ?? [];
-      expect(new Set(links)).toEqual(new Set([VIDEO_URL]));
-    }
+    const { hash } = link() as HTMLAnchorElement;
+    for (const text of [readme, demo])
+      expect(text).toContain(`(https://bilgin-kocak.github.io/first-print/${hash})`);
   });
 });
