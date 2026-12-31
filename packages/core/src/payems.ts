@@ -44,15 +44,24 @@ export type PayemsExtraction =
 const HEADER = /^observation_date,PAYEMS_(\d{4})(\d{2})(\d{2})$/;
 const ROW = /^(\d{4})-(\d{2})-01,(\d+|\.)$/;
 
-export function extractPayemsChange(csv: string, period: number): PayemsExtraction {
-  const refuse = (reason: string): PayemsExtraction => ({ ok: false, reason });
+type Refusal = { ok: false; reason: string };
+const refuse = (reason: string): Refusal => ({ ok: false, reason });
+
+/** The day that a file is of, and its months, each one after the last. */
+type Levels = {
+  ok: true;
+  vintage: string;
+  rows: Array<{ month: number; level: bigint | null }>;
+};
+
+function readLevels(csv: string): Levels | Refusal {
   if (csv.includes("\r")) return refuse("unexpected carriage returns");
   const lines = csv.replace(/\n$/, "").split("\n");
   const head = HEADER.exec(lines[0] ?? "");
   if (!head) return refuse(`unexpected header ${JSON.stringify(lines[0] ?? "")}`);
   const vintage = `${head[1]}-${head[2]}-${head[3]}`;
 
-  const rows: Array<{ month: number; level: bigint | null }> = [];
+  const rows: Levels["rows"] = [];
   for (const line of lines.slice(1)) {
     const m = ROW.exec(line);
     if (!m) return refuse(`unexpected row ${JSON.stringify(line)}`);
@@ -62,7 +71,13 @@ export function extractPayemsChange(csv: string, period: number): PayemsExtracti
       return refuse(`rows are not consecutive months at ${line}`);
     rows.push({ month, level: m[3] === "." ? null : BigInt(m[3]!) });
   }
+  return { ok: true, vintage, rows };
+}
 
+export function extractPayemsChange(csv: string, period: number): PayemsExtraction {
+  const file = readLevels(csv);
+  if (!file.ok) return file;
+  const { vintage, rows } = file;
   const year = Math.floor(period / 100);
   const mon = period % 100;
   if (!Number.isInteger(period) || mon < 1 || mon > 12) return refuse(`bad period ${period}`);
@@ -106,6 +121,30 @@ export function checkPayemsLabel(label: string, monthsAfter: number): string | u
   return ok(monthsAfter)
     ? undefined
     : `${label} doesn't fit a vintage with ${monthsAfter} later month(s)`;
+}
+
+/** The day before one, both as YYYY-MM-DD. */
+export const dayBefore = (date: string): string =>
+  new Date(Date.parse(date) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Why a file isn't the one of the day on which this version came out, if it isn't. ALFRED answers
+ * for any day with the levels that stood then. So the same file of the day before has to have one
+ * month less. Benchmarks come out every February, and the version is the first one after the two
+ * revisions.
+ */
+export function checkPayemsRelease(label: string, csv: string, eve: string): string | undefined {
+  const [file, before] = [readLevels(csv), readLevels(eve)];
+  if (!file.ok) return file.reason;
+  if (!before.ok) return before.reason;
+  const day = file.vintage;
+  if (before.vintage !== dayBefore(day)) return `${before.vintage} isn't the day before ${day}`;
+  if (before.rows.length !== file.rows.length - 1) return `nothing new came out on ${day}`;
+  // The file begins with the month before the version's own.
+  const monthsAfter = file.rows.length - 2;
+  if (label === "BENCH" && !(day.slice(5, 7) === "02" && monthsAfter < 15))
+    return `${day} isn't the first benchmark after the revisions`;
+  return undefined;
 }
 
 /**

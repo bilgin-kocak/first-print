@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { alfredPayemsUrl, blsReleaseTime, checkPayemsLabel, extractPayemsChange } from "../src";
+import {
+  alfredPayemsUrl,
+  blsReleaseTime,
+  checkPayemsLabel,
+  checkPayemsRelease,
+  dayBefore,
+  extractPayemsChange,
+} from "../src";
 
 const dir = join(__dirname, "../../../fixtures/labor");
 const csv = (vintage: string) => readFileSync(join(dir, `payems-${vintage}.csv`), "utf8");
@@ -92,5 +99,54 @@ describe("blsReleaseTime", () => {
       entries: Array<{ url: string; vintage: string }>;
     };
     for (const e of index.entries) expect(e.url).toBe(alfredPayemsUrl(e.vintage, "2025-05-01"));
+  });
+});
+
+describe("the day a version came out", () => {
+  const file = (day: string, months: number) =>
+    [
+      `observation_date,PAYEMS_${day.replaceAll("-", "")}`,
+      ...Array.from({ length: months }, (_, i) => {
+        const month = new Date(Date.UTC(2025, 4 + i, 1)).toISOString().slice(0, 10);
+        return `${month},${159000 + i}`;
+      }),
+      "",
+    ].join("\n");
+
+  it("is the one on which the archive got a month more", () => {
+    expect(
+      checkPayemsRelease("REV1", file("2025-08-01", 3), file("2025-07-31", 2)),
+    ).toBeUndefined();
+    expect(checkPayemsRelease("REV1", file("2025-08-08", 3), file("2025-08-07", 3))).toBe(
+      "nothing new came out on 2025-08-08",
+    );
+    expect(checkPayemsRelease("REV1", file("2025-08-01", 3), file("2025-07-31", 1))).toBe(
+      "nothing new came out on 2025-08-01",
+    );
+  });
+
+  it("is only shown by the file of the day before", () => {
+    expect(checkPayemsRelease("REV1", file("2025-08-01", 3), file("2025-07-30", 2))).toBe(
+      "2025-07-30 isn't the day before 2025-08-01",
+    );
+    expect(checkPayemsRelease("REV1", "", file("2025-07-31", 2))).toMatch(/unexpected header/);
+    expect(checkPayemsRelease("REV1", file("2025-08-01", 3), "")).toMatch(/unexpected header/);
+  });
+
+  it("is, for a benchmark, the first February after the revisions", () => {
+    const check = (day: string, months: number) =>
+      checkPayemsRelease("BENCH", file(day, months), file(dayBefore(day), months - 1));
+    expect(check("2026-02-11", 9)).toBeUndefined();
+    const other = /isn't the first benchmark after the revisions/;
+    expect(check("2026-01-09", 8)).toMatch(other);
+    expect(check("2027-02-05", 21)).toMatch(other);
+    // A month from December waits for the February after its revisions, 14 months on.
+    expect(check("2026-02-11", 16)).toBeUndefined();
+    expect(check("2026-02-11", 17)).toMatch(other);
+  });
+
+  it("the day before, over a month and a year", () => {
+    expect(dayBefore("2026-01-01")).toBe("2025-12-31");
+    expect(dayBefore("2028-03-01")).toBe("2028-02-29");
   });
 });
