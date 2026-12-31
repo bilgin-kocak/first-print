@@ -1,11 +1,66 @@
 # Contracts that settle on First Print
 
-Four consumers of the oracle besides the market in [`contracts/market`](../contracts/market/src/lib.rs). `pnpm demo` runs all of them on testnet, and the tables show what each one paid. How to call the oracle from your own contract is in the [README](../README.md#use-it-in-your-contract).
+Five consumers of the oracle besides the market in [`contracts/market`](../contracts/market/src/lib.rs). `pnpm demo` runs all of them on testnet, and the tables show what each one paid. How to call the oracle from your own contract is in the [README](../README.md#use-it-in-your-contract).
 
+- [Storm aid in parts](#storm-aid-in-parts)
 - [A GDP-linked note](#a-gdp-linked-note)
 - [Cover against a revision](#cover-against-a-revision)
 - [A swap on the revision](#a-swap-on-the-revision)
 - [A market built for token prices](#a-market-built-for-token-prices)
+
+## Storm aid in parts
+
+[`examples/aid`](../examples/aid/src/lib.rs) holds a fund's money for the people on its list. The money has parts, and each part names the official figure that decides it. `pnpm demo` opens aid for two real hurricanes: half goes out at 932 mb or lower in the first bulletin, the other half at 920 mb or lower in the final report. These are the two lines of [Mexico's storm bond](EVIDENCE.md#the-bond-that-waited), which waited for the report and paid 104 days after the storm. The lower the pressure, the stronger the storm. Storm figures are attested-only: no government hash stands behind them.
+
+<!-- BEGIN generated:aid -->
+
+No aid yet: run `pnpm demo`.
+
+<!-- END generated:aid -->
+
+After Patricia the families got the first half at once. The final report found a weaker storm, so the second half went back, and what they had was theirs to keep. Together that is half, the same as the bond paid.
+
+The contract asks about each version by its name:
+
+<!-- BEGIN generated:aid-code -->
+
+```rust
+/// What the official figures say about a part by now. One version that reaches
+/// the line is enough. The part goes back once none of them can any more.
+fn decide(env: &Env, t: &Terms, part: &Part) -> Outcome {
+    let oracle = FirstPrintClient::new(env, &t.oracle);
+    let in_time = env.ledger().timestamp() < t.fallback_at;
+    let mut outcome = Outcome::Returned;
+    for on in part.on.iter() {
+        match oracle.resolve(&t.series, &t.period, &on) {
+            Resolution::Ready(value, ..) if reaches(t.cmp, value, part.threshold) => {
+                return Outcome::Paid
+            }
+            Resolution::Pending if in_time => outcome = Outcome::Waiting,
+            _ => {}
+        }
+    }
+    outcome
+}
+
+/// Whether a figure reaches a part's line.
+fn reaches(cmp: Cmp, value: i128, threshold: i128) -> bool {
+    match cmp {
+        Cmp::Gte => value >= threshold,
+        Cmp::Lte => value <= threshold,
+    }
+}
+```
+
+<!-- END generated:aid-code -->
+
+- The fund pays everything in at the start. Nobody waits for it to pay later, and anyone can call `pay`.
+- Nobody has to return a payment. A later figure can only decide a part that hasn't been paid.
+- One part can name several versions: paid on the bulletin, or later if only the final report reaches the line. [The US insures its farmers against hurricanes this way](EVIDENCE.md#a-storm-is-measured-twice).
+- The hurricane center numbers a storm days before it comes ashore, so a fund can open aid while it is still at sea.
+- An account that can't take the token doesn't hold up the others. Its money waits in the contract.
+- One list has room for 40 people, because one transaction pays them all.
+- It pays on the storm's strength, not on anyone's loss, and the fund decides who is on the list.
 
 ## A GDP-linked note
 

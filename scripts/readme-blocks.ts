@@ -5,7 +5,7 @@
  */
 import { isVersion, type Deployment, type VintageRecord } from "@first-print/chain";
 import { SERIES, dayPeriod, nextPeriod, periodDay } from "@first-print/core";
-import { HEDGE_OUTCOMES, coverOutcome, feedFigure, snippet } from "./docs/examples";
+import { HEDGE_OUTCOMES, aidParts, coverOutcome, feedFigure, snippet } from "./docs/examples";
 import {
   isAttestedOnly,
   DEMO_PATH,
@@ -35,6 +35,7 @@ import {
   stellarBlock,
 } from "./docs/overview";
 import { bettorsBlock, daysBlock } from "./docs/weather";
+import { stormName } from "./storm-fixtures";
 
 const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 
@@ -87,13 +88,16 @@ export function seriesBlock(i: Inputs): string {
       .sort((a, b) => s.labels.indexOf(a.label) - s.labels.indexOf(b.label));
     if (last === undefined || !example)
       throw new Error(`the live oracle holds no figure of ${s.id}`);
-    const storm = i.storms.find((x) => x.series === s.id && x.period === last);
-    const hurricane = storm && `Hurricane ${storm.name[0]}${storm.name.slice(1).toLowerCase()}`;
-    const held = hurricane ?? periodList(periods);
+    const hurricane = (period: number) => {
+      const storm = i.storms.find((x) => x.series === s.id && x.period === period);
+      return storm && stormName(storm);
+    };
+    const named = hurricane(last);
+    const held = named ? periods.map(hurricane).join(", ") : periodList(periods);
     return [
       `\`${s.id}\``,
       `${seriesMeaning(s.id)}. \`${example.value}\` is ${formatValue(s.id, example.value)}`,
-      `\`${last}\` is ${formatPeriod(last)}${hurricane ? `, ${hurricane}` : ""}`,
+      `\`${last}\` is ${formatPeriod(last)}${named ? `, ${named}` : ""}`,
       s.labels.map((l) => `\`${l}\``).join(", "),
       held,
       attested(s.id)
@@ -123,7 +127,7 @@ export function contractsBlock(i: Inputs): string {
   if (!live) return `\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run.`;
   const row = (
     d: Deployment | undefined,
-    key: "oracle" | "market" | "feed" | "swap" | "cover",
+    key: "oracle" | "market" | "feed" | "swap" | "cover" | "aid",
     name: string,
   ) => {
     const c = d?.contracts?.[key];
@@ -133,10 +137,12 @@ export function contractsBlock(i: Inputs): string {
     ["Contract on testnet", "ID", "Deployed in"],
     [
       ...row(live, "oracle", "**Live oracle**"),
+      ...row(live, "aid", "**Live storm aid**"),
       ...row(live, "market", "**Live market**"),
       ...row(live, "feed", "**Live price feed** (SEP-40)"),
       ...row(live, "cover", "**Live revision cover**"),
       ...row(demo, "oracle", "Oracle of the last `pnpm demo` run"),
+      ...row(demo, "aid", "Its storm aid"),
       ...row(demo, "market", "Its market"),
       ...row(demo, "feed", "Its price feed"),
       ...row(demo, "swap", "Its swap on a revision"),
@@ -154,6 +160,13 @@ export function settledBlock(i: Inputs): string {
     rows.push([what, version, came, writeTx(d, tx)]);
   const on = (series: string, a: { label: string; value: string }) =>
     `${a.label} ${formatValue(series, a.value)}`;
+  for (const p of aidParts(i, d))
+    add(
+      `Aid after ${p.storm}, part ${p.part} (attested-only figures)`,
+      p.versions,
+      `${p.came} on ${p.figures}`,
+      p.tx,
+    );
   for (const m of d.markets.filter((x) => x.settle)) {
     // The run itself says why a market refunded everyone.
     const said = d.demo_steps?.find((s) => s.tx === m.settle!.tx)?.outcome.replace(/^VOID: /, "");
@@ -330,7 +343,7 @@ export function feesBlock(i: Inputs): string {
   const { US_REAL_GDP_SAAR: growth, US_PCE_PRICES_SAAR: prices } = SERIES;
   const records = 4 * (growth.labels.length + prices.labels.length);
   const year = Math.ceil(10 * records * Number(most("propose"))) / 10;
-  return `In the last \`pnpm demo\` run, the network charged at most **${most("propose")} XLM** to record a figure and **${most("settle")} XLM** to settle a market on it ([every operation](docs/COSTS.md)). US growth and inflation are ${records} records a year, so keeping both up to date takes at most ${year} XLM in fees.`;
+  return `In the last \`pnpm demo\` run, the network charged at most **${most("propose")} XLM** to record a figure and **${most("settle")} XLM** to settle a market on it ([every operation](docs/COSTS.md)). US growth and inflation are ${records} records a year, about ${year} XLM at those fees.`;
 }
 
 export const readmeBlocks = (i: Inputs): Record<string, string> => ({
@@ -341,7 +354,7 @@ export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   cases: casesBlock(i),
   stellar: stellarBlock(i),
   policies: policiesBlock(i),
-  integration: snippet(i.examples.note, "examples/note/src/lib.rs"),
+  integration: snippet(i.examples.aid, "examples/aid/src/lib.rs"),
   series: seriesBlock(i),
   ask: askBlock(i),
   fees: feesBlock(i),

@@ -80,10 +80,10 @@ Vitest, offline, less than a minute. It covers the extractors on every committed
 
 ### `pnpm verify:fixtures`
 
-Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the attested-only files, four payroll vintages in `fixtures/labor/`, two hurricane documents in `fixtures/storms/` and five temperature reports in `fixtures/weather/` (hash and extracted figure), and that BEA's web page for each of the 16 releases (`fixtures/bea-html/`) gives the same two figures as its PDF, real GDP growth and the change in PCE prices. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: the file BEA serves doesn't match the hash Commerce posted, and BEA's server dates it two hours after the posting. Last line, exit code 0:
+Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and compares each hash with the Commerce memo in `fixtures/commerce/postings.json`. It also rechecks the attested-only files, four payroll vintages in `fixtures/labor/`, four hurricane documents in `fixtures/storms/` and five temperature reports in `fixtures/weather/` (hash and extracted figure), and that BEA's web page for each of the 16 releases (`fixtures/bea-html/`) gives the same two figures as its PDF, real GDP growth and the change in PCE prices. One row per PDF, and every row starts with ✅. The `gdp3q25-updated.pdf` row is an *expected refusal*: the file BEA serves doesn't match the hash Commerce posted, and BEA's server dates it two hours after the posting. Last line, exit code 0:
 
 ```
-16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 4 attested-only payroll vintages, 2 storm documents and 5 temperature reports, 0 unexpected result(s). pdfjs-dist 6.5.438.
+16 PDFs, 15 official postings (GAZT5K7U6TA6EDYLRDULSTMXMLJQP3WN77MCC2Y6FZUTFWKSOYSXWTY2), 14 government-anchored matches, 4 attested-only payroll vintages, 4 storm documents and 5 temperature reports, 0 unexpected result(s). pdfjs-dist 6.5.438.
 ```
 
 ### `pnpm demo` (testnet)

@@ -1,7 +1,7 @@
 import { EXPLORER } from "@first-print/core";
 import { FERMATA, REPO_URL } from "../config";
 import type { Deployment } from "../data";
-import { NOTE_COUPON, askCommand, feedCommand } from "../snippets";
+import { AID_RULE, askCommand, feedCommand } from "../snippets";
 import { Ext, Terminal } from "./ui";
 
 /**
@@ -58,17 +58,17 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <h2 id="build-h">Settle your own contract with one call</h2>
           <p>
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
-            your Soroban contract and make one call. This is how a{" "}
-            <a href="#note">GDP-linked note</a> works out its coupon, and the highlighted line is
-            that call. A weather market asks the same way for the next morning’s report:{" "}
+            your Soroban contract and make one call. This is how a contract that sends storm aid in
+            parts decides about each part, and the highlighted line is that call. A weather market
+            asks the same way for the next morning’s report:{" "}
             <code>resolve(NYC_HIGH_TEMP_F, 20261229, Label(MORNING))</code>
           </p>
           <p>
             <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, does it too.{" "}
             <Ext href={`${FERMATA.url}/tree/main/contracts/figure`}>Its contract</Ext> pays for a
-            figure that an AI agent bought only if it matches the oracle’s. On testnet, 4.3%{" "}
-            <Ext href={EXPLORER.testnetTx(FERMATA.paid)}>was paid</Ext> and the outdated 3.4%{" "}
-            <Ext href={EXPLORER.testnetTx(FERMATA.refunded)}>was refunded</Ext>.
+            figure that an AI agent bought only if it matches the oracle’s. In a scripted test on
+            testnet, 4.3% <Ext href={EXPLORER.testnetTx(FERMATA.paid)}>was paid</Ext> and the
+            outdated 3.4% <Ext href={EXPLORER.testnetTx(FERMATA.refunded)}>was refunded</Ext>.
           </p>
           <dl>
             {ANSWERS.map((a) => (
@@ -82,12 +82,12 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           </dl>
           <p className="links">
             <Ext href={`${REPO_URL}#use-it-in-your-contract`}>Add it to your contract</Ext>
-            <Ext href={`${REPO_URL}/blob/main/examples/note/src/lib.rs`}>Full example</Ext>
+            <Ext href={`${REPO_URL}/blob/main/examples/aid/src/lib.rs`}>Full example</Ext>
             <a href="#limits">Before you rely on it</a>
           </p>
         </div>
         <div className="build-code">
-          <Rust code={NOTE_COUPON} />
+          <Rust code={AID_RULE} />
           {command && (
             <Terminal title={`Ask the ${live}oracle from a terminal`} command={command} />
           )}

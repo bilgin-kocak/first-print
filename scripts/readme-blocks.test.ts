@@ -204,7 +204,7 @@ describe("README.md", () => {
       /`147` is 147K \| `202506` is Jun 2025 \| `FIRST`, `REV1`, `REV2`, `BENCH` \| Jun 2025 \| .*\*\*Attested-only\*\* \|$/,
     );
     expect(rows.find((r) => r.includes("NHC_LANDFALL_MB"))).toMatch(
-      /`920` is 920 mb \| `2015220` is EP202015, /,
+      /`920` is 920 mb \| `2015220` is EP202015, Hurricane Patricia \|/,
     );
     for (const s of live.series!) {
       const attested = live.vintages.some((v) => v.series === s.id && v.tier === "AttestedOnly");
@@ -321,7 +321,7 @@ describe("README.md", () => {
       "**0.11 XLM** to record a figure and **0.01 XLM** to settle a market",
     );
     // Two series, three estimates, four quarters: 24 times 0.11 is 2.64.
-    expect(block(transactions)).toMatch(/24 records a year, .* at most 2\.7 XLM in fees\.$/);
+    expect(block(transactions)).toMatch(/24 records a year, about 2\.7 XLM at those fees\.$/);
     expect(() => block(transactions.slice(0, 2))).toThrow(/no “settle”/);
     expect(() => feesBlock({ ...inputs, costs: undefined })).toThrow(/no “propose”/);
   });
@@ -336,14 +336,14 @@ describe("README.md", () => {
     expect(codeBlock({ ...inputs, live: undefined })).toBe("No live oracle yet.");
   });
 
-  it("quotes the note from the tested file", () => {
+  it("quotes the storm aid from the tested file", () => {
     const { integration } = readmeBlocks(inputs);
-    expect(integration).toMatch(/^```rust\n\/\/\/ Base rate plus GDP growth/);
-    expect(integration).toContain("Resolution::Pending => Err(Error::NotFinalYet)");
-    expect(integration!.split("\n").length).toBeLessThan(20);
+    expect(integration).toMatch(/^```rust\n\/\/\/ What the official figures say about a part/);
+    expect(integration).toContain("Resolution::Pending if in_time => outcome = Outcome::Waiting");
+    expect(integration!.split("\n").length).toBeLessThan(32);
     expect(integration).not.toContain("readme");
     expect(() =>
-      readmeBlocks({ ...inputs, examples: { ...inputs.examples, note: "fn main() {}" } }),
-    ).toThrow(/note.* has no readme markers/);
+      readmeBlocks({ ...inputs, examples: { ...inputs.examples, aid: "fn main() {}" } }),
+    ).toThrow(/aid.* has no readme markers/);
   });
 });

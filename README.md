@@ -73,7 +73,7 @@ It isn't only GDP, and it isn't only prediction markets. In each of these cases 
 | **Pensions and savings bonds.** In 2000 the US [found an error](docs/EVIDENCE.md#in-2000-one-correction-had-two-answers) in the price index that both follow. | As first published: the **bonds** stayed on it, because their rules said so | Corrected: about **50 million people** were paid the difference, after an act of Congress | The bonds' rule is one parameter. A swap pays the difference between two versions by itself. |
 | **Prediction markets.** [Kalshi asked](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed): “Will real GDP increase by more than 4.0% in Q3 2025?” BEA cancelled the estimate that its rule named. The market settled anyway, on the 3.8% of Q2 2025. | 3.8%: settled **NO** | 4.3%, a month later: would be **YES** | A market on the cancelled estimate refunds everyone. One on the first figure BEA published pays YES. |
 | **Contracts that follow an index.** [Ampleforth's token](docs/EVIDENCE.md#in-2023-a-revision-threw-off-a-live-contract) on Ethereum follows a dollar target. BEA revised its price index and moved the base year, and the contract kept the old base. | $1.104: **wrong** for 11 days | $1.166, after a token vote | A contract that asks for both months as of one date gets two figures on one scale. |
-| **Storm insurance.** What did [Mexico's $100 million bond](docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on) pay after Hurricane Patricia? Its terms named the final report. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid | A contract that names the final report waits for it, as the bond did. |
+| **Storm insurance.** What did [Mexico's $100 million bond](docs/EVIDENCE.md#the-bond-that-waited) pay after Hurricane Patricia? Its terms named the final report. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid | A contract that names the final report waits for it, as the bond did. |
 | **Bonds linked to growth or inflation.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said | The series, the quarter and the version are fixed when the note is issued. |
 
 None of them used First Print. The same choice stands in the terms of $2.19 trillion of US inflation-protected bonds, and in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), 268.5 billion contracts on sports, crypto prices, elections, the weather and more. On Polymarket, which pays out on chain, 140 of the 600 largest events of the past year have it in their rules, with **$3.8 billion** traded. Today that choice is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) that people apply. A contract that settles by itself can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
@@ -138,23 +138,34 @@ A market pays on `value > threshold` (or ≥, <, ≤). It **refunds every stake*
 
 **Copy one file and make one call.** [`examples/first_print.rs`](examples/first_print.rs) goes into your contract's `src/` and needs nothing but the `soroban-sdk` you already use. We built the same small contract with the newest release of every major version since 22, and each build read the oracle ([`pnpm check:sdk`](.github/workflows/sdk.yml)).
 
-This is how the [GDP-linked note](docs/EXAMPLES.md#a-gdp-linked-note) works out its coupon ([full contract](examples/note/src/lib.rs)):
+This is how a contract that sends [storm aid in parts](docs/EXAMPLES.md#storm-aid-in-parts) decides about each part ([full contract](examples/aid/src/lib.rs)):
 
 <!-- BEGIN generated:integration -->
 
 ```rust
-/// Base rate plus GDP growth, in basis points, between zero and the cap.
-fn coupon(env: &Env, t: &Terms) -> Result<i128, Error> {
-    let gdp = Symbol::new(env, "US_REAL_GDP_SAAR");
-    match FirstPrintClient::new(env, &t.oracle).resolve(&gdp, &t.period, &t.policy) {
-        // 43 is 4.3%, so one unit is 10 basis points.
-        Resolution::Ready(growth, _label, _released_at) => {
-            Ok((t.base_bps + growth * 10).clamp(0, t.cap_bps))
+/// What the official figures say about a part by now. One version that reaches
+/// the line is enough. The part goes back once none of them can any more.
+fn decide(env: &Env, t: &Terms, part: &Part) -> Outcome {
+    let oracle = FirstPrintClient::new(env, &t.oracle);
+    let in_time = env.ledger().timestamp() < t.fallback_at;
+    let mut outcome = Outcome::Returned;
+    for on in part.on.iter() {
+        match oracle.resolve(&t.series, &t.period, &on) {
+            Resolution::Ready(value, ..) if reaches(t.cmp, value, part.threshold) => {
+                return Outcome::Paid
+            }
+            Resolution::Pending if in_time => outcome = Outcome::Waiting,
+            _ => {}
         }
-        // The release was cancelled, or it is still missing after `fallback_at`.
-        Resolution::Unavailable => Ok(t.base_bps),
-        Resolution::Pending if env.ledger().timestamp() >= t.fallback_at => Ok(t.base_bps),
-        Resolution::Pending => Err(Error::NotFinalYet),
+    }
+    outcome
+}
+
+/// Whether a figure reaches a part's line.
+fn reaches(cmp: Cmp, value: i128, threshold: i128) -> bool {
+    match cmp {
+        Cmp::Gte => value >= threshold,
+        Cmp::Lte => value <= threshold,
     }
 }
 ```
@@ -206,7 +217,7 @@ The `price` it answers is `430000000000000`: 4.3%, in 14 decimals.
 
 <!-- BEGIN generated:fees -->
 
-In the last `pnpm demo` run, the network charged at most **0.14 XLM** to record a figure and **0.02 XLM** to settle a market on it ([every operation](docs/COSTS.md)). US growth and inflation are 24 records a year, so keeping both up to date takes at most 3.4 XLM in fees.
+In the last `pnpm demo` run, the network charged at most **0.14 XLM** to record a figure and **0.02 XLM** to settle a market on it ([every operation](docs/COSTS.md)). US growth and inflation are 24 records a year, about 3.4 XLM at those fees.
 
 <!-- END generated:fees -->
 

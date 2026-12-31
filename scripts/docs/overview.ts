@@ -38,7 +38,7 @@ const STORY = {
   correction: "docs/EVIDENCE.md#in-2000-one-correction-had-two-answers",
   cancelled: "docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed",
   court: "docs/EVIDENCE.md#it-has-already-been-to-court",
-  storm: "docs/EVIDENCE.md#in-2015-a-storm-bond-had-two-figures-to-pay-on",
+  storm: "docs/EVIDENCE.md#the-bond-that-waited",
   revision: "docs/EVIDENCE.md#in-2023-a-revision-threw-off-a-live-contract",
   rules: "docs/EVIDENCE.md#the-rule-is-usually-a-sentence",
   builders: "docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them",
@@ -175,14 +175,14 @@ export function policiesBlock(i: Inputs): string {
  */
 export function casesBlock(i: Inputs): string {
   const { kalshi } = i.cancelled;
-  const { bond, storms, revision } = i;
+  const { bond, revision } = i;
   const first = i.fixtures.find((f) => f.expected.period === 20253);
   // The last figure BEA had published when the market settled, one quarter too early.
   const before = i.fixtures.find(
     (f) => f.expected.period === 20252 && scaled(f.expected.value, 1) === String(kalshi.settled_on),
   );
   const { growth, target_argentina, target_courts, payment } = i.court.figures;
-  const [bulletin, report] = storms;
+  const [bulletin, report] = i.storms.filter((s) => s.storm === bond.storm);
   if (!first || !before || !bulletin || !report) throw new Error("a case is incomplete");
   const target = (figure: string) => `$${Number(figure).toFixed(3)}`;
   const { leave_out, contracts } = i.terms.kalshi;

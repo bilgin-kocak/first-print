@@ -12,7 +12,7 @@ import {
 } from "@first-print/chain";
 import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { LaborIndexEntry } from "../labor-fixtures";
-import { coverOutcome } from "./examples";
+import { aidParts, coverOutcome } from "./examples";
 import {
   DEMO_PATH,
   ESTIMATES,
@@ -49,7 +49,12 @@ function contractsTable(d: Deployment): string {
     rows.push(["Oracle contract", `${contract(d, o.id)}, deployed in ${writeTx(d, o.deploy_tx)}`]);
   if (m)
     rows.push(["Market contract", `${contract(d, m.id)}, deployed in ${writeTx(d, m.deploy_tx)}`]);
-  const { feed, swap, cover } = d.contracts ?? {};
+  const { aid, feed, swap, cover } = d.contracts ?? {};
+  if (aid)
+    rows.push([
+      "Storm aid contract",
+      `${contract(d, aid.id)}, deployed in ${writeTx(d, aid.deploy_tx)}`,
+    ]);
   if (feed)
     rows.push([
       `Price feed (SEP-40) of ${feed.series}`,
@@ -178,6 +183,21 @@ function coversTable(d: Deployment, covers: CoverRecord[]): string {
   );
 }
 
+function aidTable(i: Inputs, d: Deployment): string {
+  return table(
+    ["Storm", "Part", "Version", "Figure", "Pays at", "What happened", "Paid in"],
+    aidParts(i, d).map((p) => [
+      p.storm,
+      p.part,
+      p.versions,
+      p.figures,
+      p.line,
+      p.came,
+      writeTx(d, p.tx),
+    ]),
+  );
+}
+
 export function liveBlock(i: Inputs): string {
   const d = i.live;
   if (!d) {
@@ -188,6 +208,13 @@ export function liveBlock(i: Inputs): string {
     parts.push("", "Versions on the live oracle:", "", vintagesTable(d, d.vintages));
   if (d.markets.length)
     parts.push("", "Markets on the live oracle:", "", marketsTable(d, d.markets));
+  if (d.aids?.length)
+    parts.push(
+      "",
+      "Aid after two hurricanes, one part on the first bulletin and one on the final report:",
+      "",
+      aidTable(i, d),
+    );
   if (d.covers?.length)
     parts.push(
       "",
@@ -219,7 +246,7 @@ export function demoBlock(i: Inputs): string {
     "",
     contractsTable(d),
     "",
-    "The first column is the chapter that `pnpm demo` prints (`scripts/demo/`). The steps are listed in the order they ran, and all attempts to cheat belong to chapter 4.",
+    "The first column is the chapter that `pnpm demo` prints (`scripts/demo/`).",
     "",
     table(
       ["Step", "What", "Outcome", "Transaction"],

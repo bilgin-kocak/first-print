@@ -26,7 +26,7 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 The oracle takes any official figure that is published in versions. The contracts don't change, because a series is data: its unit, its decimals, and the names of its estimates in order. `NHC_LANDFALL_MB`, a hurricane's pressure at landfall, is a good one to copy.
 
 1. **Keep the documents.** Put them in `fixtures/` with an `index.json` that gives each one's address, retrieval time and SHA-256, as `scripts/fetch-storms.ts` does.
-2. **Write the reader** in `packages/core/src/`, like `nhc.ts`. It returns the figure, the estimate's name and the release time, or a reason for refusing. Its ID ends in a version, such as `nhc-landfall-pressure/1`, and goes into every signed claim. Another rule needs another ID.
+2. **Write the reader** in `packages/core/src/`, like `nhc.ts`. It returns the figure, the estimate's name and the release time, or a reason for refusing. Its ID ends in a version, such as `nhc-landfall-pressure/2`, and goes into every signed claim. Another rule needs another ID.
 3. **Test the refusals:** another document, a missing figure, a figure that is there twice, a changed layout.
 4. **Describe the series** in `SERIES` in `packages/core/src/constants.ts`. After registration, the names of the estimates and their order are fixed for good.
 5. **Check it offline.** Add the documents to `scripts/fixture-checks.ts`, so that `pnpm verify:fixtures` reads them again.

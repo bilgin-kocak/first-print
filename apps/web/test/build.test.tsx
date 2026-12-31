@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { wanted } from "../src/App";
 import { Build } from "../src/components/Build";
 import { DEPLOYMENTS } from "../src/data";
-import { NOTE_COUPON, askCommand, feedCommand } from "../src/snippets";
+import { AID_RULE, askCommand, feedCommand } from "../src/snippets";
 import { live } from "./live";
 
 const root = join(import.meta.dirname, "../../..");
@@ -18,11 +18,9 @@ afterEach(() => {
 describe("Build", () => {
   it("shows the code of the tested example contract, as the README does", () => {
     render(<Build deployment={live} />);
-    expect(NOTE_COUPON).toContain(".resolve(&gdp, &t.period, &t.policy)");
-    expect(readFileSync(join(root, "README.md"), "utf8")).toContain(NOTE_COUPON);
-    expect(screen.getByRole("region", { name: "Rust source" }).textContent).toBe(
-      `${NOTE_COUPON}\n`,
-    );
+    expect(AID_RULE).toContain(".resolve(&t.series, &t.period, &on)");
+    expect(readFileSync(join(root, "README.md"), "utf8")).toContain(AID_RULE);
+    expect(screen.getByRole("region", { name: "Rust source" }).textContent).toBe(`${AID_RULE}\n`);
   });
 
   it("gives a command that asks the live oracle without a key, and copies it", async () => {
