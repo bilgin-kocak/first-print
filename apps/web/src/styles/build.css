@@ -89,3 +89,9 @@
 .terminal .code code {
   padding-inline: 24px;
 }
+
+.terminal-answer {
+  margin-top: 12px;
+  color: var(--pale);
+  overflow-wrap: anywhere;
+}

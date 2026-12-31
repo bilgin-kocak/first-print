@@ -181,6 +181,25 @@
     display: none;
   }
 
+  /* Code goes on to the right. A command takes more lines instead. */
+  .code {
+    mask-image: linear-gradient(to left, transparent, #000 48px);
+  }
+
+  .code code {
+    padding-right: 24px;
+  }
+
+  .terminal .code {
+    mask-image: none;
+  }
+
+  .terminal .code code {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
   .tamper-see {
     grid-template-columns: minmax(0, 1fr);
   }

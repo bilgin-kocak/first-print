@@ -1,7 +1,9 @@
-import { EXPLORER } from "@first-print/core";
+import { EXPLORER, scaled, type Tier } from "@first-print/core";
 import { FERMATA, REPO_URL, explorer } from "../config";
 import { GDP, HOUSTON, NEW_YORK, PARIS, PAYEMS, PRICES, STORMS, type Deployment } from "../data";
+import { labelName, periodName, span } from "../format";
 import { onMore } from "../links";
+import { EXAMPLE, knownValues } from "../question";
 import { AID_RULE, askCommand, feedCommand } from "../snippets";
 import { Copy, Ext, Fold, Terminal } from "./ui";
 
@@ -45,9 +47,13 @@ const POLICIES = [
 
 const list = new Intl.ListFormat("en-US");
 
-/** What the oracle has numbers of: "US growth, US jobs, and the daily high in New York". */
-function numbersOf({ vintages }: Deployment): string {
-  const has = (series: { id: string }) => vintages.some((v) => v.series === series.id);
+/**
+ * What the oracle has numbers of, with a government hash behind them or without: "US jobs and the
+ * daily high in New York".
+ */
+function numbersOf({ vintages }: Deployment, tier: Tier): string {
+  const has = (series: { id: string }) =>
+    vintages.some((v) => v.series === series.id && v.tier === tier);
   const named = (names: ReadonlyArray<[{ id: string }, string]>) =>
     names.flatMap(([series, name]) => (has(series) ? [name] : []));
   const cities = named([
@@ -66,11 +72,30 @@ function numbersOf({ vintages }: Deployment): string {
   ]);
 }
 
+/** What the command on the page answers, as the Stellar CLI prints it, and what it means. */
+function Answer({ deployment }: { deployment: Deployment }) {
+  const [first] = knownValues(deployment, GDP, EXAMPLE);
+  if (!first) return null;
+  const { value, label, releasedAt } = first;
+  return (
+    <p className="terminal-answer">
+      It answers <code>{JSON.stringify({ Ready: [String(value), label, releasedAt] })}</code>:{" "}
+      {scaled(String(value), GDP.scale)}%, written without the point, the{" "}
+      {labelName(label).toLowerCase()}, and when it came out, in Unix seconds.{" "}
+      <code>{EXAMPLE}</code> is {periodName(EXAMPLE)}.
+    </p>
+  );
+}
+
 export function Build({ deployment }: { deployment?: Deployment }) {
   const command = askCommand(deployment);
   const price = feedCommand(deployment);
   const live = deployment?.kind === "live" ? "live " : "";
+  const ex = explorer(deployment);
+  const oracle = deployment?.contracts.oracle;
   const witness = deployment?.contracts.witness?.id;
+  const hashed = deployment && numbersOf(deployment, "GovAnchored");
+  const others = deployment && numbersOf(deployment, "AttestedOnly");
   return (
     <section id="build" className="band ink" aria-labelledby="build-h">
       <div className="wrap build">
@@ -93,25 +118,34 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           </dl>
           <p>
             The answer is <code>Ready</code> with the number, <code>Pending</code> while that
-            version isn’t out or can still be challenged, or <code>Unavailable</code> if it was
-            cancelled.
+            version isn’t out or can still be challenged
+            {oracle && `, for ${span(oracle.challenge_window)} after it was recorded`}, or{" "}
+            <code>Unavailable</code> if it was cancelled. A number can come late or never, so give
+            your contract a deadline.
           </p>
-          {deployment && (
-            <p>
-              The {live}oracle has {numbersOf(deployment)}.{" "}
-              <Ext
-                href={`${REPO_URL}/blob/main/docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked`}
-              >
-                Every period and version
-              </Ext>
-            </p>
+          {oracle && (
+            <div>
+              <p>
+                <Ext href={ex.contract(oracle.id)}>The {live}oracle</Ext>
+                {hashed && ` has ${hashed}, checked against the government’s hashes.`}
+                {others &&
+                  `${hashed ? " It also" : ""} has ${others}. Those are attested-only: no agency posts a hash of them.`}
+              </p>
+              <p className="links">
+                <Ext
+                  href={`${REPO_URL}/blob/main/docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked`}
+                >
+                  Every period and version
+                </Ext>
+                <Copy text={oracle.id} label="Copy its address" of={`The ${live}oracle`} />
+              </p>
+            </div>
           )}
           {witness && (
             <p>
-              Give the call{" "}
-              <Ext href={explorer(deployment).contract(witness)}>the {live}witness’s address</Ext>{" "}
-              instead of the oracle’s, and it takes only numbers that GitHub has signed for.{" "}
-              <Copy text={witness} label="Copy the address" of={`The ${live}witness`} />
+              <Ext href={ex.contract(witness)}>The {live}witness</Ext> takes the same call, and has
+              only numbers that GitHub has signed for.{" "}
+              <Copy text={witness} label="Copy its address" of={`The ${live}witness`} />
             </p>
           )}
           <p className="links">
@@ -124,10 +158,13 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <p>
             This is from{" "}
             <Ext href={`${REPO_URL}/blob/main/examples/aid/src/lib.rs`}>the contract</Ext> that
-            settled the bet at the top of the page.
+            settled the bet at the top of the page. The call is the highlighted line.
           </p>
           {command && (
-            <Terminal title={`Ask the ${live}oracle from a terminal`} command={command} />
+            <div>
+              <Terminal title={`Ask the ${live}oracle from a terminal`} command={command} />
+              <Answer deployment={deployment!} />
+            </div>
           )}
           <p>
             <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, uses it:{" "}
@@ -137,8 +174,9 @@ export function Build({ deployment }: { deployment?: Deployment }) {
             outdated 3.4% <Ext href={EXPLORER.testnetTx(FERMATA.refunded)}>was refunded</Ext>.
           </p>
           <p>
-            It isn’t ready for real money: it runs on testnet, had no outside audit, and no outside
-            project uses it yet. <a href="#limits">Before you rely on it</a>
+            It isn’t ready for real money: it runs on testnet, one developer holds its keys, nobody
+            outside has audited it, and no outside project uses it yet.{" "}
+            <a href="#limits">Before you rely on it</a>
           </p>
           {price && (
             <div className="folds">

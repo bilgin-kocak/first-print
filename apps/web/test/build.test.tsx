@@ -32,6 +32,10 @@ describe("Build", () => {
     expect(command).toContain(`--id ${live.contracts.oracle.id}`);
     expect(command).toContain("--period 20263");
     expect(screen.getByLabelText("Ask the live oracle from a terminal").textContent).toBe(command);
+    // What the Stellar CLI prints for it.
+    expect(document.querySelector(".terminal-answer")!.textContent).toBe(
+      'It answers {"Ready":["34","ADV",1793277000]}: 3.4%, written without the point, the advance estimate, and when it came out, in Unix seconds. 20263 is Q3 2026.',
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Copy command: Ask the live oracle from a terminal" }),
     );
@@ -39,35 +43,43 @@ describe("Build", () => {
     expect(writeText).toHaveBeenCalledWith(command);
   });
 
-  it("says what the oracle has, and gives the address that wants GitHub's signature as well", async () => {
+  it("says what the oracle has and which of it has a government hash, and gives both addresses", async () => {
     const writeText = vi.fn(async (_text: string) => {});
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const today = DEPLOYMENTS.find((d) => d.kind === "live")!;
     const { container, rerender } = render(<Build deployment={today} />);
     expect(container.textContent).toContain(
-      "The live oracle has US growth, US inflation, US jobs, hurricanes at landfall, and the daily high in New York, Paris, and Houston.",
+      "The live oracle has US growth and US inflation, checked against the government’s hashes. It also has US jobs, hurricanes at landfall, and the daily high in New York, Paris, and Houston. Those are attested-only",
     );
-    const witness = today.contracts.witness!.id;
-    expect(
-      screen.getByRole("link", { name: "the live witness’s address" }).getAttribute("href"),
-    ).toContain(witness);
-    fireEvent.click(screen.getByRole("button", { name: "Copy the address: The live witness" }));
-    await screen.findByRole("button", { name: "Copied: The live witness" });
-    expect(writeText).toHaveBeenCalledWith(witness);
+    for (const name of ["oracle", "witness"] as const) {
+      const { id } = today.contracts[name]!;
+      const said = `The live ${name}`;
+      expect(screen.getByRole("link", { name: said }).getAttribute("href")).toContain(id);
+      fireEvent.click(screen.getByRole("button", { name: `Copy its address: ${said}` }));
+      await screen.findByRole("button", { name: `Copied: ${said}` });
+      expect(writeText).toHaveBeenLastCalledWith(id);
+    }
 
     const { witness: _, ...contracts } = today.contracts;
-    const vintages = today.vintages.filter((v) => /GDP|NYC/.test(v.series));
-    rerender(<Build deployment={{ ...today, contracts, vintages }} />);
+    const only = (series: RegExp) => ({
+      ...today,
+      contracts,
+      vintages: today.vintages.filter((v) => series.test(v.series)),
+    });
+    rerender(<Build deployment={only(/GDP|NYC/)} />);
     expect(container.textContent).toContain(
-      "The live oracle has US growth and the daily high in New York.",
+      "The live oracle has US growth, checked against the government’s hashes. It also has the daily high in New York.",
     );
-    expect(screen.queryByText(/instead of the oracle’s/)).toBeNull();
+    expect(screen.queryByText(/GitHub has signed/)).toBeNull();
+    rerender(<Build deployment={only(/NYC/)} />);
+    expect(container.textContent).toContain("The live oracle has the daily high in New York.");
+    expect(document.querySelector(".terminal-answer")).toBeNull();
   });
 
   it("says what is missing before anybody can rely on it", () => {
     render(<Build deployment={live} />);
     expect(
-      screen.getByText(/it runs on testnet, had no outside audit, and no outside project uses it/),
+      screen.getByText(/one developer holds its keys, nobody outside has audited it, and no/),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Before you rely on it" }).getAttribute("href")).toBe(
       "#limits",
