@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-31T06:37:13.653Z",
+  "updated_at": "2026-12-31T06:45:03.808Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -1057,6 +1057,34 @@
       "ledger": 6535074,
       "at": "2026-12-31T06:37:13.653Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0"
+    },
+    {
+      "label": "open aid patricia",
+      "hash": "6e4dc7e0aab43caceecb16829ff8d26b33dc7e587af20966ec824ed751e109a3",
+      "ledger": 6535165,
+      "at": "2026-12-31T06:44:48.985Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6e4dc7e0aab43caceecb16829ff8d26b33dc7e587af20966ec824ed751e109a3"
+    },
+    {
+      "label": "pay aid patricia",
+      "hash": "08f38df9cb513e69d0c296aea7f4360afb501c5329edf0bf98648ebcfcae75ac",
+      "ledger": 6535166,
+      "at": "2026-12-31T06:44:53.909Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/08f38df9cb513e69d0c296aea7f4360afb501c5329edf0bf98648ebcfcae75ac"
+    },
+    {
+      "label": "open aid melissa",
+      "hash": "67401edf70051cce9a44e52d9af62f0578b0e9df7ff5037e898720e80eb049a5",
+      "ledger": 6535167,
+      "at": "2026-12-31T06:44:58.889Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/67401edf70051cce9a44e52d9af62f0578b0e9df7ff5037e898720e80eb049a5"
+    },
+    {
+      "label": "pay aid melissa",
+      "hash": "057da6b7699969aebee6093a18e8a4426cac76dece61bd550e52e306b694932d",
+      "ledger": 6535168,
+      "at": "2026-12-31T06:45:03.808Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/057da6b7699969aebee6093a18e8a4426cac76dece61bd550e52e306b694932d"
     }
   ],
   "wasm": {
@@ -1230,6 +1258,88 @@
       "open_tx": "e1b51e0f104ef36c6eb68f796decb1794bb6063f5dfc9da51994cc4069d31b4b",
       "bought": [],
       "paid": []
+    }
+  ],
+  "aids": [
+    {
+      "name": "patricia",
+      "id": 0,
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "cmp": "Lte",
+      "scale": 0,
+      "parts": [
+        {
+          "on": [
+            "FirstPrint"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "08f38df9cb513e69d0c296aea7f4360afb501c5329edf0bf98648ebcfcae75ac"
+          }
+        },
+        {
+          "on": [
+            "Label(REPORT)"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Returned",
+            "tx": "08f38df9cb513e69d0c296aea7f4360afb501c5329edf0bf98648ebcfcae75ac"
+          }
+        }
+      ],
+      "fund": "fund",
+      "people": [
+        "family-1",
+        "family-2",
+        "family-3"
+      ],
+      "fallback_at": 1798703082,
+      "open_tx": "6e4dc7e0aab43caceecb16829ff8d26b33dc7e587af20966ec824ed751e109a3"
+    },
+    {
+      "name": "melissa",
+      "id": 1,
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "cmp": "Lte",
+      "scale": 0,
+      "parts": [
+        {
+          "on": [
+            "FirstPrint"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "057da6b7699969aebee6093a18e8a4426cac76dece61bd550e52e306b694932d"
+          }
+        },
+        {
+          "on": [
+            "Label(REPORT)"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "057da6b7699969aebee6093a18e8a4426cac76dece61bd550e52e306b694932d"
+          }
+        }
+      ],
+      "fund": "fund",
+      "people": [
+        "family-1",
+        "family-2",
+        "family-3"
+      ],
+      "fallback_at": 1798703082,
+      "open_tx": "67401edf70051cce9a44e52d9af62f0578b0e9df7ff5037e898720e80eb049a5"
     }
   ]
 }
