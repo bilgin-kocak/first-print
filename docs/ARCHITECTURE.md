@@ -76,7 +76,7 @@ The witness asks for a second reading that needs none of our keys. It takes noth
 
 ## The site
 
-Two pages without a server: [`App.tsx`](../apps/web/src/App.tsx) tells the story, and [`More.tsx`](../apps/web/src/More.tsx) has the other uses. [`links.ts`](../apps/web/src/links.ts) says which part is on which page. The figures and links come from committed files (`fixtures/`, `deployments/`), and everything a contract says is asked while the page is open.
+Two pages without a server: [`App.tsx`](../apps/web/src/App.tsx) tells the story, and [`More.tsx`](../apps/web/src/More.tsx) has the other uses and most of the real cases. [`links.ts`](../apps/web/src/links.ts) says which part is on which page. The figures and links come from committed files (`fixtures/`, `deployments/`), and everything a contract says is asked while the page is open.
 
 | Step | Where |
 |---|---|
@@ -85,7 +85,8 @@ Two pages without a server: [`App.tsx`](../apps/web/src/App.tsx) tells the story
 | 3. Turn an answer into an outcome: YES, NO, refund or wait | [`question.ts`](../apps/web/src/question.ts) |
 | 4. Pair the markets on the same number | [`next.ts`](../apps/web/src/next.ts) for growth and jobs, [`weather.ts`](../apps/web/src/weather.ts) for New York's days |
 | 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`both-ways.ts`](../apps/web/src/both-ways.ts) for the bet on Paris, [`heist.ts`](../apps/web/src/heist.ts) for the robbery, [`send-aid.ts`](../apps/web/src/send-aid.ts), [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
-| 6. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
+| 6. Check what GitHub signed for two of the figures | [`signed.ts`](../apps/web/src/signed.ts), with [`job-token.ts`](../packages/core/src/job-token.ts) |
+| 7. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
 
 Each section of the pages is a component in [`apps/web/src/components`](../apps/web/src/components) with a stylesheet of its own. If one fails, a sentence stands in its place and the others stay.
 

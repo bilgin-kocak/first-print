@@ -57,8 +57,9 @@ describe("two evenings in Paris", () => {
       "On Apr 15, 2026 Paris's main airport reported 16 °C at 21:00, **22 °C** at 21:30, and 16 °C again at 22:00.",
     );
     expect(block).toContain("[paid on 22 °C](https://polymarket.com/event/");
-    expect(block).toContain("$590,527 had been traded");
-    expect(block).toContain("Its checked record for the day says **18.9 °C**");
+    expect(block).toContain("shows a volume of $590,527 for that day's high");
+    expect(block).toContain("The service's official record for the day says **18.9 °C**");
+    expect(block).toContain("A complaint about “possible tampering” with the weather service's");
     expect(block).toMatch(
       /On Apr 6, 2026 Polymarket had \[paid on 21 °C\]\(.*\), and the record says 17\.8 °C/,
     );
@@ -106,8 +107,11 @@ describe("two evenings in Paris", () => {
     expect(block).toContain("| Apr 6, 2026, 19:00 | **21 °C** | `LFPG 061700Z ");
     expect(block).toContain(`“${inputs.paris.polymarket.sentence}”`);
     for (const p of inputs.paris.press) expect(block).toContain(`“${p.quote}”`);
-    expect(block).toContain("654 days have a report for every half hour and a checked record");
+    expect(block).toContain("With the reports cut the same way, 654 days from Jan 1, 2025 to");
     expect(block).toContain("On 111 the record rounds to the next degree");
+    expect(block).toContain("the two give the same degree on 509 of 644 days. On 11 days, the two");
+    const far = inputs.paris.compared.calendar.further_apart.map((d) => d.period);
+    for (const d of inputs.paris.polymarket.days) expect(far).toContain(d.period);
   });
 
   it("lists the bets for the deployments", () => {

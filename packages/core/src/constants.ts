@@ -129,7 +129,7 @@ export const SERIES = {
     labels: ["REPORTS", "RECORD"],
     maxTier: "AttestedOnly",
     description:
-      "Highest temperature of the day at Charles de Gaulle airport, Paris, °C (Météo-France): in the airport’s half-hourly reports, then in the checked climate record; attested-only, no government hash exists",
+      "Highest temperature of the day at Charles de Gaulle airport, Paris, °C (Météo-France): in the airport’s half-hourly reports, then in the official climate record; attested-only, no government hash exists",
   },
 } as const satisfies Record<string, SeriesDefinition>;
 

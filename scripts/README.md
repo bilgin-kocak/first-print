@@ -40,7 +40,7 @@ A witness contract ([`contracts/witness`](../contracts/witness/src/lib.rs)) pass
 | Command | File | Run by | Writes |
 |---|---|---|---|
 | `pnpm deploy:witness <commit> <deployment file>` | `deploy-witness.ts`, with `witness-spec.ts` | anyone | a witness beside the file's oracle, and its address in the file |
-| `pnpm deploy:open <commit>` | `deploy-open.ts` | anyone | a new oracle whose three attestor keys are published, with Paris's real figures and a witness, in `deployments/testnet-open.json` |
+| `pnpm deploy:open <commit>` | `deploy-open.ts` | anyone | a new oracle whose three attestor keys are published, with Paris's real figures, an aid contract and a witness, in `deployments/testnet-open.json`. A second run goes on where the first one stopped; `--new` starts over |
 | `pnpm confirmations` | `confirmations.ts` | `confirm.yml` after each run, or anyone | which runs on GitHub confirmed how many figures, read from the ledger, in both deployment files |
 | `pnpm witness` | `witness.ts` | `witness.yml` only, because GitHub signs nothing elsewhere. `confirm.yml` calls it four times a day. | on testnet: the figures that it read again, in the witness contract |
 

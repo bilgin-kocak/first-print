@@ -36,10 +36,12 @@ const newest = (d: Deployment, { last }: { last: ConfirmationRecord }) =>
 
 /** Both witnesses: whose figures each one checks, and how many GitHub has confirmed to it. */
 export function witnessBlock(i: Inputs): string {
+  const workflows = new Set<string>();
   const row = (d: Deployment | undefined, oracle: string) => {
     const { needed } = confirmedBy(d);
     if (!d || !needed) throw new Error(`nothing is confirmed for ${oracle}`);
-    const { id } = d.contracts!.witness!;
+    const { id, workflow } = d.contracts!.witness!;
+    workflows.add(workflow);
     return [
       shortContract(d, id),
       oracle,
@@ -49,16 +51,17 @@ export function witnessBlock(i: Inputs): string {
   };
   const { others } = confirmedBy(i.live);
   const page = link("Yours can", `${SITE}#your-account`);
+  const rows = [
+    row(i.live, "the live oracle"),
+    row(i.open, link("a copy of the oracle whose keys are public", `${SITE}#keys`)),
+  ];
   return [
     table(
       ["Witness on testnet", "Checks the figures of", "Confirmed by GitHub so far", "Newest"],
-      [
-        row(i.live, "the live oracle"),
-        row(i.open, link("a copy of the oracle whose keys are public", `${SITE}#keys`)),
-      ],
+      rows,
     ),
     [
-      "These runs are of our own account.",
+      `They believe ${[...workflows].map(believed).join(" and ")} and no other version of our code. These runs are of our own account.`,
       others.length
         ? `Of the live oracle's numbers, ${others.map((a) => `**${a.name}** has confirmed ${a.figures} from another account (${newest(i.live!, a)})`).join(", ")}.`
         : "No other account has confirmed the numbers yet.",

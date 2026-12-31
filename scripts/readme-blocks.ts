@@ -1,27 +1,15 @@
 /**
  * The generated parts of README.md: the problem (docs/paris.ts, docs/overview.ts), what GitHub has
  * confirmed (docs/witness.ts), how to ask the live oracle (docs/asking.ts), then what is deployed
- * and what has settled on it. The files in docs/ make the longer tables of the other documents.
+ * and what the last demo run did (docs/demo-run.ts). The files in docs/ make the longer tables of
+ * the other documents.
  */
-import type { Deployment, MarketRecord } from "@first-print/chain";
+import type { Deployment } from "@first-print/chain";
 import { SERIES } from "@first-print/core";
 import { askBlock } from "./docs/asking";
-import { HEDGE_OUTCOMES, coverOutcome, feedFigure, snippet } from "./docs/examples";
-import {
-  ASKED,
-  isAttestedOnly,
-  DEMO_PATH,
-  LIVE_PATH,
-  answer,
-  contract,
-  formatValue,
-  isoUtc,
-  outcome,
-  policy,
-  table,
-  writeTx,
-  xlm,
-} from "./docs/format";
+import { runBlock } from "./docs/demo-run";
+import { snippet } from "./docs/examples";
+import { LIVE_PATH, contract, table, writeTx } from "./docs/format";
 import type { Inputs } from "./docs/inputs";
 import {
   audienceBlock,
@@ -33,8 +21,6 @@ import {
 } from "./docs/overview";
 import { parisBlock } from "./docs/paris";
 import { witnessBlock } from "./docs/witness";
-
-const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 
 /** The contracts on testnet. */
 export function contractsBlock(i: Inputs): string {
@@ -63,94 +49,6 @@ export function contractsBlock(i: Inputs): string {
       ...row(demo, "market", "Market of that run"),
     ],
   );
-}
-
-/** Whether the table that the README opens with has this market already. */
-const shown = (m: MarketRecord) => m.series === ASKED.series && m.period === ASKED.period;
-
-/**
- * What else settled in the last demo run, with the transaction of each. One of the README's first
- * tables has the two markets on one question.
- */
-export function settledBlock(i: Inputs): string {
-  const d = i.demo;
-  if (!d) return `\`${DEMO_PATH}\` doesn't exist yet: run \`pnpm demo\`.`;
-  const rows: string[][] = [];
-  const add = (what: string, version: string, came: string, tx: string | undefined) =>
-    rows.push([what, version, came, writeTx(d, tx)]);
-  const on = (series: string, a: { label: string; value: string }) =>
-    `${a.label} ${formatValue(series, a.value)}`;
-  for (const m of d.markets.filter((x) => x.settle && !shown(x))) {
-    // The run itself says why a market refunded everyone.
-    const said = d.demo_steps?.find((s) => s.tx === m.settle!.tx)?.outcome.replace(/^VOID: /, "");
-    add(
-      `Market: ${m.question}`,
-      `\`${policy(m.policy)}\``,
-      outcome(m) === "VOID"
-        ? `**VOID**, everyone refunded${said ? `: ${said}` : ""}`
-        : `**${outcome(m)}** on ${answer(m)}`,
-      m.settle!.tx,
-    );
-  }
-  for (const n of d.notes ?? []) {
-    if (n.pay)
-      add(
-        `GDP-linked note on ${xlm(n.principal)} XLM`,
-        `\`${policy(n.policy)}\``,
-        `**${xlm(n.pay.amount)} XLM** on ${on(n.series, n.pay.answer)}`,
-        n.pay.tx,
-      );
-  }
-  for (const s of d.swaps ?? []) {
-    if (s.settle)
-      add(
-        "Swap on the revision between the two notes",
-        `\`${policy(s.from)}\`, \`${policy(s.to)}\``,
-        `**${xlm(s.settle.amount)} XLM** on ${on(s.series, s.settle.from)} and ${on(s.series, s.settle.to)}`,
-        s.settle.tx,
-      );
-  }
-  for (const c of d.covers ?? []) {
-    if (c.settle)
-      add(
-        `Cover on the answer to: ${c.question}${isAttestedOnly(c.series) ? " (attested-only figures)" : ""}`,
-        [c.paid_on, ...c.later].map((p) => `\`${policy(p)}\``).join(", "),
-        coverOutcome(c),
-        c.settle.tx,
-      );
-  }
-  for (const m of d.hedge?.markets ?? []) {
-    if (m.resolve)
-      add(
-        `Our copy of [Stellar Hedge](${HEDGE}), another author's market, its code unchanged`,
-        `\`${m.asset}\``,
-        `${HEDGE_OUTCOMES[m.resolve.status] ?? m.resolve.status} on ${feedFigure(m.resolve.price)}`,
-        m.resolve.tx,
-      );
-  }
-  return [
-    table(
-      ["Also settled in the last `pnpm demo` run", "On which version", "Outcome", "Transaction"],
-      rows,
-    ),
-    `That run was on ${isoUtc(d.created_at)}, with ${d.txs.length} transactions.`,
-  ].join("\n\n");
-}
-
-/**
- * What the last demo run tried and the contracts refused, each a failed transaction on the ledger.
- */
-export function refusedBlock(i: Inputs): string {
-  const d = i.demo;
-  if (!d) return `\`${DEMO_PATH}\` doesn't exist yet: run \`pnpm demo\`.`;
-  const why = new Map(d.txs.map((t) => [t.hash, t.refused]));
-  const rows = (d.demo_steps ?? []).flatMap((s) => {
-    const error = s.tx && why.get(s.tx);
-    return error ? [[s.what, `\`${error}\``, writeTx(d, s.tx)]] : [];
-  });
-  return rows.length
-    ? table(["Tried in that run", "The contract's answer", "Failed transaction"], rows)
-    : "That run sent no call to be refused.";
 }
 
 /** The way back from the live oracle's code on testnet to the build GitHub attested. */
@@ -204,7 +102,6 @@ export const readmeBlocks = (i: Inputs): Record<string, string> => ({
   ask: askBlock(i),
   fees: feesBlock(i),
   contracts: contractsBlock(i),
-  settled: settledBlock(i),
-  refused: refusedBlock(i),
+  run: runBlock(i),
   code: codeBlock(i),
 });

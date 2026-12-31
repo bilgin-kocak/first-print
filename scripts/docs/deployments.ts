@@ -13,6 +13,7 @@ import {
 import { COMMERCE_ACCOUNT, EXPLORER, formatPeriod, formatQuarterPeriod } from "@first-print/core";
 import type { LaborIndexEntry } from "../labor-fixtures";
 import { seriesBlock } from "./asking";
+import { refusedBlock, settledBlock } from "./demo-run";
 import { aidParts, coverOutcome } from "./examples";
 import {
   DEMO_PATH,
@@ -451,6 +452,8 @@ export const deploymentBlocks = (i: Inputs): Record<string, string> => ({
   days: daysBlock(i),
   weather: weatherBlock(i),
   open: openBlock(i),
+  settled: settledBlock(i),
+  refused: refusedBlock(i),
   demo: demoBlock(i),
   documents: documentsBlock(i),
   labor: laborBlock(i),

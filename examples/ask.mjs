@@ -15,7 +15,7 @@ const firstPrint = await contract.Client.from({
   rpcUrl: "https://soroban-testnet.stellar.org",
 });
 
-// How warm did Paris get on April 15, 2026? By the airport's reports, and by the checked record.
+// How warm did Paris get on April 15, 2026? By the airport's reports, and by the official record.
 for (const version of ["REPORTS", "RECORD"]) {
   const { result } = await firstPrint.resolve({
     series: "PAR_HIGH_TEMP_C",

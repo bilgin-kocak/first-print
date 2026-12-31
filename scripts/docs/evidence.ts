@@ -102,9 +102,10 @@ export function weatherBlock(i: Inputs): string {
   const settled = corrected.filter((d) => d.kalshi);
   const another = settled.filter(paidAnother).sort((a, b) => b.period - a.period);
   const count = (n: number) => thousands(String(n));
+  const share = (n: number, all: number) => `${((100 * n) / all).toFixed(1)}%`;
   return [
     table(
-      ["Where", "Markets on the weather", "Traded"],
+      ["Where", "Markets on the weather", "Volume shown"],
       [
         ["Kalshi", `${count(k.series)} series, all time`, `${billions(k.contracts)} contracts`],
         [
@@ -123,12 +124,12 @@ export function weatherBlock(i: Inputs): string {
         [
           "The last report of the evening and the first of the next morning",
           count(h.days),
-          `**${count(h.changed_by_morning)}**, ${percent(h.changed_by_morning, h.days)}`,
+          `**${count(h.changed_by_morning)}**, ${share(h.changed_by_morning, h.days)}`,
         ],
         [
           "That report of the morning and the record now",
           count(h.recorded),
-          `**${count(h.changed_later)}**, ${percent(h.changed_later, h.recorded)}`,
+          `**${count(h.changed_later)}**, ${share(h.changed_later, h.recorded)}`,
         ],
       ],
     ),

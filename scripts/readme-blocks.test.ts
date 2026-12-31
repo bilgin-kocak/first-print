@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { refusedBlock, runBlock, settledBlock } from "./docs/demo-run";
 import { readInputs } from "./docs/inputs";
 import {
   audienceBlock,
@@ -9,14 +10,7 @@ import {
   problemBlock,
   stellarBlock,
 } from "./docs/overview";
-import {
-  codeBlock,
-  contractsBlock,
-  feesBlock,
-  readmeBlocks,
-  refusedBlock,
-  settledBlock,
-} from "./readme-blocks";
+import { codeBlock, contractsBlock, feesBlock, readmeBlocks } from "./readme-blocks";
 
 const inputs = readInputs(resolve(__dirname, ".."));
 const demo = inputs.demo!;
@@ -63,6 +57,8 @@ describe("README.md", () => {
       },
     };
     expect(() => stellarBlock(changed)).toThrow(/doesn't say “tokenized government bonds”/);
+    // The words are a newspaper's, and the foundation quoted them.
+    expect(block).toContain("It quoted Cointelegraph, which names “real-time prediction markets");
   });
 
   it("counts who builds for this on Stellar and says what Chainlink's feeds there cover", () => {
@@ -72,7 +68,7 @@ describe("README.md", () => {
       `**${builders.accounts} accounts have a repository for a prediction market on Stellar**, and **${relief.accounts} for crop or weather insurance or for disaster aid**`,
     );
     expect(stellarBlock(inputs)).toContain(
-      `[“nine assets at the time of writing, all priced against USD”](${feeds.source_url})`,
+      `[“nine assets at the time of writing, all priced against USD”](${feeds.source_url}) on 2026-10-19`,
     );
     const more = { ...feeds, quote: "Data Feeds on Stellar mainnet cover ten assets." };
     expect(() => stellarBlock({ ...inputs, demand: { ...demand, feeds: more } })).toThrow(
@@ -84,10 +80,10 @@ describe("README.md", () => {
     const block = oftenBlock(inputs);
     expect(block).toContain("on **975 of 14,254 days**");
     expect(block).toContain(
-      "After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate changed an answer that Kalshi had already paid",
+      "After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate gave another answer than the one that Kalshi had paid by its rules",
     );
     expect(block).toContain(
-      "Of 25 major ones that came ashore since 2015, **19 got another strength**",
+      "Of 25 major ones that came ashore from 2015 to 2025, **19 have another air pressure** in the final report, months after the first bulletin, and 9 of them by 3 millibars or more",
     );
   });
 
@@ -95,7 +91,7 @@ describe("README.md", () => {
     const block = casesBlock(inputs);
     const [storm, bond, market, ...rest] = rowsOf(block);
     expect(market).toMatch(
-      /\| 3\.8%, for Q2 2025: settled \*\*NO\*\* \| 4\.3%, a month later: would be \*\*YES\*\* \|$/,
+      /The market settled at 3\.8%, the same as BEA's number for Q2 2025\. \| 3\.8%: settled \*\*NO\*\* \| 4\.3%, a month later: would be \*\*YES\*\* \|$/,
     );
     expect(bond).toMatch(
       /Growth was 2\.93%\..*\| Target 3\.22%: \*\*nothing\*\* owed \| Target 1\.26%: about \*\*€1\.33 billion\*\* owed, two courts said \|/,
@@ -111,7 +107,7 @@ describe("README.md", () => {
       "The same choice is in the terms of $2.19 trillion of US inflation-protected bonds, in the terms behind [**98.8% of everything traded on Kalshi**]",
     );
     expect(block).toContain(
-      "in the rules of Polymarket events with **$3.8 billion** traded in a year",
+      "in the rules of Polymarket events with a volume of **$3.8 billion** in a year",
     );
     expect(() => casesBlock({ ...inputs, storms: [] })).toThrow(/a case is incomplete/);
   });
@@ -185,6 +181,17 @@ describe("README.md", () => {
       refusedBlock({ ...inputs, demo: { ...demo, txs: demo.txs.filter((t) => !t.refused) } }),
     ).toBe("That run sent no call to be refused.");
     expect(refusedBlock({ ...inputs, demo: undefined })).toMatch(/run `pnpm demo`/);
+  });
+
+  it("sums the demo run up, with the errors that it ran into", () => {
+    const block = runBlock(inputs);
+    expect(block).toContain(`with ${demo.txs.length} transactions`);
+    expect(block).toContain(
+      "It also sent 4 calls to cheat, and the contracts refused each one: `LabelExists`, `ThresholdNotMet`, `BettingClosed`, `NotDisputed`.",
+    );
+    const honest = { ...demo, txs: demo.txs.filter((t) => !t.refused) };
+    expect(runBlock({ ...inputs, demo: honest })).not.toContain("cheat");
+    expect(runBlock({ ...inputs, demo: undefined })).toMatch(/run `pnpm demo`/);
   });
 
   it("says what a figure and a settlement cost at most, rounded up", () => {

@@ -18,6 +18,8 @@ import {
 import type { Inputs } from "./inputs";
 
 const PARIS = SERIES.PAR_HIGH_TEMP_C;
+/** So many degrees between the two numbers of a day are a lot. */
+const FAR = 3;
 const FILES = ["fixtures/markets/paris.json", "fixtures/paris/index.json"];
 const STORY = "docs/EVIDENCE.md#two-evenings-in-paris";
 const WITNESS = "README.md#a-contract-that-doesnt-take-our-word";
@@ -94,10 +96,10 @@ export function parisBlock(i: Inputs): string {
   const [stake] = first!.parts;
   const earlier = days[0]!;
   return [
-    `**One evening, two temperatures.** On ${formatPeriod(paid.period)} Paris's main airport reported ${before!.degrees} °C at ${before!.at}, **${high!.degrees} °C** at ${high!.at}, and ${after!.degrees} °C again at ${after!.at}. Polymarket ${link(`paid on ${paid.paid} °C`, event(paid))}: ${dollars(paid.volume_usd)} had been traded on that day's high, and its rule ignores later corrections. A complaint ${part(complaint.quote, "about possible tampering with its equipment")} ${link("went to the airport police", complaint.url)}, France's weather service said. Its checked record for the day says **${celsius(record.value)}**. On ${formatPeriod(earlier.paid.period)} Polymarket had ${link(`paid on ${earlier.paid.paid} °C`, event(earlier.paid))}, and the record says ${celsius(earlier.record.value)} (${link("both evenings", STORY)}).`,
-    `First Print keeps both numbers on Stellar. On testnet we settled a bet on each day by both of them, with ${xlm(stake!.amount)} XLM on each. The question was the same: did it reach ${celsius(stake!.threshold)}?`,
+    `**One evening, two temperatures.** On ${formatPeriod(paid.period)} Paris's main airport reported ${before!.degrees} °C at ${before!.at}, **${high!.degrees} °C** at ${high!.at}, and ${after!.degrees} °C again at ${after!.at}. Polymarket ${link(`paid on ${paid.paid} °C`, event(paid))}, as its rules say, and shows a volume of ${dollars(paid.volume_usd)} for that day's high. A complaint about ${part(complaint.quote, "possible tampering")} with the weather service's equipment ${link("went to the airport police", complaint.url)}. The service's official record for the day says **${celsius(record.value)}**. On ${formatPeriod(earlier.paid.period)} Polymarket had ${link(`paid on ${earlier.paid.paid} °C`, event(earlier.paid))}, and the record says ${celsius(earlier.record.value)} (${link("both evenings", STORY)}).`,
+    `First Print keeps both numbers on Stellar. We settled a test bet of our own on each day by both of them, with ${xlm(stake!.amount)} XLM on each. The question was the same: did it reach ${celsius(stake!.threshold)}?`,
     table(
-      ["Paris", "By the airport's reports", "By the checked record", "Settled in"],
+      ["Paris", "By the airport's reports", "By the official record", "Settled in"],
       days.map((day) => {
         const { parts } = settled.find((b) => b.period === day.paid.period)!;
         const [byReports, byRecord] = parts;
@@ -110,13 +112,15 @@ export function parisBlock(i: Inputs): string {
         ];
       }),
     ),
-    `The days, the numbers and what Polymarket paid are real. Both sides of our bets are test accounts. Neither the airport nor the weather service posts a hash, so these numbers are attested-only. That is why the bets took them from ${link("a contract that also asks GitHub", WITNESS)}.`,
+    `The days, the numbers and what Polymarket paid are real. The bets are ours: both sides are test accounts, and both numbers were out when we opened them. Neither the airport nor the weather service posts a hash, so these numbers are attested-only. That is why the bets took them from ${link("a contract that also asks GitHub", WITNESS)}.`,
   ].join("\n\n");
 }
 
 /** docs/EVIDENCE.md: the reports, what was paid and written, and how all other days compare. */
 export function eveningsBlock(i: Inputs): string {
   const { polymarket, press, compared: c } = i.paris;
+  const { calendar } = c;
+  const far = calendar.further_apart.filter((d) => Math.abs(d.reports - d.record) > FAR);
   const days = evenings(i);
   const rows = days.flatMap(({ paid, reports, around }) =>
     around.map((r) => [
@@ -139,8 +143,8 @@ export function eveningsBlock(i: Inputs): string {
         "Highest report",
         "Polymarket paid on",
         "Paid at",
-        "Traded",
-        "Checked record of the weather service",
+        "Volume shown",
+        "The weather service's official record",
       ],
       days.map(({ paid, reports, record }) => [
         formatPeriod(paid.period),
@@ -154,7 +158,8 @@ export function eveningsBlock(i: Inputs): string {
     [
       `- **The rule.** “${polymarket.sentence}”`,
       ...said,
-      `- **All other days.** From ${formatPeriod(c.from)} to ${formatPeriod(c.to)}, ${count(c.days)} days have a report for every half hour and a checked record. On ${count(c.same)} of them the highest report is the record's number, rounded. On ${count(c.one_apart)} the record rounds to the next degree, and is never more than ${c.others_within} degrees away. The other ${c.further_apart.length} are the days above.`,
+      `- **All other days.** The record's day runs from 6:00 to 6:00 UTC. With the reports cut the same way, ${count(c.days)} days from ${formatPeriod(c.from)} to ${formatPeriod(c.to)} have one for every half hour. On ${count(c.same)} of them the highest report is the record's number, rounded. On ${count(c.one_apart)} the record rounds to the next degree, and is never more than ${c.others_within} degrees away. The other ${c.further_apart.length} are the days above.`,
+      `- **By the calendar day** in Paris, as Polymarket and \`REPORTS\` go, the two give the same degree on ${count(calendar.same)} of ${count(calendar.days)} days. On ${far.length} days, the two above among them, they are more than ${FAR} degrees apart, because a warm night can belong to another day in the record.`,
     ].join("\n"),
     `_${fetched(i.paris.retrieved_at, FILES)} The reports come from [Iowa State University's archive](${c.reports_url}), and the record is Météo-France's [daily climate data](https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes), under the Licence Ouverte 2.0. Comparing the two is our own work._`,
   ].join("\n\n");

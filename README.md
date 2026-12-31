@@ -4,7 +4,7 @@
 
 [![Tests and checks on every change](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml)
 
-**Official numbers get corrected, often after a contract has paid on them. First Print keeps every version on Stellar, so a contract can name the one it pays on before any money moves.**
+**Official numbers get corrected, sometimes after a contract has already paid. First Print is an oracle on Stellar that keeps the first number and later ones side by side, so a contract can name the one it pays on before any money moves.**
 
 > *When reality gets revised, which version should your smart contract believe?*
 
@@ -18,36 +18,40 @@
 
 <!-- END generated:audience -->
 
-It runs on Stellar testnet. One developer holds the oracle's keys, so there is also [a contract that doesn't take their word](#a-contract-that-doesnt-take-our-word). No outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)).
+**You don't have to trust our keys.** One developer holds all of them. So there is a second contract, [the witness](#a-contract-that-doesnt-take-our-word), which answers with a number only if GitHub has signed that our public code read it in the official document.
+
+**Run it:** `pnpm install`, then `pnpm demo`. It needs no keys or accounts, and builds, deploys and settles everything on testnet in six to eight minutes ([what to install first](#quickstart)).
+
+It uses test money on Stellar testnet, and no outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)).
 
 ## The problem
 
 <!-- BEGIN generated:paris -->
 
-**One evening, two temperatures.** On Apr 15, 2026 Paris's main airport reported 16 °C at 21:00, **22 °C** at 21:30, and 16 °C again at 22:00. Polymarket [paid on 22 °C](https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026): $590,527 had been traded on that day's high, and its rule ignores later corrections. A complaint “about possible tampering with its equipment” [went to the airport police](https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet), France's weather service said. Its checked record for the day says **18.9 °C**. On Apr 6, 2026 Polymarket had [paid on 21 °C](https://polymarket.com/event/highest-temperature-in-paris-on-april-6-2026), and the record says 17.8 °C ([both evenings](docs/EVIDENCE.md#two-evenings-in-paris)).
+**One evening, two temperatures.** On Apr 15, 2026 Paris's main airport reported 16 °C at 21:00, **22 °C** at 21:30, and 16 °C again at 22:00. Polymarket [paid on 22 °C](https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026), as its rules say, and shows a volume of $590,527 for that day's high. A complaint about “possible tampering” with the weather service's equipment [went to the airport police](https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet). The service's official record for the day says **18.9 °C**. On Apr 6, 2026 Polymarket had [paid on 21 °C](https://polymarket.com/event/highest-temperature-in-paris-on-april-6-2026), and the record says 17.8 °C ([both evenings](docs/EVIDENCE.md#two-evenings-in-paris)).
 
-First Print keeps both numbers on Stellar. On testnet we settled a bet on each day by both of them, with 100 XLM on each. The question was the same: did it reach 20 °C?
+First Print keeps both numbers on Stellar. We settled a test bet of our own on each day by both of them, with 100 XLM on each. The question was the same: did it reach 20 °C?
 
-| Paris | By the airport's reports | By the checked record | Settled in |
+| Paris | By the airport's reports | By the official record | Settled in |
 |---|---|---|---|
 | Apr 6, 2026 | 21 °C: **YES**, paid 100 XLM | 17.8 °C: **NO**, 100 XLM went back | [`1d3c39036c…`](https://stellar.expert/explorer/testnet/tx/1d3c39036c5df8398aaa8d4329343c7f6d44b0dc524ac8c3f7956ecc48130a8e) |
 | Apr 15, 2026 | 22 °C: **YES**, paid 100 XLM | 18.9 °C: **NO**, 100 XLM went back | [`17ec465787…`](https://stellar.expert/explorer/testnet/tx/17ec46578797d7cfda71ad985b69d09f2558664875ca006ce95412ae8fe0e765) |
 
-The days, the numbers and what Polymarket paid are real. Both sides of our bets are test accounts. Neither the airport nor the weather service posts a hash, so these numbers are attested-only. That is why the bets took them from [a contract that also asks GitHub](#a-contract-that-doesnt-take-our-word).
+The days, the numbers and what Polymarket paid are real. The bets are ours: both sides are test accounts, and both numbers were out when we opened them. Neither the airport nor the weather service posts a hash, so these numbers are attested-only. That is why the bets took them from [a contract that also asks GitHub](#a-contract-that-doesnt-take-our-word).
 
 <!-- END generated:paris -->
 
 <!-- BEGIN generated:often -->
 
-**It isn't only Paris.** Official numbers get corrected all the time, and people are paid on the first one:
+**It isn't only Paris.** Official numbers often change after they first come out, and some contracts have paid by then:
 
-- **Temperatures.** In 20 US cities, the day's high in the evening report was another one by the next morning on **975 of 14,254 days** ([where and when](docs/EVIDENCE.md#bets-on-the-weather)). From 2026-12-01 to 2026-12-25, people traded $34.7 million on such highs on Polymarket.
-- **Jobs and growth.** After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate changed an answer that Kalshi had already paid ([every question](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
-- **Hurricanes.** Of 25 major ones that came ashore since 2015, **19 got another strength** in the final report, months after the first bulletin ([every storm](docs/EVIDENCE.md#how-often-the-final-report-differs)).
+- **Temperatures.** In 20 US cities the evening report has the day's high so far. By the next morning it was another one on **975 of 14,254 days** ([where and when](docs/EVIDENCE.md#bets-on-the-weather)). For 2026-12-01 to 2026-12-25, Polymarket shows a volume of $34.7 million on cities' daily highs and lows.
+- **Jobs and growth.** After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate gave another answer than the one that Kalshi had paid by its rules ([every question](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
+- **Hurricanes.** Of 25 major ones that came ashore from 2015 to 2025, **19 have another air pressure** in the final report, months after the first bulletin, and 9 of them by 3 millibars or more ([every storm](docs/EVIDENCE.md#how-often-the-final-report-differs)).
 
 <!-- END generated:often -->
 
-**The US government stands behind each version of its growth figure**, and has put a hash of each one on Stellar. Its Bureau of Economic Analysis (BEA) normally estimates a quarter's growth three times. Two markets on testnet asked the same question about Q3 2026. One paid NO, the other paid YES, and both were right:
+**The US government stands behind each version of its growth figure**, and since August 2025 it has put a hash of almost every one on Stellar. Its Bureau of Economic Analysis (BEA) normally estimates a quarter's growth three times. Two markets on testnet asked the same question about Q3 2026. One paid NO, the other paid YES, and both were right:
 
 <!-- BEGIN generated:problem -->
 
@@ -66,9 +70,9 @@ A contract that asks "what was Q3 growth?" without saying *which* estimate can p
 |---|---|---|
 | **Storm insurance.** [Mexico's $100 million bond](docs/EVIDENCE.md#the-bond-that-waited) named the final report, and waited 101 days for it. | 920 mb that evening: would be **$100 million** | 932 mb in the final report: **$50 million** paid |
 | **Bonds linked to growth.** [Did Argentina owe](docs/EVIDENCE.md#it-has-already-been-to-court) its bondholders for 2013? Growth was 2.93%. The target was written in old prices, and one clause could be read two ways. | Target 3.22%: **nothing** owed | Target 1.26%: about **€1.33 billion** owed, two courts said |
-| **Prediction markets.** [Kalshi asked](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed): “Will real GDP increase by more than 4.0% in Q3 2025?” The estimate that its rule named was cancelled, and the market settled on the number of the quarter before. | 3.8%, for Q2 2025: settled **NO** | 4.3%, a month later: would be **YES** |
+| **Prediction markets.** [Kalshi asked](docs/EVIDENCE.md#in-2025-a-market-settled-before-its-number-existed): “Will real GDP increase by more than 4.0% in Q3 2025?” The estimate that its rule named was cancelled. The market settled at 3.8%, the same as BEA's number for Q2 2025. | 3.8%: settled **NO** | 4.3%, a month later: would be **YES** |
 
-The same choice is in the terms of $2.19 trillion of US inflation-protected bonds, in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), and in the rules of Polymarket events with **$3.8 billion** traded in a year. There it is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) that people apply. A contract can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
+The same choice is in the terms of $2.19 trillion of US inflation-protected bonds, in the terms behind [**98.8% of everything traded on Kalshi**](docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count), and in the rules of Polymarket events with a volume of **$3.8 billion** in a year. There it is [a sentence](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) that people apply. A contract can't read a sentence. First Print makes the version a contract parameter, and the oracle enforces it.
 
 <!-- END generated:cases -->
 
@@ -79,8 +83,8 @@ The same choice is in the terms of $2.19 trillion of US inflation-protected bond
 
 <!-- BEGIN generated:stellar -->
 
-- **The foundation named the uses.** Of Commerce's first posting it [wrote](https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar): “Having this data onchain also makes real-world data available for DeFi.” It quoted “real-time prediction markets for macroeconomic developments” and “tokenized government bonds”.
-- **A price feed answers another question.** Chainlink and Pyth distribute the latest values on some chains, and a latest value [doesn't say which estimate it is](docs/EVIDENCE.md#a-feed-gives-the-latest-number-not-the-estimate). On Stellar, Chainlink's feeds cover [“nine assets at the time of writing, all priced against USD”](https://stellar.org/blog/developers/ways-to-read-chainlink-prices-on-stellar-data-feeds-and-data-streams): no growth, no jobs, no storms.
+- **The foundation has quoted the uses.** Of Commerce's first posting it [wrote](https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar): “Having this data onchain also makes real-world data available for DeFi.” It quoted Cointelegraph, which names “real-time prediction markets for macroeconomic developments” and “tokenized government bonds”.
+- **A price feed answers another question.** On some chains Chainlink has the latest figure of US growth, and a latest value [doesn't say which estimate it is](docs/EVIDENCE.md#a-feed-gives-the-latest-number-not-the-estimate). On Stellar its feeds covered [“nine assets at the time of writing, all priced against USD”](https://stellar.org/blog/developers/ways-to-read-chainlink-prices-on-stellar-data-feeds-and-data-streams) on 2026-10-19: no growth, no jobs, no storms.
 
 <!-- END generated:stellar -->
 
@@ -116,7 +120,7 @@ flowchart LR
 
 <!-- END generated:policies -->
 
-If the answer is `Unavailable`, or still `Pending` at the market's deadline, our market refunds every stake.
+If the answer is `Unavailable`, or still `Pending` at the deadline, our market refunds every stake. The other examples each have [a rule for it](docs/TRUST_MODEL.md#settlement-policies).
 
 | Trust tier | What stands behind the value |
 |---|---|
@@ -127,9 +131,9 @@ If the answer is `Unavailable`, or still `Pending` at the market's deadline, our
 
 Three keys sign every number on our oracle, any two are enough, and one developer holds all three. So there is a second contract, [the witness](contracts/witness/src/lib.rs), and there our signatures aren't enough. It answers with a number only if GitHub has signed that our public code found the same number in the official document:
 
-1. GitHub runs [one fixed version of the code](.github/workflows/witness.yml) on a machine of its own. The code downloads each document again and reads the number.
-2. GitHub signs a token for that run. It names the exact version of the code, the account that ran it, and a hash of what the code found.
-3. The witness checks GitHub's signature on chain, then the version, the account and the hash. It keeps what holds, and from then on it answers for those numbers.
+1. GitHub runs one fixed version of [our public code](.github/workflows/witness.yml) on a machine of its own. The code gets each document again, from the agency or from a public archive, and reads the number. If BEA no longer has a growth report, it takes our copy, which has to have the hash that Commerce posted.
+2. GitHub signs which code ran, for which account, and a hash of what that code found. We don't have GitHub's keys.
+3. The witness checks that signature on chain, then the code's version, the account and the hash. It keeps what holds, and from then on it answers for those numbers.
 
 <!-- BEGIN generated:witness -->
 
@@ -138,13 +142,17 @@ Three keys sign every number on our oracle, any two are enough, and one develope
 | [`CCI4QP…CWLI`](https://stellar.expert/explorer/testnet/contract/CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI) | the live oracle | **56** | [run 52936389625](https://github.com/bilgin-kocak/first-print/actions/runs/52936389625), 2026-12-31, in [`5d82348f07…`](https://stellar.expert/explorer/testnet/tx/5d82348f0719a69eca948777271aac4ae2e2f40195b6b30fcc5aa7c1a74ebe9a) |
 | [`CDJSEV…KZXF`](https://stellar.expert/explorer/testnet/contract/CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF) | [a copy of the oracle whose keys are public](https://bilgin-kocak.github.io/first-print/#keys) | **4** | [run 52936769090](https://github.com/bilgin-kocak/first-print/actions/runs/52936769090), 2026-12-31, in [`decd84c59f…`](https://stellar.expert/explorer/testnet/tx/decd84c59f47aa4d3b2ca5a3dabd14bbeeec5469b6f58cdc849705a7659df3a6) |
 
-These runs are of our own account. No other account has confirmed the numbers yet. [Yours can](https://bilgin-kocak.github.io/first-print/#your-account): the site opens GitHub with a file of nine lines filled in, and once you commit it, GitHub reads every number again for you.
+They believe [`witness.yml` at `4ed1b23`](https://github.com/bilgin-kocak/first-print/blob/4ed1b2388259f84c4d16c7a04fe3c061b281fff5/.github/workflows/witness.yml) and no other version of our code. These runs are of our own account. No other account has confirmed the numbers yet. [Yours can](https://bilgin-kocak.github.io/first-print/#your-account): the site opens GitHub with a file of nine lines filled in, and once you commit it, GitHub reads every number again for you.
 
 <!-- END generated:witness -->
 
-**[Try to rob it](https://bilgin-kocak.github.io/first-print/#keys).** The second row is an oracle whose keys we have published. The site signs any temperature you like with them. A bet that asks that oracle pays you, and the same bet waits if it asks the witness.
+**[Try to rob it](https://bilgin-kocak.github.io/first-print/#keys).** The second row is an oracle whose three signing keys we have published. The site signs a temperature you make up with them. A contract that asks that oracle pays you, and one with the same code that asks the witness keeps its money:
 
-The witness has the oracle's `resolve`, so a contract names its address instead of the oracle's and changes nothing else. You then trust GitHub, the code at that version and the websites it reads, instead of our keys. We can still hold a number back or cancel it, and then the contract that waits for it refunds. We can't change one. [What is left to trust](docs/TRUST_MODEL.md#the-witness) has the details.
+[![After the robbery: the contract that believes the published keys paid out 100 XLM on a made-up temperature, and the one that also asks GitHub still has its 100 XLM](docs/screenshots/keys.png)](https://bilgin-kocak.github.io/first-print/#keys)
+
+The witness has the oracle's `resolve`. A contract that asks by `Label` or `FirstPrint` names its address instead of the oracle's and changes nothing else. You then trust GitHub, our public code and the websites it reads, instead of our keys.
+
+**What our keys can still do** is hold a number back or cancel it, and that can help one side. After a cancellation the market refunds everyone. But the money behind a bet like those on Paris goes back to whoever put it up, and cover gives its price back instead of paying. Our keys can't make the witness give another number. [What is left to trust](docs/TRUST_MODEL.md#the-witness) has the details.
 
 ### Use it in your contract
 
@@ -229,7 +237,7 @@ GitHub runs more than 2,100 tests and the whole demo on a local network [on ever
 - **The government's hash authenticates the document**, not First Print. The oracle can't read mainnet, so it takes the attestors' word that a document matches the hash. If they signed a false match, `pnpm fp verify` would show it to anyone.
 - **Extraction is open source and deterministic.** `pnpm verify:fixtures` reruns it offline on every committed PDF. `pnpm fp verify <commerce-tx>` reruns it against mainnet, BEA and the oracle.
 - **In this version the author runs every attestor key and the admin key.** The admin rules on disputes. They are testnet keys.
-- **A contract doesn't have to rely on those keys.** It can ask [the witness](#a-contract-that-doesnt-take-our-word), which passes on only what GitHub has confirmed. Then the keys can delay or cancel a number, and can't change one.
+- **A contract doesn't have to rely on those keys.** It can ask [the witness](#a-contract-that-doesnt-take-our-word), which passes on only what GitHub has confirmed. Then our keys can delay or cancel a number, and can't change one.
 - **Weather, jobs and storm data are attested-only.** None of the agencies behind them posts a hash.
 - **None of our contracts can be upgraded**, and only the oracle has an admin.
 - **Next:** independent attestors, a council instead of one admin for disputes, and zkTLS proofs for agencies that don't post hashes.
@@ -248,7 +256,7 @@ pnpm install
 pnpm demo
 ```
 
-`pnpm demo` needs no keys and takes about eight minutes. It builds the contracts, deploys them to testnet with fresh keys, and plays the whole story: aid after two hurricanes, markets, notes and a swap that settle on different estimates, cover that a revision triggers, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
+`pnpm demo` needs no keys and takes six to eight minutes. It builds the contracts, deploys them to testnet with fresh keys, and plays the whole story: aid after two hurricanes, markets, notes and a swap that settle on different estimates, cover that a revision triggers, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
 
 - **Without a network:** `pnpm test` runs the tests, and `pnpm verify:fixtures` hashes and extracts every committed document.
 - **Without trusting us:** `pnpm fp verify 2026-10-29` compares BEA's report with the government's hash and our live oracle, and needs no keys.
@@ -278,44 +286,17 @@ pnpm demo
 
 <!-- END generated:contracts -->
 
-[docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md) has the other contracts, every step of the demo run, every version and market, all 16 BEA documents with their Commerce postings, the wasm hashes and the costs. We opened and funded everything below ourselves:
+[docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md) has the other contracts, every version and market, all 16 BEA documents with their Commerce postings, the wasm hashes and the costs. We opened and funded everything ourselves.
 
-<!-- BEGIN generated:settled -->
+<!-- BEGIN generated:run -->
 
-| Also settled in the last `pnpm demo` run | On which version | Outcome | Transaction |
-|---|---|---|---|
-| Market: Was Q2 2026 real GDP growth at least 1.0% in the advance estimate? | `Label(ADV)` | **VOID**, everyone refunded: nobody is paid on a disputed value | [`4e1d7b30b3…`](https://stellar.expert/explorer/testnet/tx/4e1d7b30b307770d26e9f374b406f5828440c27426ed05f1f6bf9fd647dfe52b) |
-| Market: Was Q3 2025 real GDP growth above 4.0%? (advance estimate) | `Label(ADV)` | **VOID**, everyone refunded: the number it named will never exist | [`90eaeb07e9…`](https://stellar.expert/explorer/testnet/tx/90eaeb07e91625c3a81fee3aeb1df44e27c0d75d59fc3424d48df5c9c031c8e1) |
-| Market: Was Q3 2025 real GDP growth above 4.0%? (first print) | `FirstPrint` | **YES** on INITIAL 4.3% | [`4d85c106f2…`](https://stellar.expert/explorer/testnet/tx/4d85c106f25b9cd0d0106619f281681dcd6401564f08d13efd649868e6894d08) |
-| GDP-linked note on 1000 XLM | `FirstPrint` | **44 XLM** on ADV 3.4% | [`4ba88db7f0…`](https://stellar.expert/explorer/testnet/tx/4ba88db7f0f05d17bb6de49e1877981a879dedfe2c66a83d1c9b6d9c047a09a1) |
-| GDP-linked note on 1000 XLM | `Label(SECOND)` | **53 XLM** on SECOND 4.3% | [`1c1f80a2eb…`](https://stellar.expert/explorer/testnet/tx/1c1f80a2ebfca02566b53a0a8e1db142c0fe625ecaff5b02169c5d50dabb0765) |
-| Swap on the revision between the two notes | `FirstPrint`, `Label(SECOND)` | **9 XLM** on ADV 3.4% and SECOND 4.3% | [`d35d5193bc…`](https://stellar.expert/explorer/testnet/tx/d35d5193bcb870a18f02ad319eefaec7f2cff183d221e722fd8f92b28307f9bb) |
-| Cover on the answer to: Did the US add more than 100,000 jobs in June 2025? (attested-only figures) | `FirstPrint`, `Label(REV1)`, `Label(REV2)` | **The answer changed**: the cover cost 33 XLM and paid **100 XLM** | [`cb58ce7566…`](https://stellar.expert/explorer/testnet/tx/cb58ce756656b2a82790b57303873902bf7640195e17e9fcc16f7bbf7dc70ecb) |
-| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_FIRST_PRINT` | **NO** on 3.4 | [`1a8ae6cafa…`](https://stellar.expert/explorer/testnet/tx/1a8ae6cafad14a919e6e4117c2a3569bd0ab70be87ab56d705ba673841b2f9ba) |
-| Our copy of [Stellar Hedge](docs/EXAMPLES.md#a-market-built-for-token-prices), another author's market, its code unchanged | `20263_SECOND` | **YES** on 4.3 | [`57ba264c4c…`](https://stellar.expert/explorer/testnet/tx/57ba264c4c872915a49d996853a379906dd678cbfc6ea0d60c0e77acefe5b887) |
+The last `pnpm demo` run was on 2026-12-31 05:43 UTC, with 97 transactions. Besides the two markets [at the top](#the-problem), it settled three more, two GDP-linked notes, a swap, cover and our copy of another author's market ([each with its transaction](docs/DEPLOYMENTS.md#what-it-settled)). It also sent 4 calls to cheat, and the contracts refused each one: `LabelExists`, `ThresholdNotMet`, `BettingClosed`, `NotDisputed`. The [failed transactions](docs/DEPLOYMENTS.md#what-was-refused) stay on the ledger.
 
-That run was on 2026-12-31 05:43 UTC, with 97 transactions.
-
-<!-- END generated:settled -->
-
-### What was refused
-
-The same run tried to cheat, and the network ran each of these calls for real:
-
-<!-- BEGIN generated:refused -->
-
-| Tried in that run | The contract's answer | Failed transaction |
-|---|---|---|
-| Re-propose Q3 ADV as 4.1%, signed by all three attestors | `LabelExists` | [`9628109888…`](https://stellar.expert/explorer/testnet/tx/962810988834e2156b9e23c4900cc1a95eb5d2b3b5ed5e6a58179813e03b31cd) |
-| Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2) | `ThresholdNotMet` | [`2642d1efd7…`](https://stellar.expert/explorer/testnet/tx/2642d1efd7d8f48f623de2262fdb286312d423d07b14b834597eec013c216efe) |
-| Bet 50 XLM on NO in market #0, now that the first print is out | `BettingClosed` | [`c26bd6def2…`](https://stellar.expert/explorer/testnet/tx/c26bd6def284e6559018fd83a1cfc2aae2281f3e5b81931a4fcef887dde35689) |
-| The admin tries to void the first print of Q3 2026 | `NotDisputed` | [`3214f031d7…`](https://stellar.expert/explorer/testnet/tx/3214f031d70d588223290876c7883a1d7c6d983fc6ddc9b72539e014d3f21cec) |
-
-<!-- END generated:refused -->
+<!-- END generated:run -->
 
 ### Open right now
 
-Two markets a day on New York's next high, and four on the next US jobs and growth figures: [anyone can bet](https://bilgin-kocak.github.io/first-print/#bets) test money from a browser until each closes, always before its number is out. Hourly jobs record the figures and settle the markets. [What each has paid](docs/DEPLOYMENTS.md#live-deployment-testnet).
+Two markets a day on New York's next high, and four on the next US jobs and growth figures: [anyone can bet](https://bilgin-kocak.github.io/first-print/more.html#bets) test money from a browser until each closes, always before its number is out. Hourly jobs record the figures and settle the markets. [What each has paid](docs/DEPLOYMENTS.md#live-deployment-testnet).
 
 Our first live market waited for the government's hash of BEA's report of Dec 23, 2026. Commerce hadn't posted it by the deadline on Dec 28, so the market [refunded every stake](docs/LIVE_CAPTURE.md).
 
@@ -341,7 +322,7 @@ Our other contracts can be checked the same way. To rebuild them yourself, run `
 
 ## What's real and what's simplified
 
-**Real:** Commerce's postings on mainnet, BEA's documents, the reports and records of the weather and the storms, the hash matches and the extracted values, what Polymarket and Kalshi paid, GitHub's signatures, the contracts on testnet, and every settlement and payout above. Stellar Hedge's contracts are byte for byte the ones its author published.
+**Real:** Commerce's postings on mainnet, BEA's documents, the reports and records of the weather and the storms, the hash matches and the extracted values, what Polymarket and Kalshi paid, GitHub's signatures, the contracts on testnet, and every settlement and payout named here. Stellar Hedge's contracts are byte for byte the ones its author published.
 
 **Simplified:**
 - One operator holds all attestor keys and the admin key. The witness doesn't count their signatures, but it too waits for them to record a number.
@@ -353,7 +334,7 @@ Our other contracts can be checked the same way. To rebuild them yourself, run `
 ## Who it's for
 
 - **Storm cover and disaster aid.** Whoever pays by a measured number has to choose between fast and final. The US [insures its farmers against hurricanes](docs/EVIDENCE.md#a-storm-is-measured-twice) on the first number, pays more if a later one adds a county, and never takes a payment back. [One contract](docs/EXAMPLES.md#storm-aid-in-parts) does the same here.
-- **Prediction markets** on official numbers, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which version counts. [Another author's market](docs/EXAMPLES.md#a-market-built-for-token-prices) settled on our price feed without a change to its code. Someone who needs the final number can buy [cover](docs/EXAMPLES.md#cover-against-a-revision) against a revision.
+- **Prediction markets** on official numbers, which [already write down](docs/EVIDENCE.md#the-rule-is-usually-a-sentence) which version counts. Our copy of [another author's market](docs/EXAMPLES.md#a-market-built-for-token-prices) settled on our price feed without a change to its code. Someone who needs the final number can buy [cover](docs/EXAMPLES.md#cover-against-a-revision) against a revision.
 - **Notes and swaps linked to growth or inflation.** Two [notes](docs/EXAMPLES.md#a-gdp-linked-note) with the same terms paid 44 and 53 XLM, one on each estimate, and a [swap](docs/EXAMPLES.md#a-swap-on-the-revision) paid the 9 XLM between them.
 - **Tokenized funds** that need a trail from an agency's document to the value on chain.
 

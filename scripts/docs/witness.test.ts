@@ -26,6 +26,10 @@ describe("the witness in the documents", () => {
     );
     expect(second).toContain(`| **${confirmed(inputs.open!.confirmations)}** |`);
     expect(block).toContain("No other account has confirmed the numbers yet. [Yours can](");
+    // Both have the same code to believe, so it is named once.
+    expect(block).toContain(
+      `They believe ${believed(live.contracts!.witness!.workflow)} and no other version of our code.`,
+    );
     const none = { ...inputs, live: { ...live, confirmations: [] } };
     expect(() => witnessBlock(none)).toThrow("nothing is confirmed for the live oracle");
   });
