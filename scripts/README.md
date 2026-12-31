@@ -31,7 +31,7 @@ These need the keys that only GitHub Actions has. [ops/README.md](../ops/README.
 | `pnpm live houston`, `pnpm live paris` | `live.ts` | `live.yml` | Houston's corrected high and Paris's two numbers, in `deployments/testnet-weather.json` |
 | `pnpm live paris-bets` | `live.ts`; the terms are in `paris-bets.ts` | `live.yml` | a bet on each of Paris's two days, settled on both numbers, in the same file |
 | `pnpm live weather` | `weather.ts`: what to record, open and settle on each pass | `weather.yml`, hourly while reports come out | the same file |
-| | `ci/commit-results.sh` | these four workflows | a commit with the results |
+| | `ci/commit-results.sh` | these four workflows and `confirm.yml` | a commit with the results |
 
 ## Have GitHub confirm the figures
 
@@ -41,7 +41,7 @@ A witness contract ([`contracts/witness`](../contracts/witness/src/lib.rs)) pass
 |---|---|---|---|
 | `pnpm deploy:witness <commit> <deployment file>` | `deploy-witness.ts`, with `witness-spec.ts` | anyone | a witness beside the file's oracle, and its address in the file |
 | `pnpm deploy:open <commit>` | `deploy-open.ts` | anyone | a new oracle whose three attestor keys are published, with Paris's real figures and a witness, in `deployments/testnet-open.json` |
-| `pnpm confirmations` | `confirmations.ts` | anyone | which runs on GitHub confirmed how many figures, read from the ledger, in both deployment files |
+| `pnpm confirmations` | `confirmations.ts` | `confirm.yml` after each run, or anyone | which runs on GitHub confirmed how many figures, read from the ledger, in both deployment files |
 | `pnpm witness` | `witness.ts` | `witness.yml` only, because GitHub signs nothing elsewhere. `confirm.yml` calls it four times a day. | on testnet: the figures that it read again, in the witness contract |
 
 ## Write the generated parts of the documents

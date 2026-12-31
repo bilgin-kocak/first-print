@@ -31,3 +31,30 @@ jobs:
     uses: bilgin-kocak/first-print/.github/workflows/witness.yml@4ed1b2388259f84c4d16c7a04fe3c061b281fff5
     with:
       contract: CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF
+
+  # The network's nodes forget what the contracts have announced after about a
+  # week, so the deployment files keep which run confirmed how many figures.
+  record:
+    needs: [live, open]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write # to publish the site with the result
+    # live.yml, due.yml and weather.yml write the same files.
+    concurrency:
+      group: live
+      queue: max
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: ./.github/actions/setup-node
+      - run: pnpm -s confirmations
+      - name: Commit results
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/ci/commit-results.sh "chore(live): record what GitHub confirmed in run ${{ github.run_id }}"
