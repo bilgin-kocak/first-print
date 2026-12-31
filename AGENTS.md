@@ -13,7 +13,9 @@ How to build, run and check First Print, for people and for coding agents. [docs
 | Stellar CLI | 30.0.1 | `stellar contract build`, so `pnpm demo` and `pnpm check:wasm` |
 | Docker | any recent | `pnpm demo:local` only |
 
-Clone the repo first; `rustup toolchain install` below reads its `rust-toolchain.toml`.
+The dev container in `.devcontainer/` installs all of this except Docker. Open the repo [in GitHub Codespaces](https://codespaces.new/bilgin-kocak/first-print) or in VS Code (“Reopen in Container”), and go on with [the commands](#commands-and-what-they-print).
+
+Otherwise clone the repo first; `rustup toolchain install` below reads its `rust-toolchain.toml`.
 
 ```bash
 git clone https://github.com/bilgin-kocak/first-print.git && cd first-print
@@ -88,7 +90,7 @@ Offline, about 5 s. Hashes and extracts all 16 BEA PDFs in `fixtures/bea/` and c
 
 ### `pnpm demo` (testnet)
 
-Needs Rust, the Stellar CLI and network access to Soroban testnet, Horizon mainnet and bea.gov. It takes six to eight minutes, the first one for compiling, and needs no keys or accounts.
+Needs Rust, the Stellar CLI and network access to Soroban testnet, Horizon mainnet and bea.gov. It takes six to ten minutes, the first one for compiling and longer when testnet is busy, and needs no keys or accounts.
 
 What it does:
 1. Builds the eight contracts. On Linux x86_64 they come out byte for byte as the build that `packages/bindings` was generated from. A Mac gives some of them other bytes; the demo says so and goes on, because the interface is the same. It stops at a contract with another interface.
@@ -218,7 +220,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 | `attest.yml` | the contracts or their toolchain change | builds the contracts and has GitHub sign the hash of each wasm. The README shows how to check the live oracle's code against it. |
 | `sdk.yml` | the file that other contracts copy, the oracle or its toolchain change | `pnpm check:sdk` |
 | `web.yml` | the site or its data change | tests the explorer, builds it and publishes it |
-| `rehearsal.yml` | by hand | follows this file on a clean Linux machine and a clean Mac: installs, runs the tests, the offline checks and `pnpm fp verify`, then `pnpm demo` on testnet |
+| `rehearsal.yml` | by hand | follows this file on a clean Linux machine, on a clean Mac and in the dev container: installs, runs the tests, the offline checks and `pnpm fp verify`, then `pnpm demo` on testnet |
 | `live.yml` | `ops/live/request.json` changes | runs one action on the live deployment, with keys derived from the secret, and commits the result. The actions are listed at the top of the file. |
 | `watch.yml` | `ops/live/watch.json` changes, or by hand | the live watch, in shifts, until its end date. It reads the deployment file once at its start, so restart it after a live action. |
 | `witness.yml` | another workflow calls it, ours or [one in any repository](docs/EXAMPLES.md#confirm-the-numbers-from-your-own-github-account) | reads the figures again from their documents, has GitHub sign them, and shows the signature to the witness. The contracts believe this file at one commit only, so a change here doesn't reach them. |

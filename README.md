@@ -20,7 +20,7 @@
 
 **You don't have to trust our keys.** One developer holds all of them. So there is a second contract, [the witness](#a-contract-that-doesnt-take-our-word), which answers with a number only if GitHub has signed that our public code read it in the official document.
 
-**Run it:** `pnpm install`, then `pnpm demo`. It needs no keys or accounts, and builds, deploys and settles everything on testnet in six to eight minutes ([what to install first](#quickstart)).
+**Run it:** `pnpm install`, then `pnpm demo`. It needs no keys or accounts, and builds, deploys and settles everything on testnet in six to ten minutes ([what to install first](#quickstart)). To install nothing, [open the repo in GitHub Codespaces](https://codespaces.new/bilgin-kocak/first-print) and run `pnpm demo` there.
 
 It uses test money on Stellar testnet, and no outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)).
 
@@ -246,7 +246,7 @@ Every check the contract makes, and what each party can and can't do: [docs/TRUS
 
 ## Quickstart
 
-You need Node ≥ 22.13 with pnpm 10.28, Rust through rustup and the Stellar CLI 30.0.1. [AGENTS.md](AGENTS.md#prerequisites) has the install lines and the expected output of every command.
+You need Node ≥ 22.13 with pnpm 10.28, Rust through rustup and the Stellar CLI 30.0.1. [AGENTS.md](AGENTS.md#prerequisites) has the install lines and the expected output of every command. [The dev container](.devcontainer/devcontainer.json) has all of it: open the repo [in GitHub Codespaces](https://codespaces.new/bilgin-kocak/first-print) or in VS Code, and go straight to `pnpm demo`.
 
 ```bash
 pnpm install
@@ -256,7 +256,7 @@ pnpm install
 pnpm demo
 ```
 
-`pnpm demo` needs no keys and takes six to eight minutes. It builds the contracts, deploys them to testnet with fresh keys, and plays the whole story: aid after two hurricanes, markets, notes and a swap that settle on different estimates, cover that a revision triggers, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
+`pnpm demo` needs no keys and takes six to ten minutes, depending on how busy testnet is. It builds the contracts, deploys them to testnet with fresh keys, and plays the whole story: aid after two hurricanes, markets, notes and a swap that settle on different estimates, cover that a revision triggers, a cancelled release, another author's market, four attempts to cheat that end as failed transactions, and a challenge that ends in refunds. It finishes with a table of explorer links.
 
 - **Without a network:** `pnpm test` runs the tests, and `pnpm verify:fixtures` hashes and extracts every committed document.
 - **Without trusting us:** `pnpm fp verify 2026-10-29` compares BEA's report with the government's hash and our live oracle, and needs no keys.

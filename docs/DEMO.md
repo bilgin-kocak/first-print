@@ -65,7 +65,7 @@ The video leaves out most of this:
 
 ## Show your own run
 
-1. `pnpm demo` writes `deployments/testnet.json`. It takes six to eight minutes.
+1. `pnpm demo` writes `deployments/testnet.json`. It takes six to ten minutes.
 2. `pnpm readme` refreshes the tables in the README and in [DEPLOYMENTS.md](DEPLOYMENTS.md).
 3. `pnpm web` serves the explorer. http://localhost:5173/?deployment=testnet.json shows only the run you just made. The hosted copy shows the committed deployments, so it has your run only once that is pushed to `main`.
 
