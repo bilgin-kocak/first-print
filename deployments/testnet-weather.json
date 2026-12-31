@@ -37,7 +37,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-31T10:03:53.742Z",
+  "updated_at": "2026-12-31T22:24:44.164Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -362,6 +362,18 @@
       "tier": "AttestedOnly",
       "source_url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
       "propose_tx": "5859f5e1f2bf8e19e647e450ee1b8b7f9079eb180322b8fc014903002b3984af"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20261231,
+      "label": "EVENING",
+      "attempt": 0,
+      "value": "47",
+      "released_at": 1798752720,
+      "doc_sha256": "4fb3766be313ac630253a28b7b1e5afc855fba4dec4440ba1c98edaef1225b00",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612312132-KOKX-CDUS41-CLINYC",
+      "propose_tx": "522d898f1d8f8da458192a228af717518b50eceab77dc2a3c6f52a6c788dc5ba"
     }
   ],
   "markets": [
@@ -1342,6 +1354,13 @@
       "ledger": 6537554,
       "at": "2026-12-31T10:03:53.741Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/17ec46578797d7cfda71ad985b69d09f2558664875ca006ce95412ae8fe0e765"
+    },
+    {
+      "label": "propose NYC_HIGH_TEMP_F 20261231 EVENING",
+      "hash": "522d898f1d8f8da458192a228af717518b50eceab77dc2a3c6f52a6c788dc5ba",
+      "ledger": 6546444,
+      "at": "2026-12-31T22:24:44.164Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/522d898f1d8f8da458192a228af717518b50eceab77dc2a3c6f52a6c788dc5ba"
     }
   ],
   "series": [

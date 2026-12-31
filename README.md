@@ -209,7 +209,7 @@ It answers `{"Ready":["34","ADV",1793277000]}` (3.4%). With `--policy '{"Label":
 
 Its [witness](#a-contract-that-doesnt-take-our-word) takes the same call at `CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI`, and answers with the figures that GitHub has confirmed.
 
-The live oracle holds **58 versions** of 7 series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and three cities' daily highs are attested-only. [Their names, periods and versions](docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked).
+The live oracle holds **59 versions** of 7 series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and three cities' daily highs are attested-only. [Their names, periods and versions](docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked).
 
 <!-- END generated:ask -->
 
