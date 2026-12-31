@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VintageInput } from "@first-print/bindings/oracle";
 import { hexToBytes, sha256, utf8 } from "@first-print/core";
@@ -117,7 +117,7 @@ describe("Signed", () => {
     ).toBeTruthy();
     expect(marks()).toEqual(Array(6).fill("passed"));
     // The answers can lie below the screen's edge.
-    expect(scroll).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
     for (const said of ["The signature covers 2 numbers", "60 °C isn’t one of them"])
       expect(screen.getByText(said)).toBeTruthy();
     expect(
