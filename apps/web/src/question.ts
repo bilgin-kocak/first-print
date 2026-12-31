@@ -111,9 +111,15 @@ export function askablePeriods(d: Deployment, series: Series): number[] {
 export const EXAMPLE = 20263;
 
 /** The question that a quarter's estimates of growth answer, if the oracle has any of them. */
-export function growthQuestion(d: Deployment | undefined, period: number): Line | undefined {
-  const known = d ? knownValues(d, GDP, period) : [];
-  return known.length > 0 ? opening(known.map((k) => k.value)) : undefined;
+export function growthQuestion(
+  d: Deployment | undefined,
+  period: number,
+): (Line & { /** Whether they disagree on it. */ split: boolean }) | undefined {
+  const values = d ? knownValues(d, GDP, period).map((k) => k.value) : [];
+  if (values.length === 0) return undefined;
+  const { cmp, threshold } = opening(values);
+  const answers = new Set(values.map((v) => holds(BigInt(v), cmp, BigInt(threshold))));
+  return { cmp, threshold, split: answers.size > 1 };
 }
 
 /** How the demo run's market on this question and this estimate settled, if it has one. */

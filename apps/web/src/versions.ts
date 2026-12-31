@@ -96,7 +96,8 @@ const STATUS_TONE: Record<Status, Tone> = {
   Voided: "bad",
 };
 const STATUS_TEXT: Record<Status, string> = {
-  Final: "Final on the oracle",
+  // Two estimates of one quarter are both final for the contract.
+  Final: "On the oracle for good",
   Proposed: "Proposed",
   Disputed: "Disputed",
   Voided: "Voided after a challenge",

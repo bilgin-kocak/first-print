@@ -68,8 +68,8 @@ export function VersionCard({
         <p className="version-value">
           {status.value !== undefined
             ? `${scaled(status.value, GDP.scale)}%`
-            : facts.early || status.thrownOut
-              ? "No record"
+            : out
+              ? `${out.figure}%`
               : "Not yet"}
         </p>
         <p className="version-state">
@@ -99,11 +99,11 @@ export function VersionCard({
         )}
         {out && !status.live && (
           <p className="quiet">
-            BEA published {out.figure}% on {day(out.on)}
+            BEA published this on {day(out.on)}
             {facts.early
               ? ", before the Commerce Department began posting hashes. There is none to check it against, so it isn’t on the oracle."
               : facts.awaited
-                ? ". The oracle has no value for it, because the Commerce Department hasn’t posted the hash. "
+                ? ". The oracle doesn’t have it, because the Commerce Department hasn’t posted the report’s hash. "
                 : "."}
             {facts.awaited && <a href="#limits">What if none comes?</a>}
           </p>

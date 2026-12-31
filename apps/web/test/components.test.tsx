@@ -226,11 +226,11 @@ describe("VersionCard", () => {
 
   it("says that BEA has published an estimate and what the oracle still waits for", () => {
     render(<VersionCard row={versionRows(20263)[2]!} now={0n} />);
-    expect(screen.getByText("Not yet")).toBeTruthy();
+    expect(screen.getByText("4.3%")).toBeTruthy();
     expect(screen.getByText("No Commerce hash yet")).toBeTruthy();
     expect(
       screen.getByText(
-        "BEA published 4.3% on Dec 23, 2026. The oracle has no value for it, because the Commerce Department hasn’t posted the hash.",
+        "BEA published this on Dec 23, 2026. The oracle doesn’t have it, because the Commerce Department hasn’t posted the report’s hash.",
       ),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "What if none comes?" }).getAttribute("href")).toBe(
@@ -241,16 +241,17 @@ describe("VersionCard", () => {
 
   it("says an estimate has no matched Commerce hash when it doesn't know whether BEA has released it", () => {
     render(<VersionCard row={versionRows(20264)[0]!} now={0n} />);
+    expect(screen.getByText("Not yet")).toBeTruthy();
     expect(screen.getByText(/No Commerce posting has been matched to this estimate/)).toBeTruthy();
   });
 
   it("promises no hash for a release from before Commerce's first posting", () => {
     render(<VersionCard row={versionRows(20252)[0]!} now={0n} />);
-    expect(screen.getByText("No record")).toBeTruthy();
+    expect(screen.getByText("3.0%")).toBeTruthy();
     expect(screen.getByText("No Commerce hash")).toBeTruthy();
     expect(
       screen.getByText(
-        /^BEA published 3\.0% on Jul 30, 2025, before the Commerce Department began posting hashes\. There is none/,
+        /^BEA published this on Jul 30, 2025, before the Commerce Department began posting hashes\. There is none/,
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/until Commerce posts|yet/i)).toBeNull();
@@ -281,7 +282,7 @@ describe("VersionCard", () => {
         now + 3_000n,
         "Someone challenged it. Until that is decided, it settles nothing.",
       ],
-      ["Final on the oracle", FINAL, now - 1n, undefined],
+      ["On the oracle for good", FINAL, now - 1n, undefined],
     ])("shows a version that only the oracle knows: %s", (text, status, finalizesAt, note) => {
       const tx = "ab".repeat(32);
       const el = card(third, [vintage("THIRD", 43n, tx, status, finalizesAt)]);
@@ -294,7 +295,7 @@ describe("VersionCard", () => {
       expect(screen.getByText(/^This page has no copy of the document\./).textContent).toContain(
         "pnpm fp verify 1970-01-01",
       );
-      expect(el.textContent).not.toMatch(/differs|has no value|No Commerce/);
+      expect(el.textContent).not.toMatch(/differs|doesn’t have it|No Commerce/);
       expect(el.querySelector("canvas")).toBeTruthy();
     });
 
@@ -305,8 +306,8 @@ describe("VersionCard", () => {
       ] as const) {
         const el = card(third, undefined, why);
         expect(screen.getByText(text)).toBeTruthy();
-        expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
-        expect(el.textContent).not.toMatch(/has no value|because Commerce/);
+        expect(screen.getByText("BEA published this on Dec 23, 2026.")).toBeTruthy();
+        expect(el.textContent).not.toMatch(/doesn’t have it/);
         cleanup();
       }
     });
@@ -315,15 +316,15 @@ describe("VersionCard", () => {
       const el = card(third, [
         vintage("THIRD", 99n, "ab".repeat(32), { tag: "Voided", values: undefined }),
       ]);
-      expect(screen.getByText("BEA published 4.3% on Dec 23, 2026.")).toBeTruthy();
+      expect(screen.getByText("BEA published this on Dec 23, 2026.")).toBeTruthy();
       expect(screen.getByText("The oracle holds no value for this version now.")).toBeTruthy();
-      expect(el.textContent).not.toMatch(/because Commerce/);
+      expect(el.textContent).not.toMatch(/doesn’t have it/);
     });
 
     it("shows a version that was recorded after this copy of the page's documents", () => {
       const record = { ...deployment.vintages[0]!, period: 20263, label: "THIRD", value: "43" };
       card({ ...third, records: [record] }, [vintage("THIRD", 43n, record.commerce_tx!, FINAL)]);
-      expect(screen.getByText("Final on the oracle")).toBeTruthy();
+      expect(screen.getByText("On the oracle for good")).toBeTruthy();
       expect(screen.getByText(/^This page has no copy of the document\./)).toBeTruthy();
     });
 
@@ -343,7 +344,7 @@ describe("VersionCard", () => {
         voided,
         { ...vintage("ADV", 15n, adv.tx_hash, FINAL), attempt: 1 },
       ]);
-      expect(screen.getByText("Final on the oracle")).toBeTruthy();
+      expect(screen.getByText("On the oracle for good")).toBeTruthy();
       expect(screen.getByText("Attempt 0: 9.9%, voided after a challenge")).toBeTruthy();
     });
 
@@ -359,7 +360,7 @@ describe("the pages", () => {
     render(<App deployments={[deployment]} />);
     const advCard = screen.getByRole("article", { name: "Advance estimate, Q3 2026" });
     const secondCard = screen.getByRole("article", { name: "Second estimate, Q3 2026" });
-    await within(advCard).findByText("Final on the oracle");
+    await within(advCard).findByText("On the oracle for good");
     await within(secondCard).findByText("Proposed");
     expect(
       within(screen.getByRole("article", { name: "Third estimate, Q3 2026" })).getByText(
@@ -500,7 +501,7 @@ describe("the pages", () => {
     render(<More deployments={[deployment]} />);
     const section = openFold("Jobs figures flip too");
     const first = within(section).getByRole("article", { name: "First print, June 2025" });
-    await within(first).findByText("Final on the oracle");
+    await within(first).findByText("On the oracle for good");
     expect(within(first).getByText("+147K")).toBeTruthy();
     expect(within(first).getByText("attested-only")).toBeTruthy();
     expect(within(first).getByText("none published")).toBeTruthy();
@@ -561,7 +562,7 @@ describe("the pages", () => {
   it("switches quarters, without a frame of the one before", async () => {
     render(<App deployments={[deployment]} />);
     await within(screen.getByRole("article", { name: "Advance estimate, Q3 2026" })).findByText(
-      "Final on the oracle",
+      "On the oracle for good",
     );
     chain.readPeriod.mockReturnValue(new Promise(() => {}));
     fireEvent.click(

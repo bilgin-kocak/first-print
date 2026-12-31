@@ -227,9 +227,11 @@ describe("Growth", () => {
   it("asks nothing about a quarter that isn't on the oracle", () => {
     expect(show(20252)).toEqual(["BEA’s estimates for Q2 2025", [undefined, undefined, undefined]]);
     expect(screen.queryByText(/decides who gets paid/)).toBeNull();
+    expect(screen.getByText(/^The oracle starts with Q4 2025, so these estimates aren’t on it/));
     cleanup();
     expect(show(20263, [])[0]).toBe("BEA’s estimates for Q3 2026");
-    expect(screen.getByText("4.3%")).toBeTruthy();
+    // The second estimate and the third, whose hash is missing.
+    expect(screen.getAllByText("4.3%")).toHaveLength(2);
   });
 });
 
