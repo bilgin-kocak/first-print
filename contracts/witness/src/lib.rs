@@ -17,6 +17,12 @@
 //! The contract has no admin, holds no money and can't be upgraded. Whoever
 //! holds the oracle's keys can still leave a figure out or cancel a release, and
 //! then there is no answer. They can't bring in another figure.
+//!
+//! What is left to trust is GitHub, the code at that commit, and the websites
+//! that it reads. `config` shows what whoever deployed the contract has chosen.
+//! Two things are worth a look before relying on it: the account has to be a
+//! personal one (see `MACHINE`), and the keys that the contract began with have
+//! to be GitHub's.
 
 use fp_types::{
     canonical_claim, claim_message, live_vintage, PeriodState, Policy, Resolution, SeriesConfig,
@@ -24,7 +30,7 @@ use fp_types::{
 };
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
-    symbol_short, Address, Bytes, BytesN, Env, String, Symbol, Vec,
+    symbol_short, Address, Bytes, BytesN, Env, IntoVal, String, Symbol, TryFromVal, Val, Vec,
 };
 use token::Token;
 
@@ -34,6 +40,11 @@ mod token;
 /// Who signs the tokens.
 const ISSUER: &[u8] = b"https://token.actions.githubusercontent.com";
 /// A machine of GitHub's. On one of the operator's, any code could run.
+///
+/// An organisation that pays for larger machines can start them from a disk
+/// image of its own, and GitHub says the same about those. A personal account
+/// can't. So the answers and the keys here depend on one account, which has to
+/// be a personal one. Runs of any other are only listed.
 const MACHINE: &[u8] = b"github-hosted";
 /// The code says what it arrived at in the token's audience: one of these words,
 /// and the hash of the claims or of the keys in hexadecimal.
@@ -68,8 +79,11 @@ pub enum Error {
     OtherMachine = 7,
     /// The code arrived at something else.
     OtherResult = 8,
-    /// The contract has seen this already, or something newer.
-    NothingNew = 9,
+    /// Only a run of the account that an answer needs can renew the keys.
+    OtherAccount = 9,
+    /// The contract has seen this already, or something newer, or its list of
+    /// other accounts is full.
+    NothingNew = 10,
 }
 
 #[contracttype]
@@ -80,12 +94,16 @@ pub struct Config {
     /// `owner/repository/.github/workflows/file.yml@commit`.
     pub workflow: String,
     /// GitHub's number of the account whose run an answer needs. Any other
-    /// account can run the same code, and is then listed as well.
+    /// account can run the same code, and is then listed beside it.
     pub owner: u64,
+    /// The keys that the contract began with: the SHA-256 of their moduli, one
+    /// after the other. With a key of his own among them, whoever deployed the
+    /// contract could have signed anything until the next renewal.
+    pub first_keys: BytesN<32>,
     /// GitHub's public keys: the RSA moduli in
     /// https://token.actions.githubusercontent.com/.well-known/jwks
     pub keys: Vec<BytesN<256>>,
-    /// The run that read them there. 0 for those that the contract began with.
+    /// The run that read them there, or 0 as long as they are the first ones.
     pub keys_from: u64,
 }
 
@@ -94,7 +112,7 @@ pub struct Config {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Run {
     /// The repository that started it. `https://github.com/{repository}/actions/runs/{id}`
-    /// shows what it did.
+    /// shows what it did, unless the repository's owner has deleted it.
     pub repository: String,
     /// GitHub's number of the account that the repository belongs to.
     pub owner: u64,
@@ -106,8 +124,12 @@ pub struct Run {
 #[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
-    /// The runs that arrived at a claim, one for each account.
-    Runs(BytesN<32>),
+    /// The run of the account that an answer needs, if one arrived at this claim.
+    Needed(BytesN<32>),
+    /// The runs of other accounts that arrived at it, one for each account. They
+    /// have an entry of their own: a long list can't make the one above dearer,
+    /// or too large for a transaction.
+    Others(BytesN<32>),
 }
 
 #[contractevent]
@@ -148,9 +170,15 @@ fn config(env: &Env) -> Config {
     storage.get(&CONFIG).unwrap()
 }
 
-fn check_keys(keys: &Vec<BytesN<256>>) -> Result<(), Error> {
+/// The keys' moduli, one after the other.
+fn joined(env: &Env, keys: &Vec<BytesN<256>>) -> Result<Bytes, Error> {
     let ok = !keys.is_empty() && keys.iter().all(|k| rsa::is_key(&k));
-    ensure(ok, Error::InvalidKeys)
+    ensure(ok, Error::InvalidKeys)?;
+    let mut all = Bytes::new(env);
+    for key in keys {
+        all.append(&key.into());
+    }
+    Ok(all)
 }
 
 /// The run that this token stands for, if GitHub signed it for the right code on
@@ -190,26 +218,46 @@ fn check_token(
     })
 }
 
-/// The runs that arrived at this claim.
-fn runs(env: &Env, claim: &BytesN<32>) -> Vec<Run> {
-    let key = DataKey::Runs(claim.clone());
+fn load<T: TryFromVal<Env, Val>>(env: &Env, key: &DataKey) -> Option<T> {
     let storage = env.storage().persistent();
-    match storage.get(&key) {
-        Some(runs) => {
-            storage.extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
-            runs
-        }
-        None => Vec::new(env),
-    }
+    let value = storage.get(key)?;
+    storage.extend_ttl(key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    Some(value)
 }
 
-/// The runs that arrived at this record of the oracle's. The claim is what the
-/// attestors signed for it.
-fn runs_for(env: &Env, cfg: &Config, series: &Symbol, period: u32, v: &Vintage) -> Vec<Run> {
+fn store<T: IntoVal<Env, Val>>(env: &Env, key: &DataKey, value: &T) {
+    let storage = env.storage().persistent();
+    storage.set(key, value);
+    storage.extend_ttl(key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+/// Keeps the run for this claim, unless its account has one there already or the
+/// list of the others is full.
+fn keep(env: &Env, cfg: &Config, claim: &BytesN<32>, run: &Run) -> bool {
+    if run.owner == cfg.owner {
+        let key = DataKey::Needed(claim.clone());
+        let new = load::<Run>(env, &key).is_none();
+        if new {
+            store(env, &key, run);
+        }
+        return new;
+    }
+    let key = DataKey::Others(claim.clone());
+    let mut runs: Vec<Run> = load(env, &key).unwrap_or(Vec::new(env));
+    let new = runs.len() < MAX_OTHERS && runs.iter().all(|r| r.owner != run.owner);
+    if new {
+        runs.push_back(run.clone());
+        store(env, &key, &runs);
+    }
+    new
+}
+
+/// What the attestors signed for this record of the oracle's.
+fn claim_of(env: &Env, cfg: &Config, series: &Symbol, period: u32, v: &Vintage) -> BytesN<32> {
     let network = env.ledger().network_id();
     let (oracle, attempt) = (&cfg.oracle, v.attempt);
     let claim = canonical_claim(env, &network, oracle, series, period, attempt, &v.input);
-    runs(env, &claim_message(env, &claim))
+    claim_message(env, &claim)
 }
 
 #[contract]
@@ -224,11 +272,12 @@ impl Witness {
         owner: u64,
         keys: Vec<BytesN<256>>,
     ) -> Result<(), Error> {
-        check_keys(&keys)?;
+        let first_keys = env.crypto().sha256(&joined(&env, &keys)?).to_bytes();
         let cfg = Config {
             oracle,
             workflow,
             owner,
+            first_keys,
             keys,
             keys_from: 0,
         };
@@ -241,7 +290,8 @@ impl Witness {
     /// arrived at, in the order that its audience is the hash of.
     ///
     /// A token opens doors elsewhere for a few minutes only. Here its age
-    /// doesn't matter: what GitHub said about a run stays true.
+    /// doesn't matter, as long as the key is still in the list: what GitHub said
+    /// about a run stays true.
     pub fn confirm(
         env: Env,
         token: Bytes,
@@ -256,19 +306,9 @@ impl Witness {
         let run = check_token(&env, &cfg, &token, key, CLAIMS, &all)?;
         let mut news = Vec::new(&env);
         for claim in claims {
-            let mut runs = runs(&env, &claim);
-            let again = runs.iter().any(|r| r.owner == run.owner);
-            // There is always room for the run that an answer needs.
-            let room = runs.len() < MAX_OTHERS || run.owner == cfg.owner;
-            if again || !room {
-                continue;
+            if keep(&env, &cfg, &claim, &run) {
+                news.push_back(claim);
             }
-            runs.push_back(run.clone());
-            let key = DataKey::Runs(claim.clone());
-            let storage = env.storage().persistent();
-            storage.set(&key, &runs);
-            storage.extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
-            news.push_back(claim);
         }
         ensure(!news.is_empty(), Error::NothingNew)?;
         let done = run.clone();
@@ -281,12 +321,8 @@ impl Witness {
     /// signed for it with a key that this contract knows already.
     pub fn renew(env: Env, token: Bytes, key: u32, keys: Vec<BytesN<256>>) -> Result<Run, Error> {
         let mut cfg = config(&env);
-        check_keys(&keys)?;
-        let mut all = Bytes::new(&env);
-        for key in &keys {
-            all.append(&key.into());
-        }
-        let run = check_token(&env, &cfg, &token, key, KEYS, &all)?;
+        let run = check_token(&env, &cfg, &token, key, KEYS, &joined(&env, &keys)?)?;
+        ensure(run.owner == cfg.owner, Error::OtherAccount)?;
         // GitHub counts its runs up. An old token must not bring back a key that
         // it has withdrawn.
         ensure(run.id > cfg.keys_from, Error::NothingNew)?;
@@ -321,16 +357,13 @@ impl Witness {
         }
         // The answer is taken from the record, because that is what the claim
         // was made of.
-        match live_vintage(&oracle.period(&series, &period), &label) {
-            Some((_, v))
-                if runs_for(&env, &cfg, &series, period, &v)
-                    .iter()
-                    .any(|r| r.owner == cfg.owner) =>
-            {
-                Resolution::Ready(v.input.value, v.input.label, v.input.released_at)
+        if let Some((_, v)) = live_vintage(&oracle.period(&series, &period), &label) {
+            let claim = claim_of(&env, &cfg, &series, period, &v);
+            if load::<Run>(&env, &DataKey::Needed(claim)).is_some() {
+                return Resolution::Ready(v.input.value, v.input.label, v.input.released_at);
             }
-            _ => Resolution::Pending,
         }
+        Resolution::Pending
     }
 
     /// As on the oracle.
@@ -338,14 +371,22 @@ impl Witness {
         OracleClient::new(&env, &config(&env).oracle).series(&id)
     }
 
-    /// The runs on GitHub that arrived at this version as the oracle has it.
+    /// The runs on GitHub that arrived at this version as the oracle has it: the
+    /// one that an answer needs first, then those of other accounts.
     pub fn runs(env: Env, series: Symbol, period: u32, label: Symbol) -> Vec<Run> {
         let cfg = config(&env);
         let state = OracleClient::new(&env, &cfg.oracle).period(&series, &period);
-        match live_vintage(&state, &label) {
-            Some((_, v)) => runs_for(&env, &cfg, &series, period, &v),
-            None => Vec::new(&env),
+        let mut runs = Vec::new(&env);
+        if let Some((_, v)) = live_vintage(&state, &label) {
+            let claim = claim_of(&env, &cfg, &series, period, &v);
+            runs.extend(load::<Run>(&env, &DataKey::Needed(claim.clone())));
+            runs.extend(
+                load::<Vec<Run>>(&env, &DataKey::Others(claim))
+                    .into_iter()
+                    .flatten(),
+            );
         }
+        runs
     }
 
     pub fn config(env: Env) -> Config {

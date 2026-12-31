@@ -744,7 +744,7 @@ fn another_account_s_run_is_listed_but_an_answer_needs_ours() {
 
     let ours = s.confirm(&claim).unwrap();
     assert_eq!(s.answer(s.label("ADV")), s.ready(34, "ADV", ADV));
-    assert_eq!(s.runs("ADV"), [theirs, ours]);
+    assert_eq!(s.runs("ADV"), [ours, theirs]);
 }
 
 /// Several repositories of one account aren't several witnesses.
@@ -780,8 +780,18 @@ fn an_account_counts_once() {
     assert_eq!(s.runs("ADV").len(), 1);
 }
 
+/// Others can fill their list, but not make our own run dearer: a transaction may
+/// only write so much.
 #[test]
-fn a_list_that_is_full_still_has_room_for_ours() {
+fn a_full_list_of_others_does_not_get_in_the_way_of_ours() {
+    let cost_of_ours = |s: &Setup, claim: &[[u8; 32]]| {
+        s.confirm(claim).unwrap();
+        let used = s.env.cost_estimate().resources();
+        (used.write_entries, used.write_bytes)
+    };
+    let alone = setup();
+    let alone = cost_of_ours(&alone, &[alone.adv()]);
+
     let s = setup();
     let claim = [s.adv()];
     let other = |i: u32| {
@@ -794,7 +804,7 @@ fn a_list_that_is_full_still_has_room_for_ours() {
     }
     assert_eq!(other(MAX_OTHERS), Err(Error::NothingNew));
     assert_eq!(s.answer(s.label("ADV")), Resolution::Pending);
-    s.confirm(&claim).unwrap();
+    assert_eq!(cost_of_ours(&s, &claim), alone);
     assert_eq!(s.answer(s.label("ADV")), s.ready(34, "ADV", ADV));
     assert_eq!(s.runs("ADV").len() as u32, MAX_OTHERS + 1);
 }
@@ -819,6 +829,8 @@ fn starts_with_keys_only() {
     assert_eq!(config.workflow, String::from_str(env, WORKFLOW));
     assert_eq!((config.owner, config.keys_from), (OWNER, 0));
     assert_eq!(config.keys, github_keys(env));
+    let hash: [u8; 32] = Sha256::digest(bytes(MODULUS)).into();
+    assert_eq!(config.first_keys.to_array(), hash);
 
     let mut even = a_key(env, 1).to_array();
     even[255] = 2;
@@ -845,17 +857,23 @@ fn github_s_next_keys_come_in_a_token_signed_with_a_known_one() {
     let env = &s.env;
     let old = github_keys(env);
     let next = vec![env, a_key(env, 1), old.get_unchecked(0)];
-    let renew = |run: u64, said: &Vec<BytesN<256>>, given: &Vec<BytesN<256>>, key: u32| {
-        let said: StdVec<[u8; 256]> = said.iter().map(|k| k.to_array()).collect();
-        let said: StdVec<&[u8]> = said.iter().map(|k| k.as_slice()).collect();
-        let mut job = Job::new(audience("first-print-keys:", &said));
-        job.run = run;
-        let token = Bytes::from_slice(env, job.token().as_bytes());
-        match s.witness.try_renew(&token, &key, given) {
-            Ok(run) => Ok(run.unwrap()),
-            Err(e) => Err(e.unwrap()),
-        }
-    };
+    let renew_by =
+        |owner: u64, run: u64, said: &Vec<BytesN<256>>, given: &Vec<BytesN<256>>, key: u32| {
+            let said: StdVec<[u8; 256]> = said.iter().map(|k| k.to_array()).collect();
+            let said: StdVec<&[u8]> = said.iter().map(|k| k.as_slice()).collect();
+            let job = Job::new(audience("first-print-keys:", &said)).by("a/b", owner, run);
+            let token = Bytes::from_slice(env, job.token().as_bytes());
+            match s.witness.try_renew(&token, &key, given) {
+                Ok(run) => Ok(run.unwrap()),
+                Err(e) => Err(e.unwrap()),
+            }
+        };
+    let renew = |run, said: &_, given: &_, key| renew_by(OWNER, run, said, given, key);
+    let first = s.witness.config().first_keys;
+    // An organisation's machine can run other code under the workflow's name.
+    let theirs = renew_by(OTHER, RUN, &next, &next, 0);
+    assert_eq!(theirs, Err(Error::OtherAccount));
+    assert_eq!(s.witness.config().keys, old);
     let run = renew(RUN, &next, &next, 0).unwrap();
     assert_eq!(
         env.events().all().filter_by_contract(&s.witness.address),
@@ -867,6 +885,8 @@ fn github_s_next_keys_come_in_a_token_signed_with_a_known_one() {
     );
     let config = s.witness.config();
     assert_eq!((config.keys, config.keys_from), (next.clone(), RUN));
+    // What the contract began with stays there to see.
+    assert_eq!(config.first_keys, first);
 
     // The key has another place in the list now. An old token, or the same one,
     // doesn't bring the old list back.
@@ -890,13 +910,18 @@ fn github_s_next_keys_come_in_a_token_signed_with_a_known_one() {
 fn renews_its_storage_when_it_is_asked() {
     let s = setup();
     let env = &s.env;
-    let claim = s.adv();
-    s.confirm(&[claim]).unwrap();
+    let claim = [s.adv()];
+    s.confirm(&claim).unwrap();
+    let other = s.job(&claim).by("octo-org/octo-repo", OTHER, 7).token();
+    s.hand_in(&other, &claim).unwrap();
     let id = &s.witness.address;
-    let key = DataKey::Runs(BytesN::from_array(env, &claim));
-    let entry = || env.storage().persistent().get_ttl(&key);
+    let [needed, others] =
+        [DataKey::Needed, DataKey::Others].map(|key| key(BytesN::from_array(env, &claim[0])));
+    let left = |key: &DataKey| env.storage().persistent().get_ttl(key);
     let instance = || env.storage().instance().get_ttl();
     let ask = || _ = s.answer(Policy::FirstPrint);
-    check_renewal(env, || env.as_contract(id, entry), ask);
+    check_renewal(env, || env.as_contract(id, || left(&needed)), ask);
     check_renewal(env, || env.as_contract(id, instance), ask);
+    let list = || _ = s.runs("ADV");
+    check_renewal(env, || env.as_contract(id, || left(&others)), list);
 }
