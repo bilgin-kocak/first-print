@@ -1,8 +1,14 @@
-/** The two transactions that no contract client makes, against testnet's recorded answers. */
+/** The transactions that no contract client makes, against testnet's recorded answers. */
 import { sha256Hex } from "@first-print/core";
-import { Keypair, xdr } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TransactionFailedError, ensureNativeSac, nativeSac, uploadWasm } from "../src";
+import {
+  TransactionFailedError,
+  ensureNativeSac,
+  nativeSac,
+  sendOperations,
+  uploadWasm,
+} from "../src";
 import { type Method, net, opened, refused } from "./recorded";
 
 const { answers, hash } = refused;
@@ -60,6 +66,39 @@ describe("uploadWasm", () => {
     const e = await upload().catch((x: unknown) => x);
     expect(e).toBeInstanceOf(TransactionFailedError);
     expect(e).toMatchObject({ hash, status: "FAILED" });
+  });
+});
+
+describe("sendOperations", () => {
+  const made = Keypair.random();
+  const make = () =>
+    sendOperations(
+      net,
+      "make an account",
+      kp,
+      [
+        Operation.createAccount({ destination: made.publicKey(), startingBalance: "2" }),
+        Operation.changeTrust({
+          asset: new Asset("USDC", kp.publicKey()),
+          source: made.publicKey(),
+        }),
+      ],
+      [made],
+    );
+
+  it("sends them all in one transaction, signed by everyone they act for", async () => {
+    const sent = node();
+    expect(await make()).toMatchObject({ label: "make an account", hash });
+    expect(sent).toHaveLength(1);
+    const tx = TransactionBuilder.fromXDR(sent[0]!, net.passphrase);
+    expect(tx.operations.map((op) => op.type)).toEqual(["createAccount", "changeTrust"]);
+    for (const [i, signer] of [kp, made].entries())
+      expect(signer.verify(tx.hash(), tx.signatures[i]!.signature.value)).toBe(true);
+  });
+
+  it("names the transaction when one of them fails on the ledger", async () => {
+    node({ final: answers.getTransaction });
+    await expect(make()).rejects.toMatchObject({ hash, status: "FAILED" });
   });
 });
 

@@ -9,6 +9,7 @@ import {
   rpc,
   xdr,
   type Keypair,
+  type Transaction,
 } from "@stellar/stellar-sdk";
 import { bytesToHex, sha256 } from "@first-print/core";
 import type { Net } from "./network";
@@ -392,27 +393,54 @@ export async function ensureNativeSac(
 }
 
 /**
- * Prepares, signs, sends and waits for a one-operation transaction that isn't a contract-client
- * call.
+ * Sends operations on accounts and assets in one transaction: all of them go through, or none does.
+ * `cosigners` are the accounts besides the sender that an operation acts for. One that an earlier
+ * operation creates can be among them.
  */
+export async function sendOperations(
+  net: Net,
+  label: string,
+  kp: Keypair,
+  operations: readonly xdr.Operation[],
+  cosigners: readonly Keypair[] = [],
+): Promise<TxRecord> {
+  return submit(net, label, await transactionOf(net, kp, operations), [kp, ...cosigners]);
+}
+
+/** Sends an operation on contracts that no client makes. */
 async function submitOperation(
   net: Net,
   kp: Keypair,
   op: xdr.Operation,
   label: string,
 ): Promise<TxRecord> {
-  const server = rpcServer(net);
-  const account = await server.getAccount(kp.publicKey());
-  const tx = new TransactionBuilder(account, {
+  const tx = await transactionOf(net, kp, [op]);
+  return submit(net, label, await rpcServer(net).prepareTransaction(tx), [kp]);
+}
+
+async function transactionOf(
+  net: Net,
+  kp: Keypair,
+  operations: readonly xdr.Operation[],
+): Promise<Transaction> {
+  const tx = new TransactionBuilder(await rpcServer(net).getAccount(kp.publicKey()), {
     fee: INCLUSION_FEE,
     networkPassphrase: net.passphrase,
-  })
-    .addOperation(op)
-    .setTimeout(VALID_S)
-    .build();
-  const prepared = await server.prepareTransaction(tx);
-  prepared.sign(kp);
-  const res = await server.sendTransaction(prepared);
+  });
+  for (const op of operations) tx.addOperation(op);
+  return tx.setTimeout(VALID_S).build();
+}
+
+/** Signs a transaction, sends it and waits until it's on the ledger. */
+async function submit(
+  net: Net,
+  label: string,
+  tx: Transaction,
+  signers: readonly Keypair[],
+): Promise<TxRecord> {
+  const server = rpcServer(net);
+  tx.sign(...signers);
+  const res = await server.sendTransaction(tx);
   if (res.status !== "PENDING")
     throw new Error(`${label}: send failed ${JSON.stringify(res.errorResult ?? res.status)}`);
   const final = await server.pollTransaction(res.hash, { attempts: VALID_S });

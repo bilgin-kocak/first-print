@@ -11,8 +11,8 @@ import { clientOptions, nativeSac, registerErrorNames, type ErrorNames } from ".
 
 export { AidClient, CoverClient, FeedClient, MarketClient, NoteClient, OracleClient, SwapClient };
 
-/** How Stellar's own token contract refuses a transfer. Our contracts pass that on. */
-const TOKEN_ERRORS: ErrorNames = {
+/** How the contract of a Stellar asset refuses a transfer. Our contracts pass that on. */
+export const TOKEN_ERRORS: ErrorNames = {
   6: { message: "AccountMissingError" },
   10: { message: "BalanceError" },
   11: { message: "BalanceDeauthorizedError" },
