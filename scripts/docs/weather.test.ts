@@ -123,8 +123,12 @@ describe("docs/DEPLOYMENTS.md on New York's days", () => {
   });
 
   it("tells a developer that both cities' highs are attested-only", () => {
+    const paris = inputs.days!.vintages.filter((v) => v.series === "PAR_HIGH_TEMP_C");
     const rows = rowsOf(
-      seriesBlock({ ...inputs, days: { ...inputs.days!, vintages: days.vintages } }),
+      seriesBlock({
+        ...inputs,
+        days: { ...inputs.days!, vintages: [...paris, ...days.vintages] },
+      }),
     );
     const [houston, newYork] = ["HOU_HIGH_TEMP_F", "NYC_HIGH_TEMP_F"].map((id) =>
       rows.find((r) => r.includes(id))!,

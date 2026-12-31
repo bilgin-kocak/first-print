@@ -118,7 +118,7 @@ describe("what the oracles on testnet hold is what the documents say", () => {
   const seen = new Map(recorded.map((v) => [`${v.series} ${v.period} ${v.label}`, v]));
 
   it("every kind of figure is among them", () => {
-    expect(new Set(recorded.map((v) => v.series)).size).toBe(7);
+    expect(new Set(recorded.map((v) => v.series)).size).toBe(8);
   });
 
   it.each([...seen])("%s", async (_name, v) => {
