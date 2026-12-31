@@ -14,17 +14,10 @@ import {
   read,
   sendRefused,
 } from "@first-print/chain/tx";
-import {
-  claimMessage,
-  encodeClaim,
-  networkId,
-  nextPeriod,
-  sha256,
-  signMessage,
-  utf8,
-} from "@first-print/core";
+import { nextPeriod, sha256, signMessage, utf8 } from "@first-print/core";
 import { Keypair, TransactionBuilder, scValToNative, type contract } from "@stellar/stellar-sdk";
 import { idOf, netOf } from "./chain";
+import { claimToSign } from "./claims";
 import { GDP, type Deployment } from "./data";
 import { getJson } from "./horizon";
 import { STAKE } from "./open-market";
@@ -133,31 +126,7 @@ export function attackChain(d: Deployment, sender?: Keypair): AttackChain {
       );
       return signaturesIn(envelope_xdr, net.passphrase);
     },
-    message: (period, v) =>
-      claimMessage(
-        encodeClaim(
-          {
-            networkId: networkId(net.passphrase),
-            oracle: oracleId,
-            series: GDP.id,
-            period,
-            attempt: 0,
-          },
-          {
-            label: v.label,
-            value: v.value,
-            releasedAt: v.released_at,
-            docSha256: v.doc_sha256,
-            anchor: {
-              tier: v.anchor.tier.tag,
-              txHash: v.anchor.tx_hash,
-              ledger: v.anchor.ledger,
-              postedAt: v.anchor.posted_at,
-            },
-            extractor: v.extractor,
-          },
-        ),
-      ),
+    message: (period, v) => claimToSign(net, oracleId, { series: GDP.id, period }, v),
     propose: (period, v, sigs) => {
       const at = { series: GDP.id, period };
       return answer("propose", oracle.propose({ ...at, v, sigs }), () => oracle.period(at));
