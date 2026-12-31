@@ -10,15 +10,12 @@ import { resolve } from "node:path";
 import {
   DeploymentFile,
   isVersion,
-  versionName,
   type Deployment,
-  type MarketRecord,
   type MarketSpec,
   type VersionKey,
 } from "@first-print/chain";
 import { MONTHS, SERIES, STATIONS, dayPeriod, isoSeconds, periodDay } from "@first-print/core";
-import { canWait } from "./due";
-import { marketClosed, type Period } from "./live-state";
+import { HourlyPass, waitingMarkets, type PassSteps } from "./hourly-pass";
 import { pair } from "./next-markets";
 
 /** The city of the daily markets. */
@@ -150,73 +147,46 @@ export function daysToOpen(d: Deployment, season: Season, now: number): number[]
     });
 }
 
-export interface WeatherSteps {
+export interface WeatherSteps extends PassSteps {
   /**
    * Finds, checks and proposes these reports on one day. Throws when one isn't there yet or
    * doesn't check out.
    */
   record(period: number, labels: readonly string[]): Promise<void>;
-  settle(markets: readonly MarketRecord[]): Promise<void>;
   /** Opens both markets on a day. */
   open(period: number): Promise<void>;
-  /** The figures of these periods that were challenged and that nobody has ruled on yet. */
-  disputed(periods: readonly Period[]): Promise<VersionKey[]>;
-  log(msg: string): void;
 }
 
-/** GitHub starts scheduled runs late now and then, so one hour a day could go by without a pass. */
-const ALARM_HOURS = [8, 9];
+/** The hours in UTC at which a pass fails over a market whose reports are a day late. */
+const ALARM_HOURS = [8, 9] as const;
 
-/**
- * A report that can't be recorded yet, or a forecast that can't be read, is left for the next pass.
- * The run fails when a person has to look at something, but not before the rest is done: over a
- * figure that waits for a ruling, over any other error, and once a day over a market whose reports
- * are still missing a day after both should have been out.
- */
+/** Records the reports that are out, settles the markets on them, and opens those on the next days. */
 export async function weatherPass(
   d: Deployment,
   season: Season,
   now: number,
   s: WeatherSteps,
 ): Promise<void> {
-  const errors: unknown[] = [];
-  const attempt = async (step: Promise<void>, what: string) => {
-    try {
-      await step;
-    } catch (e) {
-      s.log(`${what}: ${(e as Error).message}`);
-      if (!canWait(e)) errors.push(e);
-    }
-  };
-
+  const pass = new HourlyPass(now, s);
   const due = dueReports(d, season, now);
   if (due.length === 0) s.log("no report is waiting to be recorded");
   for (const period of new Set(due.map((v) => v.period))) {
     const labels = due.filter((v) => v.period === period).map((v) => v.label);
-    await attempt(s.record(period, labels), `${period} not recorded`);
+    await pass.attempt(s.record(period, labels), `${period} not recorded`);
   }
 
-  const waiting = () =>
-    d.markets.filter((m) => !marketClosed(m) && m.betting_closes_at * 1000 <= now);
-  await s.settle(waiting()).catch((e: unknown) => errors.push(e));
+  await pass.must(s.settle(waitingMarkets(d, now)));
   for (const period of daysToOpen(d, season, now))
-    await attempt(s.open(period), `${period} not opened`);
+    await pass.attempt(s.open(period), `${period} not opened`);
 
-  const disputed = await s.disputed(waiting()).catch((e: unknown) => {
-    errors.push(e);
-    return [];
-  });
-  if (disputed.length)
-    errors.push(new Error(`challenged: ${disputed.map(versionName).join(", ")}`));
-  const late = dueReports(d, season, now - DAY).filter((v) =>
-    waiting().some((m) => m.period === v.period),
+  await pass.noDisputes(waitingMarkets(d, now));
+  pass.noneLate(
+    dueReports(d, season, now - DAY).filter((v) =>
+      waitingMarkets(d, now).some((m) => m.period === v.period),
+    ),
+    ALARM_HOURS,
+    (late) =>
+      `still missing a day later: ${late}. Without them the markets of that day refund at their deadline.`,
   );
-  if (late.length && ALARM_HOURS.includes(new Date(now).getUTCHours()))
-    errors.push(
-      new Error(
-        `still missing a day later: ${late.map(versionName).join(", ")}. Without them the markets of that day refund at their deadline.`,
-      ),
-    );
-  if (errors.length)
-    throw new AggregateError(errors, errors.map((e) => (e as Error).message).join("\n"));
+  pass.end();
 }
