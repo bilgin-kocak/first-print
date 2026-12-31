@@ -86,9 +86,9 @@ describe("Build", () => {
     );
   });
 
-  it("links the other project that asks the oracle, and says whose it is", () => {
+  it("links the other project that asks the oracle, as the README does", () => {
     render(<Build deployment={live} />);
-    const said = screen.getByText(/another project by the same author/);
+    const said = screen.getByText(/pays for a figure that an AI agent bought/);
     const links = within(said)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href")!);
