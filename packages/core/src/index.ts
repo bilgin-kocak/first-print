@@ -12,3 +12,4 @@ export * from "./nws";
 export * from "./paris";
 export * from "./closeness";
 export * from "./job-token";
+export * from "./confirm-file";

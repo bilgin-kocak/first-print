@@ -1,11 +1,8 @@
-/** Puts a witness (contracts/witness) beside an oracle, and reads what GitHub's runs showed it. */
-import type { ConfirmedEvent } from "@first-print/bindings/witness";
+/** Puts a witness (contracts/witness) beside an oracle. */
 import type { Keypair } from "@stellar/stellar-sdk";
-import { WitnessClient, witnessClient } from "./clients";
+import { WitnessClient } from "./clients";
 import type { DeploymentFile } from "./deployments";
-import { emitted } from "./events";
 import type { Net } from "./network";
-import type { ConfirmationRecord } from "./records";
 import { uploadOnce, type Log } from "./stack";
 import { clientOptions, deployContract } from "./tx";
 
@@ -47,22 +44,4 @@ export async function deployWitness(o: {
   file.record(record);
   log(`witness ${id}: deployed in ${record.hash}`);
   return id;
-}
-
-/** The runs that confirmed something, oldest first, as far back as the RPC node remembers. */
-export async function confirmations(net: Net, contract: string): Promise<ConfirmationRecord[]> {
-  const client = witnessClient(net, contract);
-  const found: ConfirmationRecord[] = [];
-  for await (const e of emitted(net, contract, client.confirmedEventFilter())) {
-    const event = client.parseEvent(e.topic, e.value) as ConfirmedEvent;
-    const { run, claims } = event.data;
-    found.push({
-      repository: run!.repository,
-      run: run!.id.toString(),
-      figures: claims!.length,
-      at: e.ledgerClosedAt,
-      tx: e.txHash,
-    });
-  }
-  return found.reverse();
 }

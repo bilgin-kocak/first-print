@@ -1,6 +1,13 @@
 import { nativeToScVal } from "@stellar/stellar-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { confirmations, eventTx, nativeSac, witnessClient, writeNetwork } from "../src";
+import {
+  confirmations,
+  confirmingAccounts,
+  eventTx,
+  nativeSac,
+  witnessClient,
+  writeNetwork,
+} from "../src";
 
 const net = writeNetwork({ WRITE_NETWORK: "testnet" });
 const CONTRACT = nativeSac(net);
@@ -116,10 +123,26 @@ describe("confirmations", () => {
     const of = (run: string, figures: number, at: string, tx: string) => ({
       ...{ repository: "somebody/reads", run, figures, at, tx },
     });
-    expect(await confirmations(net, CONTRACT)).toEqual([
+    const all = [
       of("501", 3, "closed 2000", HASHES[0]!),
       of("502", 1, "closed 29000", HASHES[1]!),
       of("503", 2, "closed 29500", HASHES[2]!),
+    ];
+    expect(await confirmations(net, CONTRACT)).toEqual(all);
+    // Only what is newer than those a deployment file has already.
+    expect(await confirmations(net, CONTRACT, all.slice(0, 2))).toEqual(all.slice(2));
+    expect(await confirmations(net, CONTRACT, all)).toEqual([]);
+  });
+
+  it("are added up for each account, whatever repository they ran in", () => {
+    const run = (repository: string, id: string, figures: number) => ({
+      ...{ repository, run: id, figures, at: `day ${id}`, tx: `tx ${id}` },
+    });
+    const all = [run("us/oracle", "1", 50), run("friend/a", "2", 56), run("us/other", "3", 6)];
+    expect(confirmingAccounts([...all, run("friend/b", "4", 2)])).toEqual([
+      { name: "us", figures: 56, last: all[2] },
+      { name: "friend", figures: 58, last: run("friend/b", "4", 2) },
     ]);
+    expect(confirmingAccounts([])).toEqual([]);
   });
 });

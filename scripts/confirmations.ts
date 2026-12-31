@@ -16,10 +16,7 @@ const net = writeNetwork();
 for (const path of [LIVE_PATH, OPEN_PATH]) {
   const file = DeploymentFile.load(join(repoRoot(), path));
   const known = (file.data.confirmations ??= []);
-  const seen = new Set(known.map((c) => c.tx));
-  const news = (await confirmations(net, file.contract("witness").id)).filter(
-    (c) => !seen.has(c.tx),
-  );
+  const news = await confirmations(net, file.contract("witness").id, known);
   known.push(...news);
   if (news.length) file.save();
   console.log(`${path}: ${news.length} new, ${known.length} in all`);
