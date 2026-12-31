@@ -1,41 +1,12 @@
-/**
- * The README's parts on the weather: who bets on a number that is corrected, and the markets on New
- * York's next days with what the days before paid.
- */
+/** The markets on New York's next days, with what the days before paid (docs/DEPLOYMENTS.md). */
 import { type Deployment, type MarketRecord, isVersion, settledOutcome } from "@first-print/chain";
 import { SERIES } from "@first-print/core";
-import {
-  formatPeriod,
-  formatValue,
-  link,
-  millions,
-  billions,
-  percent,
-  table,
-  thousands,
-  unixUtc,
-  writeTx,
-} from "./format";
+import { formatPeriod, formatValue, table, unixUtc, writeTx } from "./format";
 import type { Inputs } from "./inputs";
 
-const SITE = "https://bilgin-kocak.github.io/first-print/#weather";
-const STORY = "docs/EVIDENCE.md#bets-on-the-weather";
 const NEW_YORK = SERIES.NYC_HIGH_TEMP_F.id;
-/** The README lists this many days, the newest first. docs/DEPLOYMENTS.md has all of them. */
+/** The table has this many days, the newest first. The ones after it have all of them. */
 const DAYS = 7;
-
-/** The people who meet the problem every day, in numbers, and one day that shows it. */
-export function bettorsBlock(i: Inputs): string {
-  const { kalshi, polymarket: p, highs: h, corrected } = i.weather;
-  const day = corrected.find((d) => d.city === "Houston" && d.period === 20260704);
-  if (!day?.kalshi) throw new Error("Houston's Fourth of July isn't in the evidence");
-  const count = (n: number) => thousands(String(n));
-  return [
-    `**People who bet on the weather meet this every day.** From ${p.from} to ${p.to}, **$${millions(p.volume_usd)}** was traded on Polymarket on ${count(p.events)} questions about one day's temperature, and Polymarket pays out on chain. On Kalshi, weather markets have traded ${billions(kalshi.contracts)} contracts. The number they pay on isn't final when it comes out. In ${h.cities.length} US cities, the high in the next morning's report differed from the evening's on **${count(h.changed_by_morning)} of ${count(h.days)} days**, or ${percent(h.changed_by_morning, h.days)}.`,
-    `The record can change later still. For ${formatPeriod(day.period)}, Houston's report said ${day.morning}°F, and Kalshi paid “${day.kalshi.paid}”, as its rules say. The record now says ${day.record}°F ([the reports, and every such day](${STORY})).`,
-    `On First Print the version is part of the bet. Until ${i.season.last}, two markets open every day on New York's next high, one on the evening's report and one on the next morning's: **[bet on tomorrow's](${SITE})**. The weather service posts no hash of its reports, so these figures are attested-only.`,
-  ].join("\n\n");
-}
 
 /** A report's figure and what the market on it paid. */
 function told(d: Deployment, period: number, label: string, m: MarketRecord | undefined): string {
@@ -74,6 +45,6 @@ export function daysBlock(i: Inputs): string {
       ["New York's day", "Question", "Betting closes", "Evening report", "Morning report"],
       rows,
     ),
-    `An hourly job records the reports, settles the days that are over and opens the next ones until ${i.season.last}. A day without a readable report refunds everyone. ${link("Every day so far", "docs/DEPLOYMENTS.md#new-yorks-daily-high-attested-only")}.`,
+    `An hourly job records the reports, settles the days that are over and opens the next ones until ${i.season.last}. A day without a readable report refunds everyone.`,
   ].join("\n\n");
 }

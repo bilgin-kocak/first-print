@@ -2,6 +2,7 @@
 
 Every contract, version, market and document on record, with a link to each transaction. `pnpm readme` writes the tables from `deployments/*.json`, which only scripts write, from transactions they submitted.
 
+- [What the live oracle can be asked](#what-the-live-oracle-can-be-asked): every series, with its periods and versions
 - [Live deployment](#live-deployment-testnet): the oracle and the markets the [web explorer](https://bilgin-kocak.github.io/first-print/) uses
 - [New York's daily high](#new-yorks-daily-high-attested-only): two markets a day on the same contracts
 - [Last `pnpm demo` run](#last-pnpm-demo-run-testnet): the whole story from a fresh deployment, step by step
@@ -9,12 +10,31 @@ Every contract, version, market and document on record, with a link to each tran
 - [June 2025 payrolls](#june-2025-payrolls-attested-only)
 - [Costs](#costs)
 
+## What the live oracle can be asked
+
+How to ask is in the [README](../README.md#use-it-in-your-contract).
+
+<!-- BEGIN generated:series -->
+
+| Series | What it is, and how to read a value | Period | Estimates, in order | On record | Behind each figure |
+|---|---|---|---|---|---|
+| `US_REAL_GDP_SAAR` | US real GDP, percent change at a seasonally adjusted annual rate (BEA). `34` is 3.4% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
+| `US_PCE_PRICES_SAAR` | US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA). `21` is 2.1% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
+| `US_PAYEMS_CHG` | US total nonfarm payroll change, thousands (BLS). `-6` is -6K | `202611` is Nov 2026 | `FIRST`, `REV1`, `REV2`, `BENCH` | Jun 2025, Nov 2026 | BLS figures from the St. Louis Fed's archive. **Attested-only** |
+| `NHC_LANDFALL_MB` | Central pressure of a hurricane at landfall, millibars (US National Hurricane Center). `892` is 892 mb | `2025113` is AL132025, Hurricane Melissa | `UPDATE`, `REPORT` | Hurricane Patricia, Hurricane Melissa | The hurricane center's bulletin and final report. **Attested-only** |
+| `HOU_HIGH_TEMP_F` | Highest temperature of the day at Hobby Airport, Houston, °F (US National Weather Service). `98` is 98°F | `20260704` is Jul 4, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Jul 4, 2026 | The weather service's reports. **Attested-only** |
+| `NYC_HIGH_TEMP_F` | Highest temperature of the day in Central Park, New York, °F (US National Weather Service). `44` is 44°F | `20261230` is Dec 30, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Dec 21, 2026 to Dec 30, 2026 | The weather service's reports. **Attested-only** |
+
+That is **54 versions**. Any other period answers `Pending`.
+
+<!-- END generated:series -->
+
 ## Live deployment (testnet)
 
-The live deployment has its own oracle with a 1 h challenge window. Its estimates went through the real pipeline. Its first market asks *"Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?"* (`Label(THIRD)`). It opened on Dec 21, 2026, and betting closed on Dec 23 at 13:29 UTC, one minute before BEA's release. The third estimate is proposed only once Commerce has posted its hash. The watcher settles the market as soon as that estimate is final, or on Dec 28 at 12:00 UTC without it: then every stake is refunded. The watcher's timestamped log is in [LIVE_CAPTURE.md](LIVE_CAPTURE.md).
+The live deployment has its own oracle with a 1 h challenge window. Its estimates went through the real pipeline. Its first market asked *"Will BEA's third estimate of Q3 2026 real GDP growth be ≥ 4.3%?"* (`Label(THIRD)`). It opened on Dec 21, 2026, and betting closed on Dec 23 at 13:29 UTC, one minute before BEA's release. The third estimate would have been proposed only with Commerce's hash of it, and none had been posted by the market's deadline, Dec 28 at 12:00 UTC. So the market refunded every stake. The watcher's timestamped log is in [LIVE_CAPTURE.md](LIVE_CAPTURE.md).
 
-Four more markets opened on Dec 24, 2026, before the figures they ask about were out. Until betting closes, [anyone can bet on them](https://bilgin-kocak.github.io/first-print/#next) from a browser, without a wallet:
-- Each question has two markets. One pays on the first print, the other on the next estimate, a month later. Kalshi [takes real money](../fixtures/markets/kalshi-open-questions.json) on the same two questions, on the first version only.
+Four more markets opened on Dec 24, 2026, before the figures they ask about were out. Until betting closes, [anyone can bet on them](https://bilgin-kocak.github.io/first-print/#bets) from a browser, without a wallet:
+- Each question has two markets. One pays on the first print, the other on the next estimate, a month later. Kalshi [takes real money](../fixtures/markets/kalshi-open-questions.json) on the same two questions, and pays on the first version.
 - An hourly job records the figures and settles the markets ([`due.yml`](../.github/workflows/due.yml)), but anyone can call `settle`.
 - The jobs figures are attested-only. From January, BEA publishes its GDP release only as a web page, and what Commerce will hash isn't known: without a hash that matches BEA's file, the two GDP markets refund everyone.
 
@@ -110,9 +130,27 @@ Cover on answers that a later figure can change:
 
 ## New York's daily high (attested-only)
 
-Every day two markets open on New York's high two days ahead, on the live oracle and market. One pays on the weather service's evening report, the other on the next morning's. The question is the forecast of the time, so both answers are open. [Anyone can bet](https://bilgin-kocak.github.io/first-print/#weather) until the day begins in New York. [`weather.yml`](../.github/workflows/weather.yml) runs hourly while reports come out, from 20:20 to 11:20 UTC: it records them, settles the markets and opens the next day. If a report is missing or can't be read, both markets of that day refund everyone three days later.
+Every day two markets open on New York's high two days ahead, on the live oracle and market. One pays on the weather service's evening report, the other on the next morning's. The question is the forecast of the time, so both answers are open. [Anyone can bet](https://bilgin-kocak.github.io/first-print/#bets) until the day begins in New York. [`weather.yml`](../.github/workflows/weather.yml) runs hourly while reports come out, from 20:20 to 11:20 UTC. If a report is missing or can't be read, both markets of that day refund everyone three days later.
 
 The weather service posts no hash of its reports. The oracle stores the hash of each text, and Iowa State University's archive keeps the texts, so anyone can compare them. Houston's July 4, 2026 is here too, with the high that was corrected.
+
+<!-- BEGIN generated:days -->
+
+| New York's day | Question | Betting closes | Evening report | Morning report |
+|---|---|---|---|---|
+| Jan 2, 2027 | Warmer than 42°F? | 2027-01-02 05:00 UTC | not recorded yet | not recorded yet |
+| Jan 1, 2027 | Warmer than 44°F? | 2027-01-01 05:00 UTC | not recorded yet | not recorded yet |
+| Dec 31, 2026 | Warmer than 44°F? | 2026-12-31 05:00 UTC | not recorded yet | not recorded yet |
+| Dec 30, 2026 | Warmer than 45°F? | 2026-12-30 05:00 UTC | [44°F](https://stellar.expert/explorer/testnet/tx/510c456a35c1f457c77f161c3bc28d10a38f875df73e0214e4407115c67e1665), **NO** in [`34f655eca6…`](https://stellar.expert/explorer/testnet/tx/34f655eca681c2ed2e435b486fa802211c2530270ebd05bb0dcddc25b5bc2622) | [44°F](https://stellar.expert/explorer/testnet/tx/cc8cd4c82ed5390c73fac43bc34b75fc5690c9bf56c382757a56fdbf73ade57e) |
+| Dec 29, 2026 | Warmer than 46°F? | 2026-12-29 05:00 UTC | [45°F](https://stellar.expert/explorer/testnet/tx/58a63c03f20698a3fde61e5d1fa8d2a5ef8f2b53a697dbb1b65db2dfdc0a794c), **NO** in [`8efe4b1a83…`](https://stellar.expert/explorer/testnet/tx/8efe4b1a83d183484e83527d3dae0082b72a0a32de41fb249293f2c6e198d717) | [45°F](https://stellar.expert/explorer/testnet/tx/474bb9a3c8f44a9509bec8378c261ac7c2ba339811055b653a3120aef6e52d63), **NO** in [`f8bad0cf05…`](https://stellar.expert/explorer/testnet/tx/f8bad0cf05162815d7ee7934f845d6c4e8a0187e4325f188e9380532a23b5d5b) |
+| Dec 28, 2026 | Warmer than 49°F? | 2026-12-28 05:00 UTC | [46°F](https://stellar.expert/explorer/testnet/tx/d0123fb1f4dd31bc5234a2da4352eca4c5f7960e4fb0bf58b6dd0b1182fb665f), **NO** in [`f0fef9be72…`](https://stellar.expert/explorer/testnet/tx/f0fef9be72345fb7b15b681b962503576766becedefc5be890aa4a63ca0b2bd4) | [46°F](https://stellar.expert/explorer/testnet/tx/daeff009c1f2fe4c7fb82b19e2bb156e5fc729776a177a4b86696930197e497e), **NO** in [`b10a8a6ebc…`](https://stellar.expert/explorer/testnet/tx/b10a8a6ebc42534d01005d6ddd403013e7b031698f0d1876f38290513d28c1a9) |
+| Dec 27, 2026 | no market | — | [47°F](https://stellar.expert/explorer/testnet/tx/0d9ec3d5bfba1800387fc5aac7f690a1ea977acdf90abc34ad45018cd71b5e5b) | [47°F](https://stellar.expert/explorer/testnet/tx/19eec190f688f82ee3a7e9b0c5a0b408a68ae1847d850180835585db8fb18ef2) |
+
+An hourly job records the reports, settles the days that are over and opens the next ones until 2027-01-31. A day without a readable report refunds everyone.
+
+<!-- END generated:days -->
+
+Every market and version, with its transactions:
 
 <!-- BEGIN generated:weather -->
 

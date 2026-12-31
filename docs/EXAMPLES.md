@@ -206,7 +206,20 @@ fn revision(env: &Env, t: &Terms) -> Result<i128, Error> {
 
 ## A market built for token prices
 
-Stellar has a draft standard for price oracles, [SEP-40](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0040.md), and Reflector's price feeds answer it. It asks for an asset and a time, and has no word for which version of a figure you mean. So [`contracts/feed`](../contracts/feed/src/lib.rs) puts the version in the asset's name: `20263_FIRST_PRINT` or `20263_SECOND`. Point a contract that reads Reflector at it, and that contract settles on a named GDP estimate with nothing changed in its code.
+Stellar has a draft standard for price oracles, [SEP-40](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0040.md), and Reflector's price feeds answer it. It asks for an asset and a time, and has no word for which version of a figure you mean. So [`contracts/feed`](../contracts/feed/src/lib.rs) puts the version in the asset's name: `20263_FIRST_PRINT` or `20263_SECOND`. Point a contract that reads Reflector at it, and that contract settles on a named GDP estimate with nothing changed in its code. This asks the live feed from a terminal:
+
+<!-- BEGIN generated:ask-feed -->
+
+```bash
+stellar contract invoke --network testnet --send=no \
+  --id CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ \
+  --source-account GBBLB7QPLJVIL6XH2JS4VNQWRDJERJ264WPM6JRWAM6JWJJVUHHCJ4MK \
+  -- lastprice --asset '{"Other":"20263_SECOND"}'
+```
+
+The `price` it answers is `430000000000000`: 4.3%, in 14 decimals.
+
+<!-- END generated:ask-feed -->
 
 To test that on code we didn't write, `pnpm demo` takes [Stellar Hedge](https://rajatwasan.github.io/predict-stellar/), another author's yes/no market on token prices. It deploys the contracts that author published on testnet, gives them the feed as their only price source, and asks one question twice:
 

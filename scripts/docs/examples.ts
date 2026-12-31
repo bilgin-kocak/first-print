@@ -4,6 +4,7 @@
  */
 import type { CoverRecord, Deployment } from "@first-print/chain";
 import { EXPLORER } from "@first-print/core";
+import { askFeedBlock } from "./asking";
 import {
   DEMO_PATH,
   bps,
@@ -247,5 +248,6 @@ export const exampleBlocks = (i: Inputs): Record<string, string> => ({
   "swap-code": snippet(i.examples.swap, "examples/swap/src/lib.rs"),
   cover: coverBlock(i),
   "cover-code": snippet(i.examples.cover, "examples/cover/src/lib.rs"),
+  "ask-feed": askFeedBlock(i),
   hedge: hedgeBlock(i),
 });

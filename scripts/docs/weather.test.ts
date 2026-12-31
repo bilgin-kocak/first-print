@@ -1,11 +1,11 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { MarketRecord, VintageRecord } from "@first-print/chain";
-import { seriesBlock } from "../readme-blocks";
+import { seriesBlock } from "./asking";
 import { weatherBlock as deployed } from "./deployments";
 import { weatherBlock } from "./evidence";
 import { readInputs } from "./inputs";
-import { bettorsBlock, daysBlock } from "./weather";
+import { daysBlock } from "./weather";
 
 const inputs = readInputs(resolve(__dirname, "../.."));
 const { weather } = inputs;
@@ -69,26 +69,7 @@ const days = {
 const cells = (row: string) => row.slice(2, -2).split(" | ");
 const tx = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 
-describe("the README on the weather", () => {
-  it("says who meets the problem every day, how often, and what one day paid", () => {
-    const block = bettorsBlock(inputs);
-    const { highs, polymarket } = weather;
-    const n = (x: number) => x.toLocaleString("en-US");
-    expect(block).toContain(
-      `was traded on Polymarket on ${n(polymarket.events)} questions about one day's temperature`,
-    );
-    expect(block).toContain(
-      `the high in the next morning's report differed from the evening's on **${n(highs.changed_by_morning)} of ${n(highs.days)} days**`,
-    );
-    expect(block).toContain(
-      "For Jul 4, 2026, Houston's report said 99°F, and Kalshi paid “99° to 100°”, as its rules say. The record now says 95°F",
-    );
-    expect(block).toContain("so these figures are attested-only");
-    expect(() => bettorsBlock({ ...inputs, weather: { ...weather, corrected: [] } })).toThrow(
-      /isn't in the evidence/,
-    );
-  });
-
+describe("docs/DEPLOYMENTS.md on New York's days", () => {
   it("lists New York's days, the newest first, with each report and what the market on it paid", () => {
     const rows = rowsOf(daysBlock({ ...inputs, days })).map(cells);
     expect(rows).toEqual([
@@ -113,7 +94,6 @@ describe("the README on the weather", () => {
 
   it("says how long new markets open", () => {
     const ended = { ...inputs, days, season: { first: "2026-12-21", last: "2027-02-28" } };
-    expect(bettorsBlock(ended)).toContain("Until 2027-02-28, two markets open every day");
     expect(daysBlock(ended)).toContain("opens the next ones until 2027-02-28.");
   });
 
@@ -158,7 +138,7 @@ describe("the README on the weather", () => {
   });
 });
 
-describe("docs/DEPLOYMENTS.md on the weather", () => {
+describe("docs/DEPLOYMENTS.md on the weather markets", () => {
   it("has every market and every version, and says when there are none", () => {
     const block = deployed({ ...inputs, days });
     for (const m of days.markets) expect(block).toContain(`| ${m.id} | ${m.question} |`);
