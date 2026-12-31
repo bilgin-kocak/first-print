@@ -17,6 +17,7 @@ import {
   LOST_WAIT_MS,
   after,
   newSteps,
+  numbered,
   track,
   unlessDone,
   type Steps,
@@ -30,11 +31,6 @@ export const STAKE = 1_000_000_000n;
  * enough unless the network is slow to answer. Then the run opens another market with twice as long.
  */
 const BETTING_SECONDS = 35;
-/**
- * Two visitors who create at the same moment simulate the same market number, and only one of them
- * gets it.
- */
-const CREATE_TRIES = 5;
 /** After this the contract voids a market whose rule still has no final answer. */
 const RESOLVE_SECONDS = 15;
 /** Give up on settling this long after the deadline. */
@@ -156,35 +152,28 @@ export async function runMarket(
       set({ you: you.publicKey(), other: other.publicKey() });
     });
 
-    const create = async (seconds: number) => {
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const closes = (await chain.ledgerTime()) + seconds;
-          const closesAtMs = Date.now() + seconds * 1000;
-          const created = await chain.create(you, {
-            oracle: chain.oracle,
-            token: chain.token,
-            series: ask.figure.series.id,
-            period: ask.period,
-            policy: ask.policy,
-            cmp: { tag: ask.cmp, values: undefined },
-            threshold: ask.threshold,
-            scale: ask.figure.series.scale,
-            betting_closes_at: BigInt(closes),
-            resolve_by: BigInt(closes + RESOLVE_SECONDS),
-            question: t.now().question,
-          });
-          landed("create", `market #${created.id}`, created.tx);
-          set({ marketId: created.id, closesAtMs });
-          return { id: created.id, resolveBy: closes + RESOLVE_SECONDS };
-        } catch (e) {
-          // If only the answer got lost, there may be a market already. It stays empty.
-          const beaten = e instanceof TransactionFailedError && e.status === "FAILED";
-          if (!(beaten || unclear(e)) || attempt >= CREATE_TRIES) throw e;
-          if (beaten) landed("create", `try ${attempt} failed`, e.hash, true);
-          await chain.sleep(1_000 + Math.random() * 6_000);
-        }
-      }
+    const create = (seconds: number) => {
+      const beaten = (tx: string, n: number) => landed("create", `try ${n} failed`, tx, true);
+      return numbered(chain, beaten, async () => {
+        const closes = (await chain.ledgerTime()) + seconds;
+        const closesAtMs = Date.now() + seconds * 1000;
+        const created = await chain.create(you, {
+          oracle: chain.oracle,
+          token: chain.token,
+          series: ask.figure.series.id,
+          period: ask.period,
+          policy: ask.policy,
+          cmp: { tag: ask.cmp, values: undefined },
+          threshold: ask.threshold,
+          scale: ask.figure.series.scale,
+          betting_closes_at: BigInt(closes),
+          resolve_by: BigInt(closes + RESOLVE_SECONDS),
+          question: t.now().question,
+        });
+        landed("create", `market #${created.id}`, created.tx);
+        set({ marketId: created.id, closesAtMs });
+        return { id: created.id, resolveBy: closes + RESOLVE_SECONDS };
+      });
     };
 
     const otherSide = ask.side === "Yes" ? "No" : "Yes";

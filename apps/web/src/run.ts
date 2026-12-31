@@ -2,7 +2,7 @@
  * What every run on testnet has in common, whatever it plays: the steps that its card shows, and
  * calls that get through a slow or silent network without being made twice.
  */
-import { ContractCallError } from "@first-print/chain/tx";
+import { ContractCallError, TransactionFailedError } from "@first-print/chain/tx";
 import { trouble, unclear } from "./trouble";
 
 export interface Step<Id extends string = string> {
@@ -28,6 +28,8 @@ export const BEHIND_TRIES = 6;
 export const LOST_TRIES = 4;
 /** By then a call that did get through shows on the ledger. */
 export const LOST_WAIT_MS = 6_000;
+/** How often to try for a number that others can get first. */
+const NUMBER_TRIES = 5;
 
 export const newSteps = <Id extends string>(ids: readonly Id[]): Step<Id>[] =>
   ids.map((id) => ({ id, state: "todo", txs: [] }));
@@ -108,6 +110,28 @@ export async function unlessDone<T>(
       }
       if (i === LOST_TRIES) throw e;
       await chain.sleep(LOST_WAIT_MS);
+    }
+  }
+}
+
+/**
+ * Opens something that its contract numbers. Two visitors at the same moment get the same number
+ * simulated and only one keeps it, so the other tries again and `beaten` hears of it. If just the
+ * answer got lost, there may be one already. Nobody uses it.
+ */
+export async function numbered<T>(
+  chain: Sleeper,
+  beaten: (hash: string, attempt: number) => void,
+  open: () => Promise<T>,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await open();
+    } catch (e) {
+      const taken = e instanceof TransactionFailedError && e.status === "FAILED";
+      if (!(taken || unclear(e)) || attempt === NUMBER_TRIES) throw e;
+      if (taken) beaten(e.hash, attempt);
+      await chain.sleep(1_000 + Math.random() * 6_000);
     }
   }
 }

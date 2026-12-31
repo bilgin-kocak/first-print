@@ -4,21 +4,18 @@
  * no real money, as in open-market.ts.
  */
 import type { Outcome } from "@first-print/bindings/cover";
-import { TransactionFailedError } from "@first-print/chain/tx";
 import { coverPrice } from "@first-print/core";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { CoverChain } from "./cover-chain";
 import type { Coverable, CoverQuestion } from "./covered";
-import { BEHIND_TRIES, after, newSteps, track, unlessDone, type Steps } from "./run";
-import { NotFinal, unclear } from "./trouble";
+import { BEHIND_TRIES, after, newSteps, numbered, track, unlessDone, type Steps } from "./run";
+import { NotFinal } from "./trouble";
 
 const XLM = 10_000_000n;
 /** What a run covers, in stroops. */
 export const COVER = 100n * XLM;
 /** Everything is sold at once, so the offer settles long before this. */
 const OPEN_SECONDS = 600;
-/** Two visitors at the same moment get the same number simulated, and only one keeps it. */
-const OPEN_TRIES = 5;
 
 export interface CoverAsk {
   report: Coverable;
@@ -78,37 +75,30 @@ export async function runCover(
     });
 
     const id = await t.step("open", async () => {
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const until = BigInt((await chain.ledgerTime()) + OPEN_SECONDS);
-          const label = (name: string) => ({ tag: "Label" as const, values: [name] as const });
-          const opened = await chain.open(writer, {
-            oracle: chain.oracle,
-            token: chain.token,
-            series: figure.series.id,
-            period,
-            cmp: { tag: "Gt", values: undefined },
-            threshold: BigInt(ask.question.above),
-            scale: figure.series.scale,
-            paid_on: label(first.label),
-            later: later.map((v) => label(v.label)),
-            writer: writer.publicKey(),
-            limit: COVER,
-            price_bps: priceBps(ask.question),
-            sales_close_at: until,
-            fallback_at: until,
-          });
-          t.landed("open", `offer #${opened.id}`, opened.tx);
-          t.set({ id: opened.id });
-          return opened.id;
-        } catch (e) {
-          // If only the answer got lost, there may be an offer already. Nobody buys from it.
-          const beaten = e instanceof TransactionFailedError && e.status === "FAILED";
-          if (!(beaten || unclear(e)) || attempt >= OPEN_TRIES) throw e;
-          if (beaten) t.landed("open", `try ${attempt} failed`, e.hash, true);
-          await chain.sleep(1_000 + Math.random() * 6_000);
-        }
-      }
+      const beaten = (tx: string, n: number) => t.landed("open", `try ${n} failed`, tx, true);
+      const opened = await numbered(chain, beaten, async () => {
+        const until = BigInt((await chain.ledgerTime()) + OPEN_SECONDS);
+        const label = (name: string) => ({ tag: "Label" as const, values: [name] as const });
+        return chain.open(writer, {
+          oracle: chain.oracle,
+          token: chain.token,
+          series: figure.series.id,
+          period,
+          cmp: { tag: "Gt", values: undefined },
+          threshold: BigInt(ask.question.above),
+          scale: figure.series.scale,
+          paid_on: label(first.label),
+          later: later.map((v) => label(v.label)),
+          writer: writer.publicKey(),
+          limit: COVER,
+          price_bps: priceBps(ask.question),
+          sales_close_at: until,
+          fallback_at: until,
+        });
+      });
+      t.landed("open", `offer #${opened.id}`, opened.tx);
+      t.set({ id: opened.id });
+      return opened.id;
     });
 
     await t.step("buy", async () => {
