@@ -298,6 +298,7 @@ describe("TryIt", () => {
     });
     render(<TryIt deployment={live} />);
     fireEvent.click(figure("Hurricanes"));
+    fireEvent.click(period("Patricia, 2015"));
     expect(screen.getByTestId("question").textContent).toBe(
       "Was Hurricane Patricia’s pressure at landfall above 920 mb?",
     );

@@ -10,12 +10,64 @@
     "bettor-no": "GBU4KFUEVK3ESIFSEUHZURAEMWCN5GIDI5LCMSXQDYU2HODHVNCG53IJ",
     "challenger": "GAYSGZJS7GOAFKKD2IIRGHOSP5PCX6M36OAXVYX5A5LKY4PPGATX343E",
     "issuer": "GACS526PACNEDFUXPEMGR72F4PZLM56L243YQ3CESWTTUVCFZX2CIXZ7",
-    "holder": "GBHGTAICIJ22ZPOCBQA7WCBYW4FUO7VMPPMTZYUS6TQ2RBXQHFJBEHQD"
+    "holder": "GBHGTAICIJ22ZPOCBQA7WCBYW4FUO7VMPPMTZYUS6TQ2RBXQHFJBEHQD",
+    "fund": "GDKQ6VDHXYAVSQVMEFPB563O7GFL3HLW2BN2MFBIXXGRXVNSU2EXKIQR",
+    "family-1": "GBAVWJUPPPHV3CICSQAIZEXSHYJVVCKHKLWQGQQ77UCT4QKMNVTWOAOF",
+    "family-2": "GCSJ7KSHQZB44PM33BK7VIO5XD5LRQNRTCBBH54772TZG7FRMLGOR5VO",
+    "family-3": "GBCYWUMTQTAZFWR2HU2R5SCCEUDJZOYZ6UJS65DXJOOBK5QW53JU7AXT"
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-  "created_at": "2026-12-27T11:25:20.616Z",
-  "updated_at": "2026-12-27T11:31:59.426Z",
+  "created_at": "2026-12-31T05:43:10.156Z",
+  "updated_at": "2026-12-31T05:50:46.339Z",
   "vintages": [
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "label": "UPDATE",
+      "attempt": 0,
+      "value": "920",
+      "released_at": 1445642700,
+      "doc_sha256": "3ac806ed7ab8a2cda4fa521de295eb7f4e5b29cacf43ec660b3fceb90e4f4eee",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt",
+      "propose_tx": "a3c8a50f70b9c3bef2339df5850b49a0d46f3805bb5ec20504a5826904914f17"
+    },
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "label": "UPDATE",
+      "attempt": 0,
+      "value": "892",
+      "released_at": 1761670800,
+      "doc_sha256": "8c1f1c5c3939a16390e2de289c59b40eeab5c000297b4f7086f43dcedd018052",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT3/2025/TCUAT3.202510281701.txt",
+      "propose_tx": "0fa7769bcdae4887d75b5df514af71f6f0e720f722bdfbc51228c8c883fc8569"
+    },
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "label": "REPORT",
+      "attempt": 0,
+      "value": "932",
+      "released_at": 1454630399,
+      "doc_sha256": "0c59b72c5af445946d6a60a32ffed776f31e0792827f76480fe241215a20523b",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
+      "propose_tx": "3c0be8ece137e788f80bc5cf444841ee201e36212d03c5fb33eb2dc8b40a00d4"
+    },
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "label": "REPORT",
+      "attempt": 0,
+      "value": "897",
+      "released_at": 1779235199,
+      "doc_sha256": "4712ebd68efa53f92ab7f85ea8dbce280f52e55b5bf4558021a0ac45c3dc8a99",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/AL132025_Melissa.pdf",
+      "propose_tx": "319a528d4387126be99d456428abc50f4c06f68e70c8ad40c9f5e9b439961507"
+    },
     {
       "series": "US_REAL_GDP_SAAR",
       "period": 20262,
@@ -27,8 +79,8 @@
       "tier": "GovAnchored",
       "commerce_tx": "4ba11e4b3e24600f38e5f295686fd3b4b53ea864093379b53816afdb2591bb25",
       "source_url": "https://www.bea.gov/sites/default/files/2026-07/gdp2q26-adv.pdf",
-      "propose_tx": "2567c58976287cbb6a32f36be0a135c9690c0740fc27bcad631d713ace674713",
-      "voided_tx": "82a862107e709de51ec9991ac05c1eda85a792c6deb843d286b1e538ffaf14da"
+      "propose_tx": "b4726bd223ec40a48a7066b88c91762f38ca066e5be98a113b369679c3513730",
+      "voided_tx": "1d4e0e575657bc970fcd7aae5f1b3cf301207f633805f246af67c057510ec37c"
     },
     {
       "series": "US_REAL_GDP_SAAR",
@@ -41,7 +93,7 @@
       "tier": "GovAnchored",
       "commerce_tx": "43eb3ff0c30c09630cb2a9eae95c25bfb56ed52eb32d43ba8842404a7da354a3",
       "source_url": "https://www.bea.gov/sites/default/files/2026-10/gdp3q26-adv.pdf",
-      "propose_tx": "9bc438123c291b1d5fdb23c0c001fc3901e210f954d0fead79a989c851b80e48"
+      "propose_tx": "55ec768c30a614261f52dd5628eaca08dbea3f9a83f646aa28d8d40050a2df96"
     },
     {
       "series": "US_REAL_GDP_SAAR",
@@ -54,7 +106,7 @@
       "tier": "GovAnchored",
       "commerce_tx": "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3",
       "source_url": "https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf",
-      "propose_tx": "eb2c35dd729d43144a24926c484814ceb7fdde58bc3c42ea07cec59da16b8c84"
+      "propose_tx": "320e29a270f5445c8d055d6c9fde6fc0386c2973912dd37b5d368460ce128f8a"
     },
     {
       "series": "US_REAL_GDP_SAAR",
@@ -67,7 +119,7 @@
       "tier": "GovAnchored",
       "commerce_tx": "c0b1b66543849a910af252e34c78dfcb526b2bc6a6b009c935918aa5371ccde2",
       "source_url": "https://www.bea.gov/sites/default/files/2026-04/gdp1q26-adv.pdf",
-      "propose_tx": "5e13be46e1decb9891e7317989298790252b280debf2955f745bb6c8b9edbe59"
+      "propose_tx": "858e3d48f283de30c4e1e205c7ce4ebc895c13d6cf4c5518f90f9f2a91cc3ffd"
     },
     {
       "series": "US_REAL_GDP_SAAR",
@@ -80,7 +132,7 @@
       "tier": "GovAnchored",
       "commerce_tx": "6054157dfb749385c3ef13cfbe844ab90eef0941681934b71b657f241b7fd86d",
       "source_url": "https://www.bea.gov/sites/default/files/2026-05/gdp1q26-2nd.pdf",
-      "propose_tx": "09f575fe4feced6db550812f93733309457fe01fee1d64ae396fb3fa90a05b5b"
+      "propose_tx": "5a03177fd6cb8217b19a636b0f35796c6974b3bee09dfd365e81569e4be09918"
     },
     {
       "series": "US_REAL_GDP_SAAR",
@@ -93,7 +145,7 @@
       "tier": "GovAnchored",
       "commerce_tx": "d3a00003c86ad4d665c6329458af832d2c028081c1b3dbd9ab43fdf79e567b76",
       "source_url": "https://www.bea.gov/sites/default/files/2026-06/gdp1q26-3rd.pdf",
-      "propose_tx": "c5265f26930358fc4f9818511eb6cab397201b48e1245323087660dcdc1283f4"
+      "propose_tx": "fb8c0fb1b468f5178bc5a263a268aa8debc5a09042f0f5681c3a305bcb1750f6"
     },
     {
       "series": "US_GDP_2025Q3",
@@ -106,7 +158,7 @@
       "tier": "GovAnchored",
       "commerce_tx": "fab624397944aae476db256b60cd39ea46b244e60d43d70907f5b3a59b47d4a2",
       "source_url": "https://www.bea.gov/sites/default/files/2025-12/gdp3q25-ini.pdf",
-      "propose_tx": "cde0f2f9ab5e38ebd99cff65b47fe29753aa467d2489b1f22d6d4b2089939aee"
+      "propose_tx": "cec403fb4740674227e293376166cde6b7310e75b52cfee82e62196204055e88"
     },
     {
       "series": "US_PAYEMS_CHG",
@@ -118,7 +170,7 @@
       "doc_sha256": "4e01e9dbf0b1e3d5ec835f20b28791a437063177b3d24bb1ce70b390a5593e53",
       "tier": "AttestedOnly",
       "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-07-03&cosd=2025-05-01",
-      "propose_tx": "b472247b6cdb92f6cf05c2a9bee2f44e609959ad0197b528dabd6b9f0fdb3c0d"
+      "propose_tx": "d2572a6aaa43e119082bf1848f521fa46952721cb62e0d05b1925138eb90480c"
     },
     {
       "series": "US_PAYEMS_CHG",
@@ -130,7 +182,7 @@
       "doc_sha256": "a894c6edfb5c944e11da7fe9813393eff23128203173b5ea0c5cae388a5cf0db",
       "tier": "AttestedOnly",
       "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-08-01&cosd=2025-05-01",
-      "propose_tx": "00f56413b17aed5ea1314b9b3ba8ed40d6f27883ed20c93b8564810cbcf94e95"
+      "propose_tx": "6d251cd4192e0ce65b0ea0fd843adf0d1ac103ca92b1ee36dc485b9481dc72e3"
     },
     {
       "series": "US_PAYEMS_CHG",
@@ -142,7 +194,7 @@
       "doc_sha256": "a9924bdc1ca47d12cc033ffa752bb12f6b1f21c2550c528f554b64a11c838863",
       "tier": "AttestedOnly",
       "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2025-09-05&cosd=2025-05-01",
-      "propose_tx": "cb78a58b675a4420c8868bb292ed603da0a33d653caca12e18ccba77dd5bbf6a"
+      "propose_tx": "ca569883c0829f96f4c6f252e383b502717519a44a0085ea02c3cbf08545cb88"
     },
     {
       "series": "US_PAYEMS_CHG",
@@ -154,7 +206,7 @@
       "doc_sha256": "29d5f2ba51fc8bc342b1afc14c5881c9232ed08218d5d971246b1711280e4eb7",
       "tier": "AttestedOnly",
       "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-02-11&cosd=2025-05-01",
-      "propose_tx": "b1c1edc795d8ca353dee506ac3255362b4c926cdc6d90d465d1933dd7be40401"
+      "propose_tx": "70efcb58210628615c863c157e364f2066e8ce5f1de6e46177a016931a2ff7b9"
     }
   ],
   "markets": [
@@ -167,34 +219,34 @@
       "policy": "FirstPrint",
       "cmp": "Gt",
       "threshold": "40",
-      "betting_closes_at": 1798370886,
-      "resolve_by": 1798374366,
-      "create_tx": "7bf3467d954638dac0a750d2c51829a1e09b02d3e0d287ea2b53b0ce66d1f149",
+      "betting_closes_at": 1798695982,
+      "resolve_by": 1798699462,
+      "create_tx": "c9d3e89f73c15672b0ea0048aef877cd750c27bb4684c908910cd9b64708fd6d",
       "bets": [
         {
           "role": "bettor-yes",
           "side": "Yes",
           "amount": "500000000",
-          "tx": "17d3e9535e6f49c4c98514baf161192a31d7026c5c119f0cb559f3b1fb300559"
+          "tx": "2e8bf2209d4ce43628a74871cf3a76e9526e2c3be8671ae5d319de1af7cae5c3"
         },
         {
           "role": "bettor-no",
           "side": "No",
           "amount": "500000000",
-          "tx": "a71a3e2aae78f1d3206cd832742442eba0accfbeb6047f940626dcf96594c99e"
+          "tx": "26f7cf61c131ac648b9348ff78e121db0f2c337463a31c5642553ced22dfa410"
         }
       ],
       "claims": [
         {
           "role": "bettor-no",
           "amount": "1000000000",
-          "tx": "6520ffd75409e63fd86bd4aeda7e2894520743e3d8765596072704dc87b9d3b7"
+          "tx": "bc5c9fdc17d7121990bb2a9451ba37792c60cd60dec023c268dce3ca6697b318"
         }
       ],
       "settle": {
         "state": "{\"tag\":\"Resolved\",\"values\":[{\"tag\":\"No\"}]}",
         "answer": "{\"tag\":\"Answered\",\"values\":[{\"tag\":\"Ready\",\"values\":[\"34\",\"ADV\",\"1793277000\"]}]}",
-        "tx": "7eb8bfd15d959ecd2481df60e0b27eeb14d188a64094e407cb32d1a6d5f5d13a"
+        "tx": "b254bad72b820ec0cca83c4c2d179a69db043bce1d66ae91f80f46995d07399d"
       }
     },
     {
@@ -206,34 +258,34 @@
       "policy": "Label(SECOND)",
       "cmp": "Gt",
       "threshold": "40",
-      "betting_closes_at": 1798370886,
-      "resolve_by": 1798374366,
-      "create_tx": "5f419888a64f172d50dd906290115fa9ce49d79332c49f78c88b5c812442015c",
+      "betting_closes_at": 1798695982,
+      "resolve_by": 1798699462,
+      "create_tx": "60ab43a6d481c07b7a43d0637f27ee1648d99cc79c7b41f909ef8337c07e3c6f",
       "bets": [
         {
           "role": "bettor-yes",
           "side": "Yes",
           "amount": "500000000",
-          "tx": "335f41587c60af902c160acedf25bd859edb48627bdf480ca642d8cb7c72595b"
+          "tx": "36d9fe27c3e2293665597eebaad12578d306b4f2d142ffec6582b176f23984e0"
         },
         {
           "role": "bettor-no",
           "side": "No",
           "amount": "500000000",
-          "tx": "e603ee1fdfd32a42f32e48b584ec2dcebddf7ccc0fece05761869953f2253085"
+          "tx": "b922ec12f4096c194481bc673d627c34c5dbf4f6429e6e097627ce4d64920dd1"
         }
       ],
       "claims": [
         {
           "role": "bettor-yes",
           "amount": "1000000000",
-          "tx": "5e2fbf4ed0afc053aebd7817062f4af520f6f24d532eae72a707d5ba3fb6812a"
+          "tx": "95f26a893b2ed95ab0deeeb8db76993641714506fc54cc804424f10486a8ccbe"
         }
       ],
       "settle": {
         "state": "{\"tag\":\"Resolved\",\"values\":[{\"tag\":\"Yes\"}]}",
         "answer": "{\"tag\":\"Answered\",\"values\":[{\"tag\":\"Ready\",\"values\":[\"43\",\"SECOND\",\"1795613400\"]}]}",
-        "tx": "e4332d41442317db5a3586b60e3ceb6c4133c37e67d15a5d735df347bf44a3e6"
+        "tx": "583d7cd7b39ae9ac857e0e581275481d28670f2578449e62b40e1884af0c9a0c"
       }
     },
     {
@@ -245,39 +297,39 @@
       "policy": "Label(ADV)",
       "cmp": "Gte",
       "threshold": "10",
-      "betting_closes_at": 1798370886,
-      "resolve_by": 1798371006,
-      "create_tx": "171eac1275eb6d7000a1af9c39a79b7059d5ac0bcdc1b97f7388ae3371a30434",
+      "betting_closes_at": 1798695982,
+      "resolve_by": 1798696102,
+      "create_tx": "d6145bba76db72a421770d460cdd841e30a96b8b8b4368361ab9acbfd56297f9",
       "bets": [
         {
           "role": "bettor-yes",
           "side": "Yes",
           "amount": "300000000",
-          "tx": "342bd67b521c5a50824e46342562ae197143c9e5e2caa1751ff9e07758549f46"
+          "tx": "c12051ae59e8062c2aa9d7d51403a44ebcb90c1d2f1dd37f7f88056a09e84bd4"
         },
         {
           "role": "bettor-no",
           "side": "No",
           "amount": "200000000",
-          "tx": "0ced68fbed03d2a42336d7d8b3d3a8ad4e8ed5b0e2049bbb0e18adb2bbfb6140"
+          "tx": "e9021ebc088a3be765113923dda8c996922645629646924ded1cedd8bdc99ad2"
         }
       ],
       "claims": [
         {
           "role": "bettor-yes",
           "amount": "300000000",
-          "tx": "cb0b3cad80fb5fa7cb95295bbe484d97be01463ea98365f644595bcfbb08393d"
+          "tx": "145d84fd047323a37e09683bfe3f37e4f4d9f71e4aa952aa5e5c916b5b33a302"
         },
         {
           "role": "bettor-no",
           "amount": "200000000",
-          "tx": "7875a15ef4f9063cab04c78fb97d5c760d5feace4e24a2df89e2af316ded1835"
+          "tx": "db42170c729ef3e9e6a2e8395aac357a51ed0a0c7e60f368cb14312e1c9888a8"
         }
       ],
       "settle": {
         "state": "{\"tag\":\"Void\"}",
         "answer": "{\"tag\":\"Answered\",\"values\":[{\"tag\":\"Pending\"}]}",
-        "tx": "6d62fab16325e2d6e55e58f48268b2ee6011039e9823be5e208360dd69485b93"
+        "tx": "4e1d7b30b307770d26e9f374b406f5828440c27426ed05f1f6bf9fd647dfe52b"
       }
     },
     {
@@ -289,39 +341,39 @@
       "policy": "Label(ADV)",
       "cmp": "Gt",
       "threshold": "40",
-      "betting_closes_at": 1798370946,
-      "resolve_by": 1798374426,
-      "create_tx": "34aedb423d43858d5ef3290bf60cf0388aed6d1484e4afa976d22c81b8bf8635",
+      "betting_closes_at": 1798696042,
+      "resolve_by": 1798699522,
+      "create_tx": "06deae48a4727cc3d1ae26fcbd5b4c07c2a4467b3d0fddf7880ab346171ddaad",
       "bets": [
         {
           "role": "bettor-yes",
           "side": "Yes",
           "amount": "500000000",
-          "tx": "ed74688b80dba525ff979ba3f53e57503cc911680866a430917a854c0de63768"
+          "tx": "8d53fe2637ce7658e67e274dada9d1cbfb5f84dc8e67881ea1fbc288653a7569"
         },
         {
           "role": "bettor-no",
           "side": "No",
           "amount": "500000000",
-          "tx": "e0702198716c14f55e00f6c38e8079f75d67674ec04450c588a32c48bd718554"
+          "tx": "84b6c236f5b3b2417185c76b404c21f02a734affe27514353369d58c34750d69"
         }
       ],
       "claims": [
         {
           "role": "bettor-yes",
           "amount": "500000000",
-          "tx": "beba661d3b48d48a4c4b8067ec6a36b97642da2c1a911f97ec9336f51de6b141"
+          "tx": "3107c917ff36fe18a752ecb95203b3711acfd7bd2fcb9632d7033a1b6d0dacd0"
         },
         {
           "role": "bettor-no",
           "amount": "500000000",
-          "tx": "dde31d0b5d96a2b8f8826753db5701c916f381ac0753544108d2931283d01511"
+          "tx": "301fb06fa0db07ea02dd4abfce4eaee3dcbaeba4e87c64f5a5c60d1f2619ef23"
         }
       ],
       "settle": {
         "state": "{\"tag\":\"Void\"}",
         "answer": "{\"tag\":\"Answered\",\"values\":[{\"tag\":\"Unavailable\"}]}",
-        "tx": "7922fd85dec3db6895e231f701f71d4b584dabc27715953c3aac9dfaa0ab34ea"
+        "tx": "90eaeb07e91625c3a81fee3aeb1df44e27c0d75d59fc3424d48df5c9c031c8e1"
       }
     },
     {
@@ -333,643 +385,720 @@
       "policy": "FirstPrint",
       "cmp": "Gt",
       "threshold": "40",
-      "betting_closes_at": 1798370946,
-      "resolve_by": 1798374426,
-      "create_tx": "c25fe66d0f6b468ff2ab10fc350485d86a50b1014a2bf15b92d801df997e7651",
+      "betting_closes_at": 1798696042,
+      "resolve_by": 1798699522,
+      "create_tx": "6fc7cacc73602d206417d1d82bf784d4d38fd2b8974985a6a989bfdbb757affb",
       "bets": [
         {
           "role": "bettor-yes",
           "side": "Yes",
           "amount": "500000000",
-          "tx": "ed588dfb5b89585b0a30729f303102182b6ca261433fe89c60ad166ff4e887e2"
+          "tx": "1c6503beae5695540a991bd93d14424a50d83b8d34ee0b48e771e81c97bf1d0f"
         },
         {
           "role": "bettor-no",
           "side": "No",
           "amount": "500000000",
-          "tx": "63d9f4cb52bb539003fdcecb75f95e8df00bc8b170f0f61d438d79bcd4ca1cb6"
+          "tx": "fdfed95caba23f8bda8a0ba53f049d1ae36af92126aa078b8605043a844af312"
         }
       ],
       "claims": [
         {
           "role": "bettor-yes",
           "amount": "1000000000",
-          "tx": "edd0ca35c7569a67bc7d2245848e00223d48b5762d6a8d5b03073c60d1a84fe8"
+          "tx": "810803a62907bcd5e782bc3030ca097670a4a032faaf4d9b1b6670609d8a0151"
         }
       ],
       "settle": {
         "state": "{\"tag\":\"Resolved\",\"values\":[{\"tag\":\"Yes\"}]}",
         "answer": "{\"tag\":\"Answered\",\"values\":[{\"tag\":\"Ready\",\"values\":[\"43\",\"INITIAL\",\"1766496600\"]}]}",
-        "tx": "b532da43c0846f5accad2691569923c61061f35f3ed92b770d7ab5cf6b2b0bde"
+        "tx": "4d85c106f25b9cd0d0106619f281681dcd6401564f08d13efd649868e6894d08"
       }
     }
   ],
   "txs": [
     {
       "label": "upload oracle wasm",
-      "hash": "03909a2cbbc90e6326b329d8a316b546763400df528499d5db092f01e7d0ec5c",
-      "ledger": 6469413,
-      "at": "2026-12-27T11:25:26.093Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/03909a2cbbc90e6326b329d8a316b546763400df528499d5db092f01e7d0ec5c"
+      "hash": "cee1d11676392ce504a6568c9952b692989d4bc13623e4799b9786c1303b7c80",
+      "ledger": 6534427,
+      "at": "2026-12-31T05:43:18.382Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cee1d11676392ce504a6568c9952b692989d4bc13623e4799b9786c1303b7c80"
     },
     {
       "label": "upload market wasm",
-      "hash": "37732c584a6a96b9acbc6ff05729fc687dc6337449745f65dfd5cdea87b24a4f",
-      "ledger": 6469414,
-      "at": "2026-12-27T11:25:31.610Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/37732c584a6a96b9acbc6ff05729fc687dc6337449745f65dfd5cdea87b24a4f"
+      "hash": "8ad205b9206879d8d449003cd58d549b3a28c143d2068d73cdd766dcebc60eaa",
+      "ledger": 6534428,
+      "at": "2026-12-31T05:43:23.931Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8ad205b9206879d8d449003cd58d549b3a28c143d2068d73cdd766dcebc60eaa"
     },
     {
       "label": "deploy oracle",
-      "hash": "2d5093c58f883c1900644d1dc00d816492bda6b9d2735cbf07bd8ca373c82345",
-      "ledger": 6469415,
-      "at": "2026-12-27T11:25:36.923Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/2d5093c58f883c1900644d1dc00d816492bda6b9d2735cbf07bd8ca373c82345"
+      "hash": "69700cecc119a0a624158fbd7625fda53c8d9f32671b3d4c1c70d5f3d8fb1f16",
+      "ledger": 6534429,
+      "at": "2026-12-31T05:43:29.244Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/69700cecc119a0a624158fbd7625fda53c8d9f32671b3d4c1c70d5f3d8fb1f16"
     },
     {
       "label": "deploy market",
-      "hash": "29b17df1dce69633e6461a7d0fee269ee3cbbb520ac3ab2e44cb45f555e99244",
-      "ledger": 6469416,
-      "at": "2026-12-27T11:25:42.165Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/29b17df1dce69633e6461a7d0fee269ee3cbbb520ac3ab2e44cb45f555e99244"
+      "hash": "ca9c42ece006bbe443507841cf07b504f37e6b341613b1be7bb6a815918b3b6a",
+      "ledger": 6534430,
+      "at": "2026-12-31T05:43:34.479Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ca9c42ece006bbe443507841cf07b504f37e6b341613b1be7bb6a815918b3b6a"
     },
     {
       "label": "register US_REAL_GDP_SAAR",
-      "hash": "db7bda2af5941bd61711edaca9c22a33cab185a3e0cb55b1d9251af5b5119cce",
-      "ledger": 6469417,
-      "at": "2026-12-27T11:25:47.431Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/db7bda2af5941bd61711edaca9c22a33cab185a3e0cb55b1d9251af5b5119cce"
+      "hash": "4fa8f7465644e346fb0e419c0c9b0fc53b4fc8194115b63dc96b8fc790a287ec",
+      "ledger": 6534431,
+      "at": "2026-12-31T05:43:39.764Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4fa8f7465644e346fb0e419c0c9b0fc53b4fc8194115b63dc96b8fc790a287ec"
     },
     {
       "label": "register US_GDP_2025Q3",
-      "hash": "76831a931ec48bc8a1b9116e01ddc40253a29e6de56c8470e29c7a50a8754fb8",
-      "ledger": 6469418,
-      "at": "2026-12-27T11:25:52.699Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/76831a931ec48bc8a1b9116e01ddc40253a29e6de56c8470e29c7a50a8754fb8"
-    },
-    {
-      "label": "register US_PCE_PRICES_SAAR",
-      "hash": "168e3c53978e44dbcb0f8bad8deb9a1aaca142353748be102ddb9ce87216396d",
-      "ledger": 6469419,
-      "at": "2026-12-27T11:25:57.942Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/168e3c53978e44dbcb0f8bad8deb9a1aaca142353748be102ddb9ce87216396d"
+      "hash": "ee3de807fa6b5234a49888e5cd25c2b91113a30bdbfb668f13bd165339098d74",
+      "ledger": 6534432,
+      "at": "2026-12-31T05:43:45.040Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ee3de807fa6b5234a49888e5cd25c2b91113a30bdbfb668f13bd165339098d74"
     },
     {
       "label": "register US_PAYEMS_CHG",
-      "hash": "14d547139e1a64e8a2f6c89535c2498216c79f325b93f8e187a222c6d6696375",
-      "ledger": 6469420,
-      "at": "2026-12-27T11:26:00.903Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/14d547139e1a64e8a2f6c89535c2498216c79f325b93f8e187a222c6d6696375"
+      "hash": "b5cd2d46bff1263b99ce7f0450f1562ce9a6d782fbe45b9f83391dd9a8393780",
+      "ledger": 6534433,
+      "at": "2026-12-31T05:43:48.005Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b5cd2d46bff1263b99ce7f0450f1562ce9a6d782fbe45b9f83391dd9a8393780"
     },
     {
       "label": "register NHC_LANDFALL_MB",
-      "hash": "af62493a28b8cacdd2cfa0d946307e217768f40aa38283f6632a4e240c586bbf",
-      "ledger": 6469421,
-      "at": "2026-12-27T11:26:06.165Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/af62493a28b8cacdd2cfa0d946307e217768f40aa38283f6632a4e240c586bbf"
+      "hash": "dc16c2933d441742ad55a15d16ba13f2d5cf9d55ab80268617c01108482e5277",
+      "ledger": 6534434,
+      "at": "2026-12-31T05:43:53.275Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dc16c2933d441742ad55a15d16ba13f2d5cf9d55ab80268617c01108482e5277"
+    },
+    {
+      "label": "upload aid wasm",
+      "hash": "d0822466bc6c73fb06853e6cc6d50fc931f2c750abb4e61539d8e5466ad3fa64",
+      "ledger": 6534435,
+      "at": "2026-12-31T05:43:58.786Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d0822466bc6c73fb06853e6cc6d50fc931f2c750abb4e61539d8e5466ad3fa64"
+    },
+    {
+      "label": "deploy aid",
+      "hash": "5d9841779720b55a1a69d773e7f732cf0291ed1dd633aac3888f1206a70e1daf",
+      "ledger": 6534436,
+      "at": "2026-12-31T05:44:03.992Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5d9841779720b55a1a69d773e7f732cf0291ed1dd633aac3888f1206a70e1daf"
+    },
+    {
+      "label": "open aid patricia",
+      "hash": "012a67cb71b0acf4c51d267b1956655b8aad3be893ee6ed65ef207c58f6f2d1c",
+      "ledger": 6534437,
+      "at": "2026-12-31T05:44:09.336Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/012a67cb71b0acf4c51d267b1956655b8aad3be893ee6ed65ef207c58f6f2d1c"
+    },
+    {
+      "label": "open aid melissa",
+      "hash": "5824cd860b68eeb0ce959bd29c4bfb5ffc83f44a2f6eb790b16aca25ec82db12",
+      "ledger": 6534438,
+      "at": "2026-12-31T05:44:14.682Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5824cd860b68eeb0ce959bd29c4bfb5ffc83f44a2f6eb790b16aca25ec82db12"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2015220 UPDATE",
+      "hash": "a3c8a50f70b9c3bef2339df5850b49a0d46f3805bb5ec20504a5826904914f17",
+      "ledger": 6534439,
+      "at": "2026-12-31T05:44:19.967Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a3c8a50f70b9c3bef2339df5850b49a0d46f3805bb5ec20504a5826904914f17"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2025113 UPDATE",
+      "hash": "0fa7769bcdae4887d75b5df514af71f6f0e720f722bdfbc51228c8c883fc8569",
+      "ledger": 6534440,
+      "at": "2026-12-31T05:44:22.943Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0fa7769bcdae4887d75b5df514af71f6f0e720f722bdfbc51228c8c883fc8569"
     },
     {
       "label": "create market A-first-print",
-      "hash": "7bf3467d954638dac0a750d2c51829a1e09b02d3e0d287ea2b53b0ce66d1f149",
-      "ledger": 6469422,
-      "at": "2026-12-27T11:26:11.440Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7bf3467d954638dac0a750d2c51829a1e09b02d3e0d287ea2b53b0ce66d1f149"
+      "hash": "c9d3e89f73c15672b0ea0048aef877cd750c27bb4684c908910cd9b64708fd6d",
+      "ledger": 6534441,
+      "at": "2026-12-31T05:44:28.327Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c9d3e89f73c15672b0ea0048aef877cd750c27bb4684c908910cd9b64708fd6d"
     },
     {
       "label": "bet bettor-yes Yes on A-first-print",
-      "hash": "17d3e9535e6f49c4c98514baf161192a31d7026c5c119f0cb559f3b1fb300559",
-      "ledger": 6469423,
-      "at": "2026-12-27T11:26:16.699Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/17d3e9535e6f49c4c98514baf161192a31d7026c5c119f0cb559f3b1fb300559"
+      "hash": "2e8bf2209d4ce43628a74871cf3a76e9526e2c3be8671ae5d319de1af7cae5c3",
+      "ledger": 6534442,
+      "at": "2026-12-31T05:44:33.607Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2e8bf2209d4ce43628a74871cf3a76e9526e2c3be8671ae5d319de1af7cae5c3"
     },
     {
       "label": "bet bettor-no No on A-first-print",
-      "hash": "a71a3e2aae78f1d3206cd832742442eba0accfbeb6047f940626dcf96594c99e",
-      "ledger": 6469423,
-      "at": "2026-12-27T11:26:16.774Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a71a3e2aae78f1d3206cd832742442eba0accfbeb6047f940626dcf96594c99e"
+      "hash": "26f7cf61c131ac648b9348ff78e121db0f2c337463a31c5642553ced22dfa410",
+      "ledger": 6534442,
+      "at": "2026-12-31T05:44:33.767Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/26f7cf61c131ac648b9348ff78e121db0f2c337463a31c5642553ced22dfa410"
     },
     {
       "label": "create market B-second-estimate",
-      "hash": "5f419888a64f172d50dd906290115fa9ce49d79332c49f78c88b5c812442015c",
-      "ledger": 6469424,
-      "at": "2026-12-27T11:26:22.055Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/5f419888a64f172d50dd906290115fa9ce49d79332c49f78c88b5c812442015c"
+      "hash": "60ab43a6d481c07b7a43d0637f27ee1648d99cc79c7b41f909ef8337c07e3c6f",
+      "ledger": 6534443,
+      "at": "2026-12-31T05:44:39.052Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/60ab43a6d481c07b7a43d0637f27ee1648d99cc79c7b41f909ef8337c07e3c6f"
     },
     {
       "label": "bet bettor-yes Yes on B-second-estimate",
-      "hash": "335f41587c60af902c160acedf25bd859edb48627bdf480ca642d8cb7c72595b",
-      "ledger": 6469425,
-      "at": "2026-12-27T11:26:27.311Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/335f41587c60af902c160acedf25bd859edb48627bdf480ca642d8cb7c72595b"
+      "hash": "36d9fe27c3e2293665597eebaad12578d306b4f2d142ffec6582b176f23984e0",
+      "ledger": 6534444,
+      "at": "2026-12-31T05:44:44.333Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/36d9fe27c3e2293665597eebaad12578d306b4f2d142ffec6582b176f23984e0"
     },
     {
       "label": "bet bettor-no No on B-second-estimate",
-      "hash": "e603ee1fdfd32a42f32e48b584ec2dcebddf7ccc0fece05761869953f2253085",
-      "ledger": 6469425,
-      "at": "2026-12-27T11:26:27.405Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e603ee1fdfd32a42f32e48b584ec2dcebddf7ccc0fece05761869953f2253085"
+      "hash": "b922ec12f4096c194481bc673d627c34c5dbf4f6429e6e097627ce4d64920dd1",
+      "ledger": 6534444,
+      "at": "2026-12-31T05:44:44.368Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b922ec12f4096c194481bc673d627c34c5dbf4f6429e6e097627ce4d64920dd1"
     },
     {
       "label": "create market C-challenged",
-      "hash": "171eac1275eb6d7000a1af9c39a79b7059d5ac0bcdc1b97f7388ae3371a30434",
-      "ledger": 6469426,
-      "at": "2026-12-27T11:26:32.659Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/171eac1275eb6d7000a1af9c39a79b7059d5ac0bcdc1b97f7388ae3371a30434"
+      "hash": "d6145bba76db72a421770d460cdd841e30a96b8b8b4368361ab9acbfd56297f9",
+      "ledger": 6534445,
+      "at": "2026-12-31T05:44:49.645Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d6145bba76db72a421770d460cdd841e30a96b8b8b4368361ab9acbfd56297f9"
     },
     {
       "label": "bet bettor-yes Yes on C-challenged",
-      "hash": "342bd67b521c5a50824e46342562ae197143c9e5e2caa1751ff9e07758549f46",
-      "ledger": 6469427,
-      "at": "2026-12-27T11:26:37.919Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/342bd67b521c5a50824e46342562ae197143c9e5e2caa1751ff9e07758549f46"
+      "hash": "c12051ae59e8062c2aa9d7d51403a44ebcb90c1d2f1dd37f7f88056a09e84bd4",
+      "ledger": 6534446,
+      "at": "2026-12-31T05:44:54.918Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c12051ae59e8062c2aa9d7d51403a44ebcb90c1d2f1dd37f7f88056a09e84bd4"
     },
     {
       "label": "bet bettor-no No on C-challenged",
-      "hash": "0ced68fbed03d2a42336d7d8b3d3a8ad4e8ed5b0e2049bbb0e18adb2bbfb6140",
-      "ledger": 6469427,
-      "at": "2026-12-27T11:26:37.968Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/0ced68fbed03d2a42336d7d8b3d3a8ad4e8ed5b0e2049bbb0e18adb2bbfb6140"
+      "hash": "e9021ebc088a3be765113923dda8c996922645629646924ded1cedd8bdc99ad2",
+      "ledger": 6534446,
+      "at": "2026-12-31T05:44:55.066Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e9021ebc088a3be765113923dda8c996922645629646924ded1cedd8bdc99ad2"
     },
     {
       "label": "upload note wasm",
-      "hash": "7290c50550d11b683d2d41425c694c7e2e2d4b3ee55218106b9821b5ebff8529",
-      "ledger": 6469428,
-      "at": "2026-12-27T11:26:41.359Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7290c50550d11b683d2d41425c694c7e2e2d4b3ee55218106b9821b5ebff8529"
+      "hash": "8e48695cb89eda07e7d343b4418a67ff1e9d3952d768316b06d914439c4bff38",
+      "ledger": 6534447,
+      "at": "2026-12-31T05:44:58.519Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8e48695cb89eda07e7d343b4418a67ff1e9d3952d768316b06d914439c4bff38"
     },
     {
       "label": "issue note first-print",
-      "hash": "2926850b30a6e65674ad6e2afebb7da32bfa830e41e1ff89f35ed1e037aa9fa6",
-      "ledger": 6469429,
-      "at": "2026-12-27T11:26:46.571Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/2926850b30a6e65674ad6e2afebb7da32bfa830e41e1ff89f35ed1e037aa9fa6"
+      "hash": "da1b2d7b307e56d26741eac5795eab370834b64d9669ee38b53a4be0d583d401",
+      "ledger": 6534448,
+      "at": "2026-12-31T05:45:03.734Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/da1b2d7b307e56d26741eac5795eab370834b64d9669ee38b53a4be0d583d401"
     },
     {
       "label": "issue note second-estimate",
-      "hash": "a69cf95e8fb4da352381019592622f82ead4292a7113156641d5fc7cd881e291",
-      "ledger": 6469430,
-      "at": "2026-12-27T11:26:51.765Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a69cf95e8fb4da352381019592622f82ead4292a7113156641d5fc7cd881e291"
+      "hash": "9871daa82ff6243720752e64f660874f88844668ff6253105e790985b3f329e8",
+      "ledger": 6534449,
+      "at": "2026-12-31T05:45:08.968Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9871daa82ff6243720752e64f660874f88844668ff6253105e790985b3f329e8"
     },
     {
       "label": "upload swap wasm",
-      "hash": "2608fcaf4972ab446501a4fa5781fe9adf987bc79c85573fd7861d37ca8163ce",
-      "ledger": 6469431,
-      "at": "2026-12-27T11:26:56.432Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/2608fcaf4972ab446501a4fa5781fe9adf987bc79c85573fd7861d37ca8163ce"
+      "hash": "94f90fc69d5d0e7ca4b4cfc268ad450afaf92b33031edf6652c488f744113b41",
+      "ledger": 6534450,
+      "at": "2026-12-31T05:45:13.465Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/94f90fc69d5d0e7ca4b4cfc268ad450afaf92b33031edf6652c488f744113b41"
     },
     {
       "label": "deploy swap",
-      "hash": "e7b1996b9533ae5b6cd633705e3cfea837f0dbbe3cffadb0b587a96097bc0272",
-      "ledger": 6469432,
-      "at": "2026-12-27T11:27:01.601Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e7b1996b9533ae5b6cd633705e3cfea837f0dbbe3cffadb0b587a96097bc0272"
+      "hash": "4fd41c0276f28e975ec2277b74d72898f36789af32a7a8e5de2f814657765bf4",
+      "ledger": 6534451,
+      "at": "2026-12-31T05:45:18.658Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4fd41c0276f28e975ec2277b74d72898f36789af32a7a8e5de2f814657765bf4"
     },
     {
       "label": "open swap first-to-second",
-      "hash": "e494b691f1dc67962ea342a0b417b47df068b04b5385fba6d97a42b5c02a6f22",
-      "ledger": 6469433,
-      "at": "2026-12-27T11:27:06.891Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e494b691f1dc67962ea342a0b417b47df068b04b5385fba6d97a42b5c02a6f22"
+      "hash": "d67aba4d7c2bfdce76ba3e8e00c5dacd16c78c5bc310726a25f1f496be8f8945",
+      "ledger": 6534452,
+      "at": "2026-12-31T05:45:24.044Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d67aba4d7c2bfdce76ba3e8e00c5dacd16c78c5bc310726a25f1f496be8f8945"
     },
     {
       "label": "create market D-cancelled-estimate",
-      "hash": "34aedb423d43858d5ef3290bf60cf0388aed6d1484e4afa976d22c81b8bf8635",
-      "ledger": 6469434,
-      "at": "2026-12-27T11:27:12.214Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/34aedb423d43858d5ef3290bf60cf0388aed6d1484e4afa976d22c81b8bf8635"
+      "hash": "06deae48a4727cc3d1ae26fcbd5b4c07c2a4467b3d0fddf7880ab346171ddaad",
+      "ledger": 6534453,
+      "at": "2026-12-31T05:45:29.501Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/06deae48a4727cc3d1ae26fcbd5b4c07c2a4467b3d0fddf7880ab346171ddaad"
     },
     {
       "label": "bet bettor-yes Yes on D-cancelled-estimate",
-      "hash": "ed74688b80dba525ff979ba3f53e57503cc911680866a430917a854c0de63768",
-      "ledger": 6469435,
-      "at": "2026-12-27T11:27:17.506Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/ed74688b80dba525ff979ba3f53e57503cc911680866a430917a854c0de63768"
+      "hash": "8d53fe2637ce7658e67e274dada9d1cbfb5f84dc8e67881ea1fbc288653a7569",
+      "ledger": 6534454,
+      "at": "2026-12-31T05:45:34.792Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8d53fe2637ce7658e67e274dada9d1cbfb5f84dc8e67881ea1fbc288653a7569"
     },
     {
       "label": "bet bettor-no No on D-cancelled-estimate",
-      "hash": "e0702198716c14f55e00f6c38e8079f75d67674ec04450c588a32c48bd718554",
-      "ledger": 6469435,
-      "at": "2026-12-27T11:27:17.570Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e0702198716c14f55e00f6c38e8079f75d67674ec04450c588a32c48bd718554"
+      "hash": "84b6c236f5b3b2417185c76b404c21f02a734affe27514353369d58c34750d69",
+      "ledger": 6534454,
+      "at": "2026-12-31T05:45:34.872Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/84b6c236f5b3b2417185c76b404c21f02a734affe27514353369d58c34750d69"
     },
     {
       "label": "create market E-first-print-2025",
-      "hash": "c25fe66d0f6b468ff2ab10fc350485d86a50b1014a2bf15b92d801df997e7651",
-      "ledger": 6469436,
-      "at": "2026-12-27T11:27:22.833Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c25fe66d0f6b468ff2ab10fc350485d86a50b1014a2bf15b92d801df997e7651"
+      "hash": "6fc7cacc73602d206417d1d82bf784d4d38fd2b8974985a6a989bfdbb757affb",
+      "ledger": 6534455,
+      "at": "2026-12-31T05:45:37.839Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6fc7cacc73602d206417d1d82bf784d4d38fd2b8974985a6a989bfdbb757affb"
     },
     {
       "label": "bet bettor-yes Yes on E-first-print-2025",
-      "hash": "ed588dfb5b89585b0a30729f303102182b6ca261433fe89c60ad166ff4e887e2",
-      "ledger": 6469437,
-      "at": "2026-12-27T11:27:28.111Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/ed588dfb5b89585b0a30729f303102182b6ca261433fe89c60ad166ff4e887e2"
+      "hash": "1c6503beae5695540a991bd93d14424a50d83b8d34ee0b48e771e81c97bf1d0f",
+      "ledger": 6534456,
+      "at": "2026-12-31T05:45:43.098Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1c6503beae5695540a991bd93d14424a50d83b8d34ee0b48e771e81c97bf1d0f"
     },
     {
       "label": "bet bettor-no No on E-first-print-2025",
-      "hash": "63d9f4cb52bb539003fdcecb75f95e8df00bc8b170f0f61d438d79bcd4ca1cb6",
-      "ledger": 6469437,
-      "at": "2026-12-27T11:27:28.157Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/63d9f4cb52bb539003fdcecb75f95e8df00bc8b170f0f61d438d79bcd4ca1cb6"
+      "hash": "fdfed95caba23f8bda8a0ba53f049d1ae36af92126aa078b8605043a844af312",
+      "ledger": 6534456,
+      "at": "2026-12-31T05:45:43.164Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fdfed95caba23f8bda8a0ba53f049d1ae36af92126aa078b8605043a844af312"
     },
     {
       "label": "upload feed wasm",
-      "hash": "a2d65a3bc0f36f78f1e7635f4a1d2deabda186ec47063f7cb070ba59da32952e",
-      "ledger": 6469438,
-      "at": "2026-12-27T11:27:31.654Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a2d65a3bc0f36f78f1e7635f4a1d2deabda186ec47063f7cb070ba59da32952e"
+      "hash": "c0806fc0930080c3b7ca667a80e28da3f1eed93bf8df78f8a1e67e659657f26b",
+      "ledger": 6534457,
+      "at": "2026-12-31T05:45:48.666Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c0806fc0930080c3b7ca667a80e28da3f1eed93bf8df78f8a1e67e659657f26b"
     },
     {
       "label": "deploy feed",
-      "hash": "90bcd7cce5085a1b9a2861085c578df33ba1bbf5ca6e0dff54fbd402ff8615be",
-      "ledger": 6469439,
-      "at": "2026-12-27T11:27:36.838Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/90bcd7cce5085a1b9a2861085c578df33ba1bbf5ca6e0dff54fbd402ff8615be"
+      "hash": "d1a25d4294fe9036e3e6af93d4fbcc8c0c0daaed12f1595a5e0849b12848b2bc",
+      "ledger": 6534458,
+      "at": "2026-12-31T05:45:53.905Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d1a25d4294fe9036e3e6af93d4fbcc8c0c0daaed12f1595a5e0849b12848b2bc"
     },
     {
       "label": "hedge deploy price_guard",
-      "hash": "0c64d87ff587bd746668e105de9ff6955d9356832176e8cc3cc45d8e873b352f",
-      "ledger": 6469440,
-      "at": "2026-12-27T11:27:42.070Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/0c64d87ff587bd746668e105de9ff6955d9356832176e8cc3cc45d8e873b352f"
+      "hash": "755c1308434ecc86d5a6e63e887d335c9d1af4f3db34a5112811d99bbf004953",
+      "ledger": 6534459,
+      "at": "2026-12-31T05:45:59.150Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/755c1308434ecc86d5a6e63e887d335c9d1af4f3db34a5112811d99bbf004953"
     },
     {
       "label": "hedge deploy market",
-      "hash": "23e58c576c891d31c917dd78773b0fc7d49b23c8d8c4003b01ae53a20244de8f",
-      "ledger": 6469441,
-      "at": "2026-12-27T11:27:47.294Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/23e58c576c891d31c917dd78773b0fc7d49b23c8d8c4003b01ae53a20244de8f"
+      "hash": "db27b8eed2d62f0389d7221da46ae0049d69608f329667e43680a4e254fdc69b",
+      "ledger": 6534460,
+      "at": "2026-12-31T05:46:04.452Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db27b8eed2d62f0389d7221da46ae0049d69608f329667e43680a4e254fdc69b"
     },
     {
       "label": "hedge add_asset 20263_FIRST_PRINT",
-      "hash": "5f0d60d3fafe6f90bed9d682baa73b2d32f62e1912b27459750d2f82343d52b2",
-      "ledger": 6469442,
-      "at": "2026-12-27T11:27:52.542Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/5f0d60d3fafe6f90bed9d682baa73b2d32f62e1912b27459750d2f82343d52b2"
+      "hash": "0813a4f2c901c8a151fa9926fd1b902c4afbb2412bbdb83180a6ef390ffbc373",
+      "ledger": 6534461,
+      "at": "2026-12-31T05:46:09.699Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0813a4f2c901c8a151fa9926fd1b902c4afbb2412bbdb83180a6ef390ffbc373"
     },
     {
       "label": "hedge add_asset 20263_SECOND",
-      "hash": "7cbe79774030bd55a7936f6feec5cf8792cad2c970bd3b451dd90f687437696e",
-      "ledger": 6469443,
-      "at": "2026-12-27T11:27:57.679Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7cbe79774030bd55a7936f6feec5cf8792cad2c970bd3b451dd90f687437696e"
+      "hash": "21079f67b04304cd2109597bd0f3ae292b5f4d515f84cc2e9fcdbb420aca3e2b",
+      "ledger": 6534462,
+      "at": "2026-12-31T05:46:14.848Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/21079f67b04304cd2109597bd0f3ae292b5f4d515f84cc2e9fcdbb420aca3e2b"
     },
     {
       "label": "hedge create 20263_FIRST_PRINT",
-      "hash": "76a831d9371c841be9c175915b7a075fcca373908d274432f45422fc10eb29a8",
-      "ledger": 6469444,
-      "at": "2026-12-27T11:28:02.909Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/76a831d9371c841be9c175915b7a075fcca373908d274432f45422fc10eb29a8"
+      "hash": "f5c3d73dbea999588c0a80d002e571d5afddbfd85b317f89ad23b32319614fba",
+      "ledger": 6534463,
+      "at": "2026-12-31T05:46:20.167Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f5c3d73dbea999588c0a80d002e571d5afddbfd85b317f89ad23b32319614fba"
     },
     {
       "label": "hedge create 20263_SECOND",
-      "hash": "969b586c5ec7b93a9b6885894523008d35ae262492c5ae5b28e34d902c3dac41",
-      "ledger": 6469445,
-      "at": "2026-12-27T11:28:08.063Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/969b586c5ec7b93a9b6885894523008d35ae262492c5ae5b28e34d902c3dac41"
+      "hash": "35db645f429985df388b3f0e2aeb9ced135bd1886e7bf655d3f975083dfe8d86",
+      "ledger": 6534464,
+      "at": "2026-12-31T05:46:23.007Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/35db645f429985df388b3f0e2aeb9ced135bd1886e7bf655d3f975083dfe8d86"
     },
     {
       "label": "hedge deposit Yes on 20263_FIRST_PRINT",
-      "hash": "63f7d76c577be7893e65fb50d394a6c5493f342d152dafbc6ffda26c89013fd2",
-      "ledger": 6469446,
-      "at": "2026-12-27T11:28:11.000Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/63f7d76c577be7893e65fb50d394a6c5493f342d152dafbc6ffda26c89013fd2"
+      "hash": "74fac8e26a8b35e716101a6a3780a907a3e5de1ca22ca1e675572b242faa2d21",
+      "ledger": 6534465,
+      "at": "2026-12-31T05:46:28.294Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/74fac8e26a8b35e716101a6a3780a907a3e5de1ca22ca1e675572b242faa2d21"
     },
     {
       "label": "hedge deposit No on 20263_FIRST_PRINT",
-      "hash": "266d4e20b222342cda2454c46e2ecd47d47e95236f344eb26614d6cc0eba859e",
-      "ledger": 6469446,
-      "at": "2026-12-27T11:28:11.042Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/266d4e20b222342cda2454c46e2ecd47d47e95236f344eb26614d6cc0eba859e"
+      "hash": "37010f770dabc662f9be47b84d73718a1dc79b1e3838d1b97f411739fa2a3cc1",
+      "ledger": 6534465,
+      "at": "2026-12-31T05:46:28.345Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/37010f770dabc662f9be47b84d73718a1dc79b1e3838d1b97f411739fa2a3cc1"
     },
     {
       "label": "hedge deposit Yes on 20263_SECOND",
-      "hash": "67b37a60731acf85276ac85c5aa3f94562cb63e9d1a01516cdc7c0344741f88f",
-      "ledger": 6469447,
-      "at": "2026-12-27T11:28:16.128Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/67b37a60731acf85276ac85c5aa3f94562cb63e9d1a01516cdc7c0344741f88f"
+      "hash": "65dc8a70328955c2eebbbfae325a8bd452f4018ae689a1f01fccd4a3bece5038",
+      "ledger": 6534466,
+      "at": "2026-12-31T05:46:33.490Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/65dc8a70328955c2eebbbfae325a8bd452f4018ae689a1f01fccd4a3bece5038"
     },
     {
       "label": "hedge deposit No on 20263_SECOND",
-      "hash": "0f085aec23561f9f51af0df855c18c52f171aeceaa1c87298e913422e86b428a",
-      "ledger": 6469447,
-      "at": "2026-12-27T11:28:16.172Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/0f085aec23561f9f51af0df855c18c52f171aeceaa1c87298e913422e86b428a"
+      "hash": "989b505f077359d2c7f4273e86fa78308729f78c2938ba02c368879d8258ac9f",
+      "ledger": 6534466,
+      "at": "2026-12-31T05:46:33.492Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/989b505f077359d2c7f4273e86fa78308729f78c2938ba02c368879d8258ac9f"
     },
     {
       "label": "upload cover wasm",
-      "hash": "47a9c0fbb0382283c7c49563ba7714cf612b3c986bd8b957a9d739a5479405ad",
-      "ledger": 6469448,
-      "at": "2026-12-27T11:28:21.708Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/47a9c0fbb0382283c7c49563ba7714cf612b3c986bd8b957a9d739a5479405ad"
+      "hash": "b2e92ed5ac714dcd572a87611ac89c4465535bd6bd7916783b71721b1a6f8ab2",
+      "ledger": 6534467,
+      "at": "2026-12-31T05:46:38.026Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b2e92ed5ac714dcd572a87611ac89c4465535bd6bd7916783b71721b1a6f8ab2"
     },
     {
       "label": "deploy cover",
-      "hash": "198a2e5489ed0bb4c44082e1b5c6e554e81aa749c4dabc3bae71135482b20d5f",
-      "ledger": 6469449,
-      "at": "2026-12-27T11:28:26.933Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/198a2e5489ed0bb4c44082e1b5c6e554e81aa749c4dabc3bae71135482b20d5f"
+      "hash": "719cdaa6575a6a4a73aaa3ed564fcfb5b948829516b6a6affd2e3102910d8a39",
+      "ledger": 6534468,
+      "at": "2026-12-31T05:46:43.224Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/719cdaa6575a6a4a73aaa3ed564fcfb5b948829516b6a6affd2e3102910d8a39"
     },
     {
       "label": "open cover june-2025-jobs",
-      "hash": "8037c9625963d3335f6b982b3d46a8e315bc24f90b4468ab9be2d915eedccb32",
-      "ledger": 6469450,
-      "at": "2026-12-27T11:28:32.085Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/8037c9625963d3335f6b982b3d46a8e315bc24f90b4468ab9be2d915eedccb32"
+      "hash": "42416327a691657801a437e014de8c4c4d358eda60bd2ca89de6edf824186ea3",
+      "ledger": 6534469,
+      "at": "2026-12-31T05:46:48.609Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/42416327a691657801a437e014de8c4c4d358eda60bd2ca89de6edf824186ea3"
     },
     {
       "label": "buy cover june-2025-jobs",
-      "hash": "848af99f601a6aec15c3de5163cea2e84990aaa7a21ba5af203737d2813dd2d2",
-      "ledger": 6469451,
-      "at": "2026-12-27T11:28:37.208Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/848af99f601a6aec15c3de5163cea2e84990aaa7a21ba5af203737d2813dd2d2"
+      "hash": "dff1f56ca7507a32fe805b89c5e56636dd288aec77056d69cce41c3b4a84b435",
+      "ledger": 6534470,
+      "at": "2026-12-31T05:46:53.942Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dff1f56ca7507a32fe805b89c5e56636dd288aec77056d69cce41c3b4a84b435"
+    },
+    {
+      "label": "pay aid patricia",
+      "hash": "e473d9f55c7a93d7ab53ea99272b3da84fd79f6182d9e144db2e638b12eb2fe1",
+      "ledger": 6534471,
+      "at": "2026-12-31T05:46:59.354Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e473d9f55c7a93d7ab53ea99272b3da84fd79f6182d9e144db2e638b12eb2fe1"
+    },
+    {
+      "label": "pay aid melissa",
+      "hash": "8180499ce0b449a47dfb608ca065dd7565cddc23cb46abd654bda12a6a24e9d2",
+      "ledger": 6534472,
+      "at": "2026-12-31T05:47:04.646Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8180499ce0b449a47dfb608ca065dd7565cddc23cb46abd654bda12a6a24e9d2"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2015220 REPORT",
+      "hash": "3c0be8ece137e788f80bc5cf444841ee201e36212d03c5fb33eb2dc8b40a00d4",
+      "ledger": 6534473,
+      "at": "2026-12-31T05:47:08.832Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3c0be8ece137e788f80bc5cf444841ee201e36212d03c5fb33eb2dc8b40a00d4"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2025113 REPORT",
+      "hash": "319a528d4387126be99d456428abc50f4c06f68e70c8ad40c9f5e9b439961507",
+      "ledger": 6534474,
+      "at": "2026-12-31T05:47:14.523Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/319a528d4387126be99d456428abc50f4c06f68e70c8ad40c9f5e9b439961507"
     },
     {
       "label": "propose US_REAL_GDP_SAAR 20262 ADV",
-      "hash": "2567c58976287cbb6a32f36be0a135c9690c0740fc27bcad631d713ace674713",
-      "ledger": 6469452,
-      "at": "2026-12-27T11:28:41.591Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/2567c58976287cbb6a32f36be0a135c9690c0740fc27bcad631d713ace674713"
+      "hash": "b4726bd223ec40a48a7066b88c91762f38ca066e5be98a113b369679c3513730",
+      "ledger": 6534475,
+      "at": "2026-12-31T05:47:18.057Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b4726bd223ec40a48a7066b88c91762f38ca066e5be98a113b369679c3513730"
     },
     {
       "label": "challenge Q2 2026 ADV",
-      "hash": "cb8efee13557be52fe083eebc2ee7664114b2bbf763083dd21e2f749eb303179",
-      "ledger": 6469453,
-      "at": "2026-12-27T11:28:46.720Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cb8efee13557be52fe083eebc2ee7664114b2bbf763083dd21e2f749eb303179"
+      "hash": "526217e751dd119e4eafbfc8434fabc9c7ba8359f180bbae07e064704827ccf3",
+      "ledger": 6534476,
+      "at": "2026-12-31T05:47:23.210Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/526217e751dd119e4eafbfc8434fabc9c7ba8359f180bbae07e064704827ccf3"
     },
     {
       "label": "propose US_REAL_GDP_SAAR 20263 ADV",
-      "hash": "9bc438123c291b1d5fdb23c0c001fc3901e210f954d0fead79a989c851b80e48",
-      "ledger": 6469454,
-      "at": "2026-12-27T11:28:52.544Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/9bc438123c291b1d5fdb23c0c001fc3901e210f954d0fead79a989c851b80e48"
+      "hash": "55ec768c30a614261f52dd5628eaca08dbea3f9a83f646aa28d8d40050a2df96",
+      "ledger": 6534477,
+      "at": "2026-12-31T05:47:28.944Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/55ec768c30a614261f52dd5628eaca08dbea3f9a83f646aa28d8d40050a2df96"
     },
     {
       "label": "propose US_REAL_GDP_SAAR 20263 SECOND",
-      "hash": "eb2c35dd729d43144a24926c484814ceb7fdde58bc3c42ea07cec59da16b8c84",
-      "ledger": 6469455,
-      "at": "2026-12-27T11:28:56.041Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/eb2c35dd729d43144a24926c484814ceb7fdde58bc3c42ea07cec59da16b8c84"
+      "hash": "320e29a270f5445c8d055d6c9fde6fc0386c2973912dd37b5d368460ce128f8a",
+      "ledger": 6534478,
+      "at": "2026-12-31T05:47:34.684Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/320e29a270f5445c8d055d6c9fde6fc0386c2973912dd37b5d368460ce128f8a"
     },
     {
       "label": "propose US_REAL_GDP_SAAR 20261 ADV",
-      "hash": "5e13be46e1decb9891e7317989298790252b280debf2955f745bb6c8b9edbe59",
-      "ledger": 6469456,
-      "at": "2026-12-27T11:29:01.864Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/5e13be46e1decb9891e7317989298790252b280debf2955f745bb6c8b9edbe59"
+      "hash": "858e3d48f283de30c4e1e205c7ce4ebc895c13d6cf4c5518f90f9f2a91cc3ffd",
+      "ledger": 6534479,
+      "at": "2026-12-31T05:47:38.122Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/858e3d48f283de30c4e1e205c7ce4ebc895c13d6cf4c5518f90f9f2a91cc3ffd"
     },
     {
       "label": "propose US_REAL_GDP_SAAR 20261 SECOND",
-      "hash": "09f575fe4feced6db550812f93733309457fe01fee1d64ae396fb3fa90a05b5b",
-      "ledger": 6469457,
-      "at": "2026-12-27T11:29:07.581Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/09f575fe4feced6db550812f93733309457fe01fee1d64ae396fb3fa90a05b5b"
+      "hash": "5a03177fd6cb8217b19a636b0f35796c6974b3bee09dfd365e81569e4be09918",
+      "ledger": 6534480,
+      "at": "2026-12-31T05:47:43.810Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5a03177fd6cb8217b19a636b0f35796c6974b3bee09dfd365e81569e4be09918"
     },
     {
       "label": "propose US_REAL_GDP_SAAR 20261 THIRD",
-      "hash": "c5265f26930358fc4f9818511eb6cab397201b48e1245323087660dcdc1283f4",
-      "ledger": 6469458,
-      "at": "2026-12-27T11:29:11.045Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c5265f26930358fc4f9818511eb6cab397201b48e1245323087660dcdc1283f4"
+      "hash": "fb8c0fb1b468f5178bc5a263a268aa8debc5a09042f0f5681c3a305bcb1750f6",
+      "ledger": 6534481,
+      "at": "2026-12-31T05:47:49.577Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fb8c0fb1b468f5178bc5a263a268aa8debc5a09042f0f5681c3a305bcb1750f6"
     },
     {
       "label": "skip US_GDP_2025Q3 20253 ADV",
-      "hash": "08680fe9816563936f2f527d7ec023f732b575978cd12c44f586091b8a6e5b35",
-      "ledger": 6469459,
-      "at": "2026-12-27T11:29:16.293Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/08680fe9816563936f2f527d7ec023f732b575978cd12c44f586091b8a6e5b35"
+      "hash": "4e4ec07f28c2700d6a037197a066081c8704883153067949cacc6f60175d02fb",
+      "ledger": 6534482,
+      "at": "2026-12-31T05:47:54.924Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4e4ec07f28c2700d6a037197a066081c8704883153067949cacc6f60175d02fb"
     },
     {
       "label": "propose US_GDP_2025Q3 20253 INITIAL",
-      "hash": "cde0f2f9ab5e38ebd99cff65b47fe29753aa467d2489b1f22d6d4b2089939aee",
-      "ledger": 6469460,
-      "at": "2026-12-27T11:29:22.463Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cde0f2f9ab5e38ebd99cff65b47fe29753aa467d2489b1f22d6d4b2089939aee"
+      "hash": "cec403fb4740674227e293376166cde6b7310e75b52cfee82e62196204055e88",
+      "ledger": 6534483,
+      "at": "2026-12-31T05:47:58.607Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cec403fb4740674227e293376166cde6b7310e75b52cfee82e62196204055e88"
     },
     {
       "label": "propose US_PAYEMS_CHG 202506 FIRST",
-      "hash": "b472247b6cdb92f6cf05c2a9bee2f44e609959ad0197b528dabd6b9f0fdb3c0d",
-      "ledger": 6469461,
-      "at": "2026-12-27T11:29:27.723Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b472247b6cdb92f6cf05c2a9bee2f44e609959ad0197b528dabd6b9f0fdb3c0d"
+      "hash": "d2572a6aaa43e119082bf1848f521fa46952721cb62e0d05b1925138eb90480c",
+      "ledger": 6534484,
+      "at": "2026-12-31T05:48:03.895Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d2572a6aaa43e119082bf1848f521fa46952721cb62e0d05b1925138eb90480c"
     },
     {
       "label": "propose US_PAYEMS_CHG 202506 REV1",
-      "hash": "00f56413b17aed5ea1314b9b3ba8ed40d6f27883ed20c93b8564810cbcf94e95",
-      "ledger": 6469462,
-      "at": "2026-12-27T11:29:32.983Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/00f56413b17aed5ea1314b9b3ba8ed40d6f27883ed20c93b8564810cbcf94e95"
+      "hash": "6d251cd4192e0ce65b0ea0fd843adf0d1ac103ca92b1ee36dc485b9481dc72e3",
+      "ledger": 6534485,
+      "at": "2026-12-31T05:48:09.166Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6d251cd4192e0ce65b0ea0fd843adf0d1ac103ca92b1ee36dc485b9481dc72e3"
     },
     {
       "label": "propose US_PAYEMS_CHG 202506 REV2",
-      "hash": "cb78a58b675a4420c8868bb292ed603da0a33d653caca12e18ccba77dd5bbf6a",
-      "ledger": 6469463,
-      "at": "2026-12-27T11:29:35.939Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cb78a58b675a4420c8868bb292ed603da0a33d653caca12e18ccba77dd5bbf6a"
+      "hash": "ca569883c0829f96f4c6f252e383b502717519a44a0085ea02c3cbf08545cb88",
+      "ledger": 6534486,
+      "at": "2026-12-31T05:48:14.472Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ca569883c0829f96f4c6f252e383b502717519a44a0085ea02c3cbf08545cb88"
     },
     {
       "label": "propose US_PAYEMS_CHG 202506 BENCH",
-      "hash": "b1c1edc795d8ca353dee506ac3255362b4c926cdc6d90d465d1933dd7be40401",
-      "ledger": 6469464,
-      "at": "2026-12-27T11:29:41.198Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b1c1edc795d8ca353dee506ac3255362b4c926cdc6d90d465d1933dd7be40401"
+      "hash": "70efcb58210628615c863c157e364f2066e8ce5f1de6e46177a016931a2ff7b9",
+      "ledger": 6534487,
+      "at": "2026-12-31T05:48:19.749Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/70efcb58210628615c863c157e364f2066e8ce5f1de6e46177a016931a2ff7b9"
     },
     {
       "label": "settle market #3",
-      "hash": "7922fd85dec3db6895e231f701f71d4b584dabc27715953c3aac9dfaa0ab34ea",
-      "ledger": 6469465,
-      "at": "2026-12-27T11:29:46.404Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7922fd85dec3db6895e231f701f71d4b584dabc27715953c3aac9dfaa0ab34ea"
+      "hash": "90eaeb07e91625c3a81fee3aeb1df44e27c0d75d59fc3424d48df5c9c031c8e1",
+      "ledger": 6534488,
+      "at": "2026-12-31T05:48:24.987Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/90eaeb07e91625c3a81fee3aeb1df44e27c0d75d59fc3424d48df5c9c031c8e1"
     },
     {
       "label": "claim market #3 for bettor-yes",
-      "hash": "beba661d3b48d48a4c4b8067ec6a36b97642da2c1a911f97ec9336f51de6b141",
-      "ledger": 6469466,
-      "at": "2026-12-27T11:29:52.033Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/beba661d3b48d48a4c4b8067ec6a36b97642da2c1a911f97ec9336f51de6b141"
+      "hash": "3107c917ff36fe18a752ecb95203b3711acfd7bd2fcb9632d7033a1b6d0dacd0",
+      "ledger": 6534489,
+      "at": "2026-12-31T05:48:27.981Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3107c917ff36fe18a752ecb95203b3711acfd7bd2fcb9632d7033a1b6d0dacd0"
     },
     {
       "label": "claim market #3 for bettor-no",
-      "hash": "dde31d0b5d96a2b8f8826753db5701c916f381ac0753544108d2931283d01511",
-      "ledger": 6469467,
-      "at": "2026-12-27T11:29:57.264Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/dde31d0b5d96a2b8f8826753db5701c916f381ac0753544108d2931283d01511"
+      "hash": "301fb06fa0db07ea02dd4abfce4eaee3dcbaeba4e87c64f5a5c60d1f2619ef23",
+      "ledger": 6534490,
+      "at": "2026-12-31T05:48:33.206Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/301fb06fa0db07ea02dd4abfce4eaee3dcbaeba4e87c64f5a5c60d1f2619ef23"
     },
     {
       "label": "overwrite Q3 2026 ADV",
-      "hash": "74a6b9aaf932d0f8042fc69bc5df031d41f53c89788cf0d92b2d149ab014719a",
-      "ledger": 6469468,
-      "at": "2026-12-27T11:30:01.490Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/74a6b9aaf932d0f8042fc69bc5df031d41f53c89788cf0d92b2d149ab014719a",
+      "hash": "962810988834e2156b9e23c4900cc1a95eb5d2b3b5ed5e6a58179813e03b31cd",
+      "ledger": 6534491,
+      "at": "2026-12-31T05:48:38.299Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/962810988834e2156b9e23c4900cc1a95eb5d2b3b5ed5e6a58179813e03b31cd",
       "refused": "LabelExists"
     },
     {
       "label": "propose Q2 2026 SECOND with one signature",
-      "hash": "c28f7876b4ee47fd48f46359662bd5158ed53e68bf47747d223dc568c29597dc",
-      "ledger": 6469469,
-      "at": "2026-12-27T11:30:06.347Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c28f7876b4ee47fd48f46359662bd5158ed53e68bf47747d223dc568c29597dc",
+      "hash": "2642d1efd7d8f48f623de2262fdb286312d423d07b14b834597eec013c216efe",
+      "ledger": 6534492,
+      "at": "2026-12-31T05:48:43.399Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2642d1efd7d8f48f623de2262fdb286312d423d07b14b834597eec013c216efe",
       "refused": "ThresholdNotMet"
     },
     {
       "label": "bet after the close",
-      "hash": "4d8800d81d563413335dd0f560415f84980f0911f65f3b099378b29d10a945ce",
-      "ledger": 6469470,
-      "at": "2026-12-27T11:30:11.875Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/4d8800d81d563413335dd0f560415f84980f0911f65f3b099378b29d10a945ce",
+      "hash": "c26bd6def284e6559018fd83a1cfc2aae2281f3e5b81931a4fcef887dde35689",
+      "ledger": 6534493,
+      "at": "2026-12-31T05:48:47.972Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c26bd6def284e6559018fd83a1cfc2aae2281f3e5b81931a4fcef887dde35689",
       "refused": "BettingClosed"
     },
     {
+      "label": "pay aid patricia",
+      "hash": "708d0a91dbce465fd1c2422ee360385930e2d68d952ae53dfac4dcb212eab3a3",
+      "ledger": 6534494,
+      "at": "2026-12-31T05:48:53.368Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/708d0a91dbce465fd1c2422ee360385930e2d68d952ae53dfac4dcb212eab3a3"
+    },
+    {
+      "label": "pay aid melissa",
+      "hash": "de1f6ca8f01239bdae9f445a0a2a79c9854397242bc1afc186d01acd2ab43221",
+      "ledger": 6534495,
+      "at": "2026-12-31T05:48:58.651Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/de1f6ca8f01239bdae9f445a0a2a79c9854397242bc1afc186d01acd2ab43221"
+    },
+    {
       "label": "settle market #0",
-      "hash": "7eb8bfd15d959ecd2481df60e0b27eeb14d188a64094e407cb32d1a6d5f5d13a",
-      "ledger": 6469471,
-      "at": "2026-12-27T11:30:17.151Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7eb8bfd15d959ecd2481df60e0b27eeb14d188a64094e407cb32d1a6d5f5d13a"
+      "hash": "b254bad72b820ec0cca83c4c2d179a69db043bce1d66ae91f80f46995d07399d",
+      "ledger": 6534496,
+      "at": "2026-12-31T05:49:04.009Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b254bad72b820ec0cca83c4c2d179a69db043bce1d66ae91f80f46995d07399d"
     },
     {
       "label": "claim market #0 for bettor-no",
-      "hash": "6520ffd75409e63fd86bd4aeda7e2894520743e3d8765596072704dc87b9d3b7",
-      "ledger": 6469472,
-      "at": "2026-12-27T11:30:22.422Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/6520ffd75409e63fd86bd4aeda7e2894520743e3d8765596072704dc87b9d3b7"
+      "hash": "bc5c9fdc17d7121990bb2a9451ba37792c60cd60dec023c268dce3ca6697b318",
+      "ledger": 6534497,
+      "at": "2026-12-31T05:49:09.315Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bc5c9fdc17d7121990bb2a9451ba37792c60cd60dec023c268dce3ca6697b318"
     },
     {
       "label": "settle market #1",
-      "hash": "e4332d41442317db5a3586b60e3ceb6c4133c37e67d15a5d735df347bf44a3e6",
-      "ledger": 6469473,
-      "at": "2026-12-27T11:30:27.627Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e4332d41442317db5a3586b60e3ceb6c4133c37e67d15a5d735df347bf44a3e6"
+      "hash": "583d7cd7b39ae9ac857e0e581275481d28670f2578449e62b40e1884af0c9a0c",
+      "ledger": 6534498,
+      "at": "2026-12-31T05:49:14.730Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/583d7cd7b39ae9ac857e0e581275481d28670f2578449e62b40e1884af0c9a0c"
     },
     {
       "label": "claim market #1 for bettor-yes",
-      "hash": "5e2fbf4ed0afc053aebd7817062f4af520f6f24d532eae72a707d5ba3fb6812a",
-      "ledger": 6469474,
-      "at": "2026-12-27T11:30:32.895Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/5e2fbf4ed0afc053aebd7817062f4af520f6f24d532eae72a707d5ba3fb6812a"
+      "hash": "95f26a893b2ed95ab0deeeb8db76993641714506fc54cc804424f10486a8ccbe",
+      "ledger": 6534499,
+      "at": "2026-12-31T05:49:20.058Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/95f26a893b2ed95ab0deeeb8db76993641714506fc54cc804424f10486a8ccbe"
     },
     {
       "label": "settle market #4",
-      "hash": "b532da43c0846f5accad2691569923c61061f35f3ed92b770d7ab5cf6b2b0bde",
-      "ledger": 6469475,
-      "at": "2026-12-27T11:30:38.113Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b532da43c0846f5accad2691569923c61061f35f3ed92b770d7ab5cf6b2b0bde"
+      "hash": "4d85c106f25b9cd0d0106619f281681dcd6401564f08d13efd649868e6894d08",
+      "ledger": 6534500,
+      "at": "2026-12-31T05:49:22.986Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4d85c106f25b9cd0d0106619f281681dcd6401564f08d13efd649868e6894d08"
     },
     {
       "label": "claim market #4 for bettor-yes",
-      "hash": "edd0ca35c7569a67bc7d2245848e00223d48b5762d6a8d5b03073c60d1a84fe8",
-      "ledger": 6469476,
-      "at": "2026-12-27T11:30:41.086Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/edd0ca35c7569a67bc7d2245848e00223d48b5762d6a8d5b03073c60d1a84fe8"
+      "hash": "810803a62907bcd5e782bc3030ca097670a4a032faaf4d9b1b6670609d8a0151",
+      "ledger": 6534501,
+      "at": "2026-12-31T05:49:28.298Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/810803a62907bcd5e782bc3030ca097670a4a032faaf4d9b1b6670609d8a0151"
     },
     {
       "label": "throw out Q3 2026 ADV",
-      "hash": "789e90a37679eea3f7b0d5760d73158dfbc8666fd26a6d011281b7bd117dad69",
-      "ledger": 6469477,
-      "at": "2026-12-27T11:30:46.703Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/789e90a37679eea3f7b0d5760d73158dfbc8666fd26a6d011281b7bd117dad69",
+      "hash": "3214f031d70d588223290876c7883a1d7c6d983fc6ddc9b72539e014d3f21cec",
+      "ledger": 6534502,
+      "at": "2026-12-31T05:49:32.863Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3214f031d70d588223290876c7883a1d7c6d983fc6ddc9b72539e014d3f21cec",
       "refused": "NotDisputed"
     },
     {
       "label": "pay note first-print",
-      "hash": "ff0be692f2a29d24279a5bd00cdde27b9b3ab97f8a7d3a3fdc4de17f6a5af613",
-      "ledger": 6469478,
-      "at": "2026-12-27T11:30:52.314Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/ff0be692f2a29d24279a5bd00cdde27b9b3ab97f8a7d3a3fdc4de17f6a5af613"
+      "hash": "4ba88db7f0f05d17bb6de49e1877981a879dedfe2c66a83d1c9b6d9c047a09a1",
+      "ledger": 6534503,
+      "at": "2026-12-31T05:49:38.275Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4ba88db7f0f05d17bb6de49e1877981a879dedfe2c66a83d1c9b6d9c047a09a1"
     },
     {
       "label": "pay note second-estimate",
-      "hash": "28c2e3e732e271dcb0d5ecd42c63049bd1fc961a70826601d092543be0ccb30c",
-      "ledger": 6469479,
-      "at": "2026-12-27T11:30:57.803Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/28c2e3e732e271dcb0d5ecd42c63049bd1fc961a70826601d092543be0ccb30c"
+      "hash": "1c1f80a2ebfca02566b53a0a8e1db142c0fe625ecaff5b02169c5d50dabb0765",
+      "ledger": 6534504,
+      "at": "2026-12-31T05:49:43.801Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1c1f80a2ebfca02566b53a0a8e1db142c0fe625ecaff5b02169c5d50dabb0765"
     },
     {
       "label": "settle swap first-to-second",
-      "hash": "225c310bc3f812c1e9c7613844896e494bd1a44f941dcc17441f10b9da128676",
-      "ledger": 6469480,
-      "at": "2026-12-27T11:31:00.941Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/225c310bc3f812c1e9c7613844896e494bd1a44f941dcc17441f10b9da128676"
+      "hash": "d35d5193bcb870a18f02ad319eefaec7f2cff183d221e722fd8f92b28307f9bb",
+      "ledger": 6534505,
+      "at": "2026-12-31T05:49:49.334Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d35d5193bcb870a18f02ad319eefaec7f2cff183d221e722fd8f92b28307f9bb"
     },
     {
       "label": "hedge resolve 20263_FIRST_PRINT",
-      "hash": "65be243ed5adfd10f5e3c1e0b334fd9df87a771733d0e5dd32e542355cb780fd",
-      "ledger": 6469481,
-      "at": "2026-12-27T11:31:06.319Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/65be243ed5adfd10f5e3c1e0b334fd9df87a771733d0e5dd32e542355cb780fd"
+      "hash": "1a8ae6cafad14a919e6e4117c2a3569bd0ab70be87ab56d705ba673841b2f9ba",
+      "ledger": 6534506,
+      "at": "2026-12-31T05:49:54.776Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1a8ae6cafad14a919e6e4117c2a3569bd0ab70be87ab56d705ba673841b2f9ba"
     },
     {
       "label": "hedge claim 20263_FIRST_PRINT for bettor-no",
-      "hash": "c168c2111764beaf2aaf0eb434d64ea6497755438404e77cde120f533ad72aea",
-      "ledger": 6469482,
-      "at": "2026-12-27T11:31:11.901Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c168c2111764beaf2aaf0eb434d64ea6497755438404e77cde120f533ad72aea"
+      "hash": "e7d9ae96004280e1a4a91dc17237004f93f088286a15a381f09919094b6cf0ee",
+      "ledger": 6534507,
+      "at": "2026-12-31T05:49:58.100Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e7d9ae96004280e1a4a91dc17237004f93f088286a15a381f09919094b6cf0ee"
     },
     {
       "label": "hedge resolve 20263_SECOND",
-      "hash": "85c114407ae36ad5545b08a2a5b9fff71fbf88c8268b9936a44560b59c5f2232",
-      "ledger": 6469483,
-      "at": "2026-12-27T11:31:17.065Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/85c114407ae36ad5545b08a2a5b9fff71fbf88c8268b9936a44560b59c5f2232"
+      "hash": "57ba264c4c872915a49d996853a379906dd678cbfc6ea0d60c0e77acefe5b887",
+      "ledger": 6534508,
+      "at": "2026-12-31T05:50:03.263Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/57ba264c4c872915a49d996853a379906dd678cbfc6ea0d60c0e77acefe5b887"
     },
     {
       "label": "hedge claim 20263_SECOND for bettor-yes",
-      "hash": "f58145255cdbe6831c01ebd44b680828dcf564bc6cb8d803ca673e13a6d19812",
-      "ledger": 6469484,
-      "at": "2026-12-27T11:31:22.561Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/f58145255cdbe6831c01ebd44b680828dcf564bc6cb8d803ca673e13a6d19812"
+      "hash": "540002cb076bbdbb2dbb04304667ac111c0dbc7c7eeb4547af091be6ae9d4e6b",
+      "ledger": 6534509,
+      "at": "2026-12-31T05:50:08.811Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/540002cb076bbdbb2dbb04304667ac111c0dbc7c7eeb4547af091be6ae9d4e6b"
     },
     {
       "label": "settle cover june-2025-jobs",
-      "hash": "7185f1b6826a3c418c8e453e4734b1b4b1021532f67ae78ad7c448575399b082",
-      "ledger": 6469485,
-      "at": "2026-12-27T11:31:26.217Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7185f1b6826a3c418c8e453e4734b1b4b1021532f67ae78ad7c448575399b082"
+      "hash": "cb58ce756656b2a82790b57303873902bf7640195e17e9fcc16f7bbf7dc70ecb",
+      "ledger": 6534510,
+      "at": "2026-12-31T05:50:14.969Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cb58ce756656b2a82790b57303873902bf7640195e17e9fcc16f7bbf7dc70ecb"
     },
     {
       "label": "pay buyer june-2025-jobs",
-      "hash": "452b887a076a7426904bf915550d286f2daeaa3dcb3fcd8602b266e1f4cd3f9c",
-      "ledger": 6469486,
-      "at": "2026-12-27T11:31:31.375Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/452b887a076a7426904bf915550d286f2daeaa3dcb3fcd8602b266e1f4cd3f9c"
+      "hash": "fe588820a360cd81b1528c82d4201ba6394a04381e791ffb754c59c8f228f7e0",
+      "ledger": 6534511,
+      "at": "2026-12-31T05:50:18.072Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fe588820a360cd81b1528c82d4201ba6394a04381e791ffb754c59c8f228f7e0"
     },
     {
       "label": "pay writer june-2025-jobs",
-      "hash": "a2203831decf15ef14a1ee66a307b949f5a73739cb6aea71a84f8d8a92b0d79a",
-      "ledger": 6469487,
-      "at": "2026-12-27T11:31:36.501Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a2203831decf15ef14a1ee66a307b949f5a73739cb6aea71a84f8d8a92b0d79a"
+      "hash": "3a03482c855da6d12cbe43523f7d0e4488adf643f013385071d508530f59a8cf",
+      "ledger": 6534512,
+      "at": "2026-12-31T05:50:23.348Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3a03482c855da6d12cbe43523f7d0e4488adf643f013385071d508530f59a8cf"
     },
     {
       "label": "settle market #2",
-      "hash": "6d62fab16325e2d6e55e58f48268b2ee6011039e9823be5e208360dd69485b93",
-      "ledger": 6469488,
-      "at": "2026-12-27T11:31:41.733Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/6d62fab16325e2d6e55e58f48268b2ee6011039e9823be5e208360dd69485b93"
+      "hash": "4e1d7b30b307770d26e9f374b406f5828440c27426ed05f1f6bf9fd647dfe52b",
+      "ledger": 6534513,
+      "at": "2026-12-31T05:50:28.651Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4e1d7b30b307770d26e9f374b406f5828440c27426ed05f1f6bf9fd647dfe52b"
     },
     {
       "label": "claim market #2 for bettor-yes",
-      "hash": "cb0b3cad80fb5fa7cb95295bbe484d97be01463ea98365f644595bcfbb08393d",
-      "ledger": 6469489,
-      "at": "2026-12-27T11:31:47.003Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cb0b3cad80fb5fa7cb95295bbe484d97be01463ea98365f644595bcfbb08393d"
+      "hash": "145d84fd047323a37e09683bfe3f37e4f4d9f71e4aa952aa5e5c916b5b33a302",
+      "ledger": 6534514,
+      "at": "2026-12-31T05:50:33.951Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/145d84fd047323a37e09683bfe3f37e4f4d9f71e4aa952aa5e5c916b5b33a302"
     },
     {
       "label": "claim market #2 for bettor-no",
-      "hash": "7875a15ef4f9063cab04c78fb97d5c760d5feace4e24a2df89e2af316ded1835",
-      "ledger": 6469490,
-      "at": "2026-12-27T11:31:52.202Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7875a15ef4f9063cab04c78fb97d5c760d5feace4e24a2df89e2af316ded1835"
+      "hash": "db42170c729ef3e9e6a2e8395aac357a51ed0a0c7e60f368cb14312e1c9888a8",
+      "ledger": 6534515,
+      "at": "2026-12-31T05:50:39.167Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db42170c729ef3e9e6a2e8395aac357a51ed0a0c7e60f368cb14312e1c9888a8"
     },
     {
       "label": "resolve dispute US_REAL_GDP_SAAR 20262 ADV",
-      "hash": "82a862107e709de51ec9991ac05c1eda85a792c6deb843d286b1e538ffaf14da",
-      "ledger": 6469491,
-      "at": "2026-12-27T11:31:57.454Z",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/82a862107e709de51ec9991ac05c1eda85a792c6deb843d286b1e538ffaf14da"
+      "hash": "1d4e0e575657bc970fcd7aae5f1b3cf301207f633805f246af67c057510ec37c",
+      "ledger": 6534516,
+      "at": "2026-12-31T05:50:44.442Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1d4e0e575657bc970fcd7aae5f1b3cf301207f633805f246af67c057510ec37c"
     }
   ],
   "demo_steps": [
@@ -981,462 +1110,532 @@
     {
       "step": "2",
       "what": "Oracle deployed",
-      "outcome": "CB2EZZ7YHQDQJCHATKBKLQR42FSG7GK5EJBDSULAB7HCPYB7WL4QDP3R",
-      "tx": "2d5093c58f883c1900644d1dc00d816492bda6b9d2735cbf07bd8ca373c82345",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/2d5093c58f883c1900644d1dc00d816492bda6b9d2735cbf07bd8ca373c82345"
+      "outcome": "CAOLCJZTFIO6J5724AWLTQGSRWY5L6LKCUE5PGP3DQEVDCPPDAQURPZA",
+      "tx": "69700cecc119a0a624158fbd7625fda53c8d9f32671b3d4c1c70d5f3d8fb1f16",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/69700cecc119a0a624158fbd7625fda53c8d9f32671b3d4c1c70d5f3d8fb1f16"
     },
     {
       "step": "2",
       "what": "Market contract deployed",
-      "outcome": "CDGP47V5ZRI7NXRCHBTRWLK555SKS6FJPN26MMXXNOPJPL56543UIUHX",
-      "tx": "29b17df1dce69633e6461a7d0fee269ee3cbbb520ac3ab2e44cb45f555e99244",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/29b17df1dce69633e6461a7d0fee269ee3cbbb520ac3ab2e44cb45f555e99244"
+      "outcome": "CD5A6OOFQRHEXO2CYYD6G4A2ZGSGRXATJCAKLW7CMKNCQCKP7ENNQ5DC",
+      "tx": "ca9c42ece006bbe443507841cf07b504f37e6b341613b1be7bb6a815918b3b6a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ca9c42ece006bbe443507841cf07b504f37e6b341613b1be7bb6a815918b3b6a"
     },
     {
       "step": "3",
+      "what": "Aid for Hurricane Patricia: 3 families get 10 XLM each at 920 mb or lower in the first bulletin, and 10 XLM more at 920 mb or lower in the final report",
+      "outcome": "open; 60 XLM paid in by the fund",
+      "tx": "012a67cb71b0acf4c51d267b1956655b8aad3be893ee6ed65ef207c58f6f2d1c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/012a67cb71b0acf4c51d267b1956655b8aad3be893ee6ed65ef207c58f6f2d1c"
+    },
+    {
+      "step": "3",
+      "what": "Aid for Hurricane Melissa: 3 families get 10 XLM each at 920 mb or lower in the first bulletin, and 10 XLM more at 920 mb or lower in the final report",
+      "outcome": "open; 60 XLM paid in by the fund",
+      "tx": "5824cd860b68eeb0ce959bd29c4bfb5ffc83f44a2f6eb790b16aca25ec82db12",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5824cd860b68eeb0ce959bd29c4bfb5ffc83f44a2f6eb790b16aca25ec82db12"
+    },
+    {
+      "step": "4",
+      "what": "Hurricane Patricia, bulletin of 2015-10-23: 920 mb (attested-only)",
+      "outcome": "proposed",
+      "tx": "a3c8a50f70b9c3bef2339df5850b49a0d46f3805bb5ec20504a5826904914f17",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a3c8a50f70b9c3bef2339df5850b49a0d46f3805bb5ec20504a5826904914f17"
+    },
+    {
+      "step": "4",
+      "what": "Hurricane Melissa, bulletin of 2025-10-28: 892 mb (attested-only)",
+      "outcome": "proposed",
+      "tx": "0fa7769bcdae4887d75b5df514af71f6f0e720f722bdfbc51228c8c883fc8569",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0fa7769bcdae4887d75b5df514af71f6f0e720f722bdfbc51228c8c883fc8569"
+    },
+    {
+      "step": "5",
       "what": "Market #0 \"Was Q3 2026 real GDP growth above 4.0%? (first print)\" [A-first-print]",
       "outcome": "opened; YES 50 XLM, NO 50 XLM",
-      "tx": "7bf3467d954638dac0a750d2c51829a1e09b02d3e0d287ea2b53b0ce66d1f149",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7bf3467d954638dac0a750d2c51829a1e09b02d3e0d287ea2b53b0ce66d1f149"
+      "tx": "c9d3e89f73c15672b0ea0048aef877cd750c27bb4684c908910cd9b64708fd6d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c9d3e89f73c15672b0ea0048aef877cd750c27bb4684c908910cd9b64708fd6d"
     },
     {
-      "step": "3",
+      "step": "5",
       "what": "Market #1 \"Was Q3 2026 real GDP growth above 4.0%? (second estimate)\" [B-second-estimate]",
       "outcome": "opened; YES 50 XLM, NO 50 XLM",
-      "tx": "5f419888a64f172d50dd906290115fa9ce49d79332c49f78c88b5c812442015c",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/5f419888a64f172d50dd906290115fa9ce49d79332c49f78c88b5c812442015c"
+      "tx": "60ab43a6d481c07b7a43d0637f27ee1648d99cc79c7b41f909ef8337c07e3c6f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/60ab43a6d481c07b7a43d0637f27ee1648d99cc79c7b41f909ef8337c07e3c6f"
     },
     {
-      "step": "3",
+      "step": "5",
       "what": "Market #2 \"Was Q2 2026 real GDP growth at least 1.0% in the advance estimate?\" [C-challenged]",
       "outcome": "opened; YES 30 XLM, NO 20 XLM",
-      "tx": "171eac1275eb6d7000a1af9c39a79b7059d5ac0bcdc1b97f7388ae3371a30434",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/171eac1275eb6d7000a1af9c39a79b7059d5ac0bcdc1b97f7388ae3371a30434"
+      "tx": "d6145bba76db72a421770d460cdd841e30a96b8b8b4368361ab9acbfd56297f9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d6145bba76db72a421770d460cdd841e30a96b8b8b4368361ab9acbfd56297f9"
     },
     {
-      "step": "3b",
+      "step": "6",
       "what": "GDP-linked note on FirstPrint: 1000 XLM, coupon 1.00% + Q3 2026 growth",
       "outcome": "issued; 100 XLM paid in by the issuer",
-      "tx": "2926850b30a6e65674ad6e2afebb7da32bfa830e41e1ff89f35ed1e037aa9fa6",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/2926850b30a6e65674ad6e2afebb7da32bfa830e41e1ff89f35ed1e037aa9fa6"
+      "tx": "da1b2d7b307e56d26741eac5795eab370834b64d9669ee38b53a4be0d583d401",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/da1b2d7b307e56d26741eac5795eab370834b64d9669ee38b53a4be0d583d401"
     },
     {
-      "step": "3b",
+      "step": "6",
       "what": "GDP-linked note on Label(SECOND): 1000 XLM, coupon 1.00% + Q3 2026 growth",
       "outcome": "issued; 100 XLM paid in by the issuer",
-      "tx": "a69cf95e8fb4da352381019592622f82ead4292a7113156641d5fc7cd881e291",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a69cf95e8fb4da352381019592622f82ead4292a7113156641d5fc7cd881e291"
+      "tx": "9871daa82ff6243720752e64f660874f88844668ff6253105e790985b3f329e8",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9871daa82ff6243720752e64f660874f88844668ff6253105e790985b3f329e8"
     },
     {
-      "step": "3b",
+      "step": "6",
       "what": "Swap on the revision between them, FirstPrint to Label(SECOND), on 1000 XLM",
       "outcome": "open; signed by both sides, and each paid in 50 XLM",
-      "tx": "e494b691f1dc67962ea342a0b417b47df068b04b5385fba6d97a42b5c02a6f22",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e494b691f1dc67962ea342a0b417b47df068b04b5385fba6d97a42b5c02a6f22"
+      "tx": "d67aba4d7c2bfdce76ba3e8e00c5dacd16c78c5bc310726a25f1f496be8f8945",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d67aba4d7c2bfdce76ba3e8e00c5dacd16c78c5bc310726a25f1f496be8f8945"
     },
     {
-      "step": "3b",
+      "step": "6",
       "what": "Ask the first note for its coupon before any estimate is on chain",
       "outcome": "refused by the contract: NotFinalYet"
     },
     {
-      "step": "3c",
+      "step": "7",
       "what": "Market #3 \"Was Q3 2025 real GDP growth above 4.0%? (advance estimate)\" [D-cancelled-estimate]",
       "outcome": "opened; YES 50 XLM, NO 50 XLM",
-      "tx": "34aedb423d43858d5ef3290bf60cf0388aed6d1484e4afa976d22c81b8bf8635",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/34aedb423d43858d5ef3290bf60cf0388aed6d1484e4afa976d22c81b8bf8635"
+      "tx": "06deae48a4727cc3d1ae26fcbd5b4c07c2a4467b3d0fddf7880ab346171ddaad",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/06deae48a4727cc3d1ae26fcbd5b4c07c2a4467b3d0fddf7880ab346171ddaad"
     },
     {
-      "step": "3c",
+      "step": "7",
       "what": "Market #4 \"Was Q3 2025 real GDP growth above 4.0%? (first print)\" [E-first-print-2025]",
       "outcome": "opened; YES 50 XLM, NO 50 XLM",
-      "tx": "c25fe66d0f6b468ff2ab10fc350485d86a50b1014a2bf15b92d801df997e7651",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c25fe66d0f6b468ff2ab10fc350485d86a50b1014a2bf15b92d801df997e7651"
+      "tx": "6fc7cacc73602d206417d1d82bf784d4d38fd2b8974985a6a989bfdbb757affb",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6fc7cacc73602d206417d1d82bf784d4d38fd2b8974985a6a989bfdbb757affb"
     },
     {
-      "step": "3d",
+      "step": "8",
       "what": "The oracle's GDP series as a SEP-40 price feed",
-      "outcome": "CC4RW2ZMWN75NYMN3AFSEZT7QVVF7Y3ADAR6QOQOXIBGTUKFCBU4ZVCS",
-      "tx": "90bcd7cce5085a1b9a2861085c578df33ba1bbf5ca6e0dff54fbd402ff8615be",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/90bcd7cce5085a1b9a2861085c578df33ba1bbf5ca6e0dff54fbd402ff8615be"
+      "outcome": "CDKQF2OTYKTEAQEJODD5XWABEKX3YZ3PBJOY2AODPZLFDULDWHGT5SE7",
+      "tx": "d1a25d4294fe9036e3e6af93d4fbcc8c0c0daaed12f1595a5e0849b12848b2bc",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d1a25d4294fe9036e3e6af93d4fbcc8c0c0daaed12f1595a5e0849b12848b2bc"
     },
     {
-      "step": "3d",
+      "step": "8",
       "what": "Stellar Hedge's market contract, deployed from its author's published code",
-      "outcome": "CBMVUHNSSESP7G2X3FYTAT5IAQRWNTIUVNKCI5H7WFEP4IO5AVS7NOIA",
-      "tx": "23e58c576c891d31c917dd78773b0fc7d49b23c8d8c4003b01ae53a20244de8f",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/23e58c576c891d31c917dd78773b0fc7d49b23c8d8c4003b01ae53a20244de8f"
+      "outcome": "CAJ77TCFHI2H5HSPE4OQT5EBR7YQLEN6OIUNEC3FSNRODXY72KB4QG6K",
+      "tx": "db27b8eed2d62f0389d7221da46ae0049d69608f329667e43680a4e254fdc69b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db27b8eed2d62f0389d7221da46ae0049d69608f329667e43680a4e254fdc69b"
     },
     {
-      "step": "3d",
+      "step": "8",
       "what": "Stellar Hedge market #0: is 20263_FIRST_PRINT above 4.0?",
       "outcome": "opened; YES 50 XLM, NO 50 XLM",
-      "tx": "76a831d9371c841be9c175915b7a075fcca373908d274432f45422fc10eb29a8",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/76a831d9371c841be9c175915b7a075fcca373908d274432f45422fc10eb29a8"
+      "tx": "f5c3d73dbea999588c0a80d002e571d5afddbfd85b317f89ad23b32319614fba",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f5c3d73dbea999588c0a80d002e571d5afddbfd85b317f89ad23b32319614fba"
     },
     {
-      "step": "3d",
+      "step": "8",
       "what": "Stellar Hedge market #1: is 20263_SECOND above 4.0?",
       "outcome": "opened; YES 50 XLM, NO 50 XLM",
-      "tx": "969b586c5ec7b93a9b6885894523008d35ae262492c5ae5b28e34d902c3dac41",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/969b586c5ec7b93a9b6885894523008d35ae262492c5ae5b28e34d902c3dac41"
+      "tx": "35db645f429985df388b3f0e2aeb9ced135bd1886e7bf655d3f975083dfe8d86",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/35db645f429985df388b3f0e2aeb9ced135bd1886e7bf655d3f975083dfe8d86"
     },
     {
-      "step": "3e",
+      "step": "9",
       "what": "Cover for the first answer to \"Did the US add more than 100,000 jobs in June 2025?\"",
       "outcome": "on offer; 100 XLM paid in by its writer",
-      "tx": "8037c9625963d3335f6b982b3d46a8e315bc24f90b4468ab9be2d915eedccb32",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/8037c9625963d3335f6b982b3d46a8e315bc24f90b4468ab9be2d915eedccb32"
+      "tx": "42416327a691657801a437e014de8c4c4d358eda60bd2ca89de6edf824186ea3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/42416327a691657801a437e014de8c4c4d358eda60bd2ca89de6edf824186ea3"
     },
     {
-      "step": "3e",
+      "step": "9",
       "what": "holder buys 100 XLM of it",
       "outcome": "costs 33 XLM; pays if either of the next two figures changes the answer",
-      "tx": "848af99f601a6aec15c3de5163cea2e84990aaa7a21ba5af203737d2813dd2d2",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/848af99f601a6aec15c3de5163cea2e84990aaa7a21ba5af203737d2813dd2d2"
+      "tx": "dff1f56ca7507a32fe805b89c5e56636dd288aec77056d69cce41c3b4a84b435",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dff1f56ca7507a32fe805b89c5e56636dd288aec77056d69cce41c3b4a84b435"
     },
     {
-      "step": "4a",
+      "step": "10",
+      "what": "Hurricane Patricia, 920 mb",
+      "outcome": "3 families get 10 XLM each",
+      "tx": "e473d9f55c7a93d7ab53ea99272b3da84fd79f6182d9e144db2e638b12eb2fe1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e473d9f55c7a93d7ab53ea99272b3da84fd79f6182d9e144db2e638b12eb2fe1"
+    },
+    {
+      "step": "10",
+      "what": "Hurricane Melissa, 892 mb",
+      "outcome": "3 families get 10 XLM each",
+      "tx": "8180499ce0b449a47dfb608ca065dd7565cddc23cb46abd654bda12a6a24e9d2",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8180499ce0b449a47dfb608ca065dd7565cddc23cb46abd654bda12a6a24e9d2"
+    },
+    {
+      "step": "11",
+      "what": "Hurricane Patricia, final report of 2016-02-04: 932 mb (attested-only)",
+      "outcome": "proposed",
+      "tx": "3c0be8ece137e788f80bc5cf444841ee201e36212d03c5fb33eb2dc8b40a00d4",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3c0be8ece137e788f80bc5cf444841ee201e36212d03c5fb33eb2dc8b40a00d4"
+    },
+    {
+      "step": "11",
+      "what": "Hurricane Melissa, final report of 2026-05-19: 897 mb (attested-only)",
+      "outcome": "proposed",
+      "tx": "319a528d4387126be99d456428abc50f4c06f68e70c8ad40c9f5e9b439961507",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/319a528d4387126be99d456428abc50f4c06f68e70c8ad40c9f5e9b439961507"
+    },
+    {
+      "step": "12",
       "what": "Edited copy of gdp3q26-2nd.pdf (one byte)",
       "outcome": "refused: sha256 f79d98a30b68679c… matches no Commerce memo (the Nov 25 memo is b7531a27785dab20…)"
     },
     {
-      "step": "5",
+      "step": "13",
       "what": "Q2 2026 ADV = 1.5%",
       "outcome": "proposed",
-      "tx": "2567c58976287cbb6a32f36be0a135c9690c0740fc27bcad631d713ace674713",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/2567c58976287cbb6a32f36be0a135c9690c0740fc27bcad631d713ace674713"
+      "tx": "b4726bd223ec40a48a7066b88c91762f38ca066e5be98a113b369679c3513730",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b4726bd223ec40a48a7066b88c91762f38ca066e5be98a113b369679c3513730"
     },
     {
-      "step": "4d",
+      "step": "13",
       "what": "Q2 2026 ADV challenged with a 10 XLM bond",
       "outcome": "Disputed: Market C cannot settle on it",
-      "tx": "cb8efee13557be52fe083eebc2ee7664114b2bbf763083dd21e2f749eb303179",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cb8efee13557be52fe083eebc2ee7664114b2bbf763083dd21e2f749eb303179"
+      "tx": "526217e751dd119e4eafbfc8434fabc9c7ba8359f180bbae07e064704827ccf3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/526217e751dd119e4eafbfc8434fabc9c7ba8359f180bbae07e064704827ccf3"
     },
     {
-      "step": "5",
+      "step": "14",
       "what": "2026Q3 ADV = 3.4% (Commerce tx 43eb3ff0c3…)",
       "outcome": "proposed",
-      "tx": "9bc438123c291b1d5fdb23c0c001fc3901e210f954d0fead79a989c851b80e48",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/9bc438123c291b1d5fdb23c0c001fc3901e210f954d0fead79a989c851b80e48"
+      "tx": "55ec768c30a614261f52dd5628eaca08dbea3f9a83f646aa28d8d40050a2df96",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/55ec768c30a614261f52dd5628eaca08dbea3f9a83f646aa28d8d40050a2df96"
     },
     {
-      "step": "5",
+      "step": "14",
       "what": "2026Q3 SECOND = 4.3% (Commerce tx 1380dc13b6…)",
       "outcome": "proposed",
-      "tx": "eb2c35dd729d43144a24926c484814ceb7fdde58bc3c42ea07cec59da16b8c84",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/eb2c35dd729d43144a24926c484814ceb7fdde58bc3c42ea07cec59da16b8c84"
+      "tx": "320e29a270f5445c8d055d6c9fde6fc0386c2973912dd37b5d368460ce128f8a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/320e29a270f5445c8d055d6c9fde6fc0386c2973912dd37b5d368460ce128f8a"
     },
     {
-      "step": "5",
+      "step": "14",
       "what": "2026Q1 ADV = 2.0% (Commerce tx c0b1b66543…)",
       "outcome": "proposed",
-      "tx": "5e13be46e1decb9891e7317989298790252b280debf2955f745bb6c8b9edbe59",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/5e13be46e1decb9891e7317989298790252b280debf2955f745bb6c8b9edbe59"
+      "tx": "858e3d48f283de30c4e1e205c7ce4ebc895c13d6cf4c5518f90f9f2a91cc3ffd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/858e3d48f283de30c4e1e205c7ce4ebc895c13d6cf4c5518f90f9f2a91cc3ffd"
     },
     {
-      "step": "5",
+      "step": "14",
       "what": "2026Q1 SECOND = 1.6% (Commerce tx 6054157dfb…)",
       "outcome": "proposed",
-      "tx": "09f575fe4feced6db550812f93733309457fe01fee1d64ae396fb3fa90a05b5b",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/09f575fe4feced6db550812f93733309457fe01fee1d64ae396fb3fa90a05b5b"
+      "tx": "5a03177fd6cb8217b19a636b0f35796c6974b3bee09dfd365e81569e4be09918",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5a03177fd6cb8217b19a636b0f35796c6974b3bee09dfd365e81569e4be09918"
     },
     {
-      "step": "5",
+      "step": "14",
       "what": "2026Q1 THIRD = 2.1% (Commerce tx d3a00003c8…)",
       "outcome": "proposed",
-      "tx": "c5265f26930358fc4f9818511eb6cab397201b48e1245323087660dcdc1283f4",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c5265f26930358fc4f9818511eb6cab397201b48e1245323087660dcdc1283f4"
+      "tx": "fb8c0fb1b468f5178bc5a263a268aa8debc5a09042f0f5681c3a305bcb1750f6",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fb8c0fb1b468f5178bc5a263a268aa8debc5a09042f0f5681c3a305bcb1750f6"
     },
     {
-      "step": "5b",
+      "step": "15",
       "what": "The admin marks the Q3 2025 advance estimate as cancelled",
       "outcome": "skipped: the oracle answers Unavailable for it",
-      "tx": "08680fe9816563936f2f527d7ec023f732b575978cd12c44f586091b8a6e5b35",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/08680fe9816563936f2f527d7ec023f732b575978cd12c44f586091b8a6e5b35"
+      "tx": "4e4ec07f28c2700d6a037197a066081c8704883153067949cacc6f60175d02fb",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4e4ec07f28c2700d6a037197a066081c8704883153067949cacc6f60175d02fb"
     },
     {
-      "step": "5b",
+      "step": "15",
       "what": "2025Q3 INITIAL = 4.3% (Commerce tx fab6243979…)",
       "outcome": "proposed",
-      "tx": "cde0f2f9ab5e38ebd99cff65b47fe29753aa467d2489b1f22d6d4b2089939aee",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cde0f2f9ab5e38ebd99cff65b47fe29753aa467d2489b1f22d6d4b2089939aee"
+      "tx": "cec403fb4740674227e293376166cde6b7310e75b52cfee82e62196204055e88",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cec403fb4740674227e293376166cde6b7310e75b52cfee82e62196204055e88"
     },
     {
-      "step": "7b",
+      "step": "16",
       "what": "June 2025 payrolls FIRST = +147K (attested-only, ALFRED vintage 2025-07-03)",
       "outcome": "proposed",
-      "tx": "b472247b6cdb92f6cf05c2a9bee2f44e609959ad0197b528dabd6b9f0fdb3c0d",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b472247b6cdb92f6cf05c2a9bee2f44e609959ad0197b528dabd6b9f0fdb3c0d"
+      "tx": "d2572a6aaa43e119082bf1848f521fa46952721cb62e0d05b1925138eb90480c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d2572a6aaa43e119082bf1848f521fa46952721cb62e0d05b1925138eb90480c"
     },
     {
-      "step": "7b",
+      "step": "16",
       "what": "June 2025 payrolls REV1 = +14K (attested-only, ALFRED vintage 2025-08-01)",
       "outcome": "proposed",
-      "tx": "00f56413b17aed5ea1314b9b3ba8ed40d6f27883ed20c93b8564810cbcf94e95",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/00f56413b17aed5ea1314b9b3ba8ed40d6f27883ed20c93b8564810cbcf94e95"
+      "tx": "6d251cd4192e0ce65b0ea0fd843adf0d1ac103ca92b1ee36dc485b9481dc72e3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6d251cd4192e0ce65b0ea0fd843adf0d1ac103ca92b1ee36dc485b9481dc72e3"
     },
     {
-      "step": "7b",
+      "step": "16",
       "what": "June 2025 payrolls REV2 = -13K (attested-only, ALFRED vintage 2025-09-05)",
       "outcome": "proposed",
-      "tx": "cb78a58b675a4420c8868bb292ed603da0a33d653caca12e18ccba77dd5bbf6a",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cb78a58b675a4420c8868bb292ed603da0a33d653caca12e18ccba77dd5bbf6a"
+      "tx": "ca569883c0829f96f4c6f252e383b502717519a44a0085ea02c3cbf08545cb88",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ca569883c0829f96f4c6f252e383b502717519a44a0085ea02c3cbf08545cb88"
     },
     {
-      "step": "7b",
+      "step": "16",
       "what": "June 2025 payrolls BENCH = -20K (attested-only, ALFRED vintage 2026-02-11)",
       "outcome": "proposed",
-      "tx": "b1c1edc795d8ca353dee506ac3255362b4c926cdc6d90d465d1933dd7be40401",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b1c1edc795d8ca353dee506ac3255362b4c926cdc6d90d465d1933dd7be40401"
+      "tx": "70efcb58210628615c863c157e364f2066e8ce5f1de6e46177a016931a2ff7b9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/70efcb58210628615c863c157e364f2066e8ce5f1de6e46177a016931a2ff7b9"
     },
     {
-      "step": "5c",
+      "step": "17",
       "what": "Market #3 [D-cancelled-estimate]",
       "outcome": "VOID: the number it named will never exist",
-      "tx": "7922fd85dec3db6895e231f701f71d4b584dabc27715953c3aac9dfaa0ab34ea",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7922fd85dec3db6895e231f701f71d4b584dabc27715953c3aac9dfaa0ab34ea"
+      "tx": "90eaeb07e91625c3a81fee3aeb1df44e27c0d75d59fc3424d48df5c9c031c8e1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/90eaeb07e91625c3a81fee3aeb1df44e27c0d75d59fc3424d48df5c9c031c8e1"
     },
     {
-      "step": "5c",
+      "step": "17",
       "what": "  bettor-yes refunded from market #3",
       "outcome": "50 XLM",
-      "tx": "beba661d3b48d48a4c4b8067ec6a36b97642da2c1a911f97ec9336f51de6b141",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/beba661d3b48d48a4c4b8067ec6a36b97642da2c1a911f97ec9336f51de6b141"
+      "tx": "3107c917ff36fe18a752ecb95203b3711acfd7bd2fcb9632d7033a1b6d0dacd0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3107c917ff36fe18a752ecb95203b3711acfd7bd2fcb9632d7033a1b6d0dacd0"
     },
     {
-      "step": "5c",
+      "step": "17",
       "what": "  bettor-no refunded from market #3",
       "outcome": "50 XLM",
-      "tx": "dde31d0b5d96a2b8f8826753db5701c916f381ac0753544108d2931283d01511",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/dde31d0b5d96a2b8f8826753db5701c916f381ac0753544108d2931283d01511"
+      "tx": "301fb06fa0db07ea02dd4abfce4eaee3dcbaeba4e87c64f5a5c60d1f2619ef23",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/301fb06fa0db07ea02dd4abfce4eaee3dcbaeba4e87c64f5a5c60d1f2619ef23"
     },
     {
-      "step": "4b",
+      "step": "18",
       "what": "Re-propose Q3 ADV as 4.1%, signed by all three attestors",
       "outcome": "rejected by the contract: LabelExists",
-      "tx": "74a6b9aaf932d0f8042fc69bc5df031d41f53c89788cf0d92b2d149ab014719a",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/74a6b9aaf932d0f8042fc69bc5df031d41f53c89788cf0d92b2d149ab014719a"
+      "tx": "962810988834e2156b9e23c4900cc1a95eb5d2b3b5ed5e6a58179813e03b31cd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/962810988834e2156b9e23c4900cc1a95eb5d2b3b5ed5e6a58179813e03b31cd"
     },
     {
-      "step": "4c",
+      "step": "19",
       "what": "Propose Q2 2026 SECOND with 1 of 3 signatures (threshold 2)",
       "outcome": "rejected by the contract: ThresholdNotMet",
-      "tx": "c28f7876b4ee47fd48f46359662bd5158ed53e68bf47747d223dc568c29597dc",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c28f7876b4ee47fd48f46359662bd5158ed53e68bf47747d223dc568c29597dc"
+      "tx": "2642d1efd7d8f48f623de2262fdb286312d423d07b14b834597eec013c216efe",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2642d1efd7d8f48f623de2262fdb286312d423d07b14b834597eec013c216efe"
     },
     {
-      "step": "4e",
+      "step": "20",
       "what": "Bet 50 XLM on NO in market #0, now that the first print is out",
       "outcome": "rejected by the contract: BettingClosed",
-      "tx": "4d8800d81d563413335dd0f560415f84980f0911f65f3b099378b29d10a945ce",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/4d8800d81d563413335dd0f560415f84980f0911f65f3b099378b29d10a945ce"
+      "tx": "c26bd6def284e6559018fd83a1cfc2aae2281f3e5b81931a4fcef887dde35689",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c26bd6def284e6559018fd83a1cfc2aae2281f3e5b81931a4fcef887dde35689"
     },
     {
-      "step": "6",
+      "step": "21",
+      "what": "Hurricane Patricia, 932 mb",
+      "outcome": "30 XLM goes back to the fund",
+      "tx": "708d0a91dbce465fd1c2422ee360385930e2d68d952ae53dfac4dcb212eab3a3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/708d0a91dbce465fd1c2422ee360385930e2d68d952ae53dfac4dcb212eab3a3"
+    },
+    {
+      "step": "21",
+      "what": "Hurricane Melissa, 897 mb",
+      "outcome": "3 families get 10 XLM each",
+      "tx": "de1f6ca8f01239bdae9f445a0a2a79c9854397242bc1afc186d01acd2ab43221",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/de1f6ca8f01239bdae9f445a0a2a79c9854397242bc1afc186d01acd2ab43221"
+    },
+    {
+      "step": "22",
       "what": "Market #0 [A-first-print]",
       "outcome": "NO on ADV 3.4%",
-      "tx": "7eb8bfd15d959ecd2481df60e0b27eeb14d188a64094e407cb32d1a6d5f5d13a",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7eb8bfd15d959ecd2481df60e0b27eeb14d188a64094e407cb32d1a6d5f5d13a"
+      "tx": "b254bad72b820ec0cca83c4c2d179a69db043bce1d66ae91f80f46995d07399d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b254bad72b820ec0cca83c4c2d179a69db043bce1d66ae91f80f46995d07399d"
     },
     {
-      "step": "6",
+      "step": "22",
       "what": "  bettor-no claims market #0",
       "outcome": "100 XLM",
-      "tx": "6520ffd75409e63fd86bd4aeda7e2894520743e3d8765596072704dc87b9d3b7",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/6520ffd75409e63fd86bd4aeda7e2894520743e3d8765596072704dc87b9d3b7"
+      "tx": "bc5c9fdc17d7121990bb2a9451ba37792c60cd60dec023c268dce3ca6697b318",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bc5c9fdc17d7121990bb2a9451ba37792c60cd60dec023c268dce3ca6697b318"
     },
     {
-      "step": "6",
+      "step": "22",
       "what": "Market #1 [B-second-estimate]",
       "outcome": "YES on SECOND 4.3%",
-      "tx": "e4332d41442317db5a3586b60e3ceb6c4133c37e67d15a5d735df347bf44a3e6",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e4332d41442317db5a3586b60e3ceb6c4133c37e67d15a5d735df347bf44a3e6"
+      "tx": "583d7cd7b39ae9ac857e0e581275481d28670f2578449e62b40e1884af0c9a0c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/583d7cd7b39ae9ac857e0e581275481d28670f2578449e62b40e1884af0c9a0c"
     },
     {
-      "step": "6",
+      "step": "22",
       "what": "  bettor-yes claims market #1",
       "outcome": "100 XLM",
-      "tx": "5e2fbf4ed0afc053aebd7817062f4af520f6f24d532eae72a707d5ba3fb6812a",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/5e2fbf4ed0afc053aebd7817062f4af520f6f24d532eae72a707d5ba3fb6812a"
+      "tx": "95f26a893b2ed95ab0deeeb8db76993641714506fc54cc804424f10486a8ccbe",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/95f26a893b2ed95ab0deeeb8db76993641714506fc54cc804424f10486a8ccbe"
     },
     {
-      "step": "6",
+      "step": "22",
       "what": "Market #4 [E-first-print-2025]",
       "outcome": "YES on INITIAL 4.3%",
-      "tx": "b532da43c0846f5accad2691569923c61061f35f3ed92b770d7ab5cf6b2b0bde",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b532da43c0846f5accad2691569923c61061f35f3ed92b770d7ab5cf6b2b0bde"
+      "tx": "4d85c106f25b9cd0d0106619f281681dcd6401564f08d13efd649868e6894d08",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4d85c106f25b9cd0d0106619f281681dcd6401564f08d13efd649868e6894d08"
     },
     {
-      "step": "6",
+      "step": "22",
       "what": "  bettor-yes claims market #4",
       "outcome": "100 XLM",
-      "tx": "edd0ca35c7569a67bc7d2245848e00223d48b5762d6a8d5b03073c60d1a84fe8",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/edd0ca35c7569a67bc7d2245848e00223d48b5762d6a8d5b03073c60d1a84fe8"
+      "tx": "810803a62907bcd5e782bc3030ca097670a4a032faaf4d9b1b6670609d8a0151",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/810803a62907bcd5e782bc3030ca097670a4a032faaf4d9b1b6670609d8a0151"
     },
     {
-      "step": "4f",
+      "step": "23",
       "what": "The admin tries to void the first print of Q3 2026",
       "outcome": "rejected by the contract: NotDisputed",
-      "tx": "789e90a37679eea3f7b0d5760d73158dfbc8666fd26a6d011281b7bd117dad69",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/789e90a37679eea3f7b0d5760d73158dfbc8666fd26a6d011281b7bd117dad69"
+      "tx": "3214f031d70d588223290876c7883a1d7c6d983fc6ddc9b72539e014d3f21cec",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3214f031d70d588223290876c7883a1d7c6d983fc6ddc9b72539e014d3f21cec"
     },
     {
-      "step": "6b",
+      "step": "24",
       "what": "Note on FirstPrint pays its holder",
       "outcome": "4.40% on ADV 3.4%: 44 XLM",
-      "tx": "ff0be692f2a29d24279a5bd00cdde27b9b3ab97f8a7d3a3fdc4de17f6a5af613",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/ff0be692f2a29d24279a5bd00cdde27b9b3ab97f8a7d3a3fdc4de17f6a5af613"
+      "tx": "4ba88db7f0f05d17bb6de49e1877981a879dedfe2c66a83d1c9b6d9c047a09a1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4ba88db7f0f05d17bb6de49e1877981a879dedfe2c66a83d1c9b6d9c047a09a1"
     },
     {
-      "step": "6b",
+      "step": "24",
       "what": "Note on Label(SECOND) pays its holder",
       "outcome": "5.30% on SECOND 4.3%: 53 XLM",
-      "tx": "28c2e3e732e271dcb0d5ecd42c63049bd1fc961a70826601d092543be0ccb30c",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/28c2e3e732e271dcb0d5ecd42c63049bd1fc961a70826601d092543be0ccb30c"
+      "tx": "1c1f80a2ebfca02566b53a0a8e1db142c0fe625ecaff5b02169c5d50dabb0765",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1c1f80a2ebfca02566b53a0a8e1db142c0fe625ecaff5b02169c5d50dabb0765"
     },
     {
-      "step": "6b",
+      "step": "24",
       "what": "Swap pays the first note's holder the revision, 3.4% to 4.3%",
       "outcome": "9 XLM; with that coupon 53 XLM, the same as the second note paid",
-      "tx": "225c310bc3f812c1e9c7613844896e494bd1a44f941dcc17441f10b9da128676",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/225c310bc3f812c1e9c7613844896e494bd1a44f941dcc17441f10b9da128676"
+      "tx": "d35d5193bcb870a18f02ad319eefaec7f2cff183d221e722fd8f92b28307f9bb",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d35d5193bcb870a18f02ad319eefaec7f2cff183d221e722fd8f92b28307f9bb"
     },
     {
-      "step": "6c",
+      "step": "25",
       "what": "Stellar Hedge market #0 on 20263_FIRST_PRINT",
       "outcome": "NO at 3.4%",
-      "tx": "65be243ed5adfd10f5e3c1e0b334fd9df87a771733d0e5dd32e542355cb780fd",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/65be243ed5adfd10f5e3c1e0b334fd9df87a771733d0e5dd32e542355cb780fd"
+      "tx": "1a8ae6cafad14a919e6e4117c2a3569bd0ab70be87ab56d705ba673841b2f9ba",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1a8ae6cafad14a919e6e4117c2a3569bd0ab70be87ab56d705ba673841b2f9ba"
     },
     {
-      "step": "6c",
+      "step": "25",
       "what": "  bettor-no claims it",
       "outcome": "100 XLM",
-      "tx": "c168c2111764beaf2aaf0eb434d64ea6497755438404e77cde120f533ad72aea",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c168c2111764beaf2aaf0eb434d64ea6497755438404e77cde120f533ad72aea"
+      "tx": "e7d9ae96004280e1a4a91dc17237004f93f088286a15a381f09919094b6cf0ee",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e7d9ae96004280e1a4a91dc17237004f93f088286a15a381f09919094b6cf0ee"
     },
     {
-      "step": "6c",
+      "step": "25",
       "what": "Stellar Hedge market #1 on 20263_SECOND",
       "outcome": "YES at 4.3%",
-      "tx": "85c114407ae36ad5545b08a2a5b9fff71fbf88c8268b9936a44560b59c5f2232",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/85c114407ae36ad5545b08a2a5b9fff71fbf88c8268b9936a44560b59c5f2232"
+      "tx": "57ba264c4c872915a49d996853a379906dd678cbfc6ea0d60c0e77acefe5b887",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/57ba264c4c872915a49d996853a379906dd678cbfc6ea0d60c0e77acefe5b887"
     },
     {
-      "step": "6c",
+      "step": "25",
       "what": "  bettor-yes claims it",
       "outcome": "100 XLM",
-      "tx": "f58145255cdbe6831c01ebd44b680828dcf564bc6cb8d803ca673e13a6d19812",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/f58145255cdbe6831c01ebd44b680828dcf564bc6cb8d803ca673e13a6d19812"
+      "tx": "540002cb076bbdbb2dbb04304667ac111c0dbc7c7eeb4547af091be6ae9d4e6b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/540002cb076bbdbb2dbb04304667ac111c0dbc7c7eeb4547af091be6ae9d4e6b"
     },
     {
-      "step": "6c",
+      "step": "25",
       "what": "The feed's price for the disputed Q2 2026 advance estimate",
       "outcome": "none: no contract can settle on it through the feed"
     },
     {
-      "step": "7",
+      "step": "26",
       "what": "\"Q1 2026 growth ≥ 2.0%?\" on ADV",
       "outcome": "2.0% → YES"
     },
     {
-      "step": "7",
+      "step": "26",
       "what": "\"Q1 2026 growth ≥ 2.0%?\" on SECOND",
       "outcome": "1.6% → NO"
     },
     {
-      "step": "7",
+      "step": "26",
       "what": "\"Q1 2026 growth ≥ 2.0%?\" on THIRD",
       "outcome": "2.1% → YES"
     },
     {
-      "step": "7b",
+      "step": "27",
       "what": "\"Did June 2025 payrolls grow?\" on Label(FIRST)",
       "outcome": "FIRST +147K → YES"
     },
     {
-      "step": "7b",
+      "step": "27",
       "what": "\"Did June 2025 payrolls grow?\" on Label(REV1)",
       "outcome": "REV1 +14K → YES"
     },
     {
-      "step": "7b",
+      "step": "27",
       "what": "\"Did June 2025 payrolls grow?\" on Label(REV2)",
       "outcome": "REV2 -13K → NO"
     },
     {
-      "step": "7b",
+      "step": "27",
       "what": "\"Did June 2025 payrolls grow?\" on Label(BENCH)",
       "outcome": "BENCH -20K → NO"
     },
     {
-      "step": "7b",
+      "step": "27",
       "what": "\"Did June 2025 payrolls grow?\" on FirstPrint",
       "outcome": "FIRST +147K → YES"
     },
     {
-      "step": "7b",
+      "step": "27",
       "what": "\"Did June 2025 payrolls grow?\" on AsOf(2025-10-01)",
       "outcome": "REV2 -13K → NO"
     },
     {
-      "step": "7c",
+      "step": "28",
       "what": "Cover on \"Did the US add more than 100,000 jobs in June 2025?\"",
       "outcome": "Changed",
-      "tx": "7185f1b6826a3c418c8e453e4734b1b4b1021532f67ae78ad7c448575399b082",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7185f1b6826a3c418c8e453e4734b1b4b1021532f67ae78ad7c448575399b082"
+      "tx": "cb58ce756656b2a82790b57303873902bf7640195e17e9fcc16f7bbf7dc70ecb",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cb58ce756656b2a82790b57303873902bf7640195e17e9fcc16f7bbf7dc70ecb"
     },
     {
-      "step": "7c",
+      "step": "28",
       "what": "  holder is paid",
       "outcome": "100 XLM",
-      "tx": "452b887a076a7426904bf915550d286f2daeaa3dcb3fcd8602b266e1f4cd3f9c",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/452b887a076a7426904bf915550d286f2daeaa3dcb3fcd8602b266e1f4cd3f9c"
+      "tx": "fe588820a360cd81b1528c82d4201ba6394a04381e791ffb754c59c8f228f7e0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fe588820a360cd81b1528c82d4201ba6394a04381e791ffb754c59c8f228f7e0"
     },
     {
-      "step": "7c",
+      "step": "28",
       "what": "  issuer is paid",
       "outcome": "33 XLM",
-      "tx": "a2203831decf15ef14a1ee66a307b949f5a73739cb6aea71a84f8d8a92b0d79a",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a2203831decf15ef14a1ee66a307b949f5a73739cb6aea71a84f8d8a92b0d79a"
+      "tx": "3a03482c855da6d12cbe43523f7d0e4488adf643f013385071d508530f59a8cf",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3a03482c855da6d12cbe43523f7d0e4488adf643f013385071d508530f59a8cf"
     },
     {
-      "step": "4d",
+      "step": "29",
       "what": "Market #2 [C-challenged]",
       "outcome": "VOID: nobody is paid on a disputed value",
-      "tx": "6d62fab16325e2d6e55e58f48268b2ee6011039e9823be5e208360dd69485b93",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/6d62fab16325e2d6e55e58f48268b2ee6011039e9823be5e208360dd69485b93"
+      "tx": "4e1d7b30b307770d26e9f374b406f5828440c27426ed05f1f6bf9fd647dfe52b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4e1d7b30b307770d26e9f374b406f5828440c27426ed05f1f6bf9fd647dfe52b"
     },
     {
-      "step": "4d",
+      "step": "29",
       "what": "  bettor-yes refunded from market #2",
       "outcome": "30 XLM",
-      "tx": "cb0b3cad80fb5fa7cb95295bbe484d97be01463ea98365f644595bcfbb08393d",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cb0b3cad80fb5fa7cb95295bbe484d97be01463ea98365f644595bcfbb08393d"
+      "tx": "145d84fd047323a37e09683bfe3f37e4f4d9f71e4aa952aa5e5c916b5b33a302",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/145d84fd047323a37e09683bfe3f37e4f4d9f71e4aa952aa5e5c916b5b33a302"
     },
     {
-      "step": "4d",
+      "step": "29",
       "what": "  bettor-no refunded from market #2",
       "outcome": "20 XLM",
-      "tx": "7875a15ef4f9063cab04c78fb97d5c760d5feace4e24a2df89e2af316ded1835",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7875a15ef4f9063cab04c78fb97d5c760d5feace4e24a2df89e2af316ded1835"
+      "tx": "db42170c729ef3e9e6a2e8395aac357a51ed0a0c7e60f368cb14312e1c9888a8",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db42170c729ef3e9e6a2e8395aac357a51ed0a0c7e60f368cb14312e1c9888a8"
     },
     {
-      "step": "4d",
+      "step": "29",
       "what": "Admin resolves the dispute (keep = false)",
       "outcome": "record voided, challenger's bond refunded",
-      "tx": "82a862107e709de51ec9991ac05c1eda85a792c6deb843d286b1e538ffaf14da",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/82a862107e709de51ec9991ac05c1eda85a792c6deb843d286b1e538ffaf14da"
+      "tx": "1d4e0e575657bc970fcd7aae5f1b3cf301207f633805f246af67c057510ec37c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1d4e0e575657bc970fcd7aae5f1b3cf301207f633805f246af67c057510ec37c"
     },
     {
-      "step": "8",
+      "step": "30",
       "what": "fp verify 43eb3ff0c3… (ADV)",
       "outcome": "verified"
     },
     {
-      "step": "8",
+      "step": "30",
       "what": "fp verify 1380dc13b6… (SECOND)",
       "outcome": "verified"
     }
@@ -1444,54 +1643,62 @@
   "wasm": {
     "oracle": {
       "sha256": "fcd34d7c078b34d9b54b56dd766e1d5b06fce1400808957fda4db4e14470bf55",
-      "upload_tx": "03909a2cbbc90e6326b329d8a316b546763400df528499d5db092f01e7d0ec5c"
+      "upload_tx": "cee1d11676392ce504a6568c9952b692989d4bc13623e4799b9786c1303b7c80"
     },
     "market": {
       "sha256": "82503fb58f5820e2f6d68f046d04e010e387620f739e272771185d7bbaabd44a",
-      "upload_tx": "37732c584a6a96b9acbc6ff05729fc687dc6337449745f65dfd5cdea87b24a4f"
+      "upload_tx": "8ad205b9206879d8d449003cd58d549b3a28c143d2068d73cdd766dcebc60eaa"
+    },
+    "aid": {
+      "sha256": "94f93d5f409a89ddbba3696db722ba495c85e9addccb41b8c5a75393c4780909",
+      "upload_tx": "d0822466bc6c73fb06853e6cc6d50fc931f2c750abb4e61539d8e5466ad3fa64"
     },
     "note": {
       "sha256": "5369fdeebd92930d41131bb3ec020901fe275c340c97c3fcf883a5eceb38b5df",
-      "upload_tx": "7290c50550d11b683d2d41425c694c7e2e2d4b3ee55218106b9821b5ebff8529"
+      "upload_tx": "8e48695cb89eda07e7d343b4418a67ff1e9d3952d768316b06d914439c4bff38"
     },
     "swap": {
       "sha256": "d391ea1e20f958f569c0cf583163e25ada6ab3bffea3cd44f757786ee50e9703",
-      "upload_tx": "2608fcaf4972ab446501a4fa5781fe9adf987bc79c85573fd7861d37ca8163ce"
+      "upload_tx": "94f90fc69d5d0e7ca4b4cfc268ad450afaf92b33031edf6652c488f744113b41"
     },
     "feed": {
       "sha256": "b9039ebfcbad6203702f8ba3475b5ec25246bece1f9f27038ce139650d3b69d6",
-      "upload_tx": "a2d65a3bc0f36f78f1e7635f4a1d2deabda186ec47063f7cb070ba59da32952e"
+      "upload_tx": "c0806fc0930080c3b7ca667a80e28da3f1eed93bf8df78f8a1e67e659657f26b"
     },
     "cover": {
       "sha256": "7c23f2c03a028318a437624939bc1d7232264ae1b81218f8b3fd878ddae21e84",
-      "upload_tx": "47a9c0fbb0382283c7c49563ba7714cf612b3c986bd8b957a9d739a5479405ad"
+      "upload_tx": "b2e92ed5ac714dcd572a87611ac89c4465535bd6bd7916783b71721b1a6f8ab2"
     }
   },
   "contracts": {
     "oracle": {
-      "id": "CB2EZZ7YHQDQJCHATKBKLQR42FSG7GK5EJBDSULAB7HCPYB7WL4QDP3R",
-      "deploy_tx": "2d5093c58f883c1900644d1dc00d816492bda6b9d2735cbf07bd8ca373c82345",
+      "id": "CAOLCJZTFIO6J5724AWLTQGSRWY5L6LKCUE5PGP3DQEVDCPPDAQURPZA",
+      "deploy_tx": "69700cecc119a0a624158fbd7625fda53c8d9f32671b3d4c1c70d5f3d8fb1f16",
       "challenge_window": 30,
       "bond_amount": "100000000",
       "as_of_grace": 172800
     },
     "market": {
-      "id": "CDGP47V5ZRI7NXRCHBTRWLK555SKS6FJPN26MMXXNOPJPL56543UIUHX",
-      "deploy_tx": "29b17df1dce69633e6461a7d0fee269ee3cbbb520ac3ab2e44cb45f555e99244"
+      "id": "CD5A6OOFQRHEXO2CYYD6G4A2ZGSGRXATJCAKLW7CMKNCQCKP7ENNQ5DC",
+      "deploy_tx": "ca9c42ece006bbe443507841cf07b504f37e6b341613b1be7bb6a815918b3b6a"
+    },
+    "aid": {
+      "id": "CCGWKIG6CB2ST5ZN5TYF3SUBDXFJQY2L62SIE4FOQLZMXOKKC5CAPKSA",
+      "deploy_tx": "5d9841779720b55a1a69d773e7f732cf0291ed1dd633aac3888f1206a70e1daf"
     },
     "swap": {
-      "id": "CBTV3X6H2SBBCL2CJMJQAUVHMP6RVJYKZPNNOIX3TPE5TVWDTYY7PAV4",
-      "deploy_tx": "e7b1996b9533ae5b6cd633705e3cfea837f0dbbe3cffadb0b587a96097bc0272"
+      "id": "CD2WVTR56FCXIZH6XPX5Z2GJCCH2F6HF3BOY7TJSGFAVNTX365VC3EBW",
+      "deploy_tx": "4fd41c0276f28e975ec2277b74d72898f36789af32a7a8e5de2f814657765bf4"
     },
     "feed": {
-      "id": "CC4RW2ZMWN75NYMN3AFSEZT7QVVF7Y3ADAR6QOQOXIBGTUKFCBU4ZVCS",
-      "deploy_tx": "90bcd7cce5085a1b9a2861085c578df33ba1bbf5ca6e0dff54fbd402ff8615be",
+      "id": "CDKQF2OTYKTEAQEJODD5XWABEKX3YZ3PBJOY2AODPZLFDULDWHGT5SE7",
+      "deploy_tx": "d1a25d4294fe9036e3e6af93d4fbcc8c0c0daaed12f1595a5e0849b12848b2bc",
       "series": "US_REAL_GDP_SAAR",
       "first_period": 20261
     },
     "cover": {
-      "id": "CAIMKCWWJKYQ5CVCSHVQ3PN3Q6Z34SST7YOSB6YSF2LAAOFAYKJLJWWU",
-      "deploy_tx": "198a2e5489ed0bb4c44082e1b5c6e554e81aa749c4dabc3bae71135482b20d5f"
+      "id": "CAYPNIDAJBLYF2A6DTNYMXKZ64CXHJXFY5KJZRITQZATRKAOYQD53D3M",
+      "deploy_tx": "719cdaa6575a6a4a73aaa3ed564fcfb5b948829516b6a6affd2e3102910d8a39"
     }
   },
   "attestors": {
@@ -1512,7 +1719,7 @@
         "SECOND",
         "THIRD"
       ],
-      "tx": "db7bda2af5941bd61711edaca9c22a33cab185a3e0cb55b1d9251af5b5119cce"
+      "tx": "4fa8f7465644e346fb0e419c0c9b0fc53b4fc8194115b63dc96b8fc790a287ec"
     },
     {
       "id": "US_GDP_2025Q3",
@@ -1523,18 +1730,7 @@
         "INITIAL",
         "UPDATED"
       ],
-      "tx": "76831a931ec48bc8a1b9116e01ddc40253a29e6de56c8470e29c7a50a8754fb8"
-    },
-    {
-      "id": "US_PCE_PRICES_SAAR",
-      "unit": "pct",
-      "scale": 1,
-      "labels": [
-        "ADV",
-        "SECOND",
-        "THIRD"
-      ],
-      "tx": "168e3c53978e44dbcb0f8bad8deb9a1aaca142353748be102ddb9ce87216396d"
+      "tx": "ee3de807fa6b5234a49888e5cd25c2b91113a30bdbfb668f13bd165339098d74"
     },
     {
       "id": "US_PAYEMS_CHG",
@@ -1546,7 +1742,7 @@
         "REV2",
         "BENCH"
       ],
-      "tx": "14d547139e1a64e8a2f6c89535c2498216c79f325b93f8e187a222c6d6696375"
+      "tx": "b5cd2d46bff1263b99ce7f0450f1562ce9a6d782fbe45b9f83391dd9a8393780"
     },
     {
       "id": "NHC_LANDFALL_MB",
@@ -1556,21 +1752,103 @@
         "UPDATE",
         "REPORT"
       ],
-      "tx": "af62493a28b8cacdd2cfa0d946307e217768f40aa38283f6632a4e240c586bbf"
+      "tx": "dc16c2933d441742ad55a15d16ba13f2d5cf9d55ab80268617c01108482e5277"
+    }
+  ],
+  "aids": [
+    {
+      "name": "patricia",
+      "id": 0,
+      "series": "NHC_LANDFALL_MB",
+      "period": 2015220,
+      "cmp": "Lte",
+      "scale": 0,
+      "parts": [
+        {
+          "on": [
+            "FirstPrint"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "e473d9f55c7a93d7ab53ea99272b3da84fd79f6182d9e144db2e638b12eb2fe1"
+          }
+        },
+        {
+          "on": [
+            "Label(REPORT)"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Returned",
+            "tx": "708d0a91dbce465fd1c2422ee360385930e2d68d952ae53dfac4dcb212eab3a3"
+          }
+        }
+      ],
+      "fund": "fund",
+      "people": [
+        "family-1",
+        "family-2",
+        "family-3"
+      ],
+      "fallback_at": 1798699442,
+      "open_tx": "012a67cb71b0acf4c51d267b1956655b8aad3be893ee6ed65ef207c58f6f2d1c"
+    },
+    {
+      "name": "melissa",
+      "id": 1,
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "cmp": "Lte",
+      "scale": 0,
+      "parts": [
+        {
+          "on": [
+            "FirstPrint"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "8180499ce0b449a47dfb608ca065dd7565cddc23cb46abd654bda12a6a24e9d2"
+          }
+        },
+        {
+          "on": [
+            "Label(REPORT)"
+          ],
+          "threshold": "920",
+          "amount": "100000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "de1f6ca8f01239bdae9f445a0a2a79c9854397242bc1afc186d01acd2ab43221"
+          }
+        }
+      ],
+      "fund": "fund",
+      "people": [
+        "family-1",
+        "family-2",
+        "family-3"
+      ],
+      "fallback_at": 1798699447,
+      "open_tx": "5824cd860b68eeb0ce959bd29c4bfb5ffc83f44a2f6eb790b16aca25ec82db12"
     }
   ],
   "notes": [
     {
       "name": "first-print",
-      "id": "CCPX4IJEMD5RA7L43R3LCMIOGHNNPIVVB3EM7OSLCWGO72K62XJAPF2G",
+      "id": "CD5M4RQTKLX4LQHJDZBVYINYOCUUTJ5BMHX4ALZOOSW465SJMDYGFTGW",
       "series": "US_REAL_GDP_SAAR",
       "period": 20263,
       "policy": "FirstPrint",
       "base_bps": 100,
       "cap_bps": 1000,
       "principal": "10000000000",
-      "fallback_at": 1798374397,
-      "issue_tx": "2926850b30a6e65674ad6e2afebb7da32bfa830e41e1ff89f35ed1e037aa9fa6",
+      "fallback_at": 1798699492,
+      "issue_tx": "da1b2d7b307e56d26741eac5795eab370834b64d9669ee38b53a4be0d583d401",
       "pay": {
         "answer": {
           "label": "ADV",
@@ -1578,20 +1856,20 @@
         },
         "coupon_bps": 440,
         "amount": "440000000",
-        "tx": "ff0be692f2a29d24279a5bd00cdde27b9b3ab97f8a7d3a3fdc4de17f6a5af613"
+        "tx": "4ba88db7f0f05d17bb6de49e1877981a879dedfe2c66a83d1c9b6d9c047a09a1"
       }
     },
     {
       "name": "second-estimate",
-      "id": "CB5GRHJ4ORH5SOB5AJFTP6BW75XNRPAO4UMF2FEN627HXC4D6HGWNNEK",
+      "id": "CBOJEY2ZWPSHS4FJLYG2LOKWLGTUHOILU54R2OVNMN2VGGFQNGVTSXFA",
       "series": "US_REAL_GDP_SAAR",
       "period": 20263,
       "policy": "Label(SECOND)",
       "base_bps": 100,
       "cap_bps": 1000,
       "principal": "10000000000",
-      "fallback_at": 1798374397,
-      "issue_tx": "a69cf95e8fb4da352381019592622f82ead4292a7113156641d5fc7cd881e291",
+      "fallback_at": 1798699492,
+      "issue_tx": "9871daa82ff6243720752e64f660874f88844668ff6253105e790985b3f329e8",
       "pay": {
         "answer": {
           "label": "SECOND",
@@ -1599,7 +1877,7 @@
         },
         "coupon_bps": 530,
         "amount": "530000000",
-        "tx": "28c2e3e732e271dcb0d5ecd42c63049bd1fc961a70826601d092543be0ccb30c"
+        "tx": "1c1f80a2ebfca02566b53a0a8e1db142c0fe625ecaff5b02169c5d50dabb0765"
       }
     }
   ],
@@ -1615,8 +1893,8 @@
       "short": "issuer",
       "notional": "10000000000",
       "cap_bps": 500,
-      "fallback_at": 1798374397,
-      "open_tx": "e494b691f1dc67962ea342a0b417b47df068b04b5385fba6d97a42b5c02a6f22",
+      "fallback_at": 1798699492,
+      "open_tx": "d67aba4d7c2bfdce76ba3e8e00c5dacd16c78c5bc310726a25f1f496be8f8945",
       "settle": {
         "from": {
           "label": "ADV",
@@ -1628,87 +1906,87 @@
         },
         "revision_bps": 90,
         "amount": "90000000",
-        "tx": "225c310bc3f812c1e9c7613844896e494bd1a44f941dcc17441f10b9da128676"
+        "tx": "d35d5193bcb870a18f02ad319eefaec7f2cff183d221e722fd8f92b28307f9bb"
       }
     }
   ],
   "hedge": {
     "guard": {
-      "id": "CDBVY3A353QPYO7KJF7LBME4XNX34PAFDRVH4A4CTPYGDSZ7DPTBDJVP",
+      "id": "CA6QW65QKX6R57LJPJ4HRBR6V7FC32FK37B5GIJRJIF3HWZTAPOSFTB5",
       "wasm_sha256": "fd7566a9e876b3f61717c41a88321e94c425917e1dc0bf38cf96b3ca3e70f329",
-      "deploy_tx": "0c64d87ff587bd746668e105de9ff6955d9356832176e8cc3cc45d8e873b352f"
+      "deploy_tx": "755c1308434ecc86d5a6e63e887d335c9d1af4f3db34a5112811d99bbf004953"
     },
     "market": {
-      "id": "CBMVUHNSSESP7G2X3FYTAT5IAQRWNTIUVNKCI5H7WFEP4IO5AVS7NOIA",
+      "id": "CAJ77TCFHI2H5HSPE4OQT5EBR7YQLEN6OIUNEC3FSNRODXY72KB4QG6K",
       "wasm_sha256": "5a67ab1f3ecd631edce11629b96a3a581719e0d86e47d126bb14e4ad64ee7e72",
-      "deploy_tx": "23e58c576c891d31c917dd78773b0fc7d49b23c8d8c4003b01ae53a20244de8f"
+      "deploy_tx": "db27b8eed2d62f0389d7221da46ae0049d69608f329667e43680a4e254fdc69b"
     },
     "threshold": "400000000000000",
     "markets": [
       {
         "id": 0,
         "asset": "20263_FIRST_PRINT",
-        "resolves_from": 1798371027,
-        "add_asset_tx": "5f0d60d3fafe6f90bed9d682baa73b2d32f62e1912b27459750d2f82343d52b2",
-        "create_tx": "76a831d9371c841be9c175915b7a075fcca373908d274432f45422fc10eb29a8",
+        "resolves_from": 1798696122,
+        "add_asset_tx": "0813a4f2c901c8a151fa9926fd1b902c4afbb2412bbdb83180a6ef390ffbc373",
+        "create_tx": "f5c3d73dbea999588c0a80d002e571d5afddbfd85b317f89ad23b32319614fba",
         "stakes": [
           {
             "role": "bettor-yes",
             "side": "Yes",
             "amount": "500000000",
-            "tx": "63f7d76c577be7893e65fb50d394a6c5493f342d152dafbc6ffda26c89013fd2"
+            "tx": "74fac8e26a8b35e716101a6a3780a907a3e5de1ca22ca1e675572b242faa2d21"
           },
           {
             "role": "bettor-no",
             "side": "No",
             "amount": "500000000",
-            "tx": "266d4e20b222342cda2454c46e2ecd47d47e95236f344eb26614d6cc0eba859e"
+            "tx": "37010f770dabc662f9be47b84d73718a1dc79b1e3838d1b97f411739fa2a3cc1"
           }
         ],
         "claims": [
           {
             "role": "bettor-no",
             "amount": "1000000000",
-            "tx": "c168c2111764beaf2aaf0eb434d64ea6497755438404e77cde120f533ad72aea"
+            "tx": "e7d9ae96004280e1a4a91dc17237004f93f088286a15a381f09919094b6cf0ee"
           }
         ],
         "resolve": {
           "status": "ResolvedNo",
           "price": "340000000000000",
-          "tx": "65be243ed5adfd10f5e3c1e0b334fd9df87a771733d0e5dd32e542355cb780fd"
+          "tx": "1a8ae6cafad14a919e6e4117c2a3569bd0ab70be87ab56d705ba673841b2f9ba"
         }
       },
       {
         "id": 1,
         "asset": "20263_SECOND",
-        "resolves_from": 1798371027,
-        "add_asset_tx": "7cbe79774030bd55a7936f6feec5cf8792cad2c970bd3b451dd90f687437696e",
-        "create_tx": "969b586c5ec7b93a9b6885894523008d35ae262492c5ae5b28e34d902c3dac41",
+        "resolves_from": 1798696122,
+        "add_asset_tx": "21079f67b04304cd2109597bd0f3ae292b5f4d515f84cc2e9fcdbb420aca3e2b",
+        "create_tx": "35db645f429985df388b3f0e2aeb9ced135bd1886e7bf655d3f975083dfe8d86",
         "stakes": [
           {
             "role": "bettor-yes",
             "side": "Yes",
             "amount": "500000000",
-            "tx": "67b37a60731acf85276ac85c5aa3f94562cb63e9d1a01516cdc7c0344741f88f"
+            "tx": "65dc8a70328955c2eebbbfae325a8bd452f4018ae689a1f01fccd4a3bece5038"
           },
           {
             "role": "bettor-no",
             "side": "No",
             "amount": "500000000",
-            "tx": "0f085aec23561f9f51af0df855c18c52f171aeceaa1c87298e913422e86b428a"
+            "tx": "989b505f077359d2c7f4273e86fa78308729f78c2938ba02c368879d8258ac9f"
           }
         ],
         "claims": [
           {
             "role": "bettor-yes",
             "amount": "1000000000",
-            "tx": "f58145255cdbe6831c01ebd44b680828dcf564bc6cb8d803ca673e13a6d19812"
+            "tx": "540002cb076bbdbb2dbb04304667ac111c0dbc7c7eeb4547af091be6ae9d4e6b"
           }
         ],
         "resolve": {
           "status": "ResolvedYes",
           "price": "430000000000000",
-          "tx": "85c114407ae36ad5545b08a2a5b9fff71fbf88c8268b9936a44560b59c5f2232"
+          "tx": "57ba264c4c872915a49d996853a379906dd678cbfc6ea0d60c0e77acefe5b887"
         }
       }
     ]
@@ -1731,32 +2009,34 @@
       "writer": "issuer",
       "limit": "1000000000",
       "price_bps": 3300,
-      "sales_close_at": 1798374506,
-      "fallback_at": 1798374506,
-      "open_tx": "8037c9625963d3335f6b982b3d46a8e315bc24f90b4468ab9be2d915eedccb32",
+      "sales_close_at": 1798699602,
+      "fallback_at": 1798699602,
+      "open_tx": "42416327a691657801a437e014de8c4c4d358eda60bd2ca89de6edf824186ea3",
       "bought": [
         {
           "role": "holder",
           "amount": "1000000000",
           "premium": "330000000",
-          "tx": "848af99f601a6aec15c3de5163cea2e84990aaa7a21ba5af203737d2813dd2d2"
+          "tx": "dff1f56ca7507a32fe805b89c5e56636dd288aec77056d69cce41c3b4a84b435"
         }
       ],
       "paid": [
         {
           "role": "holder",
           "amount": "1000000000",
-          "tx": "452b887a076a7426904bf915550d286f2daeaa3dcb3fcd8602b266e1f4cd3f9c"
+          "tx": "fe588820a360cd81b1528c82d4201ba6394a04381e791ffb754c59c8f228f7e0"
         },
         {
           "role": "issuer",
           "amount": "330000000",
-          "tx": "a2203831decf15ef14a1ee66a307b949f5a73739cb6aea71a84f8d8a92b0d79a"
+          "tx": "3a03482c855da6d12cbe43523f7d0e4488adf643f013385071d508530f59a8cf"
         }
       ],
       "settle": {
         "outcome": "Changed",
-        "tx": "7185f1b6826a3c418c8e453e4734b1b4b1021532f67ae78ad7c448575399b082"
+        "sold": "1000000000",
+        "premiums": "330000000",
+        "tx": "cb58ce756656b2a82790b57303873902bf7640195e17e9fcc16f7bbf7dc70ecb"
       }
     }
   ],
@@ -1765,7 +2045,7 @@
       "series": "US_GDP_2025Q3",
       "period": 20253,
       "label": "ADV",
-      "tx": "08680fe9816563936f2f527d7ec023f732b575978cd12c44f586091b8a6e5b35"
+      "tx": "4e4ec07f28c2700d6a037197a066081c8704883153067949cacc6f60175d02fb"
     }
   ]
 }

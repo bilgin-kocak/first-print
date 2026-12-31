@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { JOBS_MEASURE, bucketOf, buckets, coverPrice, distance } from "@first-print/core";
 import { juneJobsCover } from "../june-jobs-cover";
 import {
+  aidBlock,
   coverBlock,
   coverOutcome,
   exampleBlocks,
@@ -16,6 +17,37 @@ const inputs = readInputs(resolve(__dirname, "../.."));
 const demo = inputs.demo!;
 
 describe("docs/EXAMPLES.md", () => {
+  it("shows what each of the storms' two figures decided", () => {
+    const rows = (block: string) =>
+      block
+        .split("\n")
+        .filter((l) => l.startsWith("| Hurricane "))
+        .map((l) => l.split(" | ").slice(1, 6).join(" | "));
+    const block = aidBlock(inputs);
+    const line = "920 mb or lower";
+    const paid = "**3 families got 10 XLM each**";
+    expect(rows(block)).toEqual([
+      `1 of 2 | \`FirstPrint\` | UPDATE 920 mb | ${line} | ${paid}`,
+      `2 of 2 | \`Label(REPORT)\` | REPORT 932 mb | ${line} | **30 XLM went back to the fund**`,
+      `1 of 2 | \`FirstPrint\` | UPDATE 892 mb | ${line} | ${paid}`,
+      `2 of 2 | \`Label(REPORT)\` | REPORT 897 mb | ${line} | ${paid}`,
+    ]);
+    expect(block.match(/\[`[0-9a-f]{10}…`\]\(/g)).toHaveLength(4);
+
+    const aids = (change: Partial<NonNullable<typeof demo.aids>[number]>) => ({
+      ...inputs,
+      demo: { ...demo, aids: [{ ...demo.aids![0]!, ...change }] },
+    });
+    const [first, second] = demo.aids![0]!.parts;
+    const waiting = aids({ parts: [first!, { ...second!, decided: undefined }] });
+    expect(rows(aidBlock(waiting))[1]).toContain("| waits");
+    expect(rows(aidBlock(aids({ cmp: "Gte" })))[0]).toContain("920 mb or higher");
+    expect(() => aidBlock(aids({ period: 2026001 }))).toThrow("no document of the storm 2026001");
+    expect(aidBlock({ ...inputs, demo: { ...demo, aids: undefined } })).toBe(
+      "No aid yet: run `pnpm demo`.",
+    );
+  });
+
   it("shows what each note paid, and what the same rates mean on $1,000,000", () => {
     const [first, second] = noteBlock(inputs)
       .split("\n")

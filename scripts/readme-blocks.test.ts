@@ -204,7 +204,7 @@ describe("README.md", () => {
       /`147` is 147K \| `202506` is Jun 2025 \| `FIRST`, `REV1`, `REV2`, `BENCH` \| Jun 2025 \| .*\*\*Attested-only\*\* \|$/,
     );
     expect(rows.find((r) => r.includes("NHC_LANDFALL_MB"))).toMatch(
-      /`920` is 920 mb \| `2015220` is EP202015, Hurricane Patricia \|/,
+      /`892` is 892 mb \| `2025113` is AL132025, Hurricane Melissa \| .* \| Hurricane Patricia, Hurricane Melissa \| .*\*\*Attested-only\*\* \|$/,
     );
     for (const s of live.series!) {
       const attested = live.vintages.some((v) => v.series === s.id && v.tier === "AttestedOnly");
@@ -228,7 +228,7 @@ describe("README.md", () => {
   it("lists everything that settled in the demo, and why two markets refunded", () => {
     const block = settledBlock(inputs);
     const rows = rowsOf(block);
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(15);
     for (const row of rows) expect(row).toMatch(new RegExp(`\\| ${tx} \\|$`));
     expect(block).toMatch(/\| `FirstPrint` \| \*\*NO\*\* on ADV 3\.4% \|/);
     expect(block).toMatch(/\| `Label\(SECOND\)` \| \*\*YES\*\* on SECOND 4\.3% \|/);
@@ -239,6 +239,9 @@ describe("README.md", () => {
     expect(block).toContain("**9 XLM** on ADV 3.4% and SECOND 4.3%");
     expect(block).toMatch(
       /\| Cover on .* in June 2025\? \(attested-only figures\) \| `FirstPrint`, `Label\(REV1\)`, `Label\(REV2\)` \| \*\*The answer changed\*\*: the cover cost 33 XLM and paid \*\*100 XLM\*\* \|/,
+    );
+    expect(block).toMatch(
+      /\| Aid after Hurricane Patricia, part 2 of 2 \(attested-only figures\) \| `Label\(REPORT\)` \| \*\*30 XLM went back to the fund\*\* on REPORT 932 mb \|/,
     );
     expect(block).toMatch(
       /\| Our copy of \[Stellar Hedge\].* \| `20263_FIRST_PRINT` \| \*\*NO\*\* on 3\.4 \|/,
