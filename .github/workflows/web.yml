@@ -17,6 +17,7 @@ on:
       - examples/note/src/**
       - docs/brand/**
       - docs/demo/**
+      - scripts/ci/keep-assets.ts
       - .github/workflows/web.yml
   workflow_dispatch:
 
@@ -41,6 +42,12 @@ jobs:
         run: pnpm vitest run --project web
       - run: pnpm build:web
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+        id: pages
+      # A browser can still hold the page from before, and that one asks for the old scripts.
+      - run: pnpm exec tsx scripts/ci/keep-assets.ts apps/web/dist "$SITE"
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: apps/web/dist

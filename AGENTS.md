@@ -72,8 +72,8 @@ Installs the workspace (`packages/*`, `apps/*`). The lockfile is committed: `pnp
 Vitest, offline, less than a minute. It covers the extractors on every committed PDF and web page, the Commerce posting filter, canonical claim bytes against the golden vectors, the policy mirror, the watcher, `fp verify`, the generated tables in the README and `docs/`, every link in the documents, the interface reference, the quoted evidence and the web app (jsdom). It also damages a copy of the fixtures, one file at a time, and expects `pnpm verify:fixtures` to notice.
 
 ```
- Test Files  126 passed (126)
-      Tests  2014 passed (2014)
+ Test Files  127 passed (127)
+      Tests  2021 passed (2021)
 ```
 
 ### `pnpm test:rust`
@@ -219,7 +219,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 | `mutants.yml` | the contracts, their tests or their toolchain change | `cargo mutants`, in three parts. It fails if a mistake in a contract goes unnoticed. |
 | `attest.yml` | the contracts or their toolchain change | builds the contracts and has GitHub sign the hash of each wasm. The README shows how to check the live oracle's code against it. |
 | `sdk.yml` | the file that other contracts copy, the oracle or its toolchain change | `pnpm check:sdk` |
-| `web.yml` | the site or its data change | tests the explorer, builds it and publishes it |
+| `web.yml` | the site or its data change | tests the explorer, builds it and publishes it, beside the scripts of the last day's builds |
 | `rehearsal.yml` | by hand | follows this file on a clean Linux machine, on a clean Mac and in the dev container: installs, runs the tests, the offline checks and `pnpm fp verify`, then `pnpm demo` on testnet |
 | `live.yml` | `ops/live/request.json` changes | runs one action on the live deployment, with keys derived from the secret, and commits the result. The actions are listed at the top of the file. |
 | `watch.yml` | `ops/live/watch.json` changes, or by hand | the live watch, in shifts, until its end date. It reads the deployment file once at its start, so restart it after a live action. |

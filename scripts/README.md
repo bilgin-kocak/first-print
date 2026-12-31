@@ -32,6 +32,7 @@ These need the keys that only GitHub Actions has. [ops/README.md](../ops/README.
 | `pnpm live paris-bets` | `live.ts`; the terms are in `paris-bets.ts` | `live.yml` | a bet on each of Paris's two days, settled on both numbers, in the same file |
 | `pnpm live weather` | `weather.ts`: what to record, open and settle on each pass | `weather.yml`, hourly while reports come out | the same file |
 | | `ci/commit-results.sh` | these four workflows and `confirm.yml` | a commit with the results |
+| | `ci/keep-assets.ts` | `web.yml`, when it publishes the site | the scripts of the last day's builds beside the new ones, for a page that a browser still has from before |
 
 ## Have GitHub confirm the figures
 
