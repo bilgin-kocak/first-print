@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fp-types", "crates/fp-testkit", "contracts/oracle", "contracts/market", "contracts/feed", "examples/note", "examples/swap", "examples/cover", "examples/aid"]
+members = ["crates/fp-types", "crates/fp-testkit", "contracts/oracle", "contracts/market", "contracts/feed", "contracts/witness", "examples/note", "examples/swap", "examples/cover", "examples/aid"]
 # cargo-fuzz (nightly) builds this as its own workspace.
 exclude = ["contracts/oracle/fuzz"]
 
@@ -19,6 +19,10 @@ proptest = "=1.12.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+
+# The witness's tests sign with a 2048-bit key, which takes a second otherwise.
+[profile.dev.package.num-bigint]
+opt-level = 3
 
 # Release profile for Soroban contracts (size-optimized, overflow-checked).
 [profile.release]

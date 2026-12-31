@@ -1,0 +1,26 @@
+[package]
+name = "fp-witness"
+description = "The oracle's answers, but only those that a GitHub-signed run of the public code has confirmed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+fp-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+fp-market = { path = "../market" }
+fp-oracle = { path = "../oracle" }
+fp-testkit = { workspace = true }
+num-bigint = "=0.4.8"
+proptest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }

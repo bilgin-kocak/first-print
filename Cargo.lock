@@ -951,6 +951,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "fp-witness"
+version = "0.1.0"
+dependencies = [
+ "fp-market",
+ "fp-oracle",
+ "fp-testkit",
+ "fp-types",
+ "num-bigint",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"

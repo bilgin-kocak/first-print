@@ -1,7 +1,12 @@
 # `cargo mutants -j 3` breaks the contracts on purpose, in one place at a time,
 # and expects a test to fail each time. `>` becomes `>=`, a sum a difference, or
 # a function returns a fixed value. It takes about 20 minutes on four cores.
-examine_globs = ["contracts/*/src/lib.rs", "crates/fp-types/src/lib.rs", "examples/*/src/lib.rs"]
+examine_globs = [
+    "contracts/*/src/lib.rs",
+    "contracts/witness/src/{rsa,token}.rs",
+    "crates/fp-types/src/lib.rs",
+    "examples/*/src/lib.rs",
+]
 
 # Five changes that no test can notice.
 exclude_re = [
