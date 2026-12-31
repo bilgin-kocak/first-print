@@ -245,7 +245,7 @@ The live deployment derives its keys from `FP_MASTER_SEED`, which exists only as
 
 - **Layout:**
   - `contracts/oracle`, `contracts/market`, `contracts/feed` and `contracts/witness` are Soroban contracts; `crates/fp-types` holds the shared types and the claim encoder, and `crates/fp-testkit` what only tests need: keys, signed claims and a second policy model. The feed shows one of the oracle's series through SEP-40, Stellar's draft standard for price oracles. The witness passes on the oracle's answers, but only those that GitHub has confirmed.
-  - `examples/first_print.rs` is the oracle's interface in one file, for other authors to copy.
+  - `examples/first_print.rs` is the oracle's interface in one file, for other authors to copy. `examples/ask.mjs` asks from JavaScript.
   - `examples/aid`, `examples/note`, `examples/swap` and `examples/cover` are consumer contracts that read the oracle through that file: aid in parts that wait for different figures, a GDP-linked note that `pnpm demo` issues twice, a swap on the revision between two estimates, and cover that pays when a revision changes an answer. The README and [docs/EXAMPLES.md](docs/EXAMPLES.md) quote the part between their `readme` markers, so run `pnpm readme` after changing one.
   - `packages/core` is the TypeScript mirror: constants, claim encoding, policy, extractor and the Commerce filter.
   - `packages/chain` handles network, keys, transactions and deployment files; `packages/bindings` holds the generated clients.

@@ -1,7 +1,14 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
-import { casesBlock, oftenBlock, policiesBlock, problemBlock, stellarBlock } from "./docs/overview";
+import {
+  audienceBlock,
+  casesBlock,
+  oftenBlock,
+  policiesBlock,
+  problemBlock,
+  stellarBlock,
+} from "./docs/overview";
 import {
   codeBlock,
   contractsBlock,
@@ -61,11 +68,10 @@ describe("README.md", () => {
   it("counts who builds for this on Stellar and says what Chainlink's feeds there cover", () => {
     const { demand } = inputs;
     const { builders, relief, feeds } = demand;
-    const block = stellarBlock(inputs);
-    expect(block).toContain(
-      `**${relief.accounts} accounts have a repository for crop or weather insurance or for disaster aid on Stellar**, and **${builders.accounts} for a prediction market**`,
+    expect(audienceBlock(inputs)).toContain(
+      `**${builders.accounts} accounts have a repository for a prediction market on Stellar**, and **${relief.accounts} for crop or weather insurance or for disaster aid**`,
     );
-    expect(block).toContain(
+    expect(stellarBlock(inputs)).toContain(
       `[“nine assets at the time of writing, all priced against USD”](${feeds.source_url})`,
     );
     const more = { ...feeds, quote: "Data Feeds on Stellar mainnet cover ten assets." };

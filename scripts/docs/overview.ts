@@ -90,14 +90,18 @@ export function oftenBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/** Who builds on Stellar what pays on official numbers. */
+export function audienceBlock({ demand: { builders, relief } }: Inputs): string {
+  return `**Who needs it:** anyone whose contract pays on an official number, because it has to say which version of the number counts. On GitHub, **${builders.accounts} accounts have a repository for a prediction market on Stellar**, and **${relief.accounts} for crop or weather insurance or for disaster aid** (${link("how we counted", STORY.builders)}).`;
+}
+
 /**
- * Who builds for this on Stellar, what the Stellar Development Foundation quoted as uses for
- * Commerce's postings, and what the price feeds there cover.
+ * What the Stellar Development Foundation quoted as uses for Commerce's postings, and what the
+ * price feeds on Stellar cover.
  */
 export function stellarBlock({ demand }: Inputs): string {
-  const { postings, builders, relief, feeds } = demand;
+  const { postings, feeds } = demand;
   return [
-    `- **People build for this here.** On GitHub, **${relief.accounts} accounts have a repository for crop or weather insurance or for disaster aid on Stellar**, and **${builders.accounts} for a prediction market** (${link("how we counted", STORY.builders)}). Whoever pays on an official number has to say which version of it counts.`,
     `- **The foundation named the uses.** Of Commerce's first posting it ${link("wrote", postings.source_url)}: “${postings.available}” It quoted ${part(postings.uses, "real-time prediction markets for macroeconomic developments")} and ${part(postings.also, "tokenized government bonds")}.`,
     `- **A price feed answers another question.** Chainlink and Pyth distribute the latest values on some chains, and a latest value ${link("doesn't say which estimate it is", STORY.feed)}. On Stellar, Chainlink's feeds cover ${link(part(feeds.quote, "nine assets at the time of writing, all priced against USD"), feeds.source_url)}: no growth, no jobs, no storms.`,
   ].join("\n");

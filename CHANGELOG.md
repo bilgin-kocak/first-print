@@ -6,7 +6,8 @@ The code of the oracle and of the market is the same since the live ones were de
 
 ## December 31, 2026
 
-- **A contract that doesn't take our word:** [`contracts/witness`](contracts/witness/src/lib.rs) answers only with a number that a run on GitHub has read again in the official document, and checks GitHub's signature on the ledger. The runs start four times a day. Any other GitHub account can confirm the numbers too, [with a file of nine lines](docs/EXAMPLES.md#confirm-the-numbers-from-your-own-github-account).
+- **A contract that doesn't take our word:** [`contracts/witness`](contracts/witness/src/lib.rs) answers only with a number that a run on GitHub has read again in the official document, and checks GitHub's signature on the ledger. The runs start four times a day. Any other GitHub account can confirm the numbers too: name a repository on [the site](https://bilgin-kocak.github.io/first-print/#your-account), and GitHub opens with [the nine-line file](docs/EXAMPLES.md#confirm-the-numbers-from-your-own-github-account) filled in. The site lists the accounts that have.
+- **JavaScript:** [`examples/ask.mjs`](examples/ask.mjs) asks for a number with nothing but Stellar's SDK.
 - **An oracle whose keys are public:** a copy on testnet to be cheated. On the site you sign a false temperature with its keys. The bet that asks this oracle pays you, and the bet that asks the witness doesn't.
 - **Paris:** both highest temperatures of April 6 and 15, 2026 on the live oracle (attested-only), the airport's reports that Polymarket paid on and France's checked record. We settled a bet on each day by both.
 - **Site:** opens with the evening of April 15, and your browser settles that bet by both numbers in about half a minute. Storm aid, the questions to the live oracle and the refused calls are on a second page, `more.html`.

@@ -23,7 +23,14 @@ import {
   xlm,
 } from "./docs/format";
 import type { Inputs } from "./docs/inputs";
-import { casesBlock, oftenBlock, policiesBlock, problemBlock, stellarBlock } from "./docs/overview";
+import {
+  audienceBlock,
+  casesBlock,
+  oftenBlock,
+  policiesBlock,
+  problemBlock,
+  stellarBlock,
+} from "./docs/overview";
 import { parisBlock } from "./docs/paris";
 import { witnessBlock } from "./docs/witness";
 
@@ -185,6 +192,7 @@ export function feesBlock(i: Inputs): string {
 }
 
 export const readmeBlocks = (i: Inputs): Record<string, string> => ({
+  audience: audienceBlock(i),
   paris: parisBlock(i),
   often: oftenBlock(i),
   problem: problemBlock(i),

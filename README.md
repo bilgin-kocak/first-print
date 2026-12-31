@@ -12,6 +12,12 @@
 
 **[Settle that bet both ways](https://bilgin-kocak.github.io/first-print/)** (half a minute on testnet, no wallet) · **[Rob a contract with our keys](https://bilgin-kocak.github.io/first-print/#keys)** · **[Watch the demo](https://youtu.be/Be2tVrXFwQE)** (90 seconds) · **[Use it in your contract](#use-it-in-your-contract)** · **[Run it yourself](#quickstart)**
 
+<!-- BEGIN generated:audience -->
+
+**Who needs it:** anyone whose contract pays on an official number, because it has to say which version of the number counts. On GitHub, **62 accounts have a repository for a prediction market on Stellar**, and **43 for crop or weather insurance or for disaster aid** ([how we counted](docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them)).
+
+<!-- END generated:audience -->
+
 It runs on Stellar testnet. One developer holds the oracle's keys, so there is also [a contract that doesn't take their word](#a-contract-that-doesnt-take-our-word). No outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)).
 
 ## The problem
@@ -73,7 +79,6 @@ The same choice is in the terms of $2.19 trillion of US inflation-protected bond
 
 <!-- BEGIN generated:stellar -->
 
-- **People build for this here.** On GitHub, **43 accounts have a repository for crop or weather insurance or for disaster aid on Stellar**, and **62 for a prediction market** ([how we counted](docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them)). Whoever pays on an official number has to say which version of it counts.
 - **The foundation named the uses.** Of Commerce's first posting it [wrote](https://stellar.org/blog/foundation-news/department-of-commerce-posts-gdp-data-on-stellar): “Having this data onchain also makes real-world data available for DeFi.” It quoted “real-time prediction markets for macroeconomic developments” and “tokenized government bonds”.
 - **A price feed answers another question.** Chainlink and Pyth distribute the latest values on some chains, and a latest value [doesn't say which estimate it is](docs/EVIDENCE.md#a-feed-gives-the-latest-number-not-the-estimate). On Stellar, Chainlink's feeds cover [“nine assets at the time of writing, all priced against USD”](https://stellar.org/blog/developers/ways-to-read-chainlink-prices-on-stellar-data-feeds-and-data-streams): no growth, no jobs, no storms.
 
@@ -133,11 +138,13 @@ Three keys sign every number on our oracle, any two are enough, and one develope
 | [`CCI4QP…CWLI`](https://stellar.expert/explorer/testnet/contract/CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI) | the live oracle | **56** | [run 52936389625](https://github.com/bilgin-kocak/first-print/actions/runs/52936389625), 2026-12-31, in [`5d82348f07…`](https://stellar.expert/explorer/testnet/tx/5d82348f0719a69eca948777271aac4ae2e2f40195b6b30fcc5aa7c1a74ebe9a) |
 | [`CDJSEV…KZXF`](https://stellar.expert/explorer/testnet/contract/CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF) | [a copy of the oracle whose keys are public](https://bilgin-kocak.github.io/first-print/#keys) | **4** | [run 52936769090](https://github.com/bilgin-kocak/first-print/actions/runs/52936769090), 2026-12-31, in [`decd84c59f…`](https://stellar.expert/explorer/testnet/tx/decd84c59f47aa4d3b2ca5a3dabd14bbeeec5469b6f58cdc849705a7659df3a6) |
 
+These runs are of our own account. No other account has confirmed the numbers yet. [Yours can](https://bilgin-kocak.github.io/first-print/#your-account): the site opens GitHub with a file of nine lines filled in, and once you commit it, GitHub reads every number again for you.
+
 <!-- END generated:witness -->
 
 **[Try to rob it](https://bilgin-kocak.github.io/first-print/#keys).** The second row is an oracle whose keys we have published. The site signs any temperature you like with them. A bet that asks that oracle pays you, and the same bet waits if it asks the witness.
 
-The witness has the oracle's `resolve`, so a contract names its address instead of the oracle's and changes nothing else. You then trust GitHub, the code at that version and the websites it reads, instead of our keys. We can still hold a number back or cancel it, and then the contract that waits for it refunds. We can't change one. [What is left to trust](docs/TRUST_MODEL.md#the-witness) has the details, and [nine lines](docs/EXAMPLES.md#confirm-the-numbers-from-your-own-github-account) let your own GitHub account confirm the numbers too.
+The witness has the oracle's `resolve`, so a contract names its address instead of the oracle's and changes nothing else. You then trust GitHub, the code at that version and the websites it reads, instead of our keys. We can still hold a number back or cancel it, and then the contract that waits for it refunds. We can't change one. [What is left to trust](docs/TRUST_MODEL.md#the-witness) has the details.
 
 ### Use it in your contract
 
@@ -202,6 +209,7 @@ In the last `pnpm demo` run, the network charged at most **0.27 XLM** to record 
 
 <!-- END generated:fees -->
 
+- From JavaScript, [`examples/ask.mjs`](examples/ask.mjs) asks the witness with nothing but Stellar's SDK. Copy it and run it.
 - [Five contracts that settle on it](docs/EXAMPLES.md), each with what it paid: storm aid, a GDP-linked note, cover against a revision, a swap on the revision, and another author's market.
 - A contract that already reads SEP-40 prices, as Reflector's feeds give them, [needs no new code](docs/EXAMPLES.md#a-market-built-for-token-prices) if you can set its price source.
 - Every function, error and event: [docs/INTERFACE.md](docs/INTERFACE.md).

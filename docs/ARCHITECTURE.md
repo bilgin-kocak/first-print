@@ -37,6 +37,7 @@ Every TypeScript part also uses `packages/core`. The oracle, the market, the fee
 | `contracts/witness` | The oracle's answers, but only those that GitHub has confirmed. A contract can name its address instead of the oracle's. |
 | `contracts/feed` | One of the oracle's series in the shape of a price feed (SEP-40), for contracts that read prices |
 | `examples/first_print.rs` | The oracle's interface in one file, for contracts elsewhere to copy |
+| `examples/ask.mjs` | The same question from JavaScript, with nothing but Stellar's SDK |
 | `examples/aid`, `examples/note`, `examples/swap`, `examples/cover` | Four contracts that ask the oracle through that file |
 | `packages/core` | The same rules in TypeScript, plus the filter for Commerce's postings and the readers for each kind of document. No network access, so it runs in Node.js and in a browser. |
 | `packages/bindings` | A typed client for each contract, written by `pnpm gen:bindings` |
@@ -67,7 +68,7 @@ The witness asks for a second reading that needs none of our keys. It takes noth
 
 | Step | Where |
 |---|---|
-| 1. Start the code at the commit that the contract names, on a machine of GitHub's | [`confirm.yml`](../.github/workflows/confirm.yml) calls [`witness.yml`](../.github/workflows/witness.yml) four times a day, and any account may |
+| 1. Start the code at the commit that the contract names, on a machine of GitHub's | [`confirm.yml`](../.github/workflows/confirm.yml) calls [`witness.yml`](../.github/workflows/witness.yml) four times a day. Any other account may, with the file that [`packages/core/src/confirm-file.ts`](../packages/core/src/confirm-file.ts) writes |
 | 2. Read each figure again from its document, or refuse | [`apps/watcher/src/derive.ts`](../apps/watcher/src/derive.ts) |
 | 3. Compare it with the oracle's record, and have GitHub sign the hash of the claims that agree | [`apps/watcher/src/witness.ts`](../apps/watcher/src/witness.ts), started by [`scripts/witness.ts`](../scripts/witness.ts) |
 | 4. Check the signature and what it says, and keep the claims | `confirm` in [`contracts/witness/src/lib.rs`](../contracts/witness/src/lib.rs), with [`rsa.rs`](../contracts/witness/src/rsa.rs) and [`token.rs`](../contracts/witness/src/token.rs) |
