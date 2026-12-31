@@ -25,6 +25,7 @@ export const DEMO_PATH = "deployments/testnet.json";
 
 export const LIVE_PATH = "deployments/testnet-live.json";
 export const WEATHER_PATH = "deployments/testnet-weather.json";
+export const OPEN_PATH = "deployments/testnet-open.json";
 
 /** The quarter whose two estimates the README shows, and that its commands ask for. */
 export const ASKED = { series: "US_REAL_GDP_SAAR", period: 20263 } as const;

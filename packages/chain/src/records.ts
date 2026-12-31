@@ -152,6 +152,8 @@ export interface AidRecord {
   name: string;
   /** Its number in the aid contract, `contracts.aid`. */
   id: number;
+  /** The contract that it asks for the figures, if that isn't the oracle itself but a witness. */
+  source?: string;
   series: string;
   period: number;
   cmp: string;

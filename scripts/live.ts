@@ -84,6 +84,7 @@ import { AID_ROLES, stormAid } from "./storm-aid";
 import { loadStormIndex } from "./storm-fixtures";
 import { trace } from "./trace";
 import { loadWeatherIndex, readWeather } from "./weather-fixtures";
+import { parisBet } from "./paris-bets";
 import { loadParisIndex } from "./paris-fixtures";
 import { CITY, dayMarkets, loadSeason, plannedHigh, weatherFile, weatherPass } from "./weather";
 
@@ -458,6 +459,25 @@ async function cmdParis(o: Opts, path: string) {
     await proposeParisHigh(ctx, which, readFileSync(join(root, "fixtures/paris", file)), url);
 }
 
+/**
+ * A bet on each of these two days, settled on both of its numbers. It asks the witness for them,
+ * and they have to be final by then, so one call decides both parts.
+ */
+async function cmdParisBets(o: Opts, path: string) {
+  const { aid, witness } = open(o).file.require("contracts");
+  if (!aid || !witness) throw new Error("the live deployment has no aid contract or no witness");
+  const ctx = openWeather(o, path);
+  // The contract that pays the storm aid holds these bets too.
+  ctx.file.require("contracts").aid = aid;
+  const fallbackAt = BigInt((await ledgerTime(ctx.net)) + 3_600);
+  const days = new Set(loadParisIndex(root).entries.map((e) => e.period));
+  for (const day of days)
+    await payAid({
+      ...ctx,
+      aid: await openAid({ ...ctx, spec: parisBet(day, witness.id, fallbackAt) }),
+    });
+}
+
 /** One pass for .github/workflows/weather.yml: New York's daily high and the markets on it. */
 async function cmdWeather(o: Opts, path: string) {
   const ctx = openWeather(o, path);
@@ -658,6 +678,11 @@ program
   )
   .option("--weather-deployment <path>", "deployment file of the weather", WEATHER_PATH)
   .action(onWeather(cmdParis));
+program
+  .command("paris-bets")
+  .description("open a bet on each of those days and settle it on both numbers; safe to rerun")
+  .option("--weather-deployment <path>", "deployment file of the weather", WEATHER_PATH)
+  .action(onWeather(cmdParisBets));
 program
   .command("weather")
   .description(

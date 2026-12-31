@@ -8,7 +8,7 @@
     "admin": "GA3X5L4O5ETFTTGIEDRV7SQZKFTUMVCP5PDNIUE3J3H3OQQW6MWFMSXB"
   },
   "created_at": "2026-12-31T09:05:38.698Z",
-  "updated_at": "2026-12-31T09:06:24.194Z",
+  "updated_at": "2026-12-31T09:42:32.574Z",
   "vintages": [
     {
       "series": "PAR_HIGH_TEMP_C",
@@ -169,6 +169,15 @@
         "RECORD"
       ],
       "tx": "21dc2ce54a49895b0924b02a7777100511672b068bbd8ff41d8e5906c0accf25"
+    }
+  ],
+  "confirmations": [
+    {
+      "repository": "bilgin-kocak/first-print",
+      "run": "52936769090",
+      "figures": 4,
+      "at": "2026-12-31T09:07:47Z",
+      "tx": "decd84c59f47aa4d3b2ca5a3dabd14bbeeec5469b6f58cdc849705a7659df3a6"
     }
   ]
 }

@@ -6,25 +6,27 @@
 # Actions: probe (records whether the secret is set and checks the network),
 # bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
 # safe to rerun), feed (deploys the price feed on the live oracle once, and
-# keeps it from being archived for four more months), cover (deploys the revision
-# cover contract, then sells and settles one offer), cover-next (records November
-# 2026's jobs figure and offers cover on its revisions), prices (registers PCE prices
-# and proposes them from the same BEA PDFs), labor (proposes the four versions of
-# June 2025's jobs figure, attested-only), storm (registers the hurricane series
-# and proposes both versions of two landfalls, attested-only), aid (deploys the aid
-# contract and pays storm aid on those figures once they are final), houston (registers
-# Houston's daily high and proposes the three official figures of July 4, 2026,
-# attested-only), paris (registers Paris's daily high and proposes both numbers
-# for April 6 and April 15, 2026, attested-only), weather (one pass of
-# weather.yml), next (opens the markets on the next official figures), skip (tells the oracle that an official
-# release will never come, so that the one after it can be recorded; takes
-# "args": ["US_REAL_GDP_SAAR", "20264", "ADV"], and also skips the price index in
-# the same document), rule (decides about one figure that somebody has challenged;
-# takes "args": ["US_REAL_GDP_SAAR", "20264", "ADV", "keep"], or "void" to throw it
-# out), status (reads the chain), settle (settles and claims once the answer is
-# final). The live watch has its own workflow, watch.yml. It keeps its own copy of
-# the deployment file, so restart it after an action that changes that file.
-# due.yml records the next figures when they are out.
+# keeps it from being archived for four more months), cover (deploys the
+# revision cover contract, then sells and settles one offer), cover-next
+# (records November 2026's jobs figure and offers cover on its revisions),
+# prices (registers PCE prices and proposes them from the same BEA PDFs), labor
+# (proposes the four versions of June 2025's jobs figure, attested-only), storm
+# (registers the hurricane series and proposes both versions of two landfalls,
+# attested-only), aid (deploys the aid contract and pays storm aid on those
+# figures once they are final), houston (registers Houston's daily high and
+# proposes the three official figures of July 4, 2026, attested-only), paris
+# (registers Paris's daily high and proposes both numbers for April 6 and April
+# 15, 2026, attested-only), paris-bets (opens a bet on each of these days and
+# settles it on both numbers), weather (one pass of weather.yml), next (opens
+# the markets on the next official figures), skip (tells the oracle that an
+# official release will never come, so that the one after it can be recorded;
+# takes "args": ["US_REAL_GDP_SAAR", "20264", "ADV"], and also skips the price
+# index in the same document), rule (decides about one figure that somebody has
+# challenged; takes "args": ["US_REAL_GDP_SAAR", "20264", "ADV", "keep"], or
+# "void" to throw it out), status (reads the chain), settle (settles and claims
+# once the answer is final). The live watch has its own workflow, watch.yml. It
+# keeps its own copy of the deployment file, so restart it after an action that
+# changes that file. due.yml records the next figures when they are out.
 name: live
 
 on:
@@ -54,7 +56,7 @@ jobs:
         run: |
           action=$(jq -r .action ops/live/request.json)
           case "$action" in
-            probe|bootstrap|feed|cover|cover-next|prices|labor|storm|aid|houston|paris|weather|next|skip|rule|status|settle) ;;
+            probe|bootstrap|feed|cover|cover-next|prices|labor|storm|aid|houston|paris|paris-bets|weather|next|skip|rule|status|settle) ;;
             *) echo "unknown action: $action"; exit 1 ;;
           esac
           echo "action=$action" >> "$GITHUB_OUTPUT"

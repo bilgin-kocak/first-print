@@ -23,6 +23,8 @@ import {
 
 export interface AidSpec {
   name: string;
+  /** The contract that it asks for the figures: the file's oracle, or a witness beside it. */
+  source?: string;
   series: string;
   period: number;
   /** `Lte` for a storm's pressure: the lower, the stronger. */
@@ -77,7 +79,7 @@ async function findAid(
       throw e;
     }
     const same =
-      (["fund", "series", "period"] as const).every((k) => aid.terms[k] === terms[k]) &&
+      (["fund", "oracle", "series", "period"] as const).every((k) => aid.terms[k] === terms[k]) &&
       aid.terms.people.join() === terms.people.join();
     if (same) return { id, terms: aid.terms };
   }
@@ -95,7 +97,7 @@ export async function openAid(opts: Context & { spec: AidSpec }): Promise<AidRec
   const fund = keys.keypair(spec.fund);
   const contractId = file.contract("aid").id;
   const terms: Terms = {
-    oracle: file.contract("oracle").id,
+    oracle: spec.source ?? file.contract("oracle").id,
     series: spec.series,
     period: spec.period,
     cmp: { tag: spec.cmp, values: undefined },
@@ -123,6 +125,7 @@ export async function openAid(opts: Context & { spec: AidSpec }): Promise<AidRec
   const opened: AidRecord = {
     name: spec.name,
     id: Number(aid.id),
+    source: spec.source,
     series: spec.series,
     period: spec.period,
     cmp: spec.cmp,

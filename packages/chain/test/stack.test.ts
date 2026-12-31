@@ -674,6 +674,16 @@ describe("aid", () => {
     expect(ofAid()).toEqual(OPENED);
   });
 
+  it("asks a witness for the figures if it names one", async () => {
+    await stack();
+    const c = common();
+    await deployAid({ ...c, wasm: code("aid") });
+    const direct = await openAid({ ...c, spec });
+    const checked = await openAid({ ...c, spec: { ...spec, name: "checked", source: "CWITNESS" } });
+    expect(held.chain.aids.map((a) => a.terms.oracle)).toEqual(["C0", "CWITNESS"]);
+    expect([direct.source, checked.source]).toEqual([undefined, "CWITNESS"]);
+  });
+
   it("doesn't take another fund's aid for its own", async () => {
     await stack();
     const c = common();
