@@ -5,6 +5,7 @@
  * compares the result with the oracle's record.
  */
 import type { Vintage } from "@first-print/bindings/oracle";
+import { ContractCallError, oracleClient, read, type Net } from "@first-print/chain";
 import {
   SERIES,
   bytesToHex,
@@ -50,7 +51,7 @@ export interface OracleRecordView {
 }
 
 /** The parts of a contract record that `verifyPosting` compares and prints. */
-export function recordView(v: Vintage): OracleRecordView {
+function recordView(v: Vintage): OracleRecordView {
   return {
     label: v.input.label,
     attempt: v.attempt,
@@ -64,6 +65,20 @@ export function recordView(v: Vintage): OracleRecordView {
     extractor: bytesToHex(v.input.extractor),
     status: v.status.tag,
     finalizesAt: v.finalizes_at,
+  };
+}
+
+/** Reads what an oracle on `net` has on record. */
+export function recordReader(net: Net, oracleId: string) {
+  const oracle = oracleClient(net, oracleId);
+  return async (series: string, period: number): Promise<OracleRecordView[]> => {
+    try {
+      return (await read("period", oracle.period({ series, period }))).vintages.map(recordView);
+    } catch (e) {
+      // An oracle that was never told of the series has no record in it either.
+      if (e instanceof ContractCallError && e.contractError === "SeriesUnknown") return [];
+      throw e;
+    }
   };
 }
 
@@ -258,20 +273,20 @@ async function pricesRow(
     return { ok: false, check, detail };
   }
   const ex = prices.extraction;
-  const read = `${ex.valueText}% in the same document, ${ex.extractor}`;
-  if (!o.readPeriod) return { ok: true, check, detail: read };
-  if (!rec) return { ok: null, check, detail: `${read}; this oracle has no record of it` };
+  const found = `${ex.valueText}% in the same document, ${ex.extractor}`;
+  if (!o.readPeriod) return { ok: true, check, detail: found };
+  if (!rec) return { ok: null, check, detail: `${found}; this oracle has no record of it` };
   const differs = [
     sameFigure(rec, ex) ? "" : `stored ${rec.label} ${pct(rec.value)}`,
     rec.extractor === storedExtractor(ex) ? "" : `extractor sha256 ${rec.extractor}`,
     sameAnchor(rec, posting) ? "" : `anchor ${rec.anchorTx}`,
   ].filter(Boolean);
   if (differs.length)
-    return { ok: false, check, detail: `${read}, but the oracle has ${differs.join(", ")}` };
+    return { ok: false, check, detail: `${found}, but the oracle has ${differs.join(", ")}` };
   return {
     ok: true,
     check,
-    detail: `${read}; stored in ${ex.series} with the same posting, status ${rec.status}`,
+    detail: `${found}; stored in ${ex.series} with the same posting, status ${rec.status}`,
   };
 }
 

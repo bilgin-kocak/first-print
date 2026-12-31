@@ -9,7 +9,6 @@ import { resolve } from "node:path";
 import { Command } from "commander";
 import { DEFAULT_HORIZON, xlm } from "@first-print/core";
 import {
-  ContractCallError,
   DeploymentFile,
   Keys,
   marketClient,
@@ -23,13 +22,7 @@ import {
 import { SDF_ARCHIVE, repoRoot, runScan, showJson } from "@first-print/watcher";
 import { describeMarket, enumText, type OracleReads } from "./markets";
 import { signer } from "./signer";
-import {
-  postingsOnDate,
-  recordView,
-  renderResult,
-  verifyPosting,
-  type OracleRecordView,
-} from "./verify";
+import { postingsOnDate, recordReader, renderResult, verifyPosting } from "./verify";
 
 const root = repoRoot();
 const LIVE_DEPLOYMENT = "deployments/testnet-live.json";
@@ -57,19 +50,7 @@ const keysOf = (d: DeploymentFile) =>
 function oracleReader(path: string) {
   const { d, net } = open(path);
   const { id } = d.contract("oracle");
-  const oracle = oracleClient(net, id);
-  return {
-    name: `${d.data.network} oracle ${id}`,
-    readPeriod: async (series: string, period: number): Promise<OracleRecordView[]> => {
-      try {
-        return (await read("period", oracle.period({ series, period }))).vintages.map(recordView);
-      } catch (e) {
-        // An oracle that was never told of the series has no record in it either.
-        if (e instanceof ContractCallError && e.contractError === "SeriesUnknown") return [];
-        throw e;
-      }
-    },
-  };
+  return { name: `${d.data.network} oracle ${id}`, readPeriod: recordReader(net, id) };
 }
 
 const program = new Command()

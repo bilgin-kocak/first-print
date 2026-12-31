@@ -1,6 +1,6 @@
 /** What the oracle answers under each policy, the independent check, and the list of all steps. */
 import type { Policy } from "@first-print/bindings/oracle";
-import { recordView, renderResult, verifyPosting } from "@first-print/cli";
+import { recordReader, renderResult, verifyPosting } from "@first-print/cli";
 import { oracleClient, read } from "@first-print/chain";
 import { unixSeconds } from "@first-print/core";
 import { FIRST_PRINT, GDP, PAYEMS, estimate, jobs, pct, section, step, type Demo } from "./context";
@@ -63,9 +63,7 @@ export async function askAboutJobs(d: Demo): Promise<void> {
 
 export async function verify(d: Demo): Promise<void> {
   section(d, "fp verify against this demo oracle");
-  const oracle = oracleClient(d.net, d.file.contract("oracle").id);
-  const readPeriod = async (series: string, period: number) =>
-    (await read("period", oracle.period({ series, period }))).vintages.map(recordView);
+  const readPeriod = recordReader(d.net, d.file.contract("oracle").id);
   for (const v of d.file.data.vintages.filter((x) => x.period === 20263)) {
     const r = await verifyPosting(v.commerce_tx!, {
       root: d.root,

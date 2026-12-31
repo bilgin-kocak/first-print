@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ContractCallError, type Net } from "@first-print/chain";
 import { sha256Hex } from "@first-print/core";
 import {
   paths,
@@ -17,11 +18,19 @@ import {
 } from "@first-print/watcher/testing";
 import {
   postingsOnDate,
-  recordView,
+  recordReader,
   renderResult,
   verifyPosting,
   type OracleRecordView,
 } from "../src/index";
+
+const oracle = vi.hoisted(() => ({ period: vi.fn() }));
+vi.mock("@first-print/chain", async (original) => ({
+  ...(await original<typeof import("@first-print/chain")>()),
+  oracleClient: () => oracle,
+  read: (_what: string, answer: Promise<unknown>) => answer,
+}));
+const recorded = recordReader({} as Net, "the oracle");
 
 const root = repoRoot();
 const SECOND_TX = "1380dc13b6042fd7249a8e86ba6b67dfae1adcc7ceaea9d930fd7c5a9844c7f3";
@@ -142,7 +151,7 @@ describe("fp verify (offline)", () => {
 
   it("reads every compared field from the contract's own record", async () => {
     const hash = (hex: string) => Buffer.from(hex, "hex");
-    const view = recordView({
+    const vintage = {
       attempt: 0,
       challenger: null,
       proposed_at: 0n,
@@ -161,8 +170,17 @@ describe("fp verify (offline)", () => {
           posted_at: record.anchorPostedAt,
         },
       },
-    });
-    expect(view).toEqual(record);
+    };
+    oracle.period.mockResolvedValueOnce({ skipped: [], vintages: [vintage] });
+    expect(await recorded("US_REAL_GDP_SAAR", 20263)).toEqual([record]);
+    expect(oracle.period).toHaveBeenLastCalledWith({ series: "US_REAL_GDP_SAAR", period: 20263 });
+  });
+
+  it("has no record in a series that the oracle was never told of, and passes on other failures", async () => {
+    oracle.period.mockRejectedValueOnce(new ContractCallError("period", "SeriesUnknown"));
+    expect(await recorded("US_PCE_PRICES_SAAR", 20263)).toEqual([]);
+    oracle.period.mockRejectedValueOnce(new Error("socket hang up"));
+    await expect(recorded("US_PCE_PRICES_SAAR", 20263)).rejects.toThrow("socket hang up");
   });
 
   it("fails on an anchor that names another transaction", async () => {
