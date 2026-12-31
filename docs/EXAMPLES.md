@@ -66,7 +66,7 @@ fn reaches(cmp: Cmp, value: i128, threshold: i128) -> bool {
 - One part can name several versions: paid on the bulletin, or later if only the final report reaches the line. [The US insures its farmers against hurricanes this way](EVIDENCE.md#a-storm-is-measured-twice).
 - The hurricane center numbers a storm days before it comes ashore, so a fund can open aid while it is still at sea.
 - An account that can't take the token doesn't hold up the others. Its money waits in the contract.
-- One list has room for 40 people, because one transaction pays them all.
+- One list has room for 40 people, because one transaction pays them all. The largest aid that the contract accepts, with four parts and four versions for each, [paid 40 accounts on testnet](https://stellar.expert/explorer/testnet/tx/f88c74f336a35eb34a0cebfa4e9a0bb81db8ef38862814054792a8340fcf3369) with 22 of the 400 million instructions that a transaction may use. When [none of the 40 could take the money](https://stellar.expert/explorer/testnet/tx/8a765ee2b97931fe60e59822576c10c2f3ef563107ffc49638cf3d999b3c54e1), it kept every share for later.
 - It pays on the storm's strength, not on anyone's loss, and the fund decides who is on the list.
 
 ## A GDP-linked note
