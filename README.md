@@ -10,7 +10,7 @@
 
 [![The site's first screen: the temperature at a Paris airport on the evening of April 15, 2026, with a jump to 22 °C at 21:30. The bet paid on 22 °C, and the official record says 18.9 °C.](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
 
-**[Settle that bet both ways](https://bilgin-kocak.github.io/first-print/)** (half a minute on testnet, no wallet) · **[Rob a contract with our keys](https://bilgin-kocak.github.io/first-print/#keys)** · **[Watch the demo](https://bilgin-kocak.github.io/first-print/#watch)** (90 seconds) · **[Use it in your contract](#use-it-in-your-contract)** · **[Run it yourself](#quickstart)**
+**[Settle that bet both ways](https://bilgin-kocak.github.io/first-print/)** (half a minute on testnet, no wallet) · **[Rob a contract with our keys](https://bilgin-kocak.github.io/first-print/#keys)** · **[Watch the demo](https://bilgin-kocak.github.io/first-print/#watch)** (1:46) · **[Use it in your contract](#use-it-in-your-contract)** · **[Run it yourself](#quickstart)**
 
 <!-- BEGIN generated:audience -->
 

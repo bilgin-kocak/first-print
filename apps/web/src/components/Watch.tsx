@@ -45,7 +45,7 @@ function Player({ onClose }: { onClose: () => void }) {
           ref={video}
           src={film}
           poster={poster}
-          aria-label="First Print in 90 seconds"
+          aria-label="First Print in under two minutes"
           controls
           playsInline
           onPlay={() => setStill(false)}
@@ -89,7 +89,7 @@ export function Watch({ quiet }: { quiet?: boolean }) {
         onClick={play}
       >
         <Triangle />
-        Watch the demo <span className="watch-time">1:26</span>
+        Watch the demo <span className="watch-time">1:46</span>
       </a>
       {playing && createPortal(<Player onClose={() => setPlaying(false)} />, document.body)}
     </>

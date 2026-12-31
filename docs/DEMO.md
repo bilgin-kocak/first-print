@@ -1,6 +1,6 @@
-# The 90-second demo
+# The demo
 
-**[Watch the video](https://bilgin-kocak.github.io/first-print/#watch)** (1:26, with captions). The site plays [its own copy](demo/first-print.mp4).
+**[Watch the video](https://bilgin-kocak.github.io/first-print/#watch)** (1:46, with captions). The site plays [its own copy](demo/first-print.mp4).
 
 The screens were recorded on Dec 31, 2026 on the published site. The two runs on testnet are sped up, and the video says how long each took. The charts and tables are drawn from the data in this repo. The voice is synthetic.
 
@@ -8,15 +8,17 @@ Every scene, and where to check it:
 
 | Time | In the video | Check it yourself |
 |---|---|---|
-| 0:00 | Charles de Gaulle airport on April 15, 2026. One report says 22 °C, and the next one, half an hour later, says 16. Polymarket paid on 22. The official record for that day says 18.9 °C. | [The airport's reports](../fixtures/paris/LFPG-20260415.csv) (their times are in UTC), [what was paid, and France's record](EVIDENCE.md#two-evenings-in-paris) |
-| 0:14 | First Print keeps both numbers, and a contract names the one it pays on before any money moves. | [Both numbers on the live oracle](DEPLOYMENTS.md#daily-highs-attested-only) |
-| 0:22 | Did Paris reach 20 °C? The page puts 100 XLM on each of the two numbers. The airport's report pays, and the official record doesn't. | [Settle it yourself](https://bilgin-kocak.github.io/first-print/) |
-| 0:33 | The robbery. Somebody signs 60 °C with the published keys of a copy of the oracle. The contract that asks this copy pays out. The one that asks the witness keeps its money, because GitHub never signed that number. | [Rob both yourself](https://bilgin-kocak.github.io/first-print/#keys), [what the witness checks](TRUST_MODEL.md#the-witness) |
-| 0:55 | Polymarket shows a volume of $34.7 million on cities' daily highs and lows for December 1 to 25, 2026. In 20 US cities, the evening's number for the day had changed by the next morning on 975 of 14,254 days. | [Both counts](EVIDENCE.md#bets-on-the-weather) |
-| 1:03 | After 30 of 44 US jobs reports, a later estimate gave another answer than the one that Kalshi had paid by its rules. | [Every report](https://bilgin-kocak.github.io/first-print/more.html#reports), [every question](EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid) |
-| 1:11 | One call asks the oracle, in the contract that settled the two bets. | [Its code](../examples/aid/src/lib.rs), [use it in yours](../README.md#use-it-in-your-contract) |
-| 1:15 | Four first numbers and the later ones: Paris, US growth, Hurricane Patricia and US jobs. | [Ask the live oracle](https://bilgin-kocak.github.io/first-print/more.html#try) |
-| 1:20 | Where to try it, and what this version is: testnet, test money, and one developer's keys. | [Whom you have to trust](TRUST_MODEL.md#who-must-be-trusted-for-what) |
+| 0:00 | April 15, 2026. A trader bets $119 on how warm Paris will get. One report from Charles de Gaulle airport says 22 °C, and the next one, half an hour later, says 16. Polymarket pays on the jump, as its rules say, and the trader makes $21,398. A complaint about possible tampering goes to the police. The official record says that the day's high was 18.9 °C. | [The airport's reports](../fixtures/paris/LFPG-20260415.csv) (their times are in UTC), [what was paid, what NPR reported, and France's record](EVIDENCE.md#two-evenings-in-paris) |
+| 0:24 | First Print keeps both numbers, and a contract names the one it pays on before any money moves. | [Both numbers on the live oracle](DEPLOYMENTS.md#daily-highs-attested-only) |
+| 0:32 | Did Paris reach 20 °C? A replay of that day, with test money: the page puts 100 XLM on each of the two numbers. The airport's report pays, and the official record doesn't. | [Settle it yourself](https://bilgin-kocak.github.io/first-print/) |
+| 0:43 | Three keys sign every number on our oracle, any two are enough, and one person has them all. So here are the keys to a copy of it. | [Whom you have to trust](TRUST_MODEL.md#who-must-be-trusted-for-what) |
+| 0:48 | The robbery. Two of those keys sign 60 °C, and the contract that asks this copy pays out. | [Rob both contracts yourself](https://bilgin-kocak.github.io/first-print/#keys) |
+| 0:57 | The second contract asks the witness. It pays only if GitHub ran our public code, the code found the number in the official file, and GitHub signed it. No official file says 60 °C, so it keeps its money. | [What GitHub did sign](https://bilgin-kocak.github.io/first-print/#signed), [what the witness checks](TRUST_MODEL.md#the-witness) |
+| 1:13 | US growth has one more check. The hash of BEA's report of November 25 and the memo on the Commerce Department's account on Stellar mainnet are the same 64 characters. | [Verify it in your browser](https://bilgin-kocak.github.io/first-print/#timeline), [every posting](../fixtures/commerce/postings.json) |
+| 1:18 | Polymarket shows a volume of $34.7 million on cities' daily highs and lows for December 1 to 25, 2026. In 20 US cities, the evening's number for the day's high had changed by the next morning on 975 of 14,254 days, about one in fifteen. | [Both counts](EVIDENCE.md#bets-on-the-weather) |
+| 1:31 | One call asks the oracle, in the contract that settled the two bets. | [Its code](../examples/aid/src/lib.rs), [use it in yours](../README.md#use-it-in-your-contract) |
+| 1:36 | Four first numbers and the later ones: Paris, US growth, Hurricane Patricia and US jobs. | [Ask the live oracle](https://bilgin-kocak.github.io/first-print/more.html#try) |
+| 1:41 | Where to try it, and what this version is: testnet, test money, and one developer's keys. | [Whom you have to trust](TRUST_MODEL.md#who-must-be-trusted-for-what) |
 
 <details>
 <summary>The first video, of Dec 25, on US growth</summary>
