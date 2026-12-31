@@ -14,7 +14,7 @@ import {
 } from "../open-market";
 import { finished } from "../run";
 import { settledOn, verdictOf, yesNo, type Verdict } from "../question";
-import { RunSteps } from "./RunSteps";
+import { RunSteps, Slow } from "./RunSteps";
 import { Button, Icon, Segments, Stamp, useReveal } from "./ui";
 
 const SIDES = ["Yes", "No"] as const satisfies ReadonlyArray<MarketAsk["side"]>;
@@ -66,7 +66,7 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
   const left = run.closesAtMs === undefined ? 0 : Math.ceil((run.closesAtMs - now) / 1000);
   const result = resultText(run);
   const settling = run.steps.some((s) => s.id === "settle" && s.state === "doing");
-  const card = useReveal();
+  const card = useReveal(finished(run));
   return (
     <article
       className="run"
@@ -92,6 +92,7 @@ function RunCard({ run, deployment }: { run: Run; deployment: Deployment }) {
         }}
       />
       <div role="status">
+        {!(settling && left > 0) && <Slow steps={run.steps} />}
         {result && (
           <p className="run-result">
             <Stamp is={result.is}>Settled {result.is}</Stamp> <span>{result.text}</span>

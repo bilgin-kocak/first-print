@@ -147,7 +147,7 @@ describe("runCover", () => {
     expect(run.paid).toEqual({ you: 0n, writer: 1_500_000_000n });
     expect(coverResult(run)).toMatchObject({
       stamp: "Answer stood",
-      text: "After +14K and −13K the answer is still NO, so your 50 XLM went to the writer.",
+      text: "After +14K and −13K the answer is still NO, so your 50 XLM went to the seller.",
     });
   });
 
@@ -292,6 +292,21 @@ describe("BuyCover", () => {
     for (const tx of ["t-open", "t-buy", "t-settle", "t-pay-buyer", "t-pay-writer"])
       expect(links.some((l) => l?.endsWith(`/tx/${tx}`))).toBe(true);
     expect(screen.getByRole("button", { name: "Buy cover again" })).toBeTruthy();
+  });
+
+  it("puts a finished run away when the visitor picks another question", async () => {
+    const view = show(JUNE);
+    const chainFor = () => fakeChain(JUNE).chain;
+    fireEvent.click(screen.getByRole("button", { name: "Buy cover on testnet" }));
+    await screen.findByRole("article", { name: "your cover 7" });
+    const other = { ...JUNE, question: { ...JUNE.question, above: JUNE.question.above + 50 } };
+    const show2 = (ask: CoverAsk) =>
+      view.rerender(<BuyCover deployment={deployment} ask={ask} chainFor={chainFor} />);
+    show2(other);
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getByRole("button", { name: /Buy cover on testnet|Buying…/ })).toBeTruthy();
+    show2(JUNE);
+    expect(screen.getByRole("article", { name: "your cover 7" })).toBeTruthy();
   });
 
   it("says that only test money was involved when a run stops", async () => {

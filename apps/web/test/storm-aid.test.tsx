@@ -64,6 +64,7 @@ function fakeChain({ storm }: Pick<AidAsk, "storm">, over: (c: AidChain) => Part
     outcomes: async () => outcomes,
     received: async (coin, accounts) =>
       accounts.map((a) => (coin === bought ? held.get(a) : undefined)),
+    transfers: async () => [],
     fee: async () => 39_709n,
     sleep: async () => {},
   };

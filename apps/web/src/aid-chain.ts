@@ -16,6 +16,7 @@ import { Asset, Keypair, Operation, rpc, xdr } from "@stellar/stellar-sdk";
 import { idOf, netOf, readPeriod } from "./chain";
 import { TEST_USDC } from "./config";
 import type { Deployment } from "./data";
+import { transfersOf, type Transfer } from "./horizon";
 
 /** What the aid is paid in: test USDC, or test XLM while nobody sells any. */
 export type Coin = "USDC" | "XLM";
@@ -39,6 +40,8 @@ export interface AidChain {
   outcomes(id: bigint): Promise<readonly Outcome[]>;
   /** What each account got of the coin since `prepare`. Nothing for one that isn't there. */
   received(coin: Coin, accounts: readonly string[]): Promise<Array<bigint | undefined>>;
+  /** What a transaction moved. It comes from Horizon, not from the node that took it. */
+  transfers(tx: string): Promise<Transfer[]>;
   /** What the network charged for a transaction, in stroops. */
   fee(tx: string): Promise<bigint>;
   sleep(ms: number): Promise<void>;
@@ -72,6 +75,8 @@ export function aidChain(d: Deployment, contractId = idOf(d, "aid")): AidChain {
       : entry.type === "account"
         ? entry.value.balance - START
         : undefined;
+
+  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
   return {
     oracle: d.contracts.oracle.id,
@@ -127,6 +132,7 @@ export function aidChain(d: Deployment, contractId = idOf(d, "aid")): AidChain {
         throw new Error(`no node shows transaction ${tx}`);
       return got.resultXdr.feeCharged;
     },
-    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    transfers: (tx) => transfersOf(tx, net.horizonUrl, sleep),
+    sleep,
   };
 }

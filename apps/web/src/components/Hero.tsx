@@ -17,7 +17,7 @@ import { CMP_WORDS } from "../question";
 import { growth, jobs } from "../revised-answers";
 import { finished } from "../run";
 import { LiveBet } from "./LiveBet";
-import { RunStatus, RunSteps, follow } from "./RunSteps";
+import { ReadBack, RunStatus, RunSteps, follow } from "./RunSteps";
 import { Button, Ext, Stamp } from "./ui";
 import { Watch } from "./Watch";
 
@@ -72,6 +72,8 @@ export function Hero({
   chainFor?: (d: Deployment) => AidChain;
 }) {
   const [run, setRun] = useState<BetRun>();
+  /** What the run talks to, kept to read its payment back. */
+  const [chain, setChain] = useState<AidChain>();
   const actions = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [deployment] = deployments;
@@ -80,11 +82,17 @@ export function Hero({
   const paid = run?.steps.at(-1)?.txs.at(-1);
   // The contract asks the one that wants GitHub's signature, not the oracle itself.
   const source = deployment?.contracts.aid && deployment.contracts.witness?.id;
+  const accounts: Array<[string, string | undefined]> = [
+    ["the house", run?.house],
+    ["the bettor", run?.bettor],
+  ];
 
   function settle() {
     setRun(newBetRun());
     follow(actions.current, stage.current);
-    void runBothWays(chainFor(deployment!), source!, GROWTH_BET, setRun);
+    const c = chainFor(deployment!);
+    setChain(c);
+    void runBothWays(c, source!, GROWTH_BET, setRun);
   }
 
   return (
@@ -118,6 +126,7 @@ export function Hero({
                     Same question, same contract: nothing on the first print and {money} on the
                     second estimate, {run.seconds} seconds after your click.
                   </strong>{" "}
+                  {paid && chain && <ReadBack tx={paid.hash} chain={chain} names={accounts} />}
                   {paid && <Ext href={explorer(deployment).tx(paid.hash)}>See the payment</Ext>}
                   {paid && ", or "}
                   <a href="#keys">{paid ? "try" : "Try"} to rob the oracle</a>
@@ -180,10 +189,7 @@ export function Hero({
           <RunSteps
             steps={run.steps}
             titles={TITLES}
-            accounts={[
-              ["the house", run.house],
-              ["the bettor", run.bettor],
-            ]}
+            accounts={accounts}
             ex={explorer(deployment)}
           />
         )}

@@ -159,13 +159,19 @@ export function useHandover<T extends HTMLElement>() {
   };
 }
 
-/** Brings what a click has just added to the page onto the screen. */
-export function useReveal<T extends HTMLElement>() {
+/**
+ * Brings what a click has just added to the page onto the screen, and once more when it has
+ * `ended`, unless the visitor has moved on by then.
+ */
+export function useReveal<T extends HTMLElement>(ended = false) {
   const added = useRef<T>(null);
-  // In braces: Chrome's scrollIntoView gives a promise back, and React would take it for a cleanup.
   useEffect(() => {
-    added.current?.scrollIntoView({ block: "nearest" });
-  }, []);
+    const card = added.current;
+    if (!card) return;
+    const { top, bottom } = card.getBoundingClientRect();
+    if (!ended || (bottom > 0 && top < window.innerHeight))
+      card.scrollIntoView({ block: "nearest" });
+  }, [ended]);
   return added;
 }
 

@@ -374,7 +374,7 @@ describe("Keys", () => {
     expect(texts(".vault .stamp")).toEqual(["Empty", "Still 100 XLM"]);
     expect(texts(".vault-is")[1]).toContain("GitHub never signed 87 °C");
     expect(texts(".run-note")).toEqual([
-      "Both asked for the same number. The oracle said 87 °C. The witness has nothing that GitHub signed, so the second contract refused with NotFinalYet.",
+      "Both asked for the same number. The oracle said 87 °C. The witness has nothing that GitHub signed, so the second contract refused with NotFinalYet: it has no confirmed figure to pay on.",
     ]);
     expect(screen.getByRole("link", { name: "the refusal" }).getAttribute("href")).toContain(
       "t-refused",

@@ -209,7 +209,7 @@ export function Keys({
                 <>
                   Both asked for the same number. The oracle said {celsius(run.tenths)}. The witness
                   has nothing that GitHub signed, so the second contract refused with{" "}
-                  <code>{run.refused}</code>.
+                  <code>{run.refused}</code>: it has no confirmed figure to pay on.
                 </>
               ),
             }}

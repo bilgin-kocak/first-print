@@ -67,7 +67,7 @@ export async function verifyInBrowser(doc: FixtureDoc, horizon?: string): Promis
     {
       ok: true,
       check: "Document hash",
-      detail: `sha256(${doc.file}) = ${fileHash}, computed by your browser`,
+      detail: `sha256(${doc.file}) = ${fileHash}, computed by your browser from this site’s copy of BEA’s PDF`,
     },
     { check: "Commerce posting", ...posting },
   ];

@@ -16,7 +16,7 @@ import type { Deployment } from "../data";
 import { xlm } from "../format";
 import { yesNo } from "../question";
 import { finished } from "../run";
-import { RunSteps } from "./RunSteps";
+import { RunSteps, Slow } from "./RunSteps";
 import { Button, Icon, Stamp, useReveal } from "./ui";
 
 const TITLES: Record<CoverStep, string> = {
@@ -51,7 +51,7 @@ export function coverResult({
     return {
       is: "NO",
       stamp: "Answer stood",
-      text: `After ${figures} the answer is still ${ask.question.paid}, so your ${cost} went to the writer.`,
+      text: `After ${figures} the answer is still ${ask.question.paid}, so your ${cost} went to the seller.`,
     };
   }
   return {
@@ -64,7 +64,7 @@ export function coverResult({
 function CoverCard({ run, deployment }: { run: CoverRun; deployment: Deployment }) {
   const result = coverResult(run);
   const { report, question } = run.ask;
-  const card = useReveal();
+  const card = useReveal(finished(run));
   return (
     <article
       className="run"
@@ -83,10 +83,11 @@ function CoverCard({ run, deployment }: { run: CoverRun; deployment: Deployment 
         ex={explorer(deployment)}
         accounts={[
           ["you", run.you],
-          ["writer", run.writer],
+          ["the seller", run.writer],
         ]}
       />
       <div role="status">
+        <Slow steps={run.steps} />
         {result && (
           <p className="run-result">
             <Stamp is={result.is}>{result.stamp}</Stamp> <span>{result.text}</span>
@@ -119,6 +120,7 @@ export function BuyCover({
   /** Newest first. */
   const [runs, setRuns] = useState<ReadonlyArray<{ id: number; run: CoverRun }>>([]);
   const busy = runs[0] !== undefined && !finished(runs[0].run);
+  const onThis = runs.filter(({ run }) => run.ask.question === ask.question);
   if (!deployment.contracts.cover) return null;
   const { bucket } = ask.question;
   const cost = (COVER * priceBps(ask.question)) / 10_000n;
@@ -148,7 +150,7 @@ export function BuyCover({
       <div>
         <div className="open-row">
           <Button off={busy} onClick={buy}>
-            {busy ? "Buying…" : runs.length ? "Buy cover again" : "Buy cover on testnet"}
+            {busy ? "Buying…" : onThis.length ? "Buy cover again" : "Buy cover on testnet"}
           </Button>
         </div>
         <p className="open-note">
@@ -156,7 +158,7 @@ export function BuyCover({
           it settles in about a minute.
         </p>
       </div>
-      {runs.map(({ id, run }) => (
+      {onThis.map(({ id, run }) => (
         <CoverCard key={id} run={run} deployment={deployment} />
       ))}
     </div>

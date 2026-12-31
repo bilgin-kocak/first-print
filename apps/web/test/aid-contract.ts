@@ -41,6 +41,13 @@ export function bothWays(
     },
     outcomes: async () => outcomes,
     received: unused,
+    transfers: async () =>
+      outcomes.map((o, i) => ({
+        from: "CAID",
+        to: o.tag === "Paid" ? terms!.people[0]! : terms!.fund,
+        amount: String(terms!.parts[i]!.amount / 10_000_000n),
+        asset: "XLM",
+      })),
     fee: unused,
     sleep: async () => {},
   };

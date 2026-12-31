@@ -84,7 +84,7 @@ describe("Hero", () => {
     fireEvent.click(settle()!);
     await waitFor(() =>
       expect(texts(container, ".run-status")[0]).toMatch(
-        /^Same question, same contract: nothing on the first print and 100 XLM on the second estimate, \d+ seconds after your click\. See the payment, or try to rob the oracle$/,
+        /^Same question, same contract: nothing on the first print and 100 XLM on the second estimate, \d+ seconds after your click\. Stellar’s public server, Horizon, shows 100 XLM to the house and 100 XLM to the bettor\. See the payment, or try to rob the oracle$/,
       ),
     );
     expect(f.terms()).toMatchObject({
