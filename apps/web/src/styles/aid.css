@@ -1,7 +1,10 @@
-/* Storm aid, a demo like the one that the page opens with (demo.css): StormAid.tsx. */
+/*
+ * Storm aid, a demo like the one that the page opens with (demo.css), and its two figures side by
+ * side: StormAid.tsx, Prints.tsx.
+ */
 
 .aid {
-  --figure: clamp(66px, 9.4vw, 138px);
+  --figure: clamp(min(66px, 20vw), 9.4vw, 138px);
 }
 
 .aid-choices {
@@ -21,37 +24,98 @@
   color: var(--ink-2);
 }
 
-.aid .fork {
+.fork {
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: 6px;
-  margin-top: 0;
 }
 
-.aid .fork-why {
+.fork-question {
+  font-size: clamp(20px, 2.2vw, 31px);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.fork-why {
   color: var(--ink-2);
+  text-wrap: balance;
 }
 
-.aid .prints {
+/*
+ * The rows are the names, the figures, what each one means for the money, and the links, so the
+ * text on the line between the figures stands level with them.
+ */
+.prints {
+  display: grid;
   grid-template-rows: repeat(4, auto);
   grid-template-columns: minmax(0, 1fr) clamp(28px, 7.2vw, 110px) minmax(0, 1fr);
   margin-top: 14px;
 }
 
-.aid .print {
+.prints-line,
+.print {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.prints-line {
+  grid-column: 2;
+  justify-items: center;
+}
+
+.prints-line::before {
+  content: "";
+  grid-area: 1 / 1 / -1 / 1;
+  width: 2px;
+  background: var(--ink);
+}
+
+.prints-line span {
+  grid-area: 2 / 1;
+  align-self: center;
+  padding-block: 0.35em;
+  background: var(--paper);
+  font-size: clamp(15px, 1.3vw, 19px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.print {
+  grid-column: 1;
   grid-template-columns: minmax(0, 1fr);
+  align-items: center;
   justify-items: start;
 }
 
-.aid .print .links {
-  margin-top: 6px;
+.print + .print {
+  grid-column: 3;
 }
 
-.aid .prints-line span {
-  font-size: clamp(15px, 1.3vw, 19px);
+.print-name {
+  font-weight: 640;
 }
 
-.aid .print-value {
+.print-name span {
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.print-value {
+  margin: 0.05em 0 0.09em -0.03em;
+  color: var(--red);
+  font-size: var(--figure);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.05em;
   white-space: nowrap;
+}
+
+.print + .print .print-value {
+  color: var(--blue);
 }
 
 .unit {
@@ -60,8 +124,32 @@
   letter-spacing: -0.02em;
 }
 
-.aid .print .stamp {
+.print .stamp {
   font-size: clamp(16px, 1.45vw, 21px);
+}
+
+.print .links {
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .print-value {
+    animation: print 0.5s cubic-bezier(0.3, 0.6, 0.2, 1) backwards;
+  }
+
+  .print + .print .print-value {
+    animation-delay: 0.45s;
+  }
+}
+
+@keyframes print {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -10% -10% 0);
+  }
 }
 
 /* Ten houses. Each half is a payment: a tint while it waits, full once it is paid. */

@@ -35,18 +35,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .fork {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 18px;
-  }
-
   .watch-time {
     display: none;
-  }
-
-  .print {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
   }
 
   .homes {
@@ -59,26 +49,16 @@
   }
 
   .prints {
-    grid-template-rows: repeat(4, auto);
-    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
     row-gap: 6px;
   }
 
-  /* "Kalshi paid 99° to 100°" takes two lines here. */
+  /* So that "Pays 10 USDC each" stays on one line. */
   .print .stamp {
-    text-align: left;
-    text-wrap: balance;
-    white-space: normal;
+    font-size: min(3.8vw, 18px);
   }
 
   .print .stamp-no {
     background: var(--red-text);
-  }
-
-  /* "Pays 10 USDC each" fits in one. */
-  .aid .print .stamp {
-    font-size: min(3.8vw, 18px);
-    white-space: nowrap;
   }
 
   .prints-line span {

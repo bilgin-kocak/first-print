@@ -1,15 +1,6 @@
-/*
- * The opening, the demo video that plays over the page, and two figures side by side: Hero.tsx,
- * Watch.tsx, Prints.tsx.
- */
+/* The opening, and the demo video that plays over the page: Hero.tsx, Watch.tsx. */
 
 .hero {
-  /*
-   * The two opening figures. "3.4%" is 2.4em wide, and everything on the right starts where its
-   * figure starts.
-   */
-  --figure: clamp(48px, 15vw, 216px);
-  --right: max(290px, 2.4 * var(--figure));
   padding-block: clamp(20px, 3.4vh, 48px) clamp(48px, 5vw, 76px);
 }
 
@@ -18,12 +9,6 @@ h1 {
   font-weight: 680;
   line-height: 1.02;
   letter-spacing: -0.038em;
-}
-
-.fork {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--right);
-  column-gap: var(--gap);
 }
 
 .actions {
@@ -162,23 +147,6 @@ h1 {
   }
 }
 
-.fork {
-  row-gap: clamp(20px, 3.2vh, 36px);
-  align-items: end;
-  margin-top: clamp(32px, 5vh, 84px);
-}
-
-.fork-question {
-  font-size: clamp(20px, 2.2vw, 31px);
-  font-weight: 680;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-
-.fork-why {
-  text-wrap: balance;
-}
-
 .stakes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -195,126 +163,4 @@ h1 {
   font-weight: 760;
   line-height: 1.2;
   letter-spacing: -0.035em;
-}
-
-/*
- * A figure left of the line answers NO and one right of it YES. The rows are the names, the figures
- * and the answers, so the threshold stands level with the figures.
- */
-.prints {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-rows: repeat(3, auto);
-  grid-template-columns: calc(2.4 * var(--figure)) minmax(0, 1fr) var(--right);
-}
-
-.prints-line,
-.print {
-  display: grid;
-  grid-row: 1 / -1;
-  grid-template-rows: subgrid;
-}
-
-.prints-line {
-  grid-column: 2;
-  justify-items: center;
-}
-
-.prints-line::before {
-  content: "";
-  grid-area: 1 / 1 / -1 / 1;
-  width: 2px;
-  background: var(--ink);
-}
-
-.prints-line span {
-  grid-area: 2 / 1;
-  align-self: center;
-  padding-block: 0.35em;
-  background: var(--paper);
-  font-size: clamp(16px, 2.1vw, 30px);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.print {
-  grid-column: 1;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 18px;
-  align-items: center;
-}
-
-.print + .print {
-  grid-column: 3;
-}
-
-.print-name,
-.print-value {
-  grid-column: 1 / -1;
-}
-
-.print-name {
-  font-weight: 640;
-}
-
-.print-name span {
-  margin-left: 6px;
-  color: var(--ink-2);
-  font-weight: 400;
-}
-
-.print-value {
-  margin: 0.05em 0 0.09em -0.03em;
-  font-size: var(--figure);
-  font-weight: 800;
-  line-height: 0.88;
-  letter-spacing: -0.05em;
-}
-
-.print .print-value {
-  color: var(--red);
-}
-
-.print + .print .print-value {
-  color: var(--blue);
-}
-
-.print .stamp {
-  font-size: clamp(16px, 1.7vw, 26px);
-}
-
-/* The same pair of figures inside a section. */
-.band .fork {
-  --figure: clamp(48px, 13vw, 168px);
-  --right: max(290px, 2.4 * var(--figure));
-  margin-top: 0;
-}
-
-.tint .prints-line span {
-  background: var(--tint);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-
-  .print-value {
-    animation: print 0.5s cubic-bezier(0.3, 0.6, 0.2, 1) backwards;
-  }
-
-  .print + .print .print-value {
-    animation-delay: 0.45s;
-  }
-}
-
-@keyframes print {
-  from {
-    clip-path: inset(-10% 100% -10% 0);
-  }
-
-  to {
-    clip-path: inset(-10% -10% -10% 0);
-  }
 }
