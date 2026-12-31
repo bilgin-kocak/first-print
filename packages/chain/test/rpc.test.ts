@@ -285,6 +285,7 @@ describe("clientOptions", () => {
   it("gives every contract client the patient server, and a fee that still gets in when testnet is crowded", () => {
     const o = clientOptions(net);
     expect(o.server.serverURL.toString()).toBe(new URL(net.rpcUrl).toString());
-    expect(Number(o.fee)).toBeGreaterThan(Number(BASE_FEE));
+    // What testnet asked for on Dec 31, 2026 when it turned an offer of 10,000 away.
+    expect(Number(o.fee)).toBeGreaterThan(54_112);
   });
 });

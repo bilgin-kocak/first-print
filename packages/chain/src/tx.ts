@@ -28,10 +28,11 @@ export interface TxRecord {
 }
 
 /**
- * The most a transaction offers for its place in a ledger, in stroops. The
- * network charges its minimum, 100, unless more transactions compete than fit.
+ * The most a transaction offers for its place in a ledger, in stroops: 1 XLM. The network charges
+ * its minimum, 100, unless more transactions compete than fit. Then it turns lower offers away: on
+ * Dec 31, 2026 one of 10,000, when testnet asked for 54,112.
  */
-const INCLUSION_FEE = "10000";
+const INCLUSION_FEE = "10000000";
 
 /**
  * How long a transaction may still get into a ledger, in seconds. We wait for it as long. The
