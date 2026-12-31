@@ -15,7 +15,7 @@ Anyone can call these. To read without paying a fee, simulate the call.
 
 | Function | Answer |
 |---|---|
-| `resolve(series, period, policy)` | `Ready(value, label, released_at)`, `Pending` or `Unavailable`. The policy is `FirstPrint`, `Label(name)` or `AsOf(time)`. `Pending` can still become `Ready`. `Unavailable` means that the release was cancelled. |
+| `resolve(series, period, policy)` | `Ready(value, label, released_at)`, `Pending` or `Unavailable`. The policy is `Label(name)` for one estimate, `FirstPrint` for the first one that the admin hasn't marked as cancelled, or `AsOf(time)` for the newest one released by then. `Pending` can still become `Ready`. `Unavailable` means that the estimate was marked as cancelled. |
 | `vintages(series, period)` | Every record of the period in the order it was proposed: the value, the document's hash, the trust tier, Commerce's transaction and the status as of now |
 | `period(series, period)` | The same records, and the estimates that were marked as cancelled |
 | `series(id)` | The unit, the number of decimals, and the names of the estimates in order |
@@ -29,7 +29,7 @@ Anyone can call these. To read without paying a fee, simulate the call.
 | `propose(series, period, v, sigs)` | Anyone who has enough attestors' signatures | Stores a new version. It becomes final when the challenge window ends. |
 | `challenge(challenger, series, period, label, reason)` | Anyone, during the window, with the bond | Freezes the version until the admin has ruled |
 | `resolve_dispute(series, period, label, keep)` | The admin | Keeps the version, and the admin gets the bond; or voids it, and the challenger gets it back |
-| `skip_label(series, period, label)` | The admin | Marks an estimate as cancelled, so that the next one can be recorded |
+| `skip_label(series, period, label)` | The admin | Marks an estimate as cancelled, so that the next one can be recorded. Only while the estimate has no record, or only voided ones. |
 | `register_series(series, unit, scale, labels)` | The admin | Adds a series. It can't be changed afterwards. |
 | `set_attestors(attestors, threshold)` | The admin | Replaces the attestors' keys |
 

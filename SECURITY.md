@@ -10,7 +10,7 @@ These would be security problems:
 
 - A stored version can be changed or deleted, or one estimate gets two versions that both count.
 - A signature made for one network, oracle or attempt is accepted for another.
-- The market, the note, the swap or the cover pays out more than it holds or pays the same person twice, or one side can keep the other from being paid.
+- The market, the aid, the note, the swap or the cover pays out more than it holds or pays the same person twice, or one side can keep the other from being paid.
 - A document gets attested although its hash doesn't match or its text is ambiguous.
 - `fp verify` or the site says that something was checked when it wasn't.
 
@@ -19,7 +19,7 @@ These are known, and [docs/TRUST_MODEL.md](docs/TRUST_MODEL.md) describes them: 
 ## What guards against mistakes
 
 - **The rules of the oracle** are checked over random sequences of calls, by a property test in every `pnpm test:rust` and by a fuzzer in CI.
-- **A mistake in a contract fails a test.** [A tool](.github/workflows/mutants.yml) breaks the contracts on purpose, in 439 ways, one at a time, and the tests have to notice each of them. Four more changes would alter nothing, and [`.cargo/mutants.toml`](.cargo/mutants.toml) says why.
+- **A mistake in a contract fails a test.** [A tool](.github/workflows/mutants.yml) breaks the contracts on purpose, in 602 ways, one at a time, and the tests have to notice each of them. Five more changes would alter nothing that a test can see, and [`.cargo/mutants.toml`](.cargo/mutants.toml) says why.
 - **The claim and the policies** exist in Rust and in TypeScript, and both must give the results in [`fixtures/vectors/`](fixtures/vectors).
 - **The offline proof can fail.** The tests damage a copy of the documents, one file at a time, and expect `pnpm verify:fixtures` to notice.
 - **The deployed code can be traced.** GitHub builds the contracts and signs the hash of each wasm ([how to check](README.md#check-that-the-live-oracle-runs-this-code)).

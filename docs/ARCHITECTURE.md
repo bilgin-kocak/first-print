@@ -17,13 +17,14 @@ flowchart TB
   subgraph contracts["contracts on Stellar"]
     market["contracts/market"] --> oracle["contracts/oracle"]
     feed["contracts/feed"] --> oracle
+    aid["examples/aid"] --> oracle
     note["examples/note"] --> oracle
     swap["examples/swap"] --> oracle
     cover["examples/cover"] --> oracle
   end
 ```
 
-Every TypeScript part also uses `packages/core`. The oracle, the market and the feed share `crates/fp-types`. The three examples know the oracle only through `examples/first_print.rs`, as a contract elsewhere would.
+Every TypeScript part also uses `packages/core`. The oracle, the market and the feed share `crates/fp-types`. The four examples know the oracle only through `examples/first_print.rs`, as a contract elsewhere would.
 
 | Part | What it does |
 |---|---|
@@ -33,10 +34,10 @@ Every TypeScript part also uses `packages/core`. The oracle, the market and the 
 | `contracts/market` | Yes/no markets that ask the oracle which side won |
 | `contracts/feed` | One of the oracle's series in the shape of a price feed (SEP-40), for contracts that read prices |
 | `examples/first_print.rs` | The oracle's interface in one file, for contracts elsewhere to copy |
-| `examples/note`, `examples/swap`, `examples/cover` | Three contracts that ask the oracle through that file |
+| `examples/aid`, `examples/note`, `examples/swap`, `examples/cover` | Four contracts that ask the oracle through that file |
 | `packages/core` | The same rules in TypeScript, plus the filter for Commerce's postings and the readers for each kind of document. No network access, so it runs in Node.js and in a browser. |
 | `packages/bindings` | A typed client for each contract, written by `pnpm gen:bindings` |
-| `packages/chain` | Networks, keys, transactions and the deployment files, and the setup of contracts, markets, notes, swaps and cover |
+| `packages/chain` | Networks, keys, transactions and the deployment files, and the setup of contracts, markets, aid, notes, swaps and cover |
 | `apps/watcher` | From a posting to a figure on the oracle, and the settlement of what waits for it |
 | `apps/cli` | `fp`, and in it the independent check `fp verify` |
 | `apps/web` | The explorer |
@@ -67,7 +68,7 @@ One page without a server. The figures and links come from committed files (`fix
 | 2. Ask the contracts by simulated calls, without a signature or a fee | [`chain.ts`](../apps/web/src/chain.ts), kept under each question by [`readings.ts`](../apps/web/src/readings.ts) |
 | 3. Turn an answer into an outcome: YES, NO, refund or wait | [`question.ts`](../apps/web/src/question.ts) |
 | 4. Pair the markets on the same number | [`next.ts`](../apps/web/src/next.ts) for growth and jobs, [`weather.ts`](../apps/web/src/weather.ts) for New York's days |
-| 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
+| 5. Send what a visitor does, from [an account their browser made](../apps/web/src/test-account.ts) | [`send-aid.ts`](../apps/web/src/send-aid.ts), [`open-market.ts`](../apps/web/src/open-market.ts), [`deeds.ts`](../apps/web/src/deeds.ts) and [`attack.ts`](../apps/web/src/attack.ts) |
 | 6. Say an error in words | [`trouble.ts`](../apps/web/src/trouble.ts) |
 
 Each section of the page is a component in [`apps/web/src/components`](../apps/web/src/components) with a stylesheet of its own. If one fails, a sentence stands in its place and the others stay.

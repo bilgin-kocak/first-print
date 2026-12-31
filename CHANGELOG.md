@@ -4,6 +4,15 @@ What changed for someone who uses the contracts, the commands or the site. There
 
 The code of the oracle and of the market is the same since the live ones were deployed on December 21, 2026, and that of the price feed since December 24.
 
+## December 31, 2026
+
+- **Storm aid:** a new contract, [`examples/aid`](examples/aid/src/lib.rs). A fund pays its money in, and each part of it names the official figures that decide it, for example half on the first bulletin and half on the final report. Nobody returns anything, and what can't become due any more goes back to the fund. `pnpm demo` and the live deployment paid it for Hurricane Patricia and Hurricane Melissa.
+- **Site:** opens with it. Choose a hurricane and the number to pay on, and your browser sends 200 USDC of test money to ten families in about half a minute. All the bets on numbers that aren't out yet stand in one section, and the page is shorter.
+- **Live oracle:** Hurricane Melissa's two pressures at landfall (attested-only).
+- **README:** a third shorter. It opens with two storms, says in which order to read the code, and leaves the long tables to `docs/`.
+- **Evidence:** the final report changed the pressure at landfall of 19 of 25 major hurricanes, three real programs pay by such a figure in three ways, and 43 GitHub accounts build weather insurance or disaster aid on Stellar.
+- **Documents:** what `FirstPrint` and `AsOf` answer after a version was voided, and why a challenge is too cheap for production.
+
 ## December 27, 2026
 
 - **New York's daily high:** two new series on the live oracle, the high temperature of New York and of Houston, with the evening's report, the next morning's and a corrected figure (attested-only). Every day two markets open on New York's next high, one on each report. An hourly job records the reports and settles them.

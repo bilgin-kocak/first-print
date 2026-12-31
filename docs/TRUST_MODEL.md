@@ -59,7 +59,7 @@ The property test (`contracts/oracle/src/invariants.rs`) and the fuzz target (`c
 
 | Policy | Ready | Pending | Unavailable |
 |---|---|---|---|
-| `FirstPrint` | The live record of the first label that wasn't skipped is `Final` | Otherwise. A voided first print stays `Pending` and never falls through to the next label (C3). | Every label was skipped |
+| `FirstPrint` | The live record of the first label that wasn't skipped is `Final` | Otherwise. A voided first print stays `Pending` until that label is proposed again (C3), or until the admin skips it, and then the next label counts. | Every label was skipped |
 | `Label(l)` | The live record of `l` is `Final` | Otherwise | `l` was skipped |
 | `AsOf(t)` | `now` ≥ `t` + `as_of_grace`, and every live record released at or before `t` is `Final`. The answer is the latest of them. | Otherwise, including when no record exists yet and before the grace period has passed, because Commerce posts after BEA releases (C8) | Every label was skipped |
 
@@ -77,15 +77,16 @@ The market contract has **no admin**:
 
 Property tests check that payouts never exceed the pool, that refunds are exact and that claims are idempotent.
 
-The three [example contracts](EXAMPLES.md), [`examples/note`](../examples/note/src/lib.rs), [`examples/swap`](../examples/swap/src/lib.rs) and [`examples/cover`](../examples/cover/src/lib.rs), have no admin either:
+The four [example contracts](EXAMPLES.md), [`examples/aid`](../examples/aid/src/lib.rs), [`examples/note`](../examples/note/src/lib.rs), [`examples/swap`](../examples/swap/src/lib.rs) and [`examples/cover`](../examples/cover/src/lib.rs), have no admin either:
 - The most that either side can owe is paid in at the start, so nobody waits for the other side to pay.
 - `pay` and `settle` are open to anyone, and the first call fixes the amounts. Each side is then paid by itself: if one can't take the token, because its trustline is gone or its limit too low, its share stays in the contract until a later call, and the other side has its money (C39).
 - `Unavailable` gives the base coupon, a revision of zero, or the price of the cover back. So does `Pending` after `fallback_at`, if somebody makes the call before the estimate becomes `Final`.
+- One aid contract holds the aid for every event. The fund signs the terms once, with the list of people, and pays everything in. After that it can't change the list, the line or the versions, and it gets a part back only when none of that part's versions can reach the line any more, or after `fallback_at`. People on the list sign nothing and return nothing. They do have to trust the fund for the list. A person who can't take the token keeps a claim to it in the contract, and the others are paid.
 - One swap contract holds every swap. `open` needs both sides' signatures over the same terms, and property tests check that a swap never pays out more or less than was paid into it.
 - One cover contract holds every offer. A buyer trusts the oracle and the terms, not the writer: the writer's money is in the contract before anybody can buy, and property tests check that an offer pays out exactly what was paid into it.
 - The cover contract doesn't look at the oracle when it sells. The writer has to close sales before a figure is out, or a buyer who knows it takes the whole offer.
 - `fallback_at` needs room. Until then the last figure has to be released, posted and final, and a ruling made if it is challenged. After it, either side of a cover can settle while a figure is still pending, and the buyers get the price back instead of the cover. The writer may be the one who challenges, so a buyer should refuse an offer whose deadline is close.
-- The terms of all three name their oracle, and the money waits for its answer. First Print's oracle can't be upgraded or switched off. Another one could stop answering, and then the money would stay in the contract.
+- The terms of all four name their oracle, and the money waits for its answer. First Print's oracle can't be upgraded or switched off. Another one could stop answering, and then the money would stay in the contract.
 
 ## The price feed
 
@@ -111,7 +112,7 @@ The three [example contracts](EXAMPLES.md), [`examples/note`](../examples/note/s
 `pnpm demo` runs into four of these limits on purpose, once with all three attestors' keys and once with the admin's. The [failed transactions](../README.md#what-was-refused) are on testnet.
 
 The admin is the main centralization point. A malicious admin could:
-- skip a label before it is proposed, so `Label` markets on it void and `FirstPrint` markets move to the next estimate;
+- skip a label before it is proposed, or after its record was voided, so `Label` markets on it void and `FirstPrint` markets move to the next estimate;
 - install attestor keys it controls;
 - rule wrongly on a dispute.
 
@@ -124,7 +125,7 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 - **Challenge windows are short.** The demo uses 30 s and the live oracle 1 h (C17). The production default would be 24 h.
 - **Labor data is attested-only.** No government hash exists for BLS releases. `pnpm demo` proposes the four June 2025 payroll versions (`US_PAYEMS_CHG`: FIRST +147K, REV1 +14K, REV2 −13K, BENCH −20K) as `AttestedOnly` with an all-zero anchor, and the live oracle holds the same four. The documents are ALFRED vintages of PAYEMS, committed in `fixtures/labor/` with their source URLs; `pnpm verify:fixtures` rehashes and re-extracts them. Nothing but the attestors' signatures says those files are what BLS published, and the web app, the README and [DEPLOYMENTS.md](DEPLOYMENTS.md#june-2025-payrolls-attested-only) label them that way.
 - **The weather is attested-only.** The US National Weather Service posts no hash of its reports. The oracle stores the SHA-256 of each text, without the archive's own marks around it. The hourly job reads a report from the service's own server and signs it only if Iowa State University's archive has the same text. The site's "Check in your browser" compares both with the oracle again.
-- **Storm data is attested-only too.** The US National Hurricane Center posts no hash of its documents. The live oracle holds two versions of Hurricane Patricia's pressure at landfall (`NHC_LANDFALL_MB`: UPDATE 920 mb, REPORT 932 mb), read from the documents in `fixtures/storms/`. The report's cover gives a date without an hour, so its release time is set to the end of that day (UTC), never earlier than the report itself.
+- **Storm data is attested-only too.** The US National Hurricane Center posts no hash of its documents. The live oracle holds two versions each of the pressure at landfall of Hurricane Patricia (`NHC_LANDFALL_MB`: UPDATE 920 mb, REPORT 932 mb) and Hurricane Melissa (892 and 897 mb), read from the documents in `fixtures/storms/`. A report's cover gives a date without an hour, so its release time is set to the end of that day (UTC), never earlier than the report itself. Both reports are later editions of the first ones, and carry the date of the edition that was read.
 - **TTL.** Every transaction that touches a period's entry, its series or the contract instance extends it to about 120 days once it falls below 30 days (C11). That includes writes and reads through `resolve`. Testnet's default TTL would expire within about a week. A simulated read extends nothing, and most readers of the feed only simulate, so the live action `feed` sends one call that renews it.
 
 ## Limits worth knowing
@@ -133,6 +134,8 @@ Each of these is a public, evented transaction. Only the attestor set can be cha
 - **Renamed releases.** A series' list of estimates is fixed when it is registered. For Q3 2025 BEA published an "initial" and an "updated" estimate instead of the usual three. `pnpm demo` replays that quarter on a series of its own, `US_GDP_2025Q3`, where the admin marks the advance estimate as cancelled, as BEA did. On the regular series the admin could only mark the missing estimates as cancelled, and every market on that quarter would refund.
 - **Late estimates.** After its deadline a market or a note settles on what the oracle says at the first call: a refund (or the base coupon) while the estimate is still pending, or the estimate itself if it has become final by then. Anyone can make that call.
 - **Late versions and `AsOf`.** Once `Ready`, an answer to `FirstPrint` or `Label` never changes. An answer to `AsOf(t)` can: if a version released by `t` is proposed after `t` + `as_of_grace`, the answer is `Pending` again and then the new figure. So a contract should store the first `Ready` answer, as the market, the note and the swap do. The price feed stores nothing, so its price for a bare `20263` can change this way.
+- **A voided version and `AsOf`.** `AsOf(t)` passes over a voided version. If a second estimate is voided after a challenge, the answer is the first estimate again until the second is proposed once more. A contract that needs one estimate and no other should ask for it by name.
+- **A challenge is cheap.** On the live oracle it takes a bond of 10 XLM to freeze a figure inside its window, right or wrong. If the figure is kept, the challenger loses the bond; until then every contract waits for it, and one whose deadline passes refunds. So whoever would lose by a figure can gain by delaying it. In production the bond has to grow with the money that waits, and the deadline has to leave room for a ruling.
 - **A challenger can hold up a ruling.** Voiding a version sends the bond back in the same call, so the ruling fails if the challenger's account can't take the money. With XLM that takes a trick, an offer to buy as much XLM as an account can hold; with an asset that needs a trustline, dropping it is enough. The version then stays disputed, markets on it refund at their deadline, and the bond is stuck too. The next version of the oracle should let challengers collect the bond in a call of their own, as the note and the swap do.
 - **Old postings.** SDF's Horizon keeps about 13 months. `fp verify` reads an older posting from Stellar's history archive. The archive can't be searched by hash, so this works for the postings in [`postings.json`](../fixtures/commerce/postings.json), whose ledger is known.
 - **Market numbers.** Two `create` calls in the same ledger compete for the next market number, and the later one fails. The explorer retries, and other clients must too.
