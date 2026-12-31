@@ -236,13 +236,14 @@ export interface ConfirmationRecord {
 }
 
 export interface Deployment {
-  kind: "live" | "demo" | "rehearsal";
+  /** `open`: an oracle whose attestors' keys are published, so that everybody can sign for it. */
+  kind: "live" | "demo" | "rehearsal" | "open";
   network: string;
   network_passphrase: string;
   rpc_url: string;
   created_at: string;
   updated_at: string;
-  key_source: "master-seed" | "files";
+  key_source: "master-seed" | "files" | "published";
   accounts: Record<string, string>;
   attestors?: { threshold: number; public_keys_hex: string[] };
   native_sac?: string;

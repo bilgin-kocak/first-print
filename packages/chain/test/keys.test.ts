@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bytesToHex, ed25519PublicKey } from "@first-print/core";
+import { PUBLISHED_ATTESTORS, bytesToHex, ed25519PublicKey } from "@first-print/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Keys, attestorRole, deriveRoleSeed } from "../src/index";
 
@@ -20,6 +20,18 @@ beforeEach(() => {
   dir = join(mkdtempSync(join(tmpdir(), "fp-keys-")), "keys");
 });
 afterEach(() => rmSync(join(dir, ".."), { recursive: true, force: true }));
+
+it("the published keys are the same for everybody, and the other roles' are new each time", () => {
+  const [a, b] = [Keys.published(), Keys.published()];
+  expect(a.attestorSeeds()).toEqual(b.attestorSeeds());
+  // As in fixtures/vectors/claims.json.
+  expect(a.attestorPublicKeys().map(bytesToHex)).toEqual(
+    PUBLISHED_ATTESTORS.map((seed) => bytesToHex(ed25519PublicKey(seed))),
+  );
+  expect(a.publicKey("admin")).toBe(a.publicKey("admin"));
+  expect(a.publicKey("admin")).not.toBe(b.publicKey("admin"));
+  expect(a.source).toBe("published");
+});
 
 describe("keys from the master seed", () => {
   // Calculated once with Python's hmac. Another result would mean other accounts and attestors than

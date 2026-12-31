@@ -32,6 +32,16 @@ These need the keys that only GitHub Actions has. [ops/README.md](../ops/README.
 | `pnpm live weather` | `weather.ts`: what to record, open and settle on each pass | `weather.yml`, hourly while reports come out | the same file |
 | | `ci/commit-results.sh` | these four workflows | a commit with the results |
 
+## Have GitHub confirm the figures
+
+A witness contract ([`contracts/witness`](../contracts/witness/src/lib.rs)) passes on a figure only if GitHub has signed that the public code read the same in the official document. Neither command needs a key of ours.
+
+| Command | File | Run by | Writes |
+|---|---|---|---|
+| `pnpm deploy:witness <commit> <deployment file>` | `deploy-witness.ts`, with `witness-spec.ts` | anyone | a witness beside the file's oracle, and its address in the file |
+| `pnpm deploy:open <commit>` | `deploy-open.ts` | anyone | a new oracle whose three attestor keys are published, with Paris's real figures and a witness, in `deployments/testnet-open.json` |
+| `pnpm witness` | `witness.ts` | `witness.yml` only, because GitHub signs nothing elsewhere. `confirm.yml` calls it four times a day. | on testnet: the figures that it read again, in the witness contract |
+
 ## Write the generated parts of the documents
 
 | Command | File | Writes |

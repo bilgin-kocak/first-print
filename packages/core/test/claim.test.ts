@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  PUBLISHED_ATTESTORS,
   BEA_GDP_EXTRACTOR_ID,
   BEA_PCE_EXTRACTOR_ID,
   NHC_EXTRACTOR_ID,
@@ -14,7 +15,6 @@ import {
   extractorHash,
   hexToBytes,
   networkId,
-  sha256,
   signMessage,
   utf8,
   verifyMessage,
@@ -85,7 +85,7 @@ describe("golden claim vectors (Rust ↔ TypeScript)", () => {
 
   it("derives the test keys from the public seed rule", () => {
     for (const k of file.keys) {
-      const seed = sha256(utf8(`first-print test attestor ${k.index}`));
+      const seed = PUBLISHED_ATTESTORS[k.index]!;
       expect(bytesToHex(seed)).toBe(k.seed_hex);
       expect(bytesToHex(ed25519PublicKey(seed))).toBe(k.public_key_hex);
     }

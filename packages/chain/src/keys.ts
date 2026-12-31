@@ -7,7 +7,13 @@
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bytesToHex, ed25519PublicKey, hexToBytes, utf8 } from "@first-print/core";
+import {
+  PUBLISHED_ATTESTORS,
+  bytesToHex,
+  ed25519PublicKey,
+  hexToBytes,
+  utf8,
+} from "@first-print/core";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -31,10 +37,18 @@ interface KeyFile {
 
 export class Keys {
   private constructor(
-    readonly source: "master-seed" | "files",
+    readonly source: "master-seed" | "files" | "published",
     private readonly master: Uint8Array | undefined,
     private readonly dir: string,
   ) {}
+
+  /**
+   * For an oracle that everybody can sign for: its attestors' keys are the published ones. The other
+   * roles' are made for this object and gone with it.
+   */
+  static published(): Keys {
+    return new Keys("published", crypto.getRandomValues(new Uint8Array(32)), "");
+  }
 
   /**
    * FP_MASTER_SEED if set, else files in FP_KEYS_DIR. `requireMaster` refuses the file fallback.
@@ -97,6 +111,7 @@ export class Keys {
   }
 
   attestorSeeds(): Uint8Array[] {
+    if (this.source === "published") return [...PUBLISHED_ATTESTORS];
     return Array.from({ length: ATTESTOR_COUNT }, (_, i) => this.seed(attestorRole(i)));
   }
 

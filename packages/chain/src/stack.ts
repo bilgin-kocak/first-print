@@ -45,6 +45,16 @@ export const DEMO_PARAMS: OracleParams = {
   asOfGrace: 172_800n,
 };
 
+/**
+ * An oracle that everybody can sign for (scripts/deploy-open.ts). Nobody will challenge what is on
+ * it, so a figure is final from the next ledger on.
+ */
+export const OPEN_PARAMS: OracleParams = {
+  challengeWindow: 1n,
+  bondAmount: 100_000_000n,
+  asOfGrace: 172_800n,
+};
+
 export type Log = (msg: string) => void;
 
 export async function fundAccounts(
@@ -94,23 +104,19 @@ export async function uploadOnce(opts: {
   return wasmHash;
 }
 
-export async function deployStack(opts: {
+/** Deploys the oracle (once), and the native asset's contract that its bonds are paid in. */
+export async function deployOracle(opts: {
   net: Net;
   keys: Keys;
   file: DeploymentFile;
-  wasm: { oracle: Uint8Array; market: Uint8Array };
+  wasm: Uint8Array;
   params: OracleParams;
-  series: readonly SeriesDefinition[];
   log: Log;
-}): Promise<{ oracle: string; market: string }> {
+}): Promise<string> {
   const { net, keys, file, params, log } = opts;
   const admin = keys.keypair("admin");
   const d = file.data;
-  const hashes = {
-    oracle: await uploadOnce({ net, kp: admin, file, name: "oracle", code: opts.wasm.oracle, log }),
-    market: await uploadOnce({ net, kp: admin, file, name: "market", code: opts.wasm.market, log }),
-  };
-
+  const wasmHash = await uploadOnce({ net, kp: admin, file, name: "oracle", code: opts.wasm, log });
   d.contracts ??= {};
   const sac = await ensureNativeSac(net, admin);
   d.native_sac = sac.id;
@@ -133,7 +139,7 @@ export async function deployStack(opts: {
           bond_amount: params.bondAmount,
           as_of_grace: params.asOfGrace,
         },
-        { ...clientOptions(net, admin), wasmHash: hashes.oracle, format: "hex" },
+        { ...clientOptions(net, admin), wasmHash, format: "hex" },
       ),
     );
     d.attestors = { threshold: ATTESTOR_THRESHOLD, public_keys_hex: attestors.map(bytesToHex) };
@@ -149,25 +155,48 @@ export async function deployStack(opts: {
   } else {
     log(`oracle ${d.contracts.oracle.id}: already deployed`);
   }
+  return d.contracts.oracle.id;
+}
 
-  if (!d.contracts.market) {
+export async function deployStack(opts: {
+  net: Net;
+  keys: Keys;
+  file: DeploymentFile;
+  wasm: { oracle: Uint8Array; market: Uint8Array };
+  params: OracleParams;
+  series: readonly SeriesDefinition[];
+  log: Log;
+}): Promise<{ oracle: string; market: string }> {
+  const { net, keys, file, wasm, log } = opts;
+  const admin = keys.keypair("admin");
+  const oracle = await deployOracle({ ...opts, wasm: wasm.oracle });
+  const wasmHash = await uploadOnce({
+    net,
+    kp: admin,
+    file,
+    name: "market",
+    code: wasm.market,
+    log,
+  });
+  const contracts = file.require("contracts");
+  if (!contracts.market) {
     const { id, record } = await deployContract(
       net,
       "deploy market",
       MarketClient.deploy(
-        { oracle: d.contracts.oracle.id, token: d.native_sac },
-        { ...clientOptions(net, admin), wasmHash: hashes.market, format: "hex" },
+        { oracle, token: file.require("native_sac") },
+        { ...clientOptions(net, admin), wasmHash, format: "hex" },
       ),
     );
-    d.contracts.market = { id, deploy_tx: record.hash };
+    contracts.market = { id, deploy_tx: record.hash };
     file.record(record);
-    log(`market ${d.contracts.market.id}: deployed in ${record.hash}`);
+    log(`market ${id}: deployed in ${record.hash}`);
   } else {
-    log(`market ${d.contracts.market.id}: already deployed`);
+    log(`market ${contracts.market.id}: already deployed`);
   }
 
   await registerSeries({ net, admin, file, series: opts.series, log });
-  return { oracle: d.contracts.oracle.id, market: d.contracts.market.id };
+  return { oracle, market: contracts.market.id };
 }
 
 /** Registers each series that the oracle doesn't have yet. Safe to rerun. */

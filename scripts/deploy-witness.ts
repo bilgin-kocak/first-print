@@ -13,20 +13,17 @@ import {
   loadBuiltWasm,
   writeNetwork,
 } from "@first-print/chain";
-import { GITHUB_KEYS_URL, signingKeys, type KeyList } from "@first-print/core";
-import { fetchJson, repoRoot } from "@first-print/watcher";
+import { repoRoot } from "@first-print/watcher";
 import { Keypair } from "@stellar/stellar-sdk";
-
-/** GitHub's number of the account that this repository belongs to. */
-const OWNER = 30844607n;
+import { witnessSpec } from "./witness-spec";
 
 const [commit, ...paths] = process.argv.slice(2);
-if (!/^[0-9a-f]{40}$/.test(commit ?? "") || paths.length === 0)
+if (!commit || paths.length === 0)
   throw new Error("usage: pnpm deploy:witness <commit> <deployment file> …");
+const spec = await witnessSpec(commit);
 const net = writeNetwork();
 const kp = Keypair.random();
 await fund(net, kp.publicKey());
-const keys = [...signingKeys(await fetchJson<KeyList>(GITHUB_KEYS_URL)).values()];
 const { witness: wasm } = loadBuiltWasm(repoRoot());
 for (const path of paths)
   await deployWitness({
@@ -34,10 +31,6 @@ for (const path of paths)
     kp,
     file: DeploymentFile.load(path),
     wasm,
-    spec: {
-      workflow: `bilgin-kocak/first-print/.github/workflows/witness.yml@${commit}`,
-      owner: OWNER,
-      keys,
-    },
+    spec,
     log: (line) => console.log(`${path}: ${line}`),
   });

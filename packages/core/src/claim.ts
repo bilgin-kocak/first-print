@@ -161,6 +161,16 @@ export function signMessage(seed: Uint8Array, message: Uint8Array): Uint8Array {
   return ed25519.sign(message, seed);
 }
 
+/**
+ * The seeds of three attestors that anybody may know: the SHA-256 of these texts. The golden vectors
+ * are signed with them (fixtures/vectors/claims.json). An oracle on testnet has them as its
+ * attestors, so everybody can do to it what a thief of the live one's keys could do to that
+ * (deployments/testnet-open.json).
+ */
+export const PUBLISHED_ATTESTORS: readonly Uint8Array[] = [0, 1, 2].map((i) =>
+  sha256(utf8(`first-print test attestor ${i}`)),
+);
+
 export function verifyMessage(
   publicKey: Uint8Array,
   message: Uint8Array,

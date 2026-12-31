@@ -164,8 +164,8 @@ const stack = (build = "") =>
 describe("deploying the stack", () => {
   const STEPS = [
     "upload oracle wasm",
-    "upload market wasm",
     "deploy oracle",
+    "upload market wasm",
     "deploy market",
     "register US_REAL_GDP_SAAR",
     "register US_PAYEMS_CHG",
@@ -200,7 +200,7 @@ describe("deploying the stack", () => {
       labels: GDP.labels,
     });
     expect(saved()).toMatchObject({
-      contracts: { oracle: { id: "C0", deploy_tx: "tx2" }, market: { id: "C1", deploy_tx: "tx3" } },
+      contracts: { oracle: { id: "C0", deploy_tx: "tx1" }, market: { id: "C1", deploy_tx: "tx3" } },
       attestors: { threshold: 2, public_keys_hex: keys.attestorPublicKeys().map(bytesToHex) },
       series: [
         { id: "US_REAL_GDP_SAAR", tx: "tx4" },
