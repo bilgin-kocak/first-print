@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
+  BEGINS,
   compareDays,
   paidDay,
   quoted,
@@ -39,6 +40,22 @@ describe("the airport's reports of many days", () => {
     expect([...reportedHighs(text)]).toEqual([
       [20260414, 18],
       [20260415, -3],
+    ]);
+  });
+
+  it("give a high for each day in Paris too, but not for one of 23 hours", () => {
+    // The warmest report is the one of 23:30 in Paris on April 14, half past nine in the evening
+    // in UTC. On March 29 the clocks went forward.
+    const spring = [28, 29, 30].map((d) => reports(`2026-03-${d}`, day(4)));
+    const april = [13, 14, 15].map((d) => {
+      const warm = day(9).with(31, d);
+      return reports(`2026-04-${d}`, warm);
+    });
+    const highs = reportedHighs(csv(...spring, ...april), BEGINS.calendar);
+    expect([...highs]).toEqual([
+      [20260330, 4],
+      [20260414, 14],
+      [20260415, 15],
     ]);
   });
 
@@ -121,6 +138,12 @@ describe("what a bet paid on", () => {
 });
 
 describe("the recorded evidence", () => {
+  it("has all of the days by the calendar, and fewer that agree", () => {
+    const { calendar: c, same } = recorded.compared;
+    expect(c.same + c.one_apart + c.further_apart.length).toBe(c.days);
+    expect(c.same).toBeLessThan(same);
+  });
+
   it("has the two days further apart than any other", () => {
     const { days, same, one_apart, further_apart, others_within } = recorded.compared;
     expect(same + one_apart + further_apart.length).toBe(days);

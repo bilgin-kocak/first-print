@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-12-31T09:43:35Z",
+  "retrieved_at": "2026-12-31T11:35:28Z",
   "polymarket": {
     "sentence": "Any revisions to temperatures recorded after data is finalized for this market's timeframe will not be considered for this market's resolution.",
     "days": [
@@ -38,7 +38,7 @@
       "publisher": "Decrypt",
       "date": "2026-04-23",
       "url": "https://decrypt.co/365276/french-weather-agency-alerts-police-to-sensor-interference-after-35k-polymarket-payouts",
-      "quote": "spiked by more than three degrees Celsius before snapping back to normal within minutes"
+      "quote": "spiked by more than three degrees Celsius before snapping back to normal within minutes, French broadcaster BFMTV reported"
     }
   ],
   "compared": {
@@ -61,6 +61,106 @@
         "record": 18.9
       }
     ],
-    "others_within": 1.2
+    "others_within": 1.2,
+    "calendar": {
+      "from": 20250102,
+      "to": 20261229,
+      "days": 644,
+      "same": 509,
+      "one_apart": 117,
+      "further_apart": [
+        {
+          "period": 20250102,
+          "reports": 8,
+          "record": 4.2
+        },
+        {
+          "period": 20250104,
+          "reports": 2,
+          "record": 11.1
+        },
+        {
+          "period": 20250117,
+          "reports": 4,
+          "record": 0
+        },
+        {
+          "period": 20250121,
+          "reports": 3,
+          "record": 4.9
+        },
+        {
+          "period": 20250126,
+          "reports": 10,
+          "record": 12.2
+        },
+        {
+          "period": 20250820,
+          "reports": 22,
+          "record": 19.7
+        },
+        {
+          "period": 20251003,
+          "reports": 16,
+          "record": 18.7
+        },
+        {
+          "period": 20251205,
+          "reports": 7,
+          "record": 9
+        },
+        {
+          "period": 20251219,
+          "reports": 14,
+          "record": 11.2
+        },
+        {
+          "period": 20260111,
+          "reports": 4,
+          "record": 7.6
+        },
+        {
+          "period": 20260214,
+          "reports": 8,
+          "record": 2.9
+        },
+        {
+          "period": 20260325,
+          "reports": 13,
+          "record": 8.5
+        },
+        {
+          "period": 20260406,
+          "reports": 21,
+          "record": 17.8
+        },
+        {
+          "period": 20260415,
+          "reports": 22,
+          "record": 18.9
+        },
+        {
+          "period": 20261024,
+          "reports": 12,
+          "record": 15.5
+        },
+        {
+          "period": 20261116,
+          "reports": 12,
+          "record": 15.1
+        },
+        {
+          "period": 20261208,
+          "reports": 2,
+          "record": 5.7
+        },
+        {
+          "period": 20261212,
+          "reports": 8,
+          "record": 10.4
+        }
+      ],
+      "others_within": 1.5
+    }
   }
 }

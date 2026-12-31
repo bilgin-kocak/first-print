@@ -3,7 +3,7 @@
  * several degrees: what Polymarket paid on, what France's weather service has on record, what the
  * press wrote, and on how many other days the airport's reports and the record disagree.
  */
-import { dayPeriod, readParisRecord } from "@first-print/core";
+import { dayPeriod, parisMidnight, periodDay, readParisRecord } from "@first-print/core";
 import { htmlToText } from "@first-print/core/extract-html";
 import type { PolymarketEvent } from "./market-evidence";
 
@@ -31,7 +31,7 @@ export interface Quoted {
   quote: string;
 }
 
-/** Every day from 6:00 to 6:00 UTC with all of its reports and a checked maximum on record. */
+/** Every day with all of its reports and a checked maximum on record. */
 export interface ComparedDays {
   from: number;
   to: number;
@@ -53,7 +53,8 @@ export interface ParisEvidence {
     days: PaidDay[];
   };
   press: Quoted[];
-  compared: { reports_url: string; record_url: string } & ComparedDays;
+  /** The reports cut into the record's days, and in `calendar` into Paris's own. */
+  compared: { reports_url: string; record_url: string; calendar: ComparedDays } & ComparedDays;
 }
 
 const SENTENCE =
@@ -67,12 +68,20 @@ export function reportedDegrees(report: string): number | undefined {
   return said === undefined ? undefined : Number(said.replace("M", "-"));
 }
 
+/** When a day begins, in milliseconds. */
+export const BEGINS = {
+  /** The record's days run from 6:00 UTC to 6:00 UTC. */
+  record: (period: number) => periodDay(period)! + 6 * 3_600_000,
+  /** Polymarket's days, and those of the oracle's `REPORTS`, from midnight to midnight in Paris. */
+  calendar: (period: number) => parisMidnight(period) * 1_000,
+};
+
 /**
- * The highest whole degree in the airport's reports of each day, from 6:00 UTC to 6:00 UTC the next
- * day, for the days that have a report every half hour. The record's days are cut there too: cut
- * elsewhere, a warm night counts for another day than in the record.
+ * The highest whole degree in the airport's reports of each day, for the days of 24 hours that have
+ * a report every half hour. Cut elsewhere than the record's days, a warm night counts for another
+ * day than in the record.
  */
-export function reportedHighs(csv: string): Map<number, number> {
+export function reportedHighs(csv: string, begins = BEGINS.record): Map<number, number> {
   const degrees = new Map<number, number>();
   for (const line of csv.trimEnd().split(/\r?\n/).slice(1)) {
     const [, time, report] = /^LFPG,(\d{4}-\d{2}-\d{2} \d{2}:\d{2}),(.*)$/.exec(line) ?? [];
@@ -81,10 +90,11 @@ export function reportedHighs(csv: string): Map<number, number> {
   }
   const highs = new Map<number, number>();
   const times = [...degrees.keys()].sort((a, b) => a - b);
-  const first = Math.floor(times[0]! / DAY) * DAY + 6 * 3_600_000;
-  for (let at = first; at <= times.at(-1)!; at += DAY) {
+  for (let utc = Math.floor(times[0]! / DAY) * DAY; utc <= times.at(-1)!; utc += DAY) {
+    const [at, next] = [begins(dayPeriod(utc)), begins(dayPeriod(utc + DAY))];
     const day = Array.from({ length: 48 }, (_, i) => degrees.get(at + i * HALF_HOUR));
-    if (day.every((d) => d !== undefined)) highs.set(dayPeriod(at), Math.max(...day));
+    if (next - at === DAY && day.every((d) => d !== undefined))
+      highs.set(dayPeriod(utc), Math.max(...day));
   }
   return highs;
 }

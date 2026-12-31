@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { isoSeconds } from "@first-print/core";
 import { parisRecordUrl, repoRoot } from "@first-print/watcher";
 import {
+  BEGINS,
   compareDays,
   paidDay,
   quoted,
@@ -45,7 +46,7 @@ const PRESS: Quoted[] = [
     date: "2026-04-23",
     url: DECRYPT,
     quote:
-      "spiked by more than three degrees Celsius before snapping back to normal within minutes",
+      "spiked by more than three degrees Celsius before snapping back to normal within minutes, French broadcaster BFMTV reported",
   },
 ];
 
@@ -61,8 +62,10 @@ export function paris(): void {
   const recordUrl = parisRecordUrl(2026);
   const copy = readFileSync(join(repoRoot(), "fixtures/paris", recordUrl.split("/").at(-1)!));
   const table = gunzipSync(copy).toString("utf8");
-  const found = compareDays(reportedHighs(curl(REPORTS).toString("utf8")), table);
-  const compared = { reports_url: REPORTS, record_url: recordUrl, ...found };
+  const reports = curl(REPORTS).toString("utf8");
+  const found = compareDays(reportedHighs(reports), table);
+  const calendar = compareDays(reportedHighs(reports, BEGINS.calendar), table);
+  const compared = { reports_url: REPORTS, record_url: recordUrl, ...found, calendar };
   write("markets/paris.json", toParisEvidence({ days, press, compared }, isoSeconds()));
   for (const d of days)
     console.log(`${d.period}: Polymarket paid on ${d.paid} °C, $${d.volume_usd}`);
@@ -70,4 +73,5 @@ export function paris(): void {
   console.log(
     `The record rounds to the reports' degree on ${found.same} of ${found.days} days, and to the next one on ${found.one_apart}, never more than ${found.others_within} degrees away. The others: ${others.join(", ")}`,
   );
+  console.log(`By the calendar day in Paris: on ${calendar.same} of ${calendar.days} days`);
 }
