@@ -37,7 +37,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2026-12-31T10:02:34.112Z",
+  "updated_at": "2026-12-31T10:03:53.742Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -1321,6 +1321,27 @@
       "ledger": 6537538,
       "at": "2026-12-31T10:02:34.112Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/8cc2e8199112753baff083086f7db41ad5ff289478c3c13c84d467805b8078f0"
+    },
+    {
+      "label": "pay aid paris-20260406",
+      "hash": "1d3c39036c5df8398aaa8d4329343c7f6d44b0dc524ac8c3f7956ecc48130a8e",
+      "ledger": 6537552,
+      "at": "2026-12-31T10:03:43.814Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1d3c39036c5df8398aaa8d4329343c7f6d44b0dc524ac8c3f7956ecc48130a8e"
+    },
+    {
+      "label": "open aid paris-20260415",
+      "hash": "197a58407bfa91d9f13083fffd4b25801d68bd0f8785ddd23eb62c511a922b6d",
+      "ledger": 6537553,
+      "at": "2026-12-31T10:03:48.782Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/197a58407bfa91d9f13083fffd4b25801d68bd0f8785ddd23eb62c511a922b6d"
+    },
+    {
+      "label": "pay aid paris-20260415",
+      "hash": "17ec46578797d7cfda71ad985b69d09f2558664875ca006ce95412ae8fe0e765",
+      "ledger": 6537554,
+      "at": "2026-12-31T10:03:53.741Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/17ec46578797d7cfda71ad985b69d09f2558664875ca006ce95412ae8fe0e765"
     }
   ],
   "series": [
@@ -1410,14 +1431,22 @@
             "Label(REPORTS)"
           ],
           "threshold": "200",
-          "amount": "1000000000"
+          "amount": "1000000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "1d3c39036c5df8398aaa8d4329343c7f6d44b0dc524ac8c3f7956ecc48130a8e"
+          }
         },
         {
           "on": [
             "Label(RECORD)"
           ],
           "threshold": "200",
-          "amount": "1000000000"
+          "amount": "1000000000",
+          "decided": {
+            "outcome": "Returned",
+            "tx": "1d3c39036c5df8398aaa8d4329343c7f6d44b0dc524ac8c3f7956ecc48130a8e"
+          }
         }
       ],
       "fund": "bettor-no",
@@ -1426,6 +1455,45 @@
       ],
       "fallback_at": 1798714947,
       "open_tx": "8cc2e8199112753baff083086f7db41ad5ff289478c3c13c84d467805b8078f0"
+    },
+    {
+      "name": "paris-20260415",
+      "id": 15,
+      "source": "CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI",
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260415,
+      "cmp": "Gte",
+      "scale": 1,
+      "parts": [
+        {
+          "on": [
+            "Label(REPORTS)"
+          ],
+          "threshold": "200",
+          "amount": "1000000000",
+          "decided": {
+            "outcome": "Paid",
+            "tx": "17ec46578797d7cfda71ad985b69d09f2558664875ca006ce95412ae8fe0e765"
+          }
+        },
+        {
+          "on": [
+            "Label(RECORD)"
+          ],
+          "threshold": "200",
+          "amount": "1000000000",
+          "decided": {
+            "outcome": "Returned",
+            "tx": "17ec46578797d7cfda71ad985b69d09f2558664875ca006ce95412ae8fe0e765"
+          }
+        }
+      ],
+      "fund": "bettor-no",
+      "people": [
+        "bettor-yes"
+      ],
+      "fallback_at": 1798715017,
+      "open_tx": "197a58407bfa91d9f13083fffd4b25801d68bd0f8785ddd23eb62c511a922b6d"
     }
   ]
 }
