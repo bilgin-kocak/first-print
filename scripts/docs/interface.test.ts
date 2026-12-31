@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { Client as FeedClient, Error as FeedError } from "@first-print/bindings/feed";
 import { Client as MarketClient, Error as MarketError } from "@first-print/bindings/market";
 import { Client as OracleClient, Error as OracleError } from "@first-print/bindings/oracle";
+import { Client as WitnessClient, Error as WitnessError } from "@first-print/bindings/witness";
 import { describe, expect, it } from "vitest";
 
 const text = readFileSync(resolve(__dirname, "../../docs/INTERFACE.md"), "utf8");
@@ -25,6 +26,7 @@ const at = {
 
 describe.each([
   { title: "Oracle", client: new OracleClient(at), errors: OracleError },
+  { title: "Witness", client: new WitnessClient(at), errors: WitnessError },
   { title: "Market", client: new MarketClient(at), errors: MarketError },
   { title: "Price feed", client: new FeedClient(at), errors: FeedError },
 ])("docs/INTERFACE.md on the $title", ({ title, client, errors }) => {

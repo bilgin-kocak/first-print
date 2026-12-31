@@ -14,6 +14,8 @@ import type {
   MarketEvidence,
   PolymarketTotals,
 } from "../market-evidence";
+import type { ParisEvidence } from "../paris-evidence";
+import type { ParisIndexEntry } from "../paris-fixtures";
 import type { RevisedAnswers } from "../revised-answers";
 import type { RevisionRules } from "../revision-rules";
 import type { StellarAid } from "../stellar-aid";
@@ -24,7 +26,7 @@ import type { SwapIndices } from "../swap-indices";
 import type { TreasuryRule } from "../treasury-rule";
 import type { Season } from "../weather";
 import type { WeatherEvidence } from "../weather-evidence";
-import { DEMO_PATH, LIVE_PATH, WEATHER_PATH } from "./format";
+import { DEMO_PATH, LIVE_PATH, OPEN_PATH, WEATHER_PATH } from "./format";
 
 export interface FixtureEntry {
   file: string;
@@ -123,8 +125,13 @@ export interface Inputs {
   demo?: Deployment;
   /** deployments/testnet-live.json, written by `pnpm live bootstrap` and the watcher. */
   live?: Deployment;
-  /** deployments/testnet-weather.json: New York's daily highs on the live oracle and market. */
+  /**
+   * deployments/testnet-weather.json: daily highs of New York, Houston and Paris on the live oracle,
+   * and the bets on them.
+   */
   days?: Deployment;
+  /** deployments/testnet-open.json: an oracle whose attestors' keys are published. */
+  open?: Deployment;
   /** ops/live/weather.json: the days that get markets. */
   season: Season;
   /**
@@ -138,6 +145,12 @@ export interface Inputs {
   terms: RevisionRules;
   /** fixtures/markets/weather.json */
   weather: WeatherEvidence;
+  /** fixtures/markets/paris.json */
+  paris: ParisEvidence;
+  /** fixtures/paris/index.json: two days in Paris with two official highs each. */
+  parisNumbers: ParisIndexEntry[];
+  /** The airport's reports of those days, by the names of their files. */
+  parisReports: Record<string, string>;
   /** fixtures/markets/gdp-q3-2025.json */
   cancelled: CancelledEstimate;
   /** fixtures/markets/jobs-june-2025.json */
@@ -198,8 +211,10 @@ export function readInputs(root: string): Inputs {
   const read = <K extends keyof Inputs>(path: string) => JSON.parse(text(path)) as Inputs[K];
   const entries = <K extends keyof Inputs>(path: string) =>
     (JSON.parse(text(path)) as { entries: Inputs[K] }).entries;
-  const written = <K extends "demo" | "live" | "days" | "costs">(path: string) =>
+  const written = <K extends "demo" | "live" | "days" | "open" | "costs">(path: string) =>
     existsSync(join(root, path)) ? read<K>(path) : undefined;
+  const parisNumbers = entries<"parisNumbers">("fixtures/paris/index.json");
+  const reports = parisNumbers.filter((e) => e.label === "REPORTS").map((e) => e.file);
   return {
     fixtures: entries<"fixtures">("fixtures/bea/index.json"),
     labor: entries<"labor">("fixtures/labor/index.json"),
@@ -207,11 +222,15 @@ export function readInputs(root: string): Inputs {
     demo: written<"demo">(DEMO_PATH),
     live: written<"live">(LIVE_PATH),
     days: written<"days">(WEATHER_PATH),
+    open: written<"open">(OPEN_PATH),
     markets: read<"markets">("fixtures/markets/gdp-q3-2026.json"),
     answers: read<"answers">("fixtures/markets/revised-answers.json"),
     terms: read<"terms">("fixtures/markets/revision-rules.json"),
     weather: read<"weather">("fixtures/markets/weather.json"),
     season: read<"season">("ops/live/weather.json"),
+    paris: read<"paris">("fixtures/markets/paris.json"),
+    parisNumbers,
+    parisReports: Object.fromEntries(reports.map((f) => [f, text(`fixtures/paris/${f}`)])),
     cancelled: read<"cancelled">("fixtures/markets/gdp-q3-2025.json"),
     jobs: read<"jobs">("fixtures/markets/jobs-june-2025.json"),
     totals: read<"totals">("fixtures/markets/kalshi-totals.json"),

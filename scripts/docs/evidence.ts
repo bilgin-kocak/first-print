@@ -27,6 +27,7 @@ import {
   millions,
   month,
   outcome,
+  part,
   percent,
   policy,
   scaled,
@@ -36,6 +37,7 @@ import {
   writeTx,
 } from "./format";
 import type { Inputs, JudgmentFigure } from "./inputs";
+import { eveningsBlock } from "./paris";
 
 export const of = ({ changed, followed }: SeriesAnswers, what: "reports" | "questions") =>
   `${changed[what]} of ${followed[what]}`;
@@ -492,12 +494,6 @@ export function courtBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
-/** Part of a stored sentence, in quotes. Throws if the sentence doesn't have those words. */
-export function part(sentence: string, words: string): string {
-  if (!sentence.includes(words)) throw new Error(`the stored sentence doesn't say “${words}”`);
-  return `“${words}”`;
-}
-
 /**
  * Rules that money already follows, in their own words, and the policy that says the same on First
  * Print.
@@ -617,6 +613,7 @@ export function buildersBlock(i: Inputs): string {
 }
 
 export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
+  paris: eveningsBlock(i),
   weather: weatherBlock(i),
   answers: answersBlock(i),
   terms: termsBlock(i),

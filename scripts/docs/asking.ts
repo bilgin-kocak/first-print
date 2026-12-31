@@ -123,6 +123,8 @@ export function askBlock(i: Inputs): string {
   const reply = (v: VintageRecord) =>
     `\`{"Ready":["${v.value}","${v.label}",${v.released_at}]}\` (${formatValue(v.series, v.value)})`;
   const { series, vintages } = onRecord(i);
+  const witness = i.live.contracts?.witness?.id;
+  if (!witness) throw new Error("the live oracle has no witness");
   return [
     simulate(
       i.live.accounts.admin!,
@@ -130,7 +132,8 @@ export function askBlock(i: Inputs): string {
       `resolve --series ${ASKED.series} --period ${ASKED.period} --policy '"FirstPrint"'`,
     ),
     `It answers ${reply(asked(i, "ADV"))}. With \`--policy '{"Label":"SECOND"}'\` the same question answers ${reply(asked(i, "SECOND"))}.`,
-    `The live oracle holds **${vintages.length} versions** of ${series.length} series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and two cities' daily highs are attested-only. ${link("Their names, periods and versions", "docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked")}.`,
+    `Its [witness](#a-contract-that-doesnt-take-our-word) takes the same call at \`${witness}\`, and answers with the figures that GitHub has confirmed.`,
+    `The live oracle holds **${vintages.length} versions** of ${series.length} series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and three cities' daily highs are attested-only. ${link("Their names, periods and versions", "docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked")}.`,
   ].join("\n\n");
 }
 

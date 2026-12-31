@@ -67,6 +67,9 @@ describe("what the live oracle can be asked", () => {
       `The live oracle holds **${live.vintages.length} versions** of ${live.series!.length} series.`,
     );
     expect(ask).toContain("daily highs are attested-only");
+    expect(ask).toContain(`takes the same call at \`${live.contracts!.witness!.id}\``);
+    const { witness: _, ...others } = live.contracts!;
+    expect(() => askBlock({ ...inputs, live: { ...live, contracts: others } })).toThrow(/witness/);
     expect(askBlock({ ...inputs, live: undefined })).toBe("No live oracle yet.");
   });
 

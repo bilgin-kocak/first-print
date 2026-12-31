@@ -4,32 +4,44 @@
 
 [![Tests and checks on every change](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml)
 
-**Official numbers get corrected. First Print lets a Stellar contract choose, before any money moves, whether it pays on the first number, the final one, or both.**
+**Official numbers get corrected, often after a contract has paid on them. First Print keeps every version on Stellar, so a contract can name the one it pays on before any money moves.**
 
 > *When reality gets revised, which version should your smart contract believe?*
 
-[![Aid after Hurricane Patricia on the page: the first number, 920 mb, paid ten families 10 USDC each, and the final number, 932 mb, sent the other half back to the fund](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/#aid)
+[![The site's first screen: the temperature at a Paris airport on the evening of April 15, 2026, with a jump to 22 °C at 21:30. The bet paid on 22 °C, and the official record says 18.9 °C.](docs/screenshots/hero.png)](https://bilgin-kocak.github.io/first-print/)
 
-**[Send storm aid on testnet](https://bilgin-kocak.github.io/first-print/#aid)** (half a minute, no wallet) · **[Watch the demo](https://youtu.be/Be2tVrXFwQE)** (90 seconds) · **[Use it in your contract](#use-it-in-your-contract)** · **[Run it yourself](#quickstart)**
+**[Settle that bet both ways](https://bilgin-kocak.github.io/first-print/)** (half a minute on testnet, no wallet) · **[Rob a contract with our keys](https://bilgin-kocak.github.io/first-print/#keys)** · **[Watch the demo](https://youtu.be/Be2tVrXFwQE)** (90 seconds) · **[Use it in your contract](#use-it-in-your-contract)** · **[Run it yourself](#quickstart)**
 
-It runs on Stellar testnet. In this version one developer holds every key, and no outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)).
+It runs on Stellar testnet. One developer holds the oracle's keys, so there is also [a contract that doesn't take their word](#a-contract-that-doesnt-take-our-word). No outside project uses it yet ([what's real and what's simplified](#whats-real-and-whats-simplified)).
 
 ## The problem
 
-<!-- BEGIN generated:storms -->
+<!-- BEGIN generated:paris -->
 
-**A hurricane is measured twice.** The US National Hurricane Center gives the pressure at landfall in a bulletin that day, and again in a final report months later. Of 25 major hurricanes that came ashore since 2015, **19 got another number** ([every one](docs/EVIDENCE.md#how-often-the-final-report-differs)). Aid that waits for the final number comes late. Aid that pays on the first can go out for a storm that turns out weaker. With First Print a fund can split it. After two real storms, a contract on testnet paid half on each number, with the same line for both: 920 mb or lower. The lower the pressure, the stronger the storm.
+**One evening, two temperatures.** On Apr 15, 2026 Paris's main airport reported 16 °C at 21:00, **22 °C** at 21:30, and 16 °C again at 22:00. Polymarket [paid on 22 °C](https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026): $590,527 had been traded on that day's high, and its rule ignores later corrections. A complaint “about possible tampering with its equipment” [went to the airport police](https://www.gpb.org/news/2026/04/24/french-police-probe-suspected-weather-device-tampering-after-odd-polymarket-bet), France's weather service said. Its checked record for the day says **18.9 °C**. On Apr 6, 2026 Polymarket had [paid on 21 °C](https://polymarket.com/event/highest-temperature-in-paris-on-april-6-2026), and the record says 17.8 °C ([both evenings](docs/EVIDENCE.md#two-evenings-in-paris)).
 
-| Storm | First number | First half | Final number | Second half |
-|---|---|---|---|---|
-| Hurricane Patricia, October 2015 | 920 mb | **3 families got 10 XLM each** in [`08f38df9cb…`](https://stellar.expert/explorer/testnet/tx/08f38df9cb513e69d0c296aea7f4360afb501c5329edf0bf98648ebcfcae75ac) | 932 mb, 101 days later | **30 XLM went back to the fund** in [`08f38df9cb…`](https://stellar.expert/explorer/testnet/tx/08f38df9cb513e69d0c296aea7f4360afb501c5329edf0bf98648ebcfcae75ac) |
-| Hurricane Melissa, October 2025 | 892 mb | **3 families got 10 XLM each** in [`057da6b769…`](https://stellar.expert/explorer/testnet/tx/057da6b7699969aebee6093a18e8a4426cac76dece61bd550e52e306b694932d) | 897 mb, 120 days later | **3 families got 10 XLM each** in [`057da6b769…`](https://stellar.expert/explorer/testnet/tx/057da6b7699969aebee6093a18e8a4426cac76dece61bd550e52e306b694932d) |
+First Print keeps both numbers on Stellar. On testnet we settled a bet on each day by both of them, with 100 XLM on each. The question was the same: did it reach 20 °C?
 
-The storms and the figures are real, and the families are test accounts. The center posts no hash of its documents, so storm figures are attested-only: only our keys stand behind them.
+| Paris | By the airport's reports | By the checked record | Settled in |
+|---|---|---|---|
+| Apr 6, 2026 | 21 °C: **YES**, paid 100 XLM | 17.8 °C: **NO**, 100 XLM went back | [`1d3c39036c…`](https://stellar.expert/explorer/testnet/tx/1d3c39036c5df8398aaa8d4329343c7f6d44b0dc524ac8c3f7956ecc48130a8e) |
+| Apr 15, 2026 | 22 °C: **YES**, paid 100 XLM | 18.9 °C: **NO**, 100 XLM went back | [`17ec465787…`](https://stellar.expert/explorer/testnet/tx/17ec46578797d7cfda71ad985b69d09f2558664875ca006ce95412ae8fe0e765) |
 
-<!-- END generated:storms -->
+The days, the numbers and what Polymarket paid are real. Both sides of our bets are test accounts. Neither the airport nor the weather service posts a hash, so these numbers are attested-only. That is why the bets took them from [a contract that also asks GitHub](#a-contract-that-doesnt-take-our-word).
 
-**The US government corrects its growth figures too**, and stands behind each of them. The Bureau of Economic Analysis (BEA) normally estimates a quarter's growth three times. Two markets on testnet asked the same question about Q3 2026. One paid NO, the other paid YES, and both were right:
+<!-- END generated:paris -->
+
+<!-- BEGIN generated:often -->
+
+**It isn't only Paris.** Official numbers get corrected all the time, and people are paid on the first one:
+
+- **Temperatures.** In 20 US cities, the day's high in the evening report was another one by the next morning on **975 of 14,254 days** ([where and when](docs/EVIDENCE.md#bets-on-the-weather)). From 2026-12-01 to 2026-12-25, people traded $34.7 million on such highs on Polymarket.
+- **Jobs and growth.** After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate changed an answer that Kalshi had already paid ([every question](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
+- **Hurricanes.** Of 25 major ones that came ashore since 2015, **19 got another strength** in the final report, months after the first bulletin ([every storm](docs/EVIDENCE.md#how-often-the-final-report-differs)).
+
+<!-- END generated:often -->
+
+**The US government stands behind each version of its growth figure**, and has put a hash of each one on Stellar. Its Bureau of Economic Analysis (BEA) normally estimates a quarter's growth three times. Two markets on testnet asked the same question about Q3 2026. One paid NO, the other paid YES, and both were right:
 
 <!-- BEGIN generated:problem -->
 
@@ -41,12 +53,6 @@ The storms and the figures are real, and the families are test accounts. The cen
 <!-- END generated:problem -->
 
 A contract that asks "what was Q3 growth?" without saying *which* estimate can pay either side, depending on the day it settles.
-
-<!-- BEGIN generated:often -->
-
-**It changes answers that were already paid.** We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid ([every question and figure](docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid)).
-
-<!-- END generated:often -->
 
 <!-- BEGIN generated:cases -->
 
@@ -85,6 +91,9 @@ flowchart LR
   O -->|"challenge window passes"| F["Final"]
   O -->|"challenge + bond"| D["Disputed: admin keeps or voids"]
   F --> M["Your contract:<br/>resolve(series, period, policy)"]
+  F --> V["Witness contract:<br/>answers only if GitHub<br/>confirmed the figure"]
+  G["GitHub runs our public code:<br/>reads the document again"] -->|"signed token"| V
+  V --> M
 ```
 
 1. The **watcher** keeps only official postings: payments from the Commerce account to itself with a hash memo. It downloads BEA's PDF, checks that its SHA-256 equals the memo, and extracts real GDP growth and PCE inflation. If anything is missing, unknown or ambiguous, it refuses.
@@ -107,13 +116,34 @@ If the answer is `Unavailable`, or still `Pending` at the market's deadline, our
 | Trust tier | What stands behind the value |
 |---|---|
 | `GovAnchored` | The document's SHA-256 equals the memo of an official Commerce posting. The posting is stored with the version and covered by the signatures, and anyone can repeat the check with `fp verify`. US growth and inflation are the only series that have it. |
-| `AttestedOnly` | Only the attestors' signatures, because the agency posts no hash. US jobs figures, temperatures and hurricane pressures are attested-only, and the site and these documents say so next to each figure. A contract sees the tier in `vintages`; `resolve` returns the value without it. |
+| `AttestedOnly` | Only the attestors' signatures, because the agency posts no hash. US jobs figures, temperatures and hurricane pressures are attested-only, and the site and these documents say so next to each figure. A contract sees the tier in `vintages`; `resolve` returns the value without it. The [witness](#a-contract-that-doesnt-take-our-word) adds GitHub's signature to both tiers. |
+
+### A contract that doesn't take our word
+
+Three keys sign every number on our oracle, any two are enough, and one developer holds all three. So there is a second contract, [the witness](contracts/witness/src/lib.rs), and there our signatures aren't enough. It answers with a number only if GitHub has signed that our public code found the same number in the official document:
+
+1. GitHub runs [one fixed version of the code](.github/workflows/witness.yml) on a machine of its own. The code downloads each document again and reads the number.
+2. GitHub signs a token for that run. It names the exact version of the code, the account that ran it, and a hash of what the code found.
+3. The witness checks GitHub's signature on chain, then the version, the account and the hash. It keeps what holds, and from then on it answers for those numbers.
+
+<!-- BEGIN generated:witness -->
+
+| Witness on testnet | Checks the figures of | Confirmed by GitHub so far | Newest |
+|---|---|---|---|
+| [`CCI4QP…CWLI`](https://stellar.expert/explorer/testnet/contract/CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI) | the live oracle | **56** | [run 52936389625](https://github.com/bilgin-kocak/first-print/actions/runs/52936389625), 2026-12-31, in [`5d82348f07…`](https://stellar.expert/explorer/testnet/tx/5d82348f0719a69eca948777271aac4ae2e2f40195b6b30fcc5aa7c1a74ebe9a) |
+| [`CDJSEV…KZXF`](https://stellar.expert/explorer/testnet/contract/CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF) | [a copy of the oracle whose keys are public](https://bilgin-kocak.github.io/first-print/#keys) | **4** | [run 52936769090](https://github.com/bilgin-kocak/first-print/actions/runs/52936769090), 2026-12-31, in [`decd84c59f…`](https://stellar.expert/explorer/testnet/tx/decd84c59f47aa4d3b2ca5a3dabd14bbeeec5469b6f58cdc849705a7659df3a6) |
+
+<!-- END generated:witness -->
+
+**[Try to rob it](https://bilgin-kocak.github.io/first-print/#keys).** The second row is an oracle whose keys we have published. The site signs any temperature you like with them. A bet that asks that oracle pays you, and the same bet waits if it asks the witness.
+
+The witness has the oracle's `resolve`, so a contract names its address instead of the oracle's and changes nothing else. You then trust GitHub, the code at that version and the websites it reads, instead of our keys. We can still hold a number back or cancel it, and then the contract that waits for it refunds. We can't change one. [What is left to trust](docs/TRUST_MODEL.md#the-witness) has the details, and [nine lines](docs/EXAMPLES.md#confirm-the-numbers-from-your-own-github-account) let your own GitHub account confirm the numbers too.
 
 ### Use it in your contract
 
 **Copy one file and make one call.** [`examples/first_print.rs`](examples/first_print.rs) goes into your contract's `src/` and needs nothing but the `soroban-sdk` you already use. We built the same small contract with the newest release of every major version since 22, and each build read the oracle ([`pnpm check:sdk`](.github/workflows/sdk.yml)).
 
-This is how the [storm aid contract](examples/aid/src/lib.rs) decides about each half:
+This is how [the contract behind the bets on Paris](examples/aid/src/lib.rs), and behind our storm aid, decides about each part of the money:
 
 <!-- BEGIN generated:integration -->
 
@@ -160,7 +190,9 @@ stellar contract invoke --network testnet --send=no \
 
 It answers `{"Ready":["34","ADV",1793277000]}` (3.4%). With `--policy '{"Label":"SECOND"}'` the same question answers `{"Ready":["43","SECOND",1795613400]}` (4.3%).
 
-The live oracle holds **58 versions** of 7 series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and two cities' daily highs are attested-only. [Their names, periods and versions](docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked).
+Its [witness](#a-contract-that-doesnt-take-our-word) takes the same call at `CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI`, and answers with the figures that GitHub has confirmed.
+
+The live oracle holds **58 versions** of 7 series. US growth and inflation have the government's hash behind them. Jobs figures, hurricane pressures and three cities' daily highs are attested-only. [Their names, periods and versions](docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked).
 
 <!-- END generated:ask -->
 
@@ -177,18 +209,19 @@ In the last `pnpm demo` run, the network charged at most **0.27 XLM** to record 
 ### Read the code in this order
 
 1. [`examples/aid/src/lib.rs`](examples/aid/src/lib.rs): a whole contract on top of the oracle.
-2. [`contracts/oracle/src/lib.rs`](contracts/oracle/src/lib.rs): who may record what, who can dispute it, and how a policy is answered. [`contracts/market/src/lib.rs`](contracts/market/src/lib.rs) settles bets on those answers.
+2. [`contracts/oracle/src/lib.rs`](contracts/oracle/src/lib.rs): who may record what, who can dispute it, and how a policy is answered. [`contracts/market/src/lib.rs`](contracts/market/src/lib.rs) settles bets on those answers. [`contracts/witness/src/lib.rs`](contracts/witness/src/lib.rs) checks GitHub's signature.
 3. [`crates/fp-types/src/lib.rs`](crates/fp-types/src/lib.rs): the policies, and the exact bytes that the attestors sign.
 4. [`packages/core/src/extract.ts`](packages/core/src/extract.ts): from BEA's PDF to a figure, or to a refusal. [`apps/watcher/src/pipeline.ts`](apps/watcher/src/pipeline.ts) runs it from the posting to the oracle.
 5. [`contracts/oracle/src/invariants.rs`](contracts/oracle/src/invariants.rs): random histories, checked against [a second model of the policies](crates/fp-testkit/src/model.rs).
 
-GitHub runs more than 1,500 tests and the whole demo on a local network [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml). The tests reach every line of the contracts, and they noticed all 602 mistakes that [a tool](https://github.com/bilgin-kocak/first-print/actions/workflows/mutants.yml) put into them, one at a time. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says which file holds which rule.
+GitHub runs more than 2,100 tests and the whole demo on a local network [on every change to the code](https://github.com/bilgin-kocak/first-print/actions/workflows/ci.yml). The tests reach every line of the contracts, and they noticed all 730 mistakes that [a tool](https://github.com/bilgin-kocak/first-print/actions/workflows/mutants.yml) put into them, one at a time. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says which file holds which rule.
 
 ## Trust model, stated honestly
 
 - **The government's hash authenticates the document**, not First Print. The oracle can't read mainnet, so it takes the attestors' word that a document matches the hash. If they signed a false match, `pnpm fp verify` would show it to anyone.
 - **Extraction is open source and deterministic.** `pnpm verify:fixtures` reruns it offline on every committed PDF. `pnpm fp verify <commerce-tx>` reruns it against mainnet, BEA and the oracle.
 - **In this version the author runs every attestor key and the admin key.** The admin rules on disputes. They are testnet keys.
+- **A contract doesn't have to rely on those keys.** It can ask [the witness](#a-contract-that-doesnt-take-our-word), which passes on only what GitHub has confirmed. Then the keys can delay or cancel a number, and can't change one.
 - **Weather, jobs and storm data are attested-only.** None of the agencies behind them posts a hash.
 - **None of our contracts can be upgraded**, and only the oracle has an admin.
 - **Next:** independent attestors, a council instead of one admin for disputes, and zkTLS proofs for agencies that don't post hashes.
@@ -214,9 +247,9 @@ pnpm demo
 - **With Docker instead of testnet:** `pnpm demo:local`.
 - **The site:** `pnpm web` runs it locally. The live copy at https://bilgin-kocak.github.io/first-print/ is built from `main`.
 
-| [Try to cheat the live contracts](https://bilgin-kocak.github.io/first-print/#attack) | [Check a version in your browser](https://bilgin-kocak.github.io/first-print/#timeline) |
+| [Try to cheat the live contracts](https://bilgin-kocak.github.io/first-print/more.html#attack) | [Check a version in your browser](https://bilgin-kocak.github.io/first-print/#timeline) |
 |---|---|
-| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/#attack) | [![Growth in Q3 2026: 3.4% in the first print and 4.3% in the second estimate, each version with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
+| [![Six attempts to cheat the live contracts, each refused with the contract's own error](docs/screenshots/attack.png)](https://bilgin-kocak.github.io/first-print/more.html#attack) | [![Growth in Q3 2026: 3.4% in the first print and 4.3% in the second estimate, each version with the pattern of its hash](docs/screenshots/timeline.png)](https://bilgin-kocak.github.io/first-print/#timeline) |
 
 ## Deployed contracts and transactions
 
@@ -225,10 +258,13 @@ pnpm demo
 | Contract on testnet | ID | Deployed in |
 |---|---|---|
 | **Live oracle** | [`CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR`](https://stellar.expert/explorer/testnet/contract/CBVSDUQG4T45LL46AL756NC4YGAOAWGSFBERFBLZ3JL2EF2F3HO4ADVR) | [`3352c9f723…`](https://stellar.expert/explorer/testnet/tx/3352c9f723699f3a8b03cf10666ddfeb5934400cf957af9dbfd67fe14e925741) |
-| **Live storm aid** | [`CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE`](https://stellar.expert/explorer/testnet/contract/CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE) | [`47f73d8886…`](https://stellar.expert/explorer/testnet/tx/47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0) |
+| **Live witness**, which asks GitHub | [`CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI`](https://stellar.expert/explorer/testnet/contract/CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI) | [`8af23364be…`](https://stellar.expert/explorer/testnet/tx/8af23364be5950506560229196e2c525d490b660e92a22f453f5625f190320a9) |
+| **Live bets on Paris and storm aid** | [`CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE`](https://stellar.expert/explorer/testnet/contract/CC2N4DOTTH4DMHP2T3YZLSHE7ULTYAQFPV4K72YI2QZBITJG6H3QLTVE) | [`47f73d8886…`](https://stellar.expert/explorer/testnet/tx/47f73d88866125ac8e4bc2117dfa86aa5681ffe5c2a74b423f9959c2f983d1d0) |
 | **Live market** | [`CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV`](https://stellar.expert/explorer/testnet/contract/CCAFCSVTCRRP2BHLTX4AEBB664NMVH7TPFBGLY2VQYJCAARCJOWYGHRV) | [`01b284881d…`](https://stellar.expert/explorer/testnet/tx/01b284881d7d0dc861c82372d1f81ea2d6fa5e2022bbb77b44ca48212b2bde63) |
 | **Live price feed** (SEP-40) | [`CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ`](https://stellar.expert/explorer/testnet/contract/CDV2WADHD7PJABWUYY7R4DO2EIC7D5IZITLKCWFRM4TNQEPPNESI6OQZ) | [`f4f5c117ca…`](https://stellar.expert/explorer/testnet/tx/f4f5c117ca9be4757ac53927b7048b3a6edd62778885e98e7db463d21891a151) |
 | **Live revision cover** | [`CA42G2K5ZAH745VJDZTUMGX5NASWQWHZ72WU747ASTA7Z5IVHQQGNRAU`](https://stellar.expert/explorer/testnet/contract/CA42G2K5ZAH745VJDZTUMGX5NASWQWHZ72WU747ASTA7Z5IVHQQGNRAU) | [`147b4270d2…`](https://stellar.expert/explorer/testnet/tx/147b4270d2bccb3cc7584dc6c731a3783cc54c517f8cb3cb793e70c998491f1d) |
+| Oracle whose keys are public | [`CCNS3RYDSBADKGQA4KE43YIAT6E52DBWD6PK5GDDPHJ7HBEJMGTXNUDV`](https://stellar.expert/explorer/testnet/contract/CCNS3RYDSBADKGQA4KE43YIAT6E52DBWD6PK5GDDPHJ7HBEJMGTXNUDV) | [`a48122fb46…`](https://stellar.expert/explorer/testnet/tx/a48122fb465fa26e802ba64148aff021f5de11c7584573d641ea1c64ebb3bef6) |
+| Witness of that oracle | [`CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF`](https://stellar.expert/explorer/testnet/contract/CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF) | [`3f0a38ec02…`](https://stellar.expert/explorer/testnet/tx/3f0a38ec026ae3f9e473cf23ad075729d940f8171cf6bf3a282e2d7ad038e2ee) |
 | Oracle of the last `pnpm demo` run | [`CAOLCJZTFIO6J5724AWLTQGSRWY5L6LKCUE5PGP3DQEVDCPPDAQURPZA`](https://stellar.expert/explorer/testnet/contract/CAOLCJZTFIO6J5724AWLTQGSRWY5L6LKCUE5PGP3DQEVDCPPDAQURPZA) | [`69700cecc1…`](https://stellar.expert/explorer/testnet/tx/69700cecc119a0a624158fbd7625fda53c8d9f32671b3d4c1c70d5f3d8fb1f16) |
 | Market of that run | [`CD5A6OOFQRHEXO2CYYD6G4A2ZGSGRXATJCAKLW7CMKNCQCKP7ENNQ5DC`](https://stellar.expert/explorer/testnet/contract/CD5A6OOFQRHEXO2CYYD6G4A2ZGSGRXATJCAKLW7CMKNCQCKP7ENNQ5DC) | [`ca9c42ece0…`](https://stellar.expert/explorer/testnet/tx/ca9c42ece006bbe443507841cf07b504f37e6b341613b1be7bb6a815918b3b6a) |
 
@@ -297,13 +333,13 @@ Our other contracts can be checked the same way. To rebuild them yourself, run `
 
 ## What's real and what's simplified
 
-**Real:** Commerce's postings on mainnet, BEA's documents, the storms' documents, the hash matches and the extracted values, the contracts on testnet, and every settlement and payout above. Stellar Hedge's contracts are byte for byte the ones its author published.
+**Real:** Commerce's postings on mainnet, BEA's documents, the reports and records of the weather and the storms, the hash matches and the extracted values, what Polymarket and Kalshi paid, GitHub's signatures, the contracts on testnet, and every settlement and payout above. Stellar Hedge's contracts are byte for byte the ones its author published.
 
 **Simplified:**
-- One operator holds all attestor keys and the admin key.
+- One operator holds all attestor keys and the admin key. The witness doesn't count their signatures, but it too waits for them to record a number.
 - The money is testnet XLM and testnet USDC.
 - No outside project uses First Print yet. We deployed and funded our own copy of Stellar Hedge, and [Fermata](#who-its-for) is the author's own.
-- The storm aid and the demo markets are replays on figures that are already out. The live markets aren't: betting on each closes before its figure is published.
+- The bets on Paris, the storm aid and the demo markets are replays on figures that are already out. The live markets aren't: betting on each closes before its figure is published.
 - The demo's challenge window is 30 s and the live oracle's is 1 h. A production deployment would use 24 h.
 
 ## Who it's for

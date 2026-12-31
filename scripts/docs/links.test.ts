@@ -29,6 +29,20 @@ const pages = [
   .map(read)
   .join("\n");
 
+/** The parts of the site's second page. A link to one of them has to name that page. */
+const [, second = ""] = /const ON_MORE[^[]*\[([^\]]*)\]/.exec(read("apps/web/src/links.ts")) ?? [];
+const onMore = new Set([...second.matchAll(/"([^"]+)"/g)].map(([, id]) => id));
+
+/** What is wrong with a link into the site: "", "#keys", "more.html#try" or "more.html#ask=…". */
+function brokenOnSite(link: string): string | undefined {
+  const [, page, id] = /^(more\.html)?(?:#(.+))?$/.exec(link) ?? [];
+  if (link === "" || link === page) return undefined;
+  if (!id) return `${link} isn't a page`;
+  const onSecond = id.startsWith("ask=") || onMore.has(id);
+  if (!id.startsWith("ask=") && !pages.includes(`id="${id}"`)) return `the page has no #${id}`;
+  return onSecond === (page !== undefined) ? undefined : `#${id} is on the other page`;
+}
+
 /** The names GitHub gives a document's headings. */
 function headings(path: string): string[] {
   const text = read(path).replace(/^```[\s\S]*?^```/gm, "");
@@ -45,10 +59,8 @@ function headings(path: string): string[] {
 function broken(from: string, target: string): string | undefined {
   let link = target;
   if (link.startsWith(SITE)) {
-    const id = link.slice(SITE.length).replace(/^#/, "");
-    return id === "" || id.startsWith("ask=") || pages.includes(`id="${id}"`)
-      ? undefined
-      : `${from}: the page has no #${id}`;
+    const wrong = brokenOnSite(link.slice(SITE.length));
+    return wrong && `${from}: ${wrong}`;
   }
   if (link.startsWith(`${REPO}#`)) link = `README.md${link.slice(REPO.length)}`;
   else if (link.startsWith(`${REPO}/blob/main/`)) link = link.slice(`${REPO}/blob/main/`.length);
@@ -82,5 +94,8 @@ describe("links", () => {
     expect(broken("README.md", "docs/NOPE.md")).toMatch(/doesn't exist/);
     expect(broken("docs/DEMO.md", "../README.md#no-such-heading")).toMatch(/no heading/);
     expect(broken("README.md", `${SITE}#no-such-part`)).toMatch(/the page has no/);
+    expect(broken("README.md", `${SITE}#attack`)).toMatch(/on the other page/);
+    expect(broken("README.md", `${SITE}more.html#keys`)).toMatch(/on the other page/);
+    expect(broken("README.md", `${SITE}less.html`)).toMatch(/isn't a page/);
   });
 });

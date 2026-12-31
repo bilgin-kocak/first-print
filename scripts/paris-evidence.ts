@@ -61,6 +61,12 @@ const SENTENCE =
 const HALF_HOUR = 1_800_000;
 const DAY = 86_400_000;
 
+/** The temperature in a report of the airport's: it stands before the dew point and the pressure. */
+export function reportedDegrees(report: string): number | undefined {
+  const said = / (M?\d{2})\/(?:M?\d{2})? Q\d{4}\b/.exec(report)?.[1];
+  return said === undefined ? undefined : Number(said.replace("M", "-"));
+}
+
 /**
  * The highest whole degree in the airport's reports of each day, from 6:00 UTC to 6:00 UTC the next
  * day, for the days that have a report every half hour. The record's days are cut there too: cut
@@ -70,8 +76,8 @@ export function reportedHighs(csv: string): Map<number, number> {
   const degrees = new Map<number, number>();
   for (const line of csv.trimEnd().split(/\r?\n/).slice(1)) {
     const [, time, report] = /^LFPG,(\d{4}-\d{2}-\d{2} \d{2}:\d{2}),(.*)$/.exec(line) ?? [];
-    const [, value] = / (M?\d{2})\/(?:M?\d{2})? Q\d{4}\b/.exec(report ?? "") ?? [];
-    if (value) degrees.set(Date.parse(`${time}Z`), Number(value.replace("M", "-")));
+    const value = reportedDegrees(report ?? "");
+    if (value !== undefined) degrees.set(Date.parse(`${time}Z`), value);
   }
   const highs = new Map<number, number>();
   const times = [...degrees.keys()].sort((a, b) => a - b);

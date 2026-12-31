@@ -1,14 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readInputs } from "./docs/inputs";
-import {
-  casesBlock,
-  oftenBlock,
-  policiesBlock,
-  problemBlock,
-  stellarBlock,
-  stormsBlock,
-} from "./docs/overview";
+import { casesBlock, oftenBlock, policiesBlock, problemBlock, stellarBlock } from "./docs/overview";
 import {
   codeBlock,
   contractsBlock,
@@ -30,48 +23,6 @@ const rowsOf = (block: string) =>
 const tx = "\\[`[0-9a-f]{10}…`\\]\\(https://stellar\\.expert/explorer/testnet/tx/[0-9a-f]{64}\\)";
 
 describe("README.md", () => {
-  it("opens with two storms, both figures of each, and the half of the aid that each one decided", () => {
-    const played = stormsBlock({ ...inputs, live: undefined });
-    const [patricia, melissa, ...rest] = rowsOf(played);
-    expect(patricia).toMatch(
-      new RegExp(
-        `^\\| Hurricane Patricia, October 2015 \\| 920 mb \\| \\*\\*3 families got 10 XLM each\\*\\* in ${tx} \\| 932 mb, 101 days later \\| \\*\\*30 XLM went back to the fund\\*\\* in ${tx} \\|$`,
-      ),
-    );
-    expect(melissa).toMatch(
-      /^\| Hurricane Melissa, October 2025 \| 892 mb \| \*\*3 families got 10 XLM each\*\* in .* \| 897 mb, 120 days later \| \*\*3 families got 10 XLM each\*\* in /,
-    );
-    expect(rest).toEqual([]);
-    expect(played).toContain(
-      "Of 25 major hurricanes that came ashore since 2015, **19 got another number**",
-    );
-    expect(played).toContain("with the same line for both: 920 mb or lower.");
-    expect(played).toContain("storm figures are attested-only");
-  });
-
-  it("takes the aid on the live oracle first, and refuses what isn't one half on each figure", () => {
-    const [aid] = demo.aids!;
-    const [first, second] = aid!.parts;
-    const paid = { ...second!, decided: { ...first!.decided!, tx: "ab".repeat(32) } };
-    const onLive = { ...live, aids: [{ ...aid!, parts: [first!, paid] }] };
-    // The demo's figures, because the live deployment names its versions the same way.
-    const storms = { ...onLive, vintages: demo.vintages };
-    expect(stormsBlock({ ...inputs, live: storms })).toContain("`ababababab…`");
-    const withParts = (parts: NonNullable<typeof demo.aids>[number]["parts"]) =>
-      stormsBlock({
-        ...inputs,
-        live: undefined,
-        demo: { ...demo, aids: [{ ...aid!, parts }] },
-      });
-    expect(() => withParts([first!])).toThrow(/isn't one half on each figure/);
-    expect(() => withParts([first!, { ...second!, threshold: "900" }])).toThrow(
-      /no storm aid with one line for both halves/,
-    );
-    expect(() => stormsBlock({ ...inputs, live: undefined, demo: undefined })).toThrow(
-      /no storm aid/,
-    );
-  });
-
   it("shows two estimates, the hash behind each, and the opposite answers they paid", () => {
     const [first, second, ...rest] = rowsOf(problemBlock(inputs));
     expect(first).toMatch(
@@ -123,9 +74,14 @@ describe("README.md", () => {
     );
   });
 
-  it("says how often a later estimate changed a paid answer", () => {
-    expect(oftenBlock(inputs)).toContain(
-      "After **30 of 44 jobs reports** and **11 of 22 quarters**, a later estimate changed an answer that had already been paid",
+  it("says how often a later number was another one", () => {
+    const block = oftenBlock(inputs);
+    expect(block).toContain("on **975 of 14,254 days**");
+    expect(block).toContain(
+      "After **30 of 44 US jobs reports** and **11 of 22 quarters** of growth, a later estimate changed an answer that Kalshi had already paid",
+    );
+    expect(block).toContain(
+      "Of 25 major ones that came ashore since 2015, **19 got another strength**",
     );
   });
 

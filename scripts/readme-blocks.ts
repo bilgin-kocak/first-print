@@ -1,7 +1,7 @@
 /**
- * The generated parts of README.md: the problem and the cases (docs/overview.ts), how to ask the
- * live oracle (docs/asking.ts), then what is deployed and what has settled on it. The longer tables
- * are in the documents next to this file, in docs/.
+ * The generated parts of README.md: the problem (docs/paris.ts, docs/overview.ts), what GitHub has
+ * confirmed (docs/witness.ts), how to ask the live oracle (docs/asking.ts), then what is deployed
+ * and what has settled on it. The files in docs/ make the longer tables of the other documents.
  */
 import type { Deployment, MarketRecord } from "@first-print/chain";
 import { SERIES } from "@first-print/core";
@@ -23,24 +23,19 @@ import {
   xlm,
 } from "./docs/format";
 import type { Inputs } from "./docs/inputs";
-import {
-  casesBlock,
-  oftenBlock,
-  policiesBlock,
-  problemBlock,
-  stellarBlock,
-  stormsBlock,
-} from "./docs/overview";
+import { casesBlock, oftenBlock, policiesBlock, problemBlock, stellarBlock } from "./docs/overview";
+import { parisBlock } from "./docs/paris";
+import { witnessBlock } from "./docs/witness";
 
 const HEDGE = "docs/EXAMPLES.md#a-market-built-for-token-prices";
 
 /** The contracts on testnet. */
 export function contractsBlock(i: Inputs): string {
-  const { live, demo } = i;
+  const { live, open, demo } = i;
   if (!live) return `\`${LIVE_PATH}\` doesn't exist yet: the live deployment hasn't run.`;
   const row = (
     d: Deployment | undefined,
-    key: "oracle" | "market" | "feed" | "cover" | "aid",
+    key: "oracle" | "witness" | "market" | "feed" | "cover" | "aid",
     name: string,
   ) => {
     const c = d?.contracts?.[key];
@@ -50,10 +45,13 @@ export function contractsBlock(i: Inputs): string {
     ["Contract on testnet", "ID", "Deployed in"],
     [
       ...row(live, "oracle", "**Live oracle**"),
-      ...row(live, "aid", "**Live storm aid**"),
+      ...row(live, "witness", "**Live witness**, which asks GitHub"),
+      ...row(live, "aid", "**Live bets on Paris and storm aid**"),
       ...row(live, "market", "**Live market**"),
       ...row(live, "feed", "**Live price feed** (SEP-40)"),
       ...row(live, "cover", "**Live revision cover**"),
+      ...row(open, "oracle", "Oracle whose keys are public"),
+      ...row(open, "witness", "Witness of that oracle"),
       ...row(demo, "oracle", "Oracle of the last `pnpm demo` run"),
       ...row(demo, "market", "Market of that run"),
     ],
@@ -64,8 +62,8 @@ export function contractsBlock(i: Inputs): string {
 const shown = (m: MarketRecord) => m.series === ASKED.series && m.period === ASKED.period;
 
 /**
- * What else settled in the last demo run, with the transaction of each. The README's first tables
- * have the storm aid and the two markets on one question.
+ * What else settled in the last demo run, with the transaction of each. One of the README's first
+ * tables has the two markets on one question.
  */
 export function settledBlock(i: Inputs): string {
   const d = i.demo;
@@ -187,12 +185,13 @@ export function feesBlock(i: Inputs): string {
 }
 
 export const readmeBlocks = (i: Inputs): Record<string, string> => ({
-  storms: stormsBlock(i),
-  problem: problemBlock(i),
+  paris: parisBlock(i),
   often: oftenBlock(i),
+  problem: problemBlock(i),
   cases: casesBlock(i),
   stellar: stellarBlock(i),
   policies: policiesBlock(i),
+  witness: witnessBlock(i),
   integration: snippet(i.examples.aid, "examples/aid/src/lib.rs"),
   ask: askBlock(i),
   fees: feesBlock(i),

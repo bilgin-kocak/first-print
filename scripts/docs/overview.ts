@@ -1,10 +1,9 @@
 /**
- * The README's first half: a storm and a growth figure that each had two numbers, how often that
- * changes an answer, and one real case for each kind of contract.
+ * The README's first half: how often official numbers change, a growth figure that had two, and one
+ * real case for each kind of contract. The evening it opens with is in paris.ts.
  */
-import { daysToReport, stormName } from "../storm-fixtures";
-import { of, part } from "./evidence";
-import { aidParts } from "./examples";
+import { daysToReport } from "../storm-fixtures";
+import { of } from "./evidence";
 import {
   ASKED,
   ESTIMATES,
@@ -16,11 +15,12 @@ import {
   link,
   mainnetTx,
   millions,
-  month,
   outcome,
+  part,
   percent,
   scaled,
   table,
+  thousands,
   trillions,
   writeTx,
 } from "./format";
@@ -28,6 +28,7 @@ import type { Inputs } from "./inputs";
 
 /** Where docs/EVIDENCE.md tells each story. */
 const STORY = {
+  weather: "docs/EVIDENCE.md#bets-on-the-weather",
   landfalls: "docs/EVIDENCE.md#how-often-the-final-report-differs",
   often: "docs/EVIDENCE.md#a-revision-often-changes-an-answer-that-was-already-paid",
   terms: "docs/EVIDENCE.md#market-terms-already-say-that-later-revisions-dont-count",
@@ -39,40 +40,6 @@ const STORY = {
   builders: "docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them",
   feed: "docs/EVIDENCE.md#a-feed-gives-the-latest-number-not-the-estimate",
 } as const;
-
-/**
- * How often a hurricane gets two pressures at landfall, and the aid that paid half on each: on the
- * live oracle, or in the last demo run if there is none.
- */
-export function stormsBlock(i: Inputs): string {
-  const d = i.live?.aids?.length ? i.live : i.demo;
-  const { totals, storms } = i.landfalls;
-  const lines = new Set<string>();
-  const rows = (d?.aids ?? []).map((aid) => {
-    const [bulletin, report] = i.storms.filter(
-      (s) => s.series === aid.series && s.period === aid.period,
-    );
-    const [first, second, ...more] = aidParts(i, { ...d!, aids: [aid] });
-    if (!bulletin || !report || !first || !second || more.length)
-      throw new Error(`the aid “${aid.name}” isn't one half on each figure`);
-    for (const part of [first, second]) lines.add(part.line);
-    const came = (part: typeof first) => `${part.came} in ${writeTx(d!, part.tx)}`;
-    return [
-      `${stormName(bulletin)}, ${month(bulletin.released_at)}`,
-      `${bulletin.value} mb`,
-      came(first),
-      `${report.value} mb, ${daysToReport(bulletin, report)} days later`,
-      came(second),
-    ];
-  });
-  const [line] = lines;
-  if (lines.size !== 1) throw new Error("no storm aid with one line for both halves is on record");
-  return [
-    `**A hurricane is measured twice.** The US National Hurricane Center gives the pressure at landfall in a bulletin that day, and again in a final report months later. Of ${totals.compared} major hurricanes that came ashore since ${storms[0]!.landfall.at.slice(0, 4)}, **${totals.differ} got another number** (${link("every one", STORY.landfalls)}). Aid that waits for the final number comes late. Aid that pays on the first can go out for a storm that turns out weaker. With First Print a fund can split it. After two real storms, a contract on testnet paid half on each number, with the same line for both: ${line}. The lower the pressure, the stronger the storm.`,
-    table(["Storm", "First number", "First half", "Final number", "Second half"], rows),
-    "The storms and the figures are real, and the families are test accounts. The center posts no hash of its documents, so storm figures are attested-only: only our keys stand behind them.",
-  ].join("\n\n");
-}
 
 /** The two estimates, the hash behind each, and what the same question paid on each. */
 export function problemBlock(i: Inputs): string {
@@ -107,10 +74,20 @@ export function problemBlock(i: Inputs): string {
   );
 }
 
-/** How often a later estimate changed an answer that a market had paid already. */
+/** How often three kinds of official numbers change after the first one is out. */
 export function oftenBlock(i: Inputs): string {
   const { jobs, growth } = i.answers;
-  return `**It changes answers that were already paid.** We compared every question that Kalshi has settled on US jobs and growth with the next two official estimates of the same number. After **${of(jobs, "reports")} jobs reports** and **${of(growth, "reports")} quarters**, a later estimate changed an answer that had already been paid (${link("every question and figure", STORY.often)}).`;
+  const { highs, polymarket } = i.weather;
+  const { totals, storms } = i.landfalls;
+  const count = (n: number) => thousands(String(n));
+  return [
+    "**It isn't only Paris.** Official numbers get corrected all the time, and people are paid on the first one:",
+    [
+      `- **Temperatures.** In ${highs.cities.length} US cities, the day's high in the evening report was another one by the next morning on **${count(highs.changed_by_morning)} of ${count(highs.days)} days** (${link("where and when", STORY.weather)}). From ${polymarket.from} to ${polymarket.to}, people traded $${millions(polymarket.volume_usd)} on such highs on Polymarket.`,
+      `- **Jobs and growth.** After **${of(jobs, "reports")} US jobs reports** and **${of(growth, "reports")} quarters** of growth, a later estimate changed an answer that Kalshi had already paid (${link("every question", STORY.often)}).`,
+      `- **Hurricanes.** Of ${totals.compared} major ones that came ashore since ${storms[0]!.landfall.at.slice(0, 4)}, **${totals.differ} got another strength** in the final report, months after the first bulletin (${link("every storm", STORY.landfalls)}).`,
+    ].join("\n"),
+  ].join("\n\n");
 }
 
 /**
