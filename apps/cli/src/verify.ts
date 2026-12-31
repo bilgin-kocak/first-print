@@ -205,8 +205,17 @@ const sameAnchor = (rec: OracleRecordView, posting: OfficialPosting) =>
   rec.anchorTx === posting.tx_hash &&
   rec.anchorLedger === posting.ledger &&
   rec.anchorPostedAt === BigInt(unixSeconds(posting.posted_at));
+/** Somebody has challenged it. The oracle gives it to no contract until the admin has decided. */
+const disputed = (rec: OracleRecordView) => rec.status === "Disputed";
 const recordFor = (records: readonly OracleRecordView[], posting: OfficialPosting) =>
   records.find((v) => v.docSha256 === posting.memo_hex && v.status !== "Voided");
+
+/** What a status that isn't final means. */
+function note(rec: OracleRecordView): string {
+  if (disputed(rec)) return " (challenged, so no contract gets it)";
+  if (rec.status !== "Proposed") return "";
+  return ` (final from ${new Date(Number(rec.finalizesAt) * 1000).toISOString()})`;
+}
 
 /** The growth figure against the oracle's record, one row per part. */
 async function growthRows(
@@ -228,9 +237,9 @@ async function growthRows(
   const extractor = storedExtractor(ex);
   return [
     {
-      ok: true,
+      ok: !disputed(rec),
       check: "Oracle record",
-      detail: `${ex.series} ${ex.period} ${rec.label} attempt ${rec.attempt}, ${rec.tier}, status ${rec.status}${rec.status === "Proposed" ? ` (final from ${new Date(Number(rec.finalizesAt) * 1000).toISOString()})` : ""}, ${o.oracleName ?? "oracle"}`,
+      detail: `${ex.series} ${ex.period} ${rec.label} attempt ${rec.attempt}, ${rec.tier}, status ${rec.status}${note(rec)}, ${o.oracleName ?? "oracle"}`,
     },
     {
       ok: sameFigure(rec, ex),
@@ -284,9 +293,9 @@ async function pricesRow(
   if (differs.length)
     return { ok: false, check, detail: `${found}, but the oracle has ${differs.join(", ")}` };
   return {
-    ok: true,
+    ok: !disputed(rec),
     check,
-    detail: `${found}; stored in ${ex.series} with the same posting, status ${rec.status}`,
+    detail: `${found}; stored in ${ex.series} with the same posting, status ${rec.status}${note(rec)}`,
   };
 }
 

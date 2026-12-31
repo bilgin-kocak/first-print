@@ -188,6 +188,27 @@ describe("fp verify (offline)", () => {
     expect(r.rows.find((x) => x.check === "Oracle anchor")?.ok).toBe(false);
   });
 
+  it("fails on a figure that somebody has challenged, and not on one that waits for its window", async () => {
+    const as = async (status: OracleRecordView["status"]) => {
+      const state = { status, finalizesAt: 1_800_000_000n };
+      const r = await verifyPosting(
+        SECOND_TX,
+        offline([{ ...record, ...state }], [{ ...pricesRecord, ...state }]),
+      );
+      return { ok: r.ok, rows: [row(r, "Oracle record")!, row(r, "PCE prices")!] };
+    };
+    const challenged = await as("Disputed");
+    expect(challenged.ok).toBe(false);
+    for (const { ok, detail } of challenged.rows) {
+      expect(ok).toBe(false);
+      expect(detail).toContain("status Disputed (challenged, so no contract gets it)");
+    }
+    const waiting = await as("Proposed");
+    expect(waiting.ok).toBe(true);
+    for (const { detail } of waiting.rows)
+      expect(detail).toContain("status Proposed (final from 2027-01-15T08:00:00.000Z)");
+  });
+
   it("ignores voided records and fails when no live one remains", async () => {
     const r = await verifyPosting(SECOND_TX, offline([{ ...record, status: "Voided" }]));
     expect(row(r, "Oracle record")).toMatchObject({ ok: false });
