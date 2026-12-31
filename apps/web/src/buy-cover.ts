@@ -4,6 +4,7 @@
  * no real money, as in open-market.ts.
  */
 import type { Outcome } from "@first-print/bindings/cover";
+import { buyerGets, writerGets } from "@first-print/chain/payout";
 import { coverPrice } from "@first-print/core";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { CoverChain } from "./cover-chain";
@@ -127,8 +128,8 @@ export async function runCover(
 
     await t.step("pay", async () => {
       const paid = {
-        you: outcome === "Changed" ? COVER : outcome === "Refund" ? premium : 0n,
-        writer: outcome === "Changed" ? premium : outcome === "Refund" ? COVER : COVER + premium,
+        you: buyerGets(outcome, { amount: COVER, premium }),
+        writer: writerGets(outcome, { terms: { limit: COVER }, sold: COVER, premiums: premium }),
       };
       const pays: Array<Promise<void>> = [];
       const pay = async (

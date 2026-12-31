@@ -5,21 +5,10 @@
 import type { Aid, Outcome, Terms } from "@first-print/bindings/aid";
 import type { Policy } from "@first-print/bindings/oracle";
 import { AidClient, aidClient } from "./clients";
-import type { DeploymentFile } from "./deployments";
 import { eventTx } from "./events";
-import type { Keys } from "./keys";
-import type { Net } from "./network";
+import { deployOnce, openOnce, type Context, type DeployOptions } from "./once";
 import { policyText, type AidRecord } from "./records";
-import { uploadOnce, type Log } from "./stack";
-import {
-  ContractCallError,
-  clientOptions,
-  deployContract,
-  nativeSac,
-  read,
-  send,
-  type TxRecord,
-} from "./tx";
+import { nativeSac, read, send, type TxRecord } from "./tx";
 
 export interface AidSpec {
   name: string;
@@ -38,52 +27,17 @@ export interface AidSpec {
   fallbackAt: bigint;
 }
 
-interface Context {
-  net: Net;
-  keys: Keys;
-  file: DeploymentFile;
-  log: Log;
-}
-
 /** Deploys the aid contract unless the file has one. It holds aid for any number of events. */
 export async function deployAid(opts: Context & { wasm: Uint8Array }): Promise<string> {
-  const { net, keys, file, log } = opts;
-  const contracts = file.require("contracts");
-  if (!contracts.aid) {
-    const admin = keys.keypair("admin");
-    const wasmHash = await uploadOnce({ net, kp: admin, file, name: "aid", code: opts.wasm, log });
-    const { id, record } = await deployContract(
-      net,
-      "deploy aid",
-      AidClient.deploy({ ...clientOptions(net, admin), wasmHash, format: "hex" }),
-    );
-    contracts.aid = { id, deploy_tx: record.hash };
-    file.record(record);
-    log(`aid contract ${id}: deployed in ${record.hash}`);
-  }
-  return contracts.aid.id;
+  const kp = opts.keys.keypair("admin");
+  const deploy = (options: DeployOptions) => AidClient.deploy(options);
+  return (await deployOnce({ ...opts, kp, name: "aid", deploy, also: {} })).id;
 }
 
-/** Aid that an earlier run of ours opened on these figures without hearing back. */
-async function findAid(
-  client: AidClient,
-  known: readonly AidRecord[],
-  terms: Terms,
-): Promise<{ id: bigint; terms: Terms } | undefined> {
-  for (let id = BigInt(1 + Math.max(-1, ...known.map((a) => a.id))); ; id++) {
-    let aid: Aid;
-    try {
-      aid = await read("aid", client.aid({ id }));
-    } catch (e) {
-      if (e instanceof ContractCallError && e.contractError === "AidUnknown") return undefined;
-      throw e;
-    }
-    const same =
-      (["fund", "oracle", "series", "period"] as const).every((k) => aid.terms[k] === terms[k]) &&
-      aid.terms.people.join() === terms.people.join();
-    if (same) return { id, terms: aid.terms };
-  }
-}
+/** Whether the contract's aid is ours: on the same figures, from the same fund to the same people. */
+const isSame = (terms: Terms) => (aid: Aid) =>
+  (["fund", "oracle", "series", "period"] as const).every((k) => aid.terms[k] === terms[k]) &&
+  aid.terms.people.join() === terms.people.join();
 
 /** Opens aid (once). The fund pays in every part for everyone on the list. */
 export async function openAid(opts: Context & { spec: AidSpec }): Promise<AidRecord> {
@@ -110,34 +64,34 @@ export async function openAid(opts: Context & { spec: AidSpec }): Promise<AidRec
   };
   const client = aidClient(net, contractId, fund);
   const label = `open aid ${spec.name}`;
-  let aid = await findAid(client, aids, terms);
-  let record: TxRecord | undefined;
-  if (aid) record = await eventTx(net, contractId, client.openedEventFilter({ id: aid.id }), label);
-  else {
-    const sent = await send(net, label, client.open({ terms }));
-    record = sent.record;
-    aid = { id: sent.result, terms };
-  }
-  if (!record)
-    throw new Error(
-      `${label}: it's on chain already, but the network has forgotten the transaction`,
-    );
+  const { id, record, earlier } = await openOnce({
+    net,
+    contractId,
+    label,
+    known: aids,
+    ask: (id) => read("aid", client.aid({ id })),
+    unknown: "AidUnknown",
+    isOurs: isSame(terms),
+    event: (id) => client.openedEventFilter({ id }),
+    open: () => send(net, label, client.open({ terms })),
+  });
+  const { parts, fallback_at } = earlier?.terms ?? terms;
   const opened: AidRecord = {
     name: spec.name,
-    id: Number(aid.id),
+    id: Number(id),
     source: spec.source,
     series: spec.series,
     period: spec.period,
     cmp: spec.cmp,
     scale: spec.scale,
-    parts: aid.terms.parts.map((p) => ({
+    parts: parts.map((p) => ({
       on: p.on.map(policyText),
       threshold: p.threshold.toString(),
       amount: p.amount.toString(),
     })),
     fund: spec.fund,
     people: [...spec.people],
-    fallback_at: Number(aid.terms.fallback_at),
+    fallback_at: Number(fallback_at),
     open_tx: record.hash,
   };
   aids.push(opened);

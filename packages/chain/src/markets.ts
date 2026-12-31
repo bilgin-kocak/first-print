@@ -1,14 +1,10 @@
 /** Opens a market and places its bets, never twice: a rerun continues where the last run stopped. */
 import type { Terms } from "@first-print/bindings/market";
 import type { Policy } from "@first-print/bindings/oracle";
-import { marketClient, type MarketClient } from "./clients";
-import type { DeploymentFile } from "./deployments";
-import { eventTx } from "./events";
-import type { Keys } from "./keys";
-import type { Net } from "./network";
+import { marketClient } from "./clients";
+import { openOnce, sentEarlier, type Context } from "./once";
 import { policyText, type MarketRecord } from "./records";
-import type { Log } from "./stack";
-import { nativeSac, read, send, type TxRecord } from "./tx";
+import { nativeSac, read, send } from "./tx";
 
 export interface MarketSpec {
   name: string;
@@ -24,14 +20,10 @@ export interface MarketSpec {
   bets: Array<{ role: string; side: "Yes" | "No"; amount: bigint }>;
 }
 
-interface MarketRun {
-  net: Net;
-  keys: Keys;
-  file: DeploymentFile;
+interface MarketRun extends Context {
   spec: MarketSpec;
   /** Who creates the market: the admin, unless another role is named. */
   creatorRole?: string;
-  log: Log;
 }
 
 /**
@@ -54,8 +46,10 @@ export async function openMarket(opts: MarketRun): Promise<MarketRecord> {
 
 async function createMarket(opts: MarketRun): Promise<MarketRecord> {
   const { net, keys, file, spec, log } = opts;
-  const creator = keys.keypair(opts.creatorRole ?? "admin");
-  const client = marketClient(net, file.contract("market").id, creator);
+  const kp = keys.keypair(opts.creatorRole ?? "admin");
+  const creator = kp.publicKey();
+  const contractId = file.contract("market").id;
+  const client = marketClient(net, contractId, kp);
   const terms: Terms = {
     oracle: file.contract("oracle").id,
     series: spec.series,
@@ -70,15 +64,17 @@ async function createMarket(opts: MarketRun): Promise<MarketRecord> {
     question: spec.question,
   };
   const label = `create market ${spec.name}`;
-  let id = await findMarket(client, file.data.markets, creator.publicKey(), terms);
-  let record: TxRecord;
-  if (id === undefined)
-    ({ record, result: id } = await send(
-      net,
-      label,
-      client.create({ creator: creator.publicKey(), terms }),
-    ));
-  else record = await sentEarlier(net, file, client.createdEventFilter({ id }), label);
+  const { id, record } = await openOnce({
+    net,
+    contractId,
+    label,
+    known: file.data.markets,
+    ask: (id) => read("market", client.market({ id })),
+    unknown: "MarketNotFound",
+    isOurs: (m) => m.creator === creator && sameTerms(m.terms, terms),
+    event: (id) => client.createdEventFilter({ id }),
+    open: () => send(net, label, client.create({ creator, terms })),
+  });
   const m: MarketRecord = {
     name: spec.name,
     id: Number(id),
@@ -100,44 +96,11 @@ async function createMarket(opts: MarketRun): Promise<MarketRecord> {
   return m;
 }
 
-/**
- * The number of a market that an earlier run created without hearing back. It can only come after
- * those in our file.
- */
-async function findMarket(
-  client: MarketClient,
-  known: readonly MarketRecord[],
-  creator: string,
-  terms: Terms,
-): Promise<bigint | undefined> {
-  const count = await read("market_count", client.market_count());
-  for (let id = BigInt(1 + Math.max(-1, ...known.map((m) => m.id))); id < count; id++) {
-    const m = await read("market", client.market({ id }));
-    if (m.creator === creator && sameTerms(m.terms, terms)) return id;
-  }
-  return undefined;
-}
-
 /** The contract gives its fields in an order of its own. */
 function sameTerms(a: Terms, b: Terms): boolean {
   const text = (v: unknown) =>
     JSON.stringify(v, (_, x: unknown) => (typeof x === "bigint" ? x.toString() : x));
   return (Object.keys(b) as Array<keyof Terms>).every((k) => text(a[k]) === text(b[k]));
-}
-
-/** The transaction of an earlier run whose answer got lost, by the event it left. */
-async function sentEarlier(
-  net: Net,
-  file: DeploymentFile,
-  topics: string[],
-  label: string,
-): Promise<TxRecord> {
-  const tx = await eventTx(net, file.contract("market").id, topics, label);
-  if (!tx)
-    throw new Error(
-      `${label}: it's on chain already, but the network has forgotten the transaction`,
-    );
-  return tx;
 }
 
 async function placeBet(
@@ -149,7 +112,8 @@ async function placeBet(
   const { role, side, amount } = bet;
   if (m.bets.some((x) => x.role === role)) return log(`bet ${role}: already placed`);
   const user = keys.keypair(role);
-  const client = marketClient(net, file.contract("market").id, user);
+  const contractId = file.contract("market").id;
+  const client = marketClient(net, contractId, user);
   const who = { user: user.publicKey(), id: BigInt(m.id) };
   const label = `bet ${role} ${side} on ${spec.name}`;
   const { yes, no } = await read("position", client.position(who));
@@ -158,7 +122,7 @@ async function placeBet(
     throw new Error(`${label}: ${role} has another stake there already`);
   const record =
     staked > 0n
-      ? await sentEarlier(net, file, client.betEventFilter(who), label)
+      ? await sentEarlier(net, contractId, client.betEventFilter(who), label)
       : (
           await send(
             net,

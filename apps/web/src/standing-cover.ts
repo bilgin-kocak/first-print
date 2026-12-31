@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Cover, Offer } from "@first-print/bindings/cover";
+import { buyerGets } from "@first-print/chain/payout";
 import { ContractCallError } from "@first-print/chain/tx";
 import { Keypair } from "@stellar/stellar-sdk";
 import { COVER } from "./buy-cover";
@@ -33,9 +34,7 @@ export interface Told {
 
 /** What the contract owes for a cover that it hasn't paid yet, in stroops. */
 export function owedOn({ offer, mine }: SeenOffer): bigint {
-  if (!offer || !mine || mine.paid) return 0n;
-  if (offer.outcome.tag === "Changed") return mine.amount;
-  return offer.outcome.tag === "Refund" ? mine.premium : 0n;
+  return offer && mine && !mine.paid ? buyerGets(offer.outcome.tag, mine) : 0n;
 }
 
 /** The contract's refusals that a visitor can run into, in words. */

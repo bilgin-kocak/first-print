@@ -139,7 +139,7 @@ describe("one pass", () => {
   });
 
   it("settles the cover that nobody can buy any more, until everyone is paid", async () => {
-    const done = { outcome: "Stood" };
+    const done = { outcome: "Stood" } as const;
     const paid = [{ role: "bettor-no", amount: "1" }];
     const d = covering(
       cover({ name: "open", sales_close_at: OUT / 1000 + 1 }),

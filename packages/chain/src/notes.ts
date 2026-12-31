@@ -3,11 +3,8 @@ import type { Terms } from "@first-print/bindings/note";
 import type { Policy, Resolution } from "@first-print/bindings/oracle";
 import { SERIES } from "@first-print/core";
 import { NoteClient, noteClient, oracleClient } from "./clients";
-import type { DeploymentFile } from "./deployments";
-import type { Keys } from "./keys";
-import type { Net } from "./network";
+import { uploadOnce, type Context } from "./once";
 import { policyText, type NoteRecord } from "./records";
-import { uploadOnce, type Log } from "./stack";
 import { askUntil, clientOptions, deployContract, nativeSac, read, send } from "./tx";
 
 export interface NoteSpec {
@@ -24,14 +21,9 @@ export interface NoteSpec {
  * Deploys a GDP-linked note (once). Its constructor takes the largest coupon from the `issuer`
  * account.
  */
-export async function issueNote(opts: {
-  net: Net;
-  keys: Keys;
-  file: DeploymentFile;
-  wasm: Uint8Array;
-  spec: NoteSpec;
-  log: Log;
-}): Promise<NoteRecord> {
+export async function issueNote(
+  opts: Context & { wasm: Uint8Array; spec: NoteSpec },
+): Promise<NoteRecord> {
   const { net, keys, file, spec, log } = opts;
   const notes = (file.data.notes ??= []);
   const known = notes.find((n) => n.name === spec.name);
@@ -86,14 +78,9 @@ export function readyAnswer(who: string, r: Resolution): { label: string; value:
  * Pays a note's coupon (once) and records the oracle's answer behind it. Anyone may send it; here
  * the admin does.
  */
-export async function payNote(opts: {
-  net: Net;
-  keys: Keys;
-  file: DeploymentFile;
-  note: NoteRecord;
-  policy: Policy;
-  log: Log;
-}): Promise<NonNullable<NoteRecord["pay"]>> {
+export async function payNote(
+  opts: Context & { note: NoteRecord; policy: Policy },
+): Promise<NonNullable<NoteRecord["pay"]>> {
   const { net, keys, file, note, policy, log } = opts;
   if (note.pay) return note.pay;
   const admin = keys.keypair("admin");

@@ -8,19 +8,10 @@ import type { Policy } from "@first-print/bindings/oracle";
 import { CoverClient, coverClient } from "./clients";
 import type { DeploymentFile } from "./deployments";
 import { eventTx } from "./events";
-import type { Keys } from "./keys";
-import type { Net } from "./network";
+import { deployOnce, openOnce, type Context, type DeployOptions } from "./once";
+import { buyerGets, writerGets } from "./payout";
 import { policyText, type CoverRecord } from "./records";
-import { uploadOnce, type Log } from "./stack";
-import {
-  ContractCallError,
-  clientOptions,
-  deployContract,
-  nativeSac,
-  read,
-  send,
-  type TxRecord,
-} from "./tx";
+import { ContractCallError, nativeSac, read, send, type TxRecord } from "./tx";
 
 export interface CoverSpec {
   name: string;
@@ -41,35 +32,15 @@ export interface CoverSpec {
   fallbackAt: bigint;
 }
 
-interface Context {
-  net: Net;
-  keys: Keys;
-  file: DeploymentFile;
-  log: Log;
-}
-
 /** Deploys the cover contract unless the file has one. It holds any number of offers. */
 export async function deployCover(opts: Context & { wasm: Uint8Array }): Promise<string> {
-  const { net, keys, file, log } = opts;
-  const contracts = file.require("contracts");
-  if (!contracts.cover) {
-    const admin = keys.keypair("admin");
-    const upload = { net, kp: admin, file, name: "cover", code: opts.wasm, log };
-    const wasmHash = await uploadOnce(upload);
-    const { id, record } = await deployContract(
-      net,
-      "deploy cover",
-      CoverClient.deploy({ ...clientOptions(net, admin), wasmHash, format: "hex" }),
-    );
-    contracts.cover = { id, deploy_tx: record.hash };
-    file.record(record);
-    log(`cover contract ${id}: deployed in ${record.hash}`);
-  }
-  return contracts.cover.id;
+  const kp = opts.keys.keypair("admin");
+  const deploy = (options: DeployOptions) => CoverClient.deploy(options);
+  return (await deployOnce({ ...opts, kp, name: "cover", deploy, also: {} })).id;
 }
 
-/** The transaction of an earlier run whose answer got lost, by the event it left. */
-const sentEarlier = ({ net, file }: Context, topics: string[], label: string) =>
+/** The transaction that made one of these calls, if the network remembers the event it left. */
+const madeIn = ({ net, file }: Context, topics: string[], label: string) =>
   eventTx(net, file.contract("cover").id, topics, label);
 
 const sentIn = (record: TxRecord | undefined) => (record ? `in ${record.hash}` : "earlier");
@@ -78,26 +49,11 @@ const sentIn = (record: TxRecord | undefined) => (record ? `in ${record.hash}` :
 const keep = (file: DeploymentFile, record: TxRecord | undefined) =>
   record ? file.record(record) : file.save();
 
-/** An offer that an earlier run of ours made on this question without hearing back. */
-async function findOffer(
-  client: CoverClient,
-  known: readonly CoverRecord[],
-  terms: Terms,
-): Promise<{ id: bigint; terms: Terms } | undefined> {
-  for (let id = BigInt(1 + Math.max(-1, ...known.map((c) => c.id))); ; id++) {
-    let offer: Offer;
-    try {
-      offer = await read("offer", client.offer({ id }));
-    } catch (e) {
-      if (e instanceof ContractCallError && e.contractError === "OfferUnknown") return undefined;
-      throw e;
-    }
-    const same = (["writer", "series", "period", "threshold", "limit"] as const).every(
-      (k) => offer.terms[k] === terms[k],
-    );
-    if (same) return { id, terms: offer.terms };
-  }
-}
+/** Whether an offer is ours: by the same writer, on the same question. */
+const isSame = (terms: Terms) => (offer: Offer) =>
+  (["writer", "series", "period", "threshold", "limit"] as const).every(
+    (k) => offer.terms[k] === terms[k],
+  );
 
 /** Offers cover on one question (once). The writer pays in the limit. */
 export async function openCover(opts: Context & { spec: CoverSpec }): Promise<CoverRecord> {
@@ -125,23 +81,24 @@ export async function openCover(opts: Context & { spec: CoverSpec }): Promise<Co
     sales_close_at: spec.salesCloseAt,
     fallback_at: spec.fallbackAt,
   };
-  const client = coverClient(net, file.contract("cover").id, writer);
+  const contractId = file.contract("cover").id;
+  const client = coverClient(net, contractId, writer);
   const label = `open cover ${spec.name}`;
-  let offer = await findOffer(client, covers, terms);
-  let record: TxRecord | undefined;
-  if (offer) record = await sentEarlier(opts, client.openedEventFilter({ id: offer.id }), label);
-  else {
-    const sent = await send(net, label, client.open({ terms }));
-    record = sent.record;
-    offer = { id: sent.result, terms };
-  }
-  if (!record)
-    throw new Error(
-      `${label}: it's on chain already, but the network has forgotten the transaction`,
-    );
+  const { id, record, earlier } = await openOnce({
+    net,
+    contractId,
+    label,
+    known: covers,
+    ask: (id) => read("offer", client.offer({ id })),
+    unknown: "OfferUnknown",
+    isOurs: isSame(terms),
+    event: (id) => client.openedEventFilter({ id }),
+    open: () => send(net, label, client.open({ terms })),
+  });
+  const { price_bps, sales_close_at, fallback_at } = earlier?.terms ?? terms;
   const cover: CoverRecord = {
     name: spec.name,
-    id: Number(offer.id),
+    id: Number(id),
     question: spec.question,
     series: spec.series,
     period: spec.period,
@@ -152,9 +109,9 @@ export async function openCover(opts: Context & { spec: CoverSpec }): Promise<Co
     later: spec.later.map(policyText),
     writer: spec.writer,
     limit: spec.limit.toString(),
-    price_bps: Number(offer.terms.price_bps),
-    sales_close_at: Number(offer.terms.sales_close_at),
-    fallback_at: Number(offer.terms.fallback_at),
+    price_bps: Number(price_bps),
+    sales_close_at: Number(sales_close_at),
+    fallback_at: Number(fallback_at),
     open_tx: record.hash,
     bought: [],
     paid: [],
@@ -178,7 +135,7 @@ export async function buyCover(
   const label = `buy cover ${cover.name}`;
   let { amount, premium } = await read("cover", client.cover({ id, buyer: buyer.publicKey() }));
   let record: TxRecord | undefined;
-  if (amount > 0n) record = await sentEarlier(opts, client.boughtEventFilter({ id }), label);
+  if (amount > 0n) record = await madeIn(opts, client.boughtEventFilter({ id }), label);
   else {
     amount = opts.amount;
     const call = client.buy({ buyer: buyer.publicKey(), id, amount });
@@ -209,7 +166,7 @@ export async function settleCover(opts: Context & { cover: CoverRecord }): Promi
     let { outcome } = await read("offer", client.offer({ id }));
     let record: TxRecord | undefined;
     if (outcome.tag !== "Open")
-      record = await sentEarlier(opts, client.settledEventFilter({ id }), label);
+      record = await madeIn(opts, client.settledEventFilter({ id }), label);
     else ({ record, result: outcome } = await send(net, label, client.settle({ id })));
     // Nobody can buy from a settled offer, so these stay as they are now.
     const { sold, premiums } = await read("offer", client.offer({ id }));
@@ -245,7 +202,7 @@ export async function settleCover(opts: Context & { cover: CoverRecord }): Promi
         role,
         async () => {
           const held = await read("cover", client.cover(who));
-          if (held.paid) return outcome === "Changed" ? held.amount : held.premium;
+          return held.paid ? buyerGets(outcome, held) : undefined;
         },
         () => send(net, `pay buyer ${cover.name}`, client.pay_buyer(who)),
       );
@@ -253,10 +210,8 @@ export async function settleCover(opts: Context & { cover: CoverRecord }): Promi
   await pay(
     cover.writer,
     async () => {
-      const { writer_paid, terms, sold, premiums } = await read("offer", client.offer({ id }));
-      if (!writer_paid) return undefined;
-      if (outcome === "Refund") return terms.limit;
-      return terms.limit + premiums - (outcome === "Changed" ? sold : 0n);
+      const offer = await read("offer", client.offer({ id }));
+      return offer.writer_paid ? writerGets(outcome, offer) : undefined;
     },
     () => send(net, `pay writer ${cover.name}`, client.pay_writer({ id })),
   );

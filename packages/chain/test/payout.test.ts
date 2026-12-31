@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { State } from "@first-print/bindings/market";
 import { describe, expect, it } from "vitest";
-import { payout, type Deployment } from "../src";
+import { buyerGets, payout, writerGets, type CoverOutcome, type Deployment } from "../src";
 
 const demo = JSON.parse(
   readFileSync(new URL("../../../deployments/testnet.json", import.meta.url), "utf8"),
@@ -37,5 +37,38 @@ describe("what a market pays", () => {
     ).toBe(0n);
     expect(payout(yes, { yes: 0n, no: 7n })).toBe(0n);
     expect(payout(yes, { yes: 2n, no: 7n })).toBe(6n); // 2 × 10 / 3, rounded down
+  });
+});
+
+describe("what cover pays", () => {
+  it("is what the contract paid in the demo", () => {
+    const [cover] = demo.covers!;
+    const { outcome, sold, premiums } = cover!.settle!;
+    const [bought] = cover!.bought;
+    const held = { amount: BigInt(bought!.amount), premium: BigInt(bought!.premium) };
+    const offer = {
+      terms: { limit: BigInt(cover!.limit) },
+      sold: BigInt(sold!),
+      premiums: BigInt(premiums!),
+    };
+    const paid = (role: string) => BigInt(cover!.paid.find((p) => p.role === role)!.amount);
+    expect(buyerGets(outcome, held)).toBe(paid(bought!.role));
+    expect(writerGets(outcome, offer)).toBe(paid(cover!.writer));
+  });
+
+  it("is all there is, whatever the outcome", () => {
+    const [mine, others] = [
+      { amount: 40n, premium: 8n },
+      { amount: 60n, premium: 12n },
+    ];
+    const offer = { terms: { limit: 150n }, sold: 100n, premiums: 20n };
+    const pays = (outcome: CoverOutcome) => [
+      buyerGets(outcome, mine),
+      buyerGets(outcome, others),
+      writerGets(outcome, offer),
+    ];
+    expect(pays("Changed")).toEqual([40n, 60n, 70n]);
+    expect(pays("Stood")).toEqual([0n, 0n, 170n]);
+    expect(pays("Refund")).toEqual([8n, 12n, 150n]);
   });
 });

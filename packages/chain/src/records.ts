@@ -112,6 +112,9 @@ export interface SwapRecord {
 }
 
 /** An offer of cover against a revision (examples/cover): sold at a fixed price, settled once. */
+/** How an offer of cover can stand: still open, or settled in one of three ways. */
+export type CoverOutcome = "Open" | "Stood" | "Changed" | "Refund";
+
 export interface CoverRecord {
   name: string;
   /** Its number in the cover contract, `contracts.cover`. */
@@ -139,7 +142,7 @@ export interface CoverRecord {
    */
   bought: Array<{ role: string; amount: string; premium: string; tx?: string }>;
   /** How it ended, and what all of its buyers together had bought and paid for it. */
-  settle?: { outcome: string; sold?: string; premiums?: string; tx?: string };
+  settle?: { outcome: CoverOutcome; sold?: string; premiums?: string; tx?: string };
   /** What the settled offer paid to our own accounts. */
   paid: Array<{ role: string; amount: string; tx?: string }>;
 }

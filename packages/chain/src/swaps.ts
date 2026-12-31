@@ -3,13 +3,10 @@ import type { Policy } from "@first-print/bindings/oracle";
 import type { Terms } from "@first-print/bindings/swap";
 import { SERIES } from "@first-print/core";
 import { SwapClient, oracleClient, swapClient } from "./clients";
-import type { DeploymentFile } from "./deployments";
-import type { Keys } from "./keys";
-import type { Net } from "./network";
 import { readyAnswer } from "./notes";
+import { deployOnce, type Context, type DeployOptions } from "./once";
 import { policyText, type SwapRecord } from "./records";
-import { uploadOnce, type Log } from "./stack";
-import { askUntil, clientOptions, deployContract, nativeSac, read, send } from "./tx";
+import { askUntil, nativeSac, read, send } from "./tx";
 
 export interface SwapSpec {
   name: string;
@@ -28,34 +25,19 @@ export interface SwapSpec {
  * Opens a swap on a revision (once), deploying the swap contract first if the file has none. Both
  * sides sign.
  */
-export async function openSwap(opts: {
-  net: Net;
-  keys: Keys;
-  file: DeploymentFile;
-  wasm: Uint8Array;
-  spec: SwapSpec;
-  log: Log;
-}): Promise<SwapRecord> {
+export async function openSwap(
+  opts: Context & { wasm: Uint8Array; spec: SwapSpec },
+): Promise<SwapRecord> {
   const { net, keys, file, spec, log } = opts;
-  const contracts = file.require("contracts");
   const swaps = (file.data.swaps ??= []);
   const known = swaps.find((s) => s.name === spec.name);
   if (known) {
     log(`swap ${spec.name}: already open as #${known.id}`);
     return known;
   }
-  if (!contracts.swap) {
-    const admin = keys.keypair("admin");
-    const wasmHash = await uploadOnce({ net, kp: admin, file, name: "swap", code: opts.wasm, log });
-    const { id, record } = await deployContract(
-      net,
-      "deploy swap",
-      SwapClient.deploy({ ...clientOptions(net, admin), wasmHash, format: "hex" }),
-    );
-    contracts.swap = { id, deploy_tx: record.hash };
-    file.record(record);
-    log(`swap contract ${contracts.swap.id}: deployed in ${record.hash}`);
-  }
+  const kp = keys.keypair("admin");
+  const deploy = (options: DeployOptions) => SwapClient.deploy(options);
+  const contract = await deployOnce({ ...opts, kp, name: "swap", deploy, also: {} });
   const long = keys.keypair(spec.long);
   const short = keys.keypair(spec.short);
   const terms: Terms = {
@@ -73,7 +55,7 @@ export async function openSwap(opts: {
   const { record, result } = await send(
     net,
     `open swap ${spec.name}`,
-    swapClient(net, contracts.swap.id, long).open({ terms }),
+    swapClient(net, contract.id, long).open({ terms }),
     [short],
   );
   const swap: SwapRecord = {
@@ -100,15 +82,9 @@ export async function openSwap(opts: {
  * Settles a swap (once) and records both answers behind it. Anyone may send it; here the admin
  * does.
  */
-export async function settleSwap(opts: {
-  net: Net;
-  keys: Keys;
-  file: DeploymentFile;
-  swap: SwapRecord;
-  from: Policy;
-  to: Policy;
-  log: Log;
-}): Promise<NonNullable<SwapRecord["settle"]>> {
+export async function settleSwap(
+  opts: Context & { swap: SwapRecord; from: Policy; to: Policy },
+): Promise<NonNullable<SwapRecord["settle"]>> {
   const { net, keys, file, swap, log } = opts;
   if (swap.settle) return swap.settle;
   const admin = keys.keypair("admin");
