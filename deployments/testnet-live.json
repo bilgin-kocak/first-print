@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-28T12:00:52.890Z",
+  "updated_at": "2026-12-31T05:36:34.184Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -383,6 +383,30 @@
       "tier": "AttestedOnly",
       "source_url": "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=2026-12-04&cosd=2026-10-01",
       "propose_tx": "a20c34217d6ba71fe6360968cf34b1800c794aedc4b04102fe74170e0535f003"
+    },
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "label": "UPDATE",
+      "attempt": 0,
+      "value": "892",
+      "released_at": 1761670800,
+      "doc_sha256": "8c1f1c5c3939a16390e2de289c59b40eeab5c000297b4f7086f43dcedd018052",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/archive/text/TCUAT3/2025/TCUAT3.202510281701.txt",
+      "propose_tx": "8a70597de93ad404c82089b2d55d2d44b4fb71221b62a8c93ca4ad1db837a615"
+    },
+    {
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "label": "REPORT",
+      "attempt": 0,
+      "value": "897",
+      "released_at": 1779235199,
+      "doc_sha256": "4712ebd68efa53f92ab7f85ea8dbce280f52e55b5bf4558021a0ac45c3dc8a99",
+      "tier": "AttestedOnly",
+      "source_url": "https://www.nhc.noaa.gov/data/tcr/AL132025_Melissa.pdf",
+      "propose_tx": "11179d24a7bd3c820f546f0ab316d6e1b0375cddf99610fb2edb6c37d6e2f629"
     }
   ],
   "markets": [
@@ -1005,6 +1029,20 @@
       "ledger": 6487118,
       "at": "2026-12-28T12:00:52.890Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/45407f5be8b3b0ee5f1268d80cf2cd5ac232a7e3548b8f8167730ceeeac1799f"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2025113 UPDATE",
+      "hash": "8a70597de93ad404c82089b2d55d2d44b4fb71221b62a8c93ca4ad1db837a615",
+      "ledger": 6534345,
+      "at": "2026-12-31T05:36:28.533Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8a70597de93ad404c82089b2d55d2d44b4fb71221b62a8c93ca4ad1db837a615"
+    },
+    {
+      "label": "propose NHC_LANDFALL_MB 2025113 REPORT",
+      "hash": "11179d24a7bd3c820f546f0ab316d6e1b0375cddf99610fb2edb6c37d6e2f629",
+      "ledger": 6534346,
+      "at": "2026-12-31T05:36:34.184Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/11179d24a7bd3c820f546f0ab316d6e1b0375cddf99610fb2edb6c37d6e2f629"
     }
   ],
   "wasm": {

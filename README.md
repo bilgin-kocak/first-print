@@ -181,11 +181,11 @@ This is what the live oracle can be asked:
 | `US_REAL_GDP_SAAR` | US real GDP, percent change at a seasonally adjusted annual rate (BEA). `34` is 3.4% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
 | `US_PCE_PRICES_SAAR` | US consumer prices (PCE price index), percent change at a seasonally adjusted annual rate (BEA). `21` is 2.1% | `20263` is Q3 2026 | `ADV`, `SECOND`, `THIRD` | Q4 2025 to Q3 2026 | BEA's report, whose hash Commerce posted |
 | `US_PAYEMS_CHG` | US total nonfarm payroll change, thousands (BLS). `-6` is -6K | `202611` is Nov 2026 | `FIRST`, `REV1`, `REV2`, `BENCH` | Jun 2025, Nov 2026 | BLS figures from the St. Louis Fed's archive. **Attested-only** |
-| `NHC_LANDFALL_MB` | Central pressure of a hurricane at landfall, millibars (US National Hurricane Center). `920` is 920 mb | `2015220` is EP202015, Hurricane Patricia | `UPDATE`, `REPORT` | Hurricane Patricia | The hurricane center's bulletin and final report. **Attested-only** |
+| `NHC_LANDFALL_MB` | Central pressure of a hurricane at landfall, millibars (US National Hurricane Center). `892` is 892 mb | `2025113` is AL132025, Hurricane Melissa | `UPDATE`, `REPORT` | Hurricane Patricia, Hurricane Melissa | The hurricane center's bulletin and final report. **Attested-only** |
 | `HOU_HIGH_TEMP_F` | Highest temperature of the day at Hobby Airport, Houston, °F (US National Weather Service). `98` is 98°F | `20260704` is Jul 4, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Jul 4, 2026 | The weather service's reports. **Attested-only** |
 | `NYC_HIGH_TEMP_F` | Highest temperature of the day in Central Park, New York, °F (US National Weather Service). `44` is 44°F | `20261230` is Dec 30, 2026 | `EVENING`, `MORNING`, `CORRECTED` | Dec 21, 2026 to Dec 30, 2026 | The weather service's reports. **Attested-only** |
 
-That is **51 versions**. Any other period answers `Pending`.
+That is **53 versions**. Any other period answers `Pending`.
 
 <!-- END generated:series -->
 
