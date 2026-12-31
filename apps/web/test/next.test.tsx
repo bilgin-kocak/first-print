@@ -132,7 +132,7 @@ describe("the pairs of markets", () => {
       betting(undefined, before),
     ]).toEqual(["open", "closed", undefined, undefined]);
     const links = (state: ReturnType<typeof betting>) => {
-      const { container, unmount } = render(<Header page="more" betting={state} />);
+      const { container, unmount } = render(<Header betting={state} />);
       const said = [...container.querySelectorAll('a[href="#bets"]')].map((a) => a.textContent);
       unmount();
       return said;

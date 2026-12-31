@@ -263,7 +263,7 @@ describe("StormAid", () => {
     expect(homes().queryAllByRole("link")).toEqual([]);
     expect(screen.getByText(/attested-only/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ask the oracle" }).getAttribute("href")).toBe(
-      "more.html#ask=NHC_LANDFALL_MB/2015220",
+      "./#ask=NHC_LANDFALL_MB/2015220",
     );
   });
 

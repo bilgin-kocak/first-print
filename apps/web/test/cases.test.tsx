@@ -72,7 +72,7 @@ describe("Cases", () => {
     expect(links(STORMS)).toEqual([
       bond.market.source_url,
       "more.html#aid",
-      "more.html#ask=NHC_LANDFALL_MB/2015220",
+      "./#ask=NHC_LANDFALL_MB/2015220",
       bond.terms.version.source_url,
       bond.paid.confirmed.source_url,
     ]);

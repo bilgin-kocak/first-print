@@ -1,66 +1,202 @@
-import { postings } from "../../../../fixtures/commerce/postings.json";
-import weather from "../../../../fixtures/markets/weather.json";
-import { REPO_URL } from "../config";
+/**
+ * The opening: one question about one quarter, the two official estimates that answer it
+ * differently, and a contract that pays on both at the visitor's click.
+ */
+import { useRef, useState } from "react";
+import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
+import { aidChain, type AidChain } from "../aid-chain";
+import { STAKE, newBetRun, runBothWays, type BetRun, type BetStep } from "../both-ways";
+import { REPO_URL, commerceTx, explorer } from "../config";
 import type { Deployment } from "../data";
+import { POLYMARKET } from "../demand";
+import { day, labelName, periodName, xlm } from "../format";
+import { GROWTH_BET, QUESTION, THRESHOLD, headline } from "../headline";
 import { onMore } from "../links";
-import { COMPLAINT, PAID_URL, RECORDED, REPORTED, TRADER, celsius } from "../paris";
+import { CMP_WORDS } from "../question";
 import { growth, jobs } from "../revised-answers";
-import { ParisBet } from "./ParisBet";
-import { Ext } from "./ui";
+import { finished } from "../run";
+import { LiveBet } from "./LiveBet";
+import { RunStatus, RunSteps, follow } from "./RunSteps";
+import { Button, Ext, Stamp } from "./ui";
+import { Watch } from "./Watch";
 
-const { polymarket } = weather;
+const money = `${xlm(STAKE)}\u00a0XLM`;
+const TITLES: Record<BetStep, string> = {
+  accounts: "Make two test accounts",
+  open: `Put ${money} on each estimate`,
+  pay: "One call asks for both and pays",
+};
+
 /** The answers on US jobs and growth that a later estimate followed, and those that it changed. */
 const FOLLOWED = jobs.followed.questions + growth.followed.questions;
 const CHANGED = jobs.changed.questions + growth.changed.questions;
 
-/** The opening: one evening with two official numbers, what the project does, and three facts. */
-export function Hero({ deployment }: { deployment?: Deployment }) {
+const BUILDERS = `${REPO_URL}/blob/main/docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them`;
+
+/**
+ * The first estimate is what the FirstPrint rule picks, so the page calls it by that name from the
+ * start.
+ */
+const nameOf = (label: string) => (label === "ADV" ? "First print" : labelName(label));
+
+export function Hero({
+  deployments,
+  chainFor = aidChain,
+}: {
+  deployments: readonly Deployment[];
+  /** Tests pass a contract in memory. */
+  chainFor?: (d: Deployment) => AidChain;
+}) {
+  const [run, setRun] = useState<BetRun>();
+  const actions = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [deployment] = deployments;
+  const demo = deployments.find((d) => d.kind === "demo");
+  const busy = run !== undefined && !finished(run);
+  const paid = run?.steps.at(-1)?.txs.at(-1);
+  // The contract asks the one that wants GitHub's signature, not the oracle itself.
+  const source = deployment?.contracts.aid && deployment.contracts.witness?.id;
+
+  function settle() {
+    setRun(newBetRun());
+    follow(actions.current, stage.current);
+    void runBothWays(chainFor(deployment!), source!, GROWTH_BET, setRun);
+  }
+
   return (
-    <section className="hero wrap" aria-labelledby="hero-h">
+    <section className="hero wrap" id="bet" aria-labelledby="hero-h">
       <h1 id="hero-h">
-        <span>
-          The bet paid on <b className="is-first">{celsius(REPORTED.value)}</b>.
-        </span>{" "}
-        <span>
-          The official record says <b className="is-later">{celsius(RECORDED.value)}</b>.
-        </span>
+        When reality gets revised, which version should your smart contract believe?
       </h1>
-      <ParisBet deployment={deployment}>
+      <div className="hero-say">
         <p>
-          On the evening of April 15, 2026, one report from a Paris airport jumped to 22 °C. Half an
-          hour later it was back at 16. <Ext href={PAID_URL}>Polymarket paid on the jump</Ext>, as
-          its rules say, and{" "}
-          <Ext href={TRADER.url}>
-            one trader made {TRADER.profit} with a {TRADER.stake} bet
-          </Ext>
-          . <Ext href={COMPLAINT.url}>A complaint about possible tampering</Ext> went to the police.
+          The US Commerce Department posts hashes of its GDP reports on Stellar, but a contract
+          can’t read them. First Print matches the reports to their hashes and keeps every version
+          on chain, so a market, a bond or an insurance policy can name the one it pays on before
+          any money moves.
         </p>
-        <p>
-          First Print is an oracle for official numbers: temperatures, storms, jobs, growth. It
-          keeps the first one, the “first print”, and later ones side by side. A bet, an insurance
-          or an aid contract names the one it pays on before any money moves. It runs on Stellar,
-          where the US government already posts hashes of its growth reports.
+        <div ref={actions}>
+          <p className="actions">
+            {source && (
+              <Button off={busy} onClick={settle}>
+                {busy ? "Settling…" : run ? "Settle it again" : "Settle it both ways"}
+              </Button>
+            )}
+            <Watch />
+          </p>
+          <RunStatus
+            run={run}
+            titles={TITLES}
+            result={
+              run?.seconds !== undefined && (
+                <p>
+                  <strong>
+                    Same question, same contract: nothing on the first print and {money} on the
+                    second estimate, {run.seconds} seconds after your click.
+                  </strong>{" "}
+                  {paid && <Ext href={explorer(deployment).tx(paid.hash)}>See the payment</Ext>}
+                  {paid && ", or "}
+                  <a href="#keys">{paid ? "try" : "Try"} to rob the oracle</a>
+                </p>
+              )
+            }
+          >
+            <p>
+              Runs on Stellar testnet with test money. You don’t need a wallet.{" "}
+              <a href="#keys">Try to cheat it</a>
+            </p>
+          </RunStatus>
+        </div>
+      </div>
+
+      <div
+        className="fork"
+        role="group"
+        aria-label="One question, two official answers"
+        ref={stage}
+      >
+        <p className="fork-question">
+          Was {periodName(QUESTION.period)} real GDP growth {CMP_WORDS[QUESTION.cmp]} {THRESHOLD}?
         </p>
-      </ParisBet>
+        <p className="fork-why">
+          The US government published both figures, and both are official. The rule a contract named
+          decides who gets paid.
+        </p>
+        <div className="prints">
+          <p className="prints-line" aria-hidden="true">
+            <span>{THRESHOLD}</span>
+          </p>
+          {headline(demo).map((s, i) => {
+            const decided = run?.decided?.[i];
+            return (
+              <div key={s.label} className="print">
+                <p className="print-name">
+                  {nameOf(s.label)} <span>{day(s.doc.extraction.released_at!)}</span>
+                </p>
+                <p className="print-value">{s.value}%</p>
+                <p className="print-pays">
+                  <Stamp is={s.outcome} />
+                  {decided && <strong>Paid {decided === "Paid" ? money : "nothing"}</strong>}
+                </p>
+                <p className="quiet links">
+                  <Ext href={s.doc.posting ? commerceTx(s.doc.posting.tx_hash) : undefined}>
+                    Government hash
+                  </Ext>
+                  {s.settleTx && (
+                    <Ext href={explorer(demo).tx(s.settleTx)}>Test market settled {s.outcome}</Ext>
+                  )}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+        {run && (
+          <RunSteps
+            steps={run.steps}
+            titles={TITLES}
+            accounts={[
+              ["the house", run.house],
+              ["the bettor", run.bettor],
+            ]}
+            ex={explorer(deployment)}
+          />
+        )}
+      </div>
+
+      <h2 className="stakes-title">Prediction markets need it first</h2>
       <ul className="stakes">
-        <li>
-          <strong>${(polymarket.volume_usd / 1e6).toFixed(1)} million</strong> is the volume that
-          Polymarket shows on cities’ daily highs and lows, December 1 to 25, 2026.{" "}
-          <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#bets-on-the-weather`}>The count</Ext>
-        </li>
         <li>
           <strong>
             {CHANGED} of {FOLLOWED}
           </strong>{" "}
           times, a later estimate of US jobs or growth gave another answer than the one Kalshi had
-          paid by its rules. <a href={onMore("#often")}>See when</a>
+          paid by its rules. <a href="#often">See when, and buy cover</a>
         </li>
         <li>
-          <strong>{postings.length} hashes</strong> of GDP reports are on Stellar mainnet, posted by
-          the US Commerce Department. We sign a growth figure only if its report has one of them.{" "}
-          <a href="#timeline">Check one</a>
+          <strong>{POLYMARKET.volume}</strong> is the volume that Polymarket shows for events of the
+          past year whose rules <a href={onMore("#rules")}>say if a later correction counts</a>.
+          They pay out on chain.
+        </li>
+        <li>
+          <strong>{stellarDemand.builders.accounts}</strong> GitHub accounts{" "}
+          <Ext href={BUILDERS}>have a repository</Ext> for a prediction market on Stellar.
+          “Real-time prediction markets for macroeconomic developments” are a use that{" "}
+          <Ext href={stellarDemand.postings.source_url}>its foundation quoted</Ext> when Commerce
+          posted the first hash.
         </li>
       </ul>
+      <div className="hero-also">
+        {deployment && <LiveBet deployment={deployment} />}
+        <p>
+          <strong>Why not a price feed?</strong> It gives the latest value and doesn’t say which
+          estimate that is. <a href={onMore("#feed")}>Every answer of Chainlink’s US GDP feed</a>
+        </p>
+        <p>
+          <strong>Check it yourself,</strong> <a href="#timeline">in your browser</a> or with one
+          command: <code>pnpm fp verify 2026-11-25</code> compares BEA’s report with the
+          government’s hash and our live oracle.
+        </p>
+      </div>
     </section>
   );
 }

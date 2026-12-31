@@ -1,10 +1,10 @@
 /** How both pages open, the days that were corrected after they had been paid, and US growth. */
 import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import aid from "../../../fixtures/cases/aid-on-stellar.json";
 import landfalls from "../../../fixtures/cases/landfalls.json";
-import paris from "../../../fixtures/markets/paris.json";
+import stellar from "../../../fixtures/markets/stellar-demand.json";
 import { postings } from "../../../fixtures/commerce/postings.json";
 import weather from "../../../fixtures/markets/weather.json";
 import { Growth } from "../src/components/Growth";
@@ -16,6 +16,7 @@ import { DEPLOYMENTS } from "../src/data";
 import { PAID_ANOTHER, US_HIGHS } from "../src/heat";
 import type { Reading } from "../src/readings";
 import { growth, jobs } from "../src/revised-answers";
+import { bothWays } from "./aid-contract";
 import { deploymentOf, vintage } from "./builders";
 import { openFold } from "./helpers";
 
@@ -30,66 +31,104 @@ const hrefs = (inside: HTMLElement) =>
     .getAllByRole("link")
     .map((a) => a.getAttribute("href"));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("Hero", () => {
-  const sources = (container: HTMLElement) =>
-    [...container.querySelectorAll<HTMLAnchorElement>("a[href]")].map((a) => a.href);
+  const live = deploymentOf({
+    kind: "live",
+    contracts: {
+      aid: { id: "CAID", deploy_tx: "d" },
+      witness: { id: "CWITNESS", deploy_tx: "w", workflow: "x@y", owner: "1" },
+    },
+  });
+  const demo = DEPLOYMENTS.find((d) => d.kind === "demo")!;
+  const settle = () => screen.queryByRole("button", { name: "Settle it both ways" });
 
-  it("opens with what was paid on one evening and what the record says, and settles the bet", () => {
-    const { container } = render(
-      <Hero
-        deployment={deploymentOf({
-          contracts: {
-            aid: { id: "CAID", deploy_tx: "d" },
-            witness: { id: "CWITNESS", deploy_tx: "w", workflow: "x@y", owner: "1" },
-          },
-        })}
-      />,
-    );
+  it("opens with the brief's question and two official estimates that answer it differently", () => {
+    const { container } = render(<Hero deployments={[live, demo]} />);
     expect(texts(container, "h1")).toEqual([
-      "The bet paid on 22 °C. The official record says 18.9 °C.",
+      "When reality gets revised, which version should your smart contract believe?",
     ]);
-    expect(screen.getByRole("button", { name: "Settle a test bet both ways" })).toBeTruthy();
-    expect(sources(container)).toEqual(
-      expect.arrayContaining([
-        "https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026",
-        ...paris.press.filter((p) => /complaint/.test(p.quote)).map((p) => p.url),
-      ]),
-    );
-    // The police have a complaint. Nobody has been found to have done anything.
-    expect(container.textContent).toContain(
-      "Polymarket paid on the jump, as its rules say, and one trader made $21,398 with a $119 bet. A complaint about possible tampering went to the police.",
-    );
-    expect(container.textContent.match(/tamper|hack|manipulat|cheat/gi)).toEqual(["tamper"]);
+    expect(texts(container, ".fork-question")).toEqual(["Was Q3 2026 real GDP growth above 4.0%?"]);
+    expect(texts(container, ".print-name")).toEqual([
+      "First print Oct 29, 2026",
+      "Second estimate Nov 25, 2026",
+    ]);
+    expect(texts(container, ".print-value")).toEqual(["3.4%", "4.3%"]);
+    expect(texts(container, ".print .stamp")).toEqual(["NO", "YES"]);
   });
 
-  it("still says what the page is for when the build has no deployment", () => {
-    render(<Hero />);
-    expect(screen.queryByRole("button", { name: /Settle/ })).toBeNull();
-    expect(screen.getByText(/First Print is an oracle for official numbers/)).toBeTruthy();
+  it("links the government's hash of both reports and the test markets that settled on them", () => {
+    render(<Hero deployments={[live, demo]} />);
+    const to = (name: string | RegExp) =>
+      screen.getAllByRole("link", { name }).map((a) => a.getAttribute("href")!.split("/").pop());
+    const posted = postings
+      .filter((p) => /^2026-1[01]/.test(p.posted_at))
+      .map((p) => p.tx_hash)
+      .sort();
+    expect(posted).toHaveLength(2);
+    expect(to("Government hash").sort()).toEqual(posted);
+    const settled = demo.markets.map((m) => m.settle?.tx);
+    expect(to(/^Test market settled/)).toHaveLength(2);
+    for (const tx of to(/^Test market settled/)) expect(settled).toContain(tx);
   });
 
-  it("says how much is bet, how often a number changes and what the government posts, as the sources have it", () => {
-    const { container } = render(<Hero />);
-    const [bet, changed, hashes] = texts(container, ".stakes li");
-    expect(weather.polymarket.volume_usd).toBeGreaterThan(34_650_000);
-    expect(weather.polymarket.volume_usd).toBeLessThan(34_750_000);
-    expect(bet).toContain(
-      "$34.7 million is the volume that Polymarket shows on cities’ daily highs and lows, December 1 to 25, 2026.",
+  it("settles the question both ways at one press, and leads on to the payment and the robbery", async () => {
+    vi.spyOn(Element.prototype, "scrollIntoView");
+    const f = bothWays({ ADV: 34n, SECOND: 43n });
+    const { container } = render(<Hero deployments={[live, demo]} chainFor={() => f.chain} />);
+    expect(container.querySelector(".run-steps")).toBeNull();
+    fireEvent.click(settle()!);
+    await waitFor(() =>
+      expect(texts(container, ".run-status")[0]).toMatch(
+        /^Same question, same contract: nothing on the first print and 100 XLM on the second estimate, \d+ seconds after your click\. See the payment, or try to rob the oracle$/,
+      ),
     );
+    expect(f.terms()).toMatchObject({
+      oracle: "CWITNESS",
+      series: "US_REAL_GDP_SAAR",
+      period: 20263,
+      cmp: { tag: "Gte" },
+      scale: 1,
+      parts: [
+        { on: [{ tag: "Label", values: ["ADV"] }], threshold: 41n },
+        { on: [{ tag: "Label", values: ["SECOND"] }], threshold: 41n },
+      ],
+    });
+    expect(texts(container, ".print-pays")).toEqual(["NOPaid nothing", "YESPaid 100 XLM"]);
+    expect(screen.getByRole("link", { name: "See the payment" }).getAttribute("href")).toContain(
+      "t-pay",
+    );
+    expect(screen.getByRole("button", { name: "Settle it again" })).toBeTruthy();
+  });
+
+  it("still asks the question when the build has no contracts to settle it", () => {
+    const { container } = render(<Hero deployments={[]} />);
+    expect(settle()).toBeNull();
+    expect(texts(container, ".print-value")).toEqual(["3.4%", "4.3%"]);
+    expect(screen.queryByRole("link", { name: /^Test market settled/ })).toBeNull();
+  });
+
+  it("says who needs it first, as the sources have it", () => {
+    const { container } = render(<Hero deployments={[live, demo]} />);
+    const [changed, traded, builders] = texts(container, ".stakes li");
     expect(changed).toBe(
-      "74 of 601 times, a later estimate of US jobs or growth gave another answer than the one Kalshi had paid by its rules. See when",
+      "74 of 601 times, a later estimate of US jobs or growth gave another answer than the one Kalshi had paid by its rules. See when, and buy cover",
     );
     expect(jobs.changed.questions + growth.changed.questions).toBe(74);
     expect(jobs.followed.questions + growth.followed.questions).toBe(601);
-    expect(screen.getByRole("link", { name: "See when" }).getAttribute("href")).toBe(
-      "more.html#often",
+    expect(traded).toContain(
+      "$3.8 billion is the volume that Polymarket shows for events of the past year",
     );
-    expect(hashes).toBe(
-      "15 hashes of GDP reports are on Stellar mainnet, posted by the US Commerce Department. We sign a growth figure only if its report has one of them. Check one",
+    expect(builders).toContain(
+      `${stellar.builders.accounts} GitHub accounts have a repository for a prediction market on Stellar`,
     );
-    expect(postings).toHaveLength(15);
+    expect(stellar.postings.uses).toContain(
+      "real-time prediction markets for macroeconomic developments",
+    );
   });
 });
 
@@ -97,7 +136,7 @@ describe("Storms", () => {
   it("opens the second page with one storm's two official figures and the button that pays on them", () => {
     const { container } = render(<Storms deployment={aided} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "More to try: aid, bets and cover on numbers that get corrected",
+      "More to try: storm aid, and a bet on one evening in Paris",
     );
     expect(texts(container, ".print-value")).toEqual(["920 mb", "932 mb"]);
     expect(screen.getByRole("button", { name: "Send storm aid on testnet" })).toBeTruthy();

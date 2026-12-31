@@ -21,6 +21,7 @@ const parts = vi.hoisted(() => {
 vi.mock("../src/components/Hero", () => parts.part("Hero"));
 vi.mock("../src/components/Keys", () => parts.part("Keys"));
 vi.mock("../src/components/Storms", () => parts.part("Storms"));
+vi.mock("../src/components/ParisBet", () => parts.part("ParisBet"));
 vi.mock("../src/components/TryIt", () => parts.part("TryIt"));
 vi.mock("../src/components/Often", () => parts.part("Often"));
 vi.mock("../src/components/Cases", () => parts.part("Cases"));
@@ -53,8 +54,8 @@ const STORIES = [
   "Revision",
   "Pensions",
 ];
-const FIRST = ["Hero", "Cases", "Keys", "Timeline", "Build", ...RECORDS];
-const SECOND = ["Storms", "Bets", "Often", "TryIt", "Attack", ...STORIES];
+const FIRST = ["Hero", "Often", "TryIt", "Bets", "Keys", "Cases", "Timeline", "Build", ...RECORDS];
+const SECOND = ["Storms", "ParisBet", "Attack", ...STORIES];
 
 const page = () => render(<App deployments={[deploymentOf()]} />);
 const second = () => render(<More deployments={[deploymentOf()]} />);
@@ -84,8 +85,8 @@ describe("the pages", () => {
 
 describe("the page's clock", () => {
   it.each([
-    ["first", page, ["Timeline"]],
-    ["second", second, ["Bets", "Markets", "Payrolls", "Outside"]],
+    ["first", page, ["Bets", "Timeline"]],
+    ["second", second, ["Markets", "Payrolls", "Outside"]],
   ] as const)(
     "renders only the parts that show the time again, on the %s page",
     (_name, show, timed) => {
@@ -111,6 +112,7 @@ describe("a part that can't be rendered", () => {
     ["Build", "build"],
     ["OnChain", "records"],
     ["Storms", "aid"],
+    ["ParisBet", "paris"],
     ["Bets", "bets"],
     ["Often", "often"],
     ["TryIt", "try"],

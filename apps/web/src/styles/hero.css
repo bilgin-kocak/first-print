@@ -1,6 +1,12 @@
 /* The opening, and the demo video that plays over the page: Hero.tsx, Watch.tsx. */
 
 .hero {
+  /*
+   * The two opening figures. "3.4%" is 2.4em wide, and everything on the right starts where its
+   * figure starts.
+   */
+  --figure: clamp(48px, 15vw, 216px);
+  --right: max(290px, 2.4 * var(--figure));
   padding-block: clamp(20px, 3.4vh, 48px) clamp(48px, 5vw, 76px);
 }
 
@@ -9,6 +15,64 @@ h1 {
   font-weight: 680;
   line-height: 1.02;
   letter-spacing: -0.038em;
+}
+
+.hero-say,
+.hero .fork {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--right);
+  column-gap: var(--gap);
+}
+
+.hero-say {
+  align-items: start;
+  margin-top: clamp(18px, 2.8vh, 30px);
+}
+
+.hero-say > p {
+  text-wrap: balance;
+}
+
+.hero .fork {
+  row-gap: clamp(20px, 3.2vh, 36px);
+  align-items: end;
+  margin-top: clamp(20px, 3.4vh, 56px);
+  scroll-margin-block: 88px 24px;
+}
+
+.hero .fork-why {
+  color: inherit;
+}
+
+.hero .prints {
+  grid-column: 1 / -1;
+  grid-template-columns: calc(2.4 * var(--figure)) minmax(0, 1fr) var(--right);
+  margin-top: 0;
+}
+
+.hero .prints-line span {
+  font-size: clamp(16px, 2.1vw, 30px);
+}
+
+.print-pays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+}
+
+.hero .print .stamp {
+  font-size: 26px;
+}
+
+.hero .run-steps {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.hero .run-links,
+.hero .run-note {
+  color: var(--ink-2);
 }
 
 .actions {
@@ -147,6 +211,19 @@ h1 {
   }
 }
 
+.stakes-title {
+  margin-top: clamp(32px, 5vh, 56px);
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(22px, 2vw, 28px);
+}
+
+.stakes-title + .stakes {
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .stakes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -163,4 +240,29 @@ h1 {
   font-weight: 760;
   line-height: 1.2;
   letter-spacing: -0.035em;
+}
+
+.hero-also {
+  display: grid;
+  gap: 8px;
+  max-width: 96ch;
+  margin-top: 26px;
+  color: var(--ink-2);
+}
+
+.hero-also strong {
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .hero-say,
+  .hero .fork {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .hero .prints {
+    grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr);
+    column-gap: 14px;
+  }
 }

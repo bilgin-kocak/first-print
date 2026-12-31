@@ -5,7 +5,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { REPO_URL, explorer } from "../config";
 import { openOracle, type Deployment, type OpenOracle } from "../data";
-import { xlm } from "../format";
+import { dayOf, xlm } from "../format";
 import { HOTTEST, LOOT, TRIGGER, newHeist, rob, type HeistRun, type HeistStep } from "../heist";
 import { heistChain, type HeistChain } from "../heist-chain";
 import { RECORDED, REPORTED, celsius } from "../paris";
@@ -166,8 +166,8 @@ export function Keys({
               run?.seconds !== undefined && (
                 <p>
                   <strong>
-                    You emptied the first contract with a number that nobody measured. It took{" "}
-                    {run.seconds} seconds.
+                    You emptied the first contract in {run.seconds} seconds, with{" "}
+                    {celsius(run.tenths)} for {dayOf(run.day!)}, which nobody measured.
                   </strong>{" "}
                   The second one still has its {money}: GitHub never signed {celsius(run.tenths)},
                   and no key of ours can do it instead.

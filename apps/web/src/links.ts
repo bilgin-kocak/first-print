@@ -17,16 +17,7 @@ export type Page = "main" | "more";
 /** The parts of the second page. Every other name belongs to the first one. */
 const ON_MORE: ReadonlySet<string> = new Set([
   "aid",
-  "bets",
-  "days",
-  "heat",
-  "often",
-  "cover",
-  "standing",
-  "cover-next",
-  "reports",
-  "try",
-  "open",
+  "paris",
   "attack",
   "stories",
   "markets",
@@ -54,7 +45,7 @@ export const onMain = (hash = "") => `./${window.location.search}${hash}`;
 export const onMore = (hash = "") => `more.html${window.location.search}${hash}`;
 
 export const askLink = (figure: Figure, period: number) =>
-  onMore(`#ask=${figure.series.id}/${period}`);
+  onMain(`#ask=${figure.series.id}/${period}`);
 
 export function askedIn(hash: string): Asked | undefined {
   const [, id, period] = /^#ask=(\w+)\/(\d+)$/.exec(hash) ?? [];

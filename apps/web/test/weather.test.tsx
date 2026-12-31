@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hexToBytes } from "@first-print/core";
+import { hexToBytes, iowaAnswers } from "@first-print/core";
 import weatherIndex from "../../../fixtures/weather/index.json";
 import { Bets } from "../src/components/Bets";
 import { LiveBet } from "../src/components/LiveBet";
@@ -311,7 +311,7 @@ describe("the section", () => {
   });
 });
 
-describe("the live bet beside the replay", () => {
+describe("the line on the next live bet", () => {
   const says = (now: number, d = deployment) => {
     vi.useFakeTimers({ now: now * 1000 });
     try {
@@ -325,9 +325,11 @@ describe("the live bet beside the replay", () => {
     const half = market(6, "2026-12-27", "FirstPrint", YES);
     const waits = market(7, "2026-12-27", "Label(MORNING)");
     expect(says(NOW, { ...deployment, markets: [...markets, half, waits] })).toBe(
-      "This one is live: Will New York be warmer than 44°F on 2026-12-28? Betting closes in 15 hours. An hourly job settles one market on the evening report and one on the next morning’s: 1 day so far.",
+      "Live now: Will New York be warmer than 44°F on 2026-12-28? Betting closes in 15 hours. An hourly job settles one market on the evening report and one on the next morning’s: 1 day so far, the last one YES and YES.",
     );
-    expect(screen.getByRole("link").getAttribute("href")).toBe("more.html#weather");
+    const [next, ...settled] = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(next).toBe("#bets");
+    expect(settled.map((href) => href!.split("/").pop())).toEqual(["t-settle-4", "t-settle-5"]);
   });
 
   it("isn't there when no day takes bets", () => {
@@ -397,7 +399,7 @@ describe("the check of a day's reports", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        const e = reports.find((r) => r.url === url)!;
+        const e = reports.find((r) => iowaAnswers(r.url) === url)!;
         return new Response(change(textOf(e.file).toString("latin1")));
       }),
     );

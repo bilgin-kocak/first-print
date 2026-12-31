@@ -1,13 +1,4 @@
-/* The evening that the page opens with: Hero.tsx, ParisBet.tsx and Evening.tsx. */
-
-.hero h1 span {
-  display: block;
-  text-wrap: balance;
-}
-
-.hero h1 b {
-  font-weight: inherit;
-}
+/* The evening in Paris, on the second page: ParisBet.tsx and Evening.tsx. */
 
 .is-first {
   color: var(--red);

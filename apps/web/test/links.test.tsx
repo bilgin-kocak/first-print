@@ -161,18 +161,17 @@ describe("useLinks", () => {
 
     it("leads to the other one, and keeps the deployment that the address names", () => {
       expect(leaves("main", "#aid")).toBe("more.html#aid");
-      expect(leaves("main", "#settled")).toBe("more.html#settled");
-      expect(leaves("main", "#ask=US_PAYEMS_CHG/202506")).toBe(
-        "more.html#ask=US_PAYEMS_CHG/202506",
-      );
+      expect(leaves("more", "#settled")).toBe("./#settled");
+      expect(leaves("more", "#ask=US_PAYEMS_CHG/202506")).toBe("./#ask=US_PAYEMS_CHG/202506");
       expect(leaves("more", "#keys")).toBe("./#keys");
       expect(leaves("more", "#timeline", "?deployment=testnet.json")).toBe(
         "./?deployment=testnet.json#timeline",
       );
-      for (const old of ["#weather", "#bets", "#court", "#account=S123"])
-        expect(leaves("main", old)).toBe(`more.html${old}`);
+      expect(leaves("main", "#court")).toBe("more.html#court");
+      for (const old of ["#weather", "#bets", "#account=S123"])
+        expect(leaves("more", old)).toBe(`./${old}`);
       const cover = hashOf(accountLink(Keypair.random(), "cover-next"));
-      expect(leaves("main", cover)).toBe(`more.html${cover}`);
+      expect(leaves("more", cover)).toBe(`./${cover}`);
     });
 
     it("stays when neither has it, and never goes back and forth", () => {

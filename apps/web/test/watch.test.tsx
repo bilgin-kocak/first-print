@@ -22,7 +22,7 @@ beforeEach(() => {
       this.dispatchEvent(new Event("close"));
     },
   });
-  render(<Hero />);
+  render(<Hero deployments={[]} />);
 });
 afterEach(() => {
   cleanup();
@@ -64,7 +64,7 @@ describe("demo video", () => {
     const { hash } = link() as HTMLAnchorElement;
     cleanup();
     window.location.hash = hash;
-    render(<Hero />);
+    render(<Hero deployments={[]} />);
     expect(player()).not.toBeNull();
   });
 

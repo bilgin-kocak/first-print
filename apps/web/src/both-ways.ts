@@ -6,9 +6,17 @@
 import type { Outcome } from "@first-print/bindings/aid";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { AidChain } from "./aid-chain";
-import { PARIS } from "./data";
-import { EVENING, LINE, type ParisLabel } from "./paris";
 import { after, newSteps, numbered, track, unlessDone, type Steps } from "./run";
+
+/** A question that two official versions of one number answer. */
+export interface Bet {
+  series: { id: string; scale: number };
+  period: number;
+  /** The two versions by their labels, the earlier one first. */
+  labels: readonly [string, string];
+  /** The bettor wins with at least this much, in the series' scale. */
+  line: bigint;
+}
 
 /** What the bettor gets for each number that reaches the line, in stroops. */
 export const STAKE = 100n * 10_000_000n;
@@ -23,8 +31,8 @@ export interface BetRun extends Steps<BetStep> {
   /** Public keys only: who puts the money in, and who gets it if a number reaches the line. */
   house?: string;
   bettor?: string;
-  /** What the contract decided on each number. */
-  decided?: Record<ParisLabel, Outcome["tag"]>;
+  /** What the contract decided on each number, in the order of the bet's labels. */
+  decided?: ReadonlyArray<Outcome["tag"]>;
   /** From the visitor's click until the payment was on the ledger. */
   seconds?: number;
 }
@@ -38,6 +46,7 @@ export const newBetRun = (): BetRun => ({ steps: newSteps(STEPS) });
 export async function runBothWays(
   chain: AidChain,
   source: string,
+  { series, period, labels, line }: Bet,
   report: (r: BetRun) => void,
 ): Promise<BetRun> {
   const t = track<BetStep, BetRun>(newBetRun(), report);
@@ -54,13 +63,13 @@ export async function runBothWays(
       const opened = await numbered(chain, beaten, async () =>
         chain.open(house, {
           oracle: source,
-          series: PARIS.id,
-          period: EVENING,
+          series: series.id,
+          period,
           cmp: { tag: "Gte", values: undefined },
-          scale: PARIS.scale,
-          parts: PARIS.labels.map((label) => ({
+          scale: series.scale,
+          parts: labels.map((label) => ({
             on: [{ tag: "Label", values: [label] }],
-            threshold: LINE,
+            threshold: line,
             amount: STAKE,
           })),
           people: [bettor.publicKey()],
@@ -80,10 +89,10 @@ export async function runBothWays(
         () => after(chain, "AidUnknown", () => chain.pay(house, id)),
         "NothingLeft",
       );
-      const [first, record] = paid?.outcomes ?? (await chain.outcomes(id));
+      const outcomes = paid?.outcomes ?? (await chain.outcomes(id));
       if (paid) t.landed("pay", "the settlement", paid.tx);
       t.set({
-        decided: { REPORTS: first!.tag, RECORD: record!.tag },
+        decided: outcomes.map((o) => o.tag),
         seconds: Math.round((Date.now() - began) / 1000),
       });
     });

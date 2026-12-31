@@ -5,6 +5,7 @@
 import evidence from "../../../fixtures/markets/paris.json";
 import reports from "../../../fixtures/paris/LFPG-20260415.csv?raw";
 import documents from "../../../fixtures/paris/index.json";
+import type { Bet } from "./both-ways";
 import { PARIS } from "./data";
 import { scaled } from "./format";
 
@@ -29,6 +30,8 @@ export const celsius = (tenths: bigint) =>
 
 /** The bet's line: at least this much, in tenths of a degree. */
 export const LINE = 200n;
+
+export const PARIS_BET: Bet = { series: PARIS, period: EVENING, labels: PARIS.labels, line: LINE };
 
 export interface Reading {
   /** Paris time, "21:30". */

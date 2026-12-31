@@ -1,9 +1,8 @@
-/** The evening that the page opens with: its numbers, the chart, and the bet settled both ways. */
+/** The evening in Paris: its numbers, the chart, and the bet settled both ways. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Aid, Outcome } from "@first-print/bindings/aid";
 import { ContractCallError, FriendbotError, TransactionFailedError } from "@first-print/chain/tx";
 import type { AidChain } from "../src/aid-chain";
 import { newBetRun, runBothWays } from "../src/both-ways";
@@ -17,6 +16,7 @@ import {
   JUMP,
   LINE,
   ON_ORACLE,
+  PARIS_BET,
   READINGS,
   RECORDED,
   REPORTED,
@@ -26,6 +26,7 @@ import {
 } from "../src/paris";
 import weather from "../../../deployments/testnet-weather.json";
 import evidence from "../../../fixtures/markets/paris.json";
+import { bothWays } from "./aid-contract";
 import { deploymentOf } from "./builders";
 import { ROOT, later, losing } from "./helpers";
 
@@ -143,49 +144,11 @@ describe("the chart", () => {
   });
 });
 
-type Terms = Aid["terms"];
-const VALUES: Record<string, bigint> = { REPORTS: REPORTED.value, RECORD: RECORDED.value };
-
-/** The contract in memory. It decides about each number from the terms, as the real one does. */
-function fakeChain(over: (c: AidChain) => Partial<AidChain> = () => ({})) {
-  const calls: string[] = [];
-  let terms: Terms | undefined;
-  let outcomes: Outcome[] = [];
-  const unused = async () => Promise.reject(new Error("the bet doesn't need this"));
-  const chain: AidChain = {
-    oracle: "CORACLE",
-    tokens: { USDC: "CUSDC", XLM: "CXLM" },
-    ledgerTime: async () => 1_000,
-    finalLabels: unused,
-    fund: async () => void calls.push("fund"),
-    prepare: unused,
-    open: async (_kp, t) => {
-      calls.push("open");
-      terms = t;
-      outcomes = t.parts.map(() => ({ tag: "Waiting", values: undefined }));
-      return { id: 9n, tx: "t-open" };
-    },
-    pay: async () => {
-      if (outcomes.every((o) => o.tag !== "Waiting"))
-        throw new ContractCallError("pay", "NothingLeft");
-      calls.push("pay");
-      outcomes = terms!.parts.map(({ on, threshold }) => ({
-        tag: VALUES[String(on[0]!.values)]! >= threshold ? "Paid" : "Returned",
-        values: undefined,
-      }));
-      return { outcomes, tx: "t-pay" };
-    },
-    outcomes: async () => outcomes,
-    received: unused,
-    fee: unused,
-    sleep: async () => {},
-  };
-  Object.assign(chain, over({ ...chain }));
-  return { chain, calls, terms: () => terms! };
-}
+const NUMBERS = { REPORTS: REPORTED.value, RECORD: RECORDED.value };
+const fakeChain = (over?: (c: AidChain) => Partial<AidChain>) => bothWays(NUMBERS, over);
 const play = async (over?: (c: AidChain) => Partial<AidChain>) => {
   const f = fakeChain(over);
-  return { ...f, run: await runBothWays(f.chain, "CWITNESS", () => {}) };
+  return { ...f, run: await runBothWays(f.chain, "CWITNESS", PARIS_BET, () => {}) };
 };
 
 describe("runBothWays", () => {
@@ -209,7 +172,7 @@ describe("runBothWays", () => {
       fallback_at: 4_600n,
     });
     expect(run.house).not.toBe(run.bettor);
-    expect(run.decided).toEqual({ REPORTS: "Paid", RECORD: "Returned" });
+    expect(run.decided).toEqual(["Paid", "Returned"]);
     expect(run.steps.map((s) => [s.state, ...s.txs.map((t) => t.hash)])).toEqual([
       ["done"],
       ["done", "t-open"],
@@ -224,7 +187,7 @@ describe("runBothWays", () => {
     const { run, calls } = await play((c) => ({ pay: losing(c.pay) }));
     expect(run.error).toBeUndefined();
     expect(calls).toEqual(["fund", "fund", "open", "pay"]);
-    expect(run.decided).toEqual({ REPORTS: "Paid", RECORD: "Returned" });
+    expect(run.decided).toEqual(["Paid", "Returned"]);
     expect(run.steps[2]!.txs).toEqual([]);
   });
 
@@ -261,9 +224,28 @@ describe("ParisBet", () => {
   });
   const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
+  it("tells what was paid and that the police have a complaint, but not that anybody did it", () => {
+    render(<ParisBet deployment={deployment} />);
+    expect(texts(".demo-ask p")[0]).toBe(
+      "On the evening of April 15, 2026, one report from a Paris airport jumped to 22 °C. Half an hour later it was back at 16. Polymarket paid on the jump, as its rules say, and one trader made $21,398 with a $119 bet. A complaint about possible tampering went to the police.",
+    );
+    expect(document.body.textContent.match(/tamper|hack|manipulat|cheat/gi)).toEqual(["tamper"]);
+    const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(links).toEqual(
+      expect.arrayContaining([
+        "https://polymarket.com/event/highest-temperature-in-paris-on-april-15-2026",
+        TRADER.url,
+        COMPLAINT.url,
+      ]),
+    );
+  });
+
   it("shows what each number would pay, and where each comes from", () => {
-    render(<ParisBet deployment={deployment}>words</ParisBet>);
+    render(<ParisBet deployment={deployment} />);
     expect(plain(screen.getByRole("heading", { level: 2 }).textContent)).toBe(
+      "The bet paid on 22 °C. The record says 18.9 °C.",
+    );
+    expect(plain(screen.getByRole("heading", { level: 3 }).textContent)).toBe(
       "Did Paris reach 20 °C on Apr 15, 2026?",
     );
     expect(texts(".way-by")).toEqual(["By the airport’s reports", "By the official record"]);
@@ -283,11 +265,7 @@ describe("ParisBet", () => {
   });
 
   it("settles the bet at one press, and says who got what", async () => {
-    render(
-      <ParisBet deployment={deployment} chainFor={() => fakeChain().chain}>
-        words
-      </ParisBet>,
-    );
+    render(<ParisBet deployment={deployment} chainFor={() => fakeChain().chain} />);
     press("Settle a test bet both ways");
     expect(screen.getByRole("button", { name: "Settling…" }).getAttribute("aria-disabled")).toBe(
       "true",
@@ -306,12 +284,11 @@ describe("ParisBet", () => {
   });
 
   it("offers no run without the contracts, and still shows the evening", () => {
-    render(<ParisBet deployment={deploymentOf()}>words</ParisBet>);
+    render(<ParisBet deployment={deploymentOf()} />);
     expect(screen.queryByRole("button", { name: /Settle/ })).toBeNull();
     expect(texts(".way .stamp")).toEqual(["Would pay 100 XLM", "Would pay nothing"]);
     cleanup();
-    render(<ParisBet>words</ParisBet>);
-    expect(screen.getByText("words")).toBeTruthy();
+    render(<ParisBet />);
     expect(screen.getByRole("slider")).toBeTruthy();
   });
 });

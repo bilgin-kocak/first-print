@@ -15,24 +15,24 @@ function pointAtDemo(e: MouseEvent) {
   );
 }
 
-/** `betting` says whether the second page has markets, and whether any of them still takes bets. */
+/** `betting` says whether the first page has markets, and whether any of them still takes bets. */
 export function Header({ page = "main", betting }: { page?: Page; betting?: "open" | "closed" }) {
   const main = page === "main";
   const parts: ReadonlyArray<[name: string, href: string]> = main
     ? [
-        ["Who needs it", "#cases"],
+        ["Ask the oracle", "#try"],
+        ...(betting
+          ? [[betting === "open" ? "Bets" : "Markets", "#bets"] as [string, string]]
+          : []),
         ["Rob it", "#keys"],
-        ["US growth", "#timeline"],
+        ["Who needs it", "#cases"],
+        ["Proof", "#timeline"],
         ["Developers", "#build"],
         ["More to try", onMore()],
       ]
     : [
         ["Storm aid", "#aid"],
-        ...(betting
-          ? [[betting === "open" ? "Bets" : "Markets", "#bets"] as [string, string]]
-          : []),
-        ["Cover", "#often"],
-        ["Ask the oracle", "#try"],
+        ["A Paris evening", "#paris"],
         ["Attack it", "#attack"],
         ["Cases", "#stories"],
       ];

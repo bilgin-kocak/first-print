@@ -1,6 +1,6 @@
 /** How the page writes dates, amounts, periods, estimates and rules. */
 import { parsePolicy } from "@first-print/chain/records";
-import { formatQuarterPeriod, scaled, xlm as plainXlm } from "@first-print/core";
+import { formatQuarterPeriod, periodDay, scaled, xlm as plainXlm } from "@first-print/core";
 
 export { scaled };
 
@@ -52,6 +52,9 @@ export function monthName(period: number): string {
   const d = new Date(Date.UTC(Math.floor(period / 100), (period % 100) - 1, 1));
   return d.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
+
+/** 20110303 → "Mar 3, 2011". */
+export const dayOf = (period: number) => day(periodDay(period)! / 1000);
 
 /** A payroll change in thousands: "147" → "+147K", "-13" → "−13K". */
 export function jobs(value: string | bigint): string {

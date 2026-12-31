@@ -9,6 +9,7 @@ import {
   bytesToHex,
   extractCorrectedHigh,
   extractDailyHigh,
+  iowaAnswers,
   periodDay,
   sha256Hex,
   utf8,
@@ -193,7 +194,7 @@ export async function checkReports(
   const [stored, ...reports] = await Promise.all([
     readPeriod(d, series, period),
     ...records.map(async (v) => {
-      const res = await fetch(v.source_url!);
+      const res = await fetch(iowaAnswers(v.source_url!));
       if (!res.ok) throw new Error(`${v.source_url} answered ${res.status}`);
       return readReport(await res.text(), v);
     }),

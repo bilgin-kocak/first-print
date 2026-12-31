@@ -1,6 +1,6 @@
 /**
  * Reads from the contracts: simulated calls, without signatures or fees. Only aid-chain.ts,
- * cover-chain.ts, market-chain.ts and attack.ts can send transactions.
+ * cover-chain.ts, heist-chain.ts, market-chain.ts and attack.ts can send transactions.
  */
 import type { Market } from "@first-print/bindings/market";
 import type { PeriodState, Policy, Resolution } from "@first-print/bindings/oracle";
