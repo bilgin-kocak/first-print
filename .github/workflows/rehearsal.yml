@@ -1,7 +1,7 @@
-# What a visitor does, on a clean Linux machine and a clean Mac: install, test,
-# check one of BEA's reports against the government's hash and the live oracle,
-# build the contracts and run `pnpm demo` on testnet. Started by hand, because
-# one demo sends about 100 testnet transactions.
+# What a visitor does, on a clean Linux machine, on a clean Mac and in the dev
+# container: install, test, check one of BEA's reports against the government's
+# hash and the live oracle, build the contracts and run `pnpm demo` on testnet.
+# Started by hand, because one demo sends about 100 testnet transactions.
 name: rehearsal
 
 on: workflow_dispatch
@@ -30,3 +30,21 @@ jobs:
       - run: pnpm fp verify 2026-10-29
       - run: pnpm demo
       - run: pnpm check:wasm --interface
+
+  # GitHub Codespaces and VS Code start the container from the same file.
+  container:
+    name: dev container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DEVCONTAINER: npx --yes @devcontainers/cli@0.93.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - run: $DEVCONTAINER up --workspace-folder .
+      - run: $DEVCONTAINER exec --workspace-folder . pnpm test
+      - run: $DEVCONTAINER exec --workspace-folder . pnpm fp verify 2026-10-29
+      - run: $DEVCONTAINER exec --workspace-folder . pnpm demo
+      - run: $DEVCONTAINER exec --workspace-folder . pnpm check:wasm

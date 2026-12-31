@@ -1,0 +1,8 @@
+{
+  "name": "First Print",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:5.2.7-22-bookworm",
+  "hostRequirements": { "cpus": 4 },
+  "onCreateCommand": "bash .devcontainer/install.sh",
+  "remoteEnv": { "PATH": "/home/node/.cargo/bin:${containerEnv:PATH}" },
+  "portsAttributes": { "5173": { "label": "The site (pnpm web)" } }
+}
