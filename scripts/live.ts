@@ -51,6 +51,7 @@ import {
   dailyReports,
   forecastHigh,
   proposeDailyHigh,
+  proposeParisHigh,
   proposeDocument,
   proposeLandfall,
   proposePayems,
@@ -83,6 +84,7 @@ import { AID_ROLES, stormAid } from "./storm-aid";
 import { loadStormIndex } from "./storm-fixtures";
 import { trace } from "./trace";
 import { loadWeatherIndex, readWeather } from "./weather-fixtures";
+import { loadParisIndex } from "./paris-fixtures";
 import { CITY, dayMarkets, loadSeason, plannedHigh, weatherFile, weatherPass } from "./weather";
 
 const root = repoRoot();
@@ -441,6 +443,21 @@ async function cmdHouston(o: Opts, path: string) {
   }
 }
 
+/**
+ * Paris's highest temperature on April 6 and April 15, 2026: from the airport's reports, which bets
+ * paid on, and from the climate record. Attested-only as well.
+ */
+async function cmdParis(o: Opts, path: string) {
+  const ctx = openWeather(o, path);
+  await registerSeries({
+    ...ctx,
+    admin: ctx.keys.keypair("admin"),
+    series: [SERIES.PAR_HIGH_TEMP_C],
+  });
+  for (const { file, url, ...which } of loadParisIndex(root).entries)
+    await proposeParisHigh(ctx, which, readFileSync(join(root, "fixtures/paris", file)), url);
+}
+
 /** One pass for .github/workflows/weather.yml: New York's daily high and the markets on it. */
 async function cmdWeather(o: Opts, path: string) {
   const ctx = openWeather(o, path);
@@ -634,6 +651,13 @@ program
   )
   .option("--weather-deployment <path>", "deployment file of the weather", WEATHER_PATH)
   .action(onWeather(cmdHouston));
+program
+  .command("paris")
+  .description(
+    "register Paris's daily high and propose both numbers for April 6 and April 15, 2026, attested-only; safe to rerun",
+  )
+  .option("--weather-deployment <path>", "deployment file of the weather", WEATHER_PATH)
+  .action(onWeather(cmdParis));
 program
   .command("weather")
   .description(

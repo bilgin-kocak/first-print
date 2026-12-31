@@ -32,7 +32,7 @@ export interface Run {
 }
 
 /** Probes only check the connections, and the weather's runs have nothing to do with the capture. */
-const LEFT_OUT = ["probe", "houston", "weather"];
+const LEFT_OUT = ["probe", "houston", "paris", "weather"];
 
 /** Every run on the live deployment but these, oldest first. */
 export function runs(logs: LogFile[]): Array<Run & { lines: Array<[string, string]> }> {
