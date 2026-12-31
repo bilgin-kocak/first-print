@@ -186,6 +186,21 @@
     justify-self: start;
   }
 
+  /* The place for the result of a check takes no room before there is one. */
+  .version-proof > :empty {
+    margin-top: -14px;
+  }
+
+  /* So that the answers of two estimates fit on one screen. */
+  .version > .facts-more {
+    display: block;
+    justify-self: start;
+  }
+
+  .version > .facts:not(.is-open) {
+    display: none;
+  }
+
   .tamper-see {
     grid-template-columns: minmax(0, 1fr);
   }

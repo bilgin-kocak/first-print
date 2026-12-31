@@ -163,6 +163,20 @@ describe("VersionCard", () => {
     expect(screen.getByRole("button", { name: "Verify again" })).toBeTruthy();
   });
 
+  it("has a button that a phone shows instead of the facts", () => {
+    const { container } = render(<VersionCard row={versionRows(20263)[1]!} now={0n} />);
+    const facts = container.querySelector("dl")!;
+    const press = (name: string) => {
+      const button = screen.getByRole("button", { name });
+      const before = [button.getAttribute("aria-expanded"), facts.classList.contains("is-open")];
+      fireEvent.click(button);
+      return before;
+    };
+    expect(press("Report, hash and transactions")).toEqual(["false", false]);
+    expect(press("Hide the details")).toEqual(["true", true]);
+    expect(facts.classList.contains("is-open")).toBe(false);
+  });
+
   it("doesn't call a check that couldn't finish a mismatch", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const file = "gdp3q26-2nd.pdf";

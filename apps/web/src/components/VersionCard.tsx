@@ -39,6 +39,7 @@ export function VersionCard({
   market?: { outcome: Outcome; href?: string };
 }) {
   const [checked, setChecked] = useState<VerifyResult>();
+  const [open, setOpen] = useState(false);
   const { busy, failed, run } = useAction();
   const { fixture } = row;
   const facts = versionFacts(row, { deployment, chain, now });
@@ -136,7 +137,17 @@ export function VersionCard({
         </div>
       </div>
 
-      <dl className="facts">
+      {(fixture ?? status.live) && (
+        <button
+          type="button"
+          className="copy facts-more"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Hide the details" : "Report, hash and transactions"}
+        </button>
+      )}
+      <dl className={`facts ${open ? "is-open" : ""}`}>
         <Fact name="Released">{releasedAt !== undefined && utc(releasedAt)}</Fact>
         <Fact name="Document">
           {fixture?.extraction.bea_release && (

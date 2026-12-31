@@ -62,6 +62,11 @@
   margin-block: 20px 22px;
 }
 
+/* For phones, where a card shows its facts on request (phones.css). */
+.facts-more {
+  display: none;
+}
+
 .hash-print {
   display: block;
   max-width: 100%;
