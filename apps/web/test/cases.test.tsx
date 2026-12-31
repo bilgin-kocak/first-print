@@ -6,6 +6,7 @@ import tips from "../../../fixtures/rules/us-tips.json";
 import { Cases } from "../src/components/Cases";
 import { REPO_URL } from "../src/config";
 import { DEPLOYMENTS, PATRICIA, stormDoc } from "../src/data";
+import { deploymentOf } from "./builders";
 
 afterEach(cleanup);
 
@@ -105,7 +106,7 @@ describe("Cases", () => {
   });
 
   it("doesn't send anyone to an oracle that never heard of the storm", () => {
-    render(<Cases deployments={DEPLOYMENTS.filter((d) => d.kind === "demo")} />);
+    render(<Cases deployments={[deploymentOf()]} />);
     expect(
       within(card("Storm insurance")).queryByRole("link", { name: "Ask the oracle" }),
     ).toBeNull();
