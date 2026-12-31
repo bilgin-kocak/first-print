@@ -15,7 +15,8 @@ import type {
 } from "../market-evidence";
 import type { RevisedAnswers } from "../revised-answers";
 import type { RevisionRules } from "../revision-rules";
-import type { StormBond } from "../storm-bond";
+import type { StellarAid } from "../stellar-aid";
+import type { QuickBond, StormBond } from "../storm-bond";
 import type { StormDocument } from "../storm-fixtures";
 import type { StellarDemand } from "../stellar-demand";
 import type { SwapIndices } from "../swap-indices";
@@ -89,6 +90,30 @@ export interface ContractGuide {
   why: string;
 }
 
+/**
+ * US insurance for farmers against hurricanes. Its rule for storm data that changes later: a county
+ * can still be added, and none is taken off the list.
+ */
+export interface FarmInsurance {
+  retrieved_at: string;
+  /** Why `pnpm fetch:evidence` doesn't refetch it. */
+  read_with: string;
+  publisher: string;
+  program: string;
+  rule: { source_url: string; sha256: string; title: string; quote: string };
+  /** The rule at work: counties added half a year after a storm. */
+  added: {
+    source_url: string;
+    title: string;
+    date: string;
+    storm: string;
+    storm_year: number;
+    quote: string;
+    counties_as_printed: string[];
+  };
+  paid: { source_url: string; date: string; year: number; usd_millions: number; quote: string };
+}
+
 export interface Inputs {
   fixtures: FixtureEntry[];
   /** fixtures/labor/index.json: ALFRED vintages of PAYEMS, attested-only. */
@@ -141,17 +166,22 @@ export interface Inputs {
   hedge: ThirdPartySource;
   /** fixtures/cases/argentina-gdp-2013.json: figures quoted from two public judgments. */
   court: CourtCase;
-  /** fixtures/storms/index.json: a hurricane's pressure at landfall, given twice. */
+  /** fixtures/storms/index.json: two hurricanes' pressure at landfall, each given twice. */
   storms: StormDocument[];
-  /** fixtures/cases/mexico-storm-bond-2015.json: a bond that paid by that pressure. */
+  /** fixtures/cases/mexico-storm-bond-2015.json: a bond that waited for the final report. */
   bond: StormBond;
+  /** fixtures/cases/jamaica-storm-bond-2025.json: a bond that paid before it was out. */
+  quick: QuickBond;
+  /** fixtures/rules/us-hurricane-insurance.json: insurance that later data can only add to. */
+  farms: FarmInsurance;
+  /** fixtures/cases/aid-on-stellar.json: aid that people already get on Stellar. */
+  aid: StellarAid;
   /** fixtures/cases/us-cpi-error-2000.json: one corrected index, and two rules about it. */
   correction: IndexCorrection;
   /**
-   * The source of examples/note, examples/swap and examples/cover, compiled and tested by `pnpm
-   * test:rust`.
+   * The source of the example contracts, compiled and tested by `pnpm test:rust`.
    */
-  examples: { note: string; swap: string; cover: string };
+  examples: Record<"aid" | "cover" | "swap", string>;
   /** docs/costs.json, written by `pnpm cost-report`. */
   costs?: { source: string; transactions: TxCost[] };
 }
@@ -192,11 +222,14 @@ export function readInputs(root: string): Inputs {
     hedge: read<"hedge">("fixtures/third-party/stellar-hedge/source.json"),
     court: read<"court">("fixtures/cases/argentina-gdp-2013.json"),
     bond: read<"bond">("fixtures/cases/mexico-storm-bond-2015.json"),
+    quick: read<"quick">("fixtures/cases/jamaica-storm-bond-2025.json"),
+    farms: read<"farms">("fixtures/rules/us-hurricane-insurance.json"),
+    aid: read<"aid">("fixtures/cases/aid-on-stellar.json"),
     correction: read<"correction">("fixtures/cases/us-cpi-error-2000.json"),
     examples: {
-      note: text("examples/note/src/lib.rs"),
-      swap: text("examples/swap/src/lib.rs"),
+      aid: text("examples/aid/src/lib.rs"),
       cover: text("examples/cover/src/lib.rs"),
+      swap: text("examples/swap/src/lib.rs"),
     },
     costs: written<"costs">("docs/costs.json"),
   };

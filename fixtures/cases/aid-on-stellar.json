@@ -1,0 +1,24 @@
+{
+  "retrieved_at": "2026-12-31T05:03:54Z",
+  "usd_millions": 4.6,
+  "households": 2500,
+  "since": 2022,
+  "country": "Ukraine",
+  "quotes": {
+    "start": {
+      "source_url": "https://www.calpnetwork.org/wp-content/uploads/2026/09/Stablecoins-in-humanitarian-cash-transfers-finalF.pdf",
+      "sha256": "f181f11d55218c6922b433ab84b688ad0e93bbd3a37e7eef9ed4f6edf1a16369",
+      "quote": "In December 2022, UNHCR launched a blockchain-based cash assistance program in Ukraine using the Stellar Aid Assist platform."
+    },
+    "token": {
+      "source_url": "https://www.calpnetwork.org/wp-content/uploads/2026/09/Stablecoins-in-humanitarian-cash-transfers-finalF.pdf",
+      "sha256": "f181f11d55218c6922b433ab84b688ad0e93bbd3a37e7eef9ed4f6edf1a16369",
+      "quote": "Recipients receive USDC (USD-pegged stablecoin) directly into Vesseo self-custodial wallets on their smartphones."
+    },
+    "paid": {
+      "source_url": "https://www.calpnetwork.org/wp-content/uploads/2026/09/Stablecoins-in-humanitarian-cash-transfers-finalF.pdf",
+      "sha256": "f181f11d55218c6922b433ab84b688ad0e93bbd3a37e7eef9ed4f6edf1a16369",
+      "quote": "By year two, UNHCR had disbursed USD 4.6 million to 2,500 households."
+    }
+  }
+}

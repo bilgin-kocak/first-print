@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type StormBondSources, toStormBond } from "./storm-bond";
+import { type StormBondSources, toQuickBond, toStormBond } from "./storm-bond";
 
 const page = (url: string, day: string, ...sentences: string[]) => ({
   url,
@@ -26,7 +26,7 @@ const sources: StormBondSources = {
   report: {
     url: "report",
     sha256: "ab",
-    text: "Before. Operationally, Patricia was assessed to have a landfall pressure of 920 mb, but a post-\nanalysis suggests it\nhad weakened more rapidly 3 A footnote.",
+    text: "HURRICANE PATRICIA (EP202015) Operationally, Patricia was assessed to have a landfall pressure of 920 mb, but a post-\nanalysis suggests it\nhad weakened more rapidly 3 A footnote.",
   },
   worldBank: { url: "bank", sha256: "cd", text: `Costs. ${received} Mexico` },
 };
@@ -35,6 +35,7 @@ describe("toStormBond", () => {
   it("reads the steps of the bond, what it paid and which figure its terms named", () => {
     const b = toStormBond(sources, "2026-12-24T00:00:00Z");
     expect(b).toMatchObject({
+      storm: "EP202015",
       usd_millions: 100,
       all_up_to_mb: 920,
       half_up_to_mb: 932,
@@ -77,11 +78,50 @@ describe("toStormBond", () => {
     expect(with_({ report: { ...sources.report, text: "Withdrawn." } })).toThrow(
       /how its first figure changed/,
     );
+    const unnumbered = sources.report.text.replace("(EP202015)", "");
+    expect(with_({ report: { ...sources.report, text: unnumbered } })).toThrow(/doesn't number/);
     expect(with_({ outcome: { url: "outcome", html: `<p>${due}</p>` } })).toThrow(/has no date/);
     expect(
       with_({
         outcome: { ...sources.outcome, html: sources.outcome.html.replace("Class C", "Class A") },
       }),
     ).toThrow(/isn't about/);
+  });
+});
+
+describe("toQuickBond", () => {
+  const hit =
+    "Category 5 hurricane Melissa hit Jamaica on October 28, 2025, triggering a full payout of $150 million.";
+  const received =
+    "Jamaica received the funds on December 1, 2025 and the bond was fully redeemed.";
+  const trigger = "Parametric CAT-in-a-grid, based on central pressure";
+  const study = (...sentences: string[]) => ({
+    url: "study",
+    sha256: "ef",
+    text: `Trigger Type ${trigger} Payout Structure. ${sentences.join(" ")} Cat Bond`,
+  });
+
+  it("reads when Jamaica was paid, and how long after the storm", () => {
+    expect(toQuickBond(study(hit, received), "2026-12-31T00:00:00Z")).toEqual({
+      retrieved_at: "2026-12-31T00:00:00Z",
+      usd_millions: 150,
+      landfall: "2025-10-28",
+      paid: "2025-12-01",
+      days: 34,
+      quotes: {
+        landfall: { source_url: "study", sha256: "ef", quote: hit },
+        paid: { source_url: "study", sha256: "ef", quote: received },
+        trigger: { source_url: "study", sha256: "ef", quote: trigger },
+      },
+    });
+  });
+
+  it.each([
+    ["no payment", study(hit), /one sentence/],
+    ["part of the money", study(hit.replace("full", "partial"), received), /doesn't read/],
+    ["a day that doesn't exist", study(hit.replace("28", "32"), received), /isn't a date/],
+    ["another trigger", { ...study(hit, received), text: `${hit} ${received} Cat` }, /pays on/],
+  ])("refuses a study with %s", (_, paper, reason) => {
+    expect(() => toQuickBond(paper, "")).toThrow(reason);
   });
 });

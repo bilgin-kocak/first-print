@@ -1,0 +1,41 @@
+{
+  "retrieved_at": "2026-12-31T05:08:35Z",
+  "read_with": "The rule is from the PDF, whose hash is below. The other two pages were read in a web reader, because rma.usda.gov cuts off scripts that download them. So `pnpm fetch:evidence` doesn't refetch this file.",
+  "publisher": "Risk Management Agency (RMA), US Department of Agriculture",
+  "program": "Hurricane Insurance Protection - Wind Index (HIP-WI)",
+  "rule": {
+    "source_url": "https://www.rma.usda.gov/sites/default/files/2026-04/Hurricane-Insurance-Protection-Wind-Index-Endorsement-27-HIP-WI.pdf",
+    "sha256": "6de758bb287c67a265178b1d0dc38140e71ed96aa84097c75da66ddf6ebdb689",
+    "title": "Endorsement 27-HIP-WI, section 8(d)",
+    "quote": "Weather Event data may be updated by NOAA. Following NOAA’s release of updated data, the Risk Management Agency (RMA) may add counties that were not included in the initial release by RMA of the counties that met the County Loss Trigger for the applicable crop year. Once counties are listed by RMA, they will not be removed even if later data indicates they did not meet the County Loss Trigger."
+  },
+  "added": {
+    "source_url": "https://www.rma.usda.gov/node/7425",
+    "title": "PM-25-021",
+    "date": "2025-03-28",
+    "storm": "Helene",
+    "storm_year": 2024,
+    "quote": "The following additional counties were triggered for Reinsurance Year (RY) 2024 for payment under the Hurricane Endorsement.",
+    "counties_as_printed": [
+      "Bradford",
+      "Clay",
+      "Duval",
+      "Hernando",
+      "Nassau",
+      "Passo",
+      "Putnam",
+      "Sumter",
+      "Union",
+      "Brantley",
+      "Charlton",
+      "Pierce"
+    ]
+  },
+  "paid": {
+    "source_url": "https://www.rma.usda.gov/node/7549",
+    "date": "2025-05-15",
+    "year": 2024,
+    "usd_millions": 960,
+    "quote": "In 2024, five hurricanes triggered $960 million in payments across nine states (hurricanes Beryl, Debby, Francine, Helene, and Milton)."
+  }
+}

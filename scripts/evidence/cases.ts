@@ -2,7 +2,8 @@
 import { isoSeconds } from "@first-print/core";
 import { toIndexCorrection } from "../index-correction";
 import { curl, document, json, writeFixture as write } from "../sources";
-import { toStormBond } from "../storm-bond";
+import { toStellarAid } from "../stellar-aid";
+import { toQuickBond, toStormBond } from "../storm-bond";
 import { toSwapIndices } from "../swap-indices";
 import { type TreasurySources, toTreasuryRule } from "../treasury-rule";
 
@@ -55,7 +56,10 @@ export async function rules(): Promise<void> {
   );
 }
 
-/** A bond that paid by a hurricane's pressure, a figure given twice. */
+/**
+ * Two bonds that paid by a hurricane's pressure, a figure given twice, and the aid that is paid on
+ * Stellar.
+ */
 export async function storm(): Promise<void> {
   const artemis = (path: string) => {
     const url = `https://www.artemis.bm/news/${path}/`;
@@ -75,6 +79,22 @@ export async function storm(): Promise<void> {
   );
   write("cases/mexico-storm-bond-2015.json", bond);
   console.log(`${bond.bond}: ${bond.usd_millions_paid} of ${bond.usd_millions} million USD paid`);
+  const quick = toQuickBond(
+    await document(
+      "https://thedocs.worldbank.org/en/doc/401877c87631461af8ad227793affc5f-0340012025/original/Case-Study-Jamaica-2024-Cat-Bond.pdf",
+    ),
+    isoSeconds(),
+  );
+  write("cases/jamaica-storm-bond-2025.json", quick);
+  console.log(`Jamaica: ${quick.usd_millions} million USD, ${quick.days} days after the landfall`);
+  const aid = toStellarAid(
+    await document(
+      "https://www.calpnetwork.org/wp-content/uploads/2026/09/Stablecoins-in-humanitarian-cash-transfers-finalF.pdf",
+    ),
+    isoSeconds(),
+  );
+  write("cases/aid-on-stellar.json", aid);
+  console.log(`UNHCR: ${aid.usd_millions} million USD to ${aid.households} households on Stellar`);
 }
 
 /**

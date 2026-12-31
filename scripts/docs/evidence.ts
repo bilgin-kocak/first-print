@@ -291,6 +291,50 @@ export function cancelledBlock(i: Inputs): string {
   ].join("\n\n");
 }
 
+/**
+ * How real programs take a storm's strength: from the final report, from the first figures, or from
+ * the first figures with later ones that can only add.
+ */
+export function payoutsBlock(i: Inputs): string {
+  const { bond, quick, farms, aid } = i;
+  const [bulletin, report] = i.storms.filter((s) => s.storm === bond.storm);
+  if (!bulletin || !report) throw new Error("the bond's storm needs both of its figures");
+  const date = (s: Inputs["storms"][number]) => Date.parse(s.released_at.slice(0, 10));
+  const waited = (date(report) - date(bulletin)) / 86_400_000;
+  const files = [
+    "fixtures/cases/mexico-storm-bond-2015.json",
+    "fixtures/cases/jamaica-storm-bond-2025.json",
+    "fixtures/cases/aid-on-stellar.json",
+  ];
+  return [
+    table(
+      ["Who pays by a storm's strength", "Which figure counts", "What happened", "On First Print"],
+      [
+        [
+          `**Mexico's bond** of $${bond.usd_millions} million`,
+          "The center's **final report**",
+          `The report came ${waited} days after Hurricane Patricia, and the bond paid $${bond.usd_millions_paid} million by it. By the first evening's figure it would have paid all of it ([below](docs/EVIDENCE.md#the-bond-that-waited))`,
+          "One version: `Label(REPORT)`",
+        ],
+        [
+          `**Jamaica's bond** of $${quick.usd_millions} million`,
+          "It paid **before the final report** was out",
+          `“${quick.quotes.landfall.quote}” “${quick.quotes.paid.quote}” That is ${quick.days} days after the landfall (${link("World Bank", quick.quotes.paid.source_url)})`,
+          "One version: `FirstPrint`",
+        ],
+        [
+          `**US hurricane insurance for farmers**, with $${farms.paid.usd_millions} million paid for the storms of ${farms.paid.year} (${link("USDA", farms.paid.source_url)})`,
+          "The **first data, and later data can only add**",
+          `“${farms.rule.quote.slice(farms.rule.quote.indexOf("Once counties"))}” (${link(farms.rule.title, farms.rule.source_url)}). In ${month(farms.added.date)} it ${link(`added ${farms.added.counties_as_printed.length} counties`, farms.added.source_url)} for Hurricane ${farms.added.storm} of ${farms.added.storm_year}`,
+          "Both versions: the first one that reaches the line pays, and no later one takes it back",
+        ],
+      ],
+    ),
+    `**Aid is paid on Stellar already.** “${aid.quotes.start.quote}” “${aid.quotes.paid.quote}” (${link("CALP Network", aid.quotes.paid.source_url)})`,
+    `_${fetched(quick.retrieved_at, files)} The insurance rule is in [\`fixtures/rules/us-hurricane-insurance.json\`](fixtures/rules/us-hurricane-insurance.json), read on ${farms.retrieved_at.slice(0, 10)}. None of them uses First Print._`,
+  ].join("\n\n");
+}
+
 const STORM_DOCUMENTS: Record<string, string> = {
   UPDATE: "The bulletin that evening",
   REPORT: "The center's final report",
@@ -301,7 +345,8 @@ const STORM_DOCUMENTS: Record<string, string> = {
  * its terms named.
  */
 export function stormBlock(i: Inputs): string {
-  const { bond, storms } = i;
+  const { bond } = i;
+  const storms = i.storms.filter((s) => s.storm === bond.storm);
   const owed = (mb: number) =>
     mb <= bond.all_up_to_mb
       ? bond.usd_millions
@@ -339,7 +384,7 @@ export function stormBlock(i: Inputs): string {
       `- **If the report had come too late.** “${fallback.quote}” (${link(`Artemis, ${fallback.date}`, fallback.source_url)})`,
       `- **The payment.** “${bond.paid.confirmed.quote}” (${link("World Bank", bond.paid.confirmed.source_url)})`,
     ].join("\n"),
-    `_${fetched(bond.retrieved_at, ["fixtures/cases/mexico-storm-bond-2015.json"])} The center's two documents are in [\`fixtures/storms\`](fixtures/storms)._`,
+    `_${fetched(bond.retrieved_at, ["fixtures/cases/mexico-storm-bond-2015.json"])} The center's documents are in [\`fixtures/storms\`](fixtures/storms)._`,
   ].join("\n\n");
 }
 
@@ -549,6 +594,7 @@ export const evidenceBlocks = (i: Inputs): Record<string, string> => ({
   terms: termsBlock(i),
   correction: correctionBlock(i),
   cancelled: cancelledBlock(i),
+  payouts: payoutsBlock(i),
   storm: stormBlock(i),
   revision: revisionBlock(i),
   court: courtBlock(i),

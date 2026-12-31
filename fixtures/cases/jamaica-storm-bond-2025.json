@@ -1,0 +1,24 @@
+{
+  "retrieved_at": "2026-12-31T05:03:53Z",
+  "usd_millions": 150,
+  "landfall": "2025-10-28",
+  "paid": "2025-12-01",
+  "days": 34,
+  "quotes": {
+    "landfall": {
+      "source_url": "https://thedocs.worldbank.org/en/doc/401877c87631461af8ad227793affc5f-0340012025/original/Case-Study-Jamaica-2024-Cat-Bond.pdf",
+      "sha256": "2601d4946564a286cc599957de892986563b41ba481d726edb805eaceb090647",
+      "quote": "Category 5 hurricane Melissa hit Jamaica on October 28, 2025, triggering a full payout of $150 million."
+    },
+    "paid": {
+      "source_url": "https://thedocs.worldbank.org/en/doc/401877c87631461af8ad227793affc5f-0340012025/original/Case-Study-Jamaica-2024-Cat-Bond.pdf",
+      "sha256": "2601d4946564a286cc599957de892986563b41ba481d726edb805eaceb090647",
+      "quote": "Jamaica received the funds on December 1, 2025 and the bond was fully redeemed."
+    },
+    "trigger": {
+      "source_url": "https://thedocs.worldbank.org/en/doc/401877c87631461af8ad227793affc5f-0340012025/original/Case-Study-Jamaica-2024-Cat-Bond.pdf",
+      "sha256": "2601d4946564a286cc599957de892986563b41ba481d726edb805eaceb090647",
+      "quote": "Parametric CAT-in-a-grid, based on central pressure"
+    }
+  }
+}

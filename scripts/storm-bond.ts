@@ -1,9 +1,11 @@
 /**
- * What fixtures/cases/mexico-storm-bond-2015.json holds: the terms and the outcome of a bond that
- * paid Mexico by a hurricane's central pressure, a figure the US National Hurricane Center gave
- * twice (fixtures/storms/). Every number is read out of the sentence quoted next to it. Refuses
- * sources that don't say it, or don't agree with each other.
+ * What fixtures/cases/mexico-storm-bond-2015.json and jamaica-storm-bond-2025.json hold: the
+ * outcome of two bonds that paid by a hurricane's central pressure, a figure the US National
+ * Hurricane Center gives twice (fixtures/storms/), and the terms of the first. Every number is read
+ * out of the sentence quoted next to it. Refuses sources that don't say it, or don't agree with
+ * each other.
  */
+import { MONTHS, isoSeconds, utcDay } from "@first-print/core";
 import { htmlToText } from "@first-print/core/extract-html";
 import { sentence } from "./market-evidence";
 
@@ -28,6 +30,8 @@ export interface Quote {
 export interface StormBond {
   retrieved_at: string;
   bond: string;
+  /** The center's number for the storm, as in fixtures/storms/. */
+  storm: string;
   usd_millions: number;
   /** At or below this pressure the whole amount went to Mexico. */
   all_up_to_mb: number;
@@ -111,9 +115,13 @@ export function toStormBond(s: StormBondSources, retrievedAt: string): StormBond
   if (paid !== received)
     throw new Error(`the trade press says ${paid} million was due, the World Bank ${received}`);
 
+  const [, storm] = /\(([A-Z]{2}\d{6})\)/.exec(s.report.text) ?? [];
+  if (!storm) throw new Error("the center's report doesn't number its storm");
+
   return {
     retrieved_at: retrievedAt,
     bond: BOND,
+    storm,
     usd_millions: amount,
     all_up_to_mb: allUpTo!,
     half_up_to_mb: halfUpTo!,
@@ -129,6 +137,55 @@ export function toStormBond(s: StormBondSources, retrievedAt: string): StormBond
     market: {
       ...market,
       usd_billions: numbers(market, /exceeded \$(\d+) billion for the first time/)[0]!,
+    },
+  };
+}
+
+/** The bond that paid Jamaica on the first figures, without waiting for the report. */
+export interface QuickBond {
+  retrieved_at: string;
+  usd_millions: number;
+  /** The storm came ashore, and Jamaica had the money. */
+  landfall: string;
+  paid: string;
+  days: number;
+  quotes: { landfall: Quote; paid: Quote; trigger: Quote };
+}
+
+/** "October 28, 2025" as "2025-10-28" */
+function isoDay(printed: string): string {
+  const [, month, day, year] = /^([A-Z][a-z]+) (\d{1,2}), (\d{4})$/.exec(printed) ?? [];
+  const at = utcDay(Number(year), (MONTHS as readonly string[]).indexOf(month!), Number(day));
+  if (at === undefined) throw new Error(`"${printed}" isn't a date`);
+  return isoSeconds(at).slice(0, 10);
+}
+
+/** Reads the World Bank's case study of Jamaica's bond. */
+export function toQuickBond(study: Paper, retrievedAt: string): QuickBond {
+  const text = flat(study);
+  const landfall = sentence(text, "Category 5 hurricane Melissa hit Jamaica on");
+  const paid = sentence(text, "Jamaica received the funds on");
+  const [trigger] = /Parametric CAT-in-a-grid, based on central pressure/.exec(text) ?? [];
+  if (!trigger) throw new Error("the case study doesn't say what Jamaica's bond pays on");
+  const [, hit, millions] =
+    /on ([A-Z][a-z]+ \d+, \d{4}), triggering a full payout of \$(\d+) million\.$/.exec(landfall) ??
+    [];
+  const [, received] =
+    /^Jamaica received the funds on ([A-Z][a-z]+ \d+, \d{4}) and the bond was fully redeemed\.$/.exec(
+      paid,
+    ) ?? [];
+  if (!hit || !received) throw new Error("the case study doesn't read as expected");
+  const [from, to] = [isoDay(hit), isoDay(received)];
+  return {
+    retrieved_at: retrievedAt,
+    usd_millions: Number(millions),
+    landfall: from,
+    paid: to,
+    days: (Date.parse(to) - Date.parse(from)) / 86_400_000,
+    quotes: {
+      landfall: fromPaper(study, landfall),
+      paid: fromPaper(study, paid),
+      trigger: fromPaper(study, trigger),
     },
   };
 }

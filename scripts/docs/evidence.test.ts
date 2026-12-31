@@ -7,6 +7,7 @@ import {
   correctionBlock,
   courtBlock,
   feedBlock,
+  payoutsBlock,
   revisionBlock,
   rulesBlock,
   stormBlock,
@@ -160,6 +161,24 @@ describe("docs/EVIDENCE.md", () => {
       expect(block).toContain(url);
     const adjusted = { ...correction, bonds: { ...b, quote: "Payments are adjusted." } };
     expect(() => correctionBlock({ ...inputs, correction: adjusted })).toThrow(/doesn't say/);
+  });
+
+  it("compares three real rules for a storm that is measured twice", () => {
+    const block = payoutsBlock(inputs);
+    const [, waited, quick, farms, ...rest] = rowsOf(block);
+    expect(rest).toEqual([]);
+    expect(waited).toMatch(
+      /^\| \*\*Mexico's bond\*\* of \$100 million \|.*came 104 days after Hurricane Patricia, and the bond paid \$50 million by it\..*`Label\(REPORT\)` \|$/,
+    );
+    expect(quick).toMatch(
+      /^\| \*\*Jamaica's bond\*\* of \$150 million \|.*That is 34 days after the landfall.*`FirstPrint` \|$/,
+    );
+    expect(farms).toMatch(
+      /with \$960 million paid for the storms of 2024.*“Once counties are listed by RMA, they will not be removed even if later data indicates they did not meet the County Loss Trigger\.”.*In March 2025 it \[added 12 counties\]\(.*\) for Hurricane Helene of 2024/,
+    );
+    expect(block).toContain(`“${inputs.aid.quotes.paid.quote}”`);
+    const lost = inputs.storms.filter((s) => s.label !== "REPORT");
+    expect(() => payoutsBlock({ ...inputs, storms: lost })).toThrow(/needs both of its figures/);
   });
 
   it("shows what a storm bond would pay by each of the center's two figures", () => {
