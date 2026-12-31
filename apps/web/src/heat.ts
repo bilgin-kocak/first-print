@@ -46,8 +46,8 @@ export const PAID_ANOTHER = weather.corrected.filter(
   (d): d is PaidDay => d.kalshi !== null && d.kalshi.paid !== d.kalshi.record_is_in,
 );
 
-/** Houston on the Fourth of July, which the page opens with. */
-export const HOUSTON_DAY = PAID_ANOTHER.find((d) => d.city === "Houston" && d.period === 20260704)!;
+/** Houston on the Fourth of July, whose three highs are on the live oracle. */
+const HOUSTON_DAY = PAID_ANOTHER.find((d) => d.city === "Houston" && d.period === 20260704)!;
 
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"];
 

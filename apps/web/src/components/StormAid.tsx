@@ -1,5 +1,5 @@
 /**
- * What the page opens with: a fund that pays ten families after a storm on the first official
+ * What the second page opens with: a fund that pays ten families after a storm on the first official
  * number, on the final one, or half on each.
  */
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
