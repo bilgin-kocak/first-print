@@ -10,13 +10,8 @@ import tips from "../../../fixtures/rules/us-tips.json";
 
 export const BONDS = trillions(tips.outstanding.usd_millions);
 
-const gdp = Number(kalshiTotals.gdp.advance_estimate.volume_contracts);
-const jobs = Number(kalshiTotals.payrolls.own_report.volume_contracts);
-/**
- * Contracts on Kalshi markets whose rule names one version: BEA's advance estimate of GDP, or the
- * month's own jobs report.
- */
-export const KALSHI_CONTRACTS = { gdp: millions(gdp), both: millions(gdp + jobs) };
+/** Contracts on Kalshi's GDP markets, whose rule names BEA's advance estimate. */
+export const KALSHI_GDP = millions(Number(kalshiTotals.gdp.advance_estimate.volume_contracts));
 
 const { contracts, leave_out, read, terms_url } = revisionRules.kalshi;
 /**

@@ -6,7 +6,7 @@ import kalshiTotals from "../../../../fixtures/markets/kalshi-totals.json";
 import guide from "../../../../fixtures/rules/bls-price-adjustment.json";
 import swapIndices from "../../../../fixtures/rules/inflation-swaps.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
-import { BONDS, KALSHI_CONTRACTS, KALSHI_TERMS, POLYMARKET } from "../demand";
+import { BONDS, KALSHI_GDP, KALSHI_TERMS, POLYMARKET } from "../demand";
 import { yesNo } from "../question";
 import { Ext, Fold, Stamp } from "./ui";
 
@@ -93,7 +93,7 @@ function rules(): Rule[] {
       ),
     },
     {
-      size: KALSHI_CONTRACTS.gdp,
+      size: KALSHI_GDP,
       who: `contracts on ${kalshiTotals.gdp.advance_estimate.markets} Kalshi GDP markets`,
       words: `“${current.kalshi.rule}”`,
       source: { href: current.kalshi.source_url, name: "Kalshi API record" },
