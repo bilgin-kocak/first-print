@@ -4,7 +4,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  margin-bottom: 20px;
 }
 
 /* The parts of two cards side by side start level. */
@@ -26,7 +25,7 @@
   letter-spacing: -0.024em;
 }
 
-/* As wide as the two cards above it, with the gap between them in the same place. */
+/* As wide as two cards side by side, with the gap between them in the same place. */
 .wide-card {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -39,10 +38,6 @@
 
 .wide-card h3 {
   margin-bottom: 12px;
-}
-
-.on-stellar {
-  margin-bottom: clamp(32px, 3.6vw, 52px);
 }
 
 .wide-card .case-figure {

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import aid from "../../../fixtures/cases/aid-on-stellar.json";
 import landfalls from "../../../fixtures/cases/landfalls.json";
 import paris from "../../../fixtures/markets/paris.json";
+import demand from "../../../fixtures/markets/stellar-demand.json";
 import weather from "../../../fixtures/markets/weather.json";
 import { Growth } from "../src/components/Growth";
 import { Heat } from "../src/components/Heat";
@@ -66,27 +67,14 @@ describe("Hero", () => {
     expect(screen.getByText(/First Print is an oracle on Stellar/)).toBeTruthy();
   });
 
-  it("says how much is bet and how often a number changes, as the sources have it", () => {
+  it("says how much is bet, how often a number changes and who builds for it, as the sources have it", () => {
     const { container } = render(<Hero />);
-    const [bet, days, reports] = texts(container, ".stakes li");
+    const [bet, reports, builders] = texts(container, ".stakes li");
     expect(weather.polymarket.volume_usd).toBeGreaterThan(34_650_000);
     expect(weather.polymarket.volume_usd).toBeLessThan(34_750_000);
     expect(bet).toContain(
-      "$34.7 million was bet on the next day’s temperatures on Polymarket from December 1 to 25, 2026.",
+      "$34.7 million was bet on daily temperatures on Polymarket from December 1 to 25, 2026.",
     );
-    expect(days).toBe(
-      "113 of 654 days have another whole degree in the checked record than in this airport’s reports. Twice the two were more than 3 degrees apart, and Polymarket paid on the reports.",
-    );
-    expect(paris.compared.one_apart + paris.compared.further_apart.length).toBe(113);
-    expect(paris.compared.others_within).toBeLessThan(3);
-    for (const d of paris.compared.further_apart) expect(d.reports - d.record).toBeGreaterThan(3);
-    expect(paris.polymarket.days.map((d) => d.paid)).toEqual(
-      paris.compared.further_apart.map((d) => d.reports),
-    );
-    expect(paris.compared.further_apart.map((d) => d.period)).toEqual(
-      paris.polymarket.days.map((d) => d.period),
-    );
-    expect(paris.polymarket.days.map((d) => d.period)).toEqual([20260406, 20260415]);
     expect(reports).toBe(
       "30 of 44 US jobs reports were corrected later in a way that changed an answer Kalshi had already paid. See when",
     );
@@ -94,6 +82,10 @@ describe("Hero", () => {
     expect(screen.getByRole("link", { name: "See when" }).getAttribute("href")).toBe(
       "more.html#often",
     );
+    expect(builders).toBe(
+      "62 GitHub accounts have a repository for a prediction market on Stellar, and 43 for crop or weather insurance or for disaster aid. Who needs this",
+    );
+    expect([demand.builders.accounts, demand.relief.accounts]).toEqual([62, 43]);
   });
 });
 

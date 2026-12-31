@@ -25,8 +25,8 @@ describe("Cases", () => {
   it("shows one real case for each kind of contract: two figures, and what each meant for the money", () => {
     render(<Cases deployments={DEPLOYMENTS} />);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-      ...WHO,
       "On Stellar",
+      ...WHO,
     ]);
     expect(
       WHO.map((who) =>

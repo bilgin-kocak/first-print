@@ -182,11 +182,12 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
       title="Who needs this"
       say={
         <>
-          Anyone whose contract pays on an official number. In each of these cases there were two
-          figures to pay on, and two outcomes.
+          Anyone whose contract pays on an official number. In each of the three cases below there
+          were two figures to pay on, and two outcomes.
         </>
       }
     >
+      <OnStellar />
       <ul className="cases">
         {cases(deployments).map((c) => (
           <li key={c.who} aria-label={c.who}>
@@ -214,7 +215,6 @@ export function Cases({ deployments }: { deployments: readonly Deployment[] }) {
           </li>
         ))}
       </ul>
-      <OnStellar />
     </Section>
   );
 }

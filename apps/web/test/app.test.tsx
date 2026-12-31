@@ -55,7 +55,7 @@ const RECORDS = [
   "Revision",
   "Pensions",
 ];
-const FIRST = ["Hero", "Keys", "Timeline", "Cases", "Bets", "Build", ...RECORDS];
+const FIRST = ["Hero", "Keys", "Cases", "Timeline", "Bets", "Build", ...RECORDS];
 const SECOND = ["Storms", "Often", "TryIt", "Attack"];
 
 const page = () => render(<App deployments={[deploymentOf()]} />);

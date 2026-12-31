@@ -7,8 +7,8 @@ export function Header({ page = "main", betting }: { page?: Page; betting?: "ope
   const parts: ReadonlyArray<[name: string, href: string]> = main
     ? [
         ["Our keys", "#keys"],
-        ["Growth", "#timeline"],
         ["Who needs it", "#cases"],
+        ["Growth", "#timeline"],
         ...(betting
           ? [[betting === "open" ? "Bets" : "Markets", "#bets"] as [string, string]]
           : []),

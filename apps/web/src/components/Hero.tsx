@@ -1,8 +1,9 @@
+import demand from "../../../../fixtures/markets/stellar-demand.json";
 import weather from "../../../../fixtures/markets/weather.json";
 import { REPO_URL } from "../config";
 import type { Deployment } from "../data";
 import { onMore } from "../links";
-import { COMPARED, COMPLAINT, PAID_URL, RECORDED, REPORTED, celsius } from "../paris";
+import { COMPLAINT, PAID_URL, RECORDED, REPORTED, celsius } from "../paris";
 import { jobs } from "../revised-answers";
 import { ParisBet } from "./ParisBet";
 import { Ext } from "./ui";
@@ -10,7 +11,7 @@ import { Ext } from "./ui";
 const { polymarket } = weather;
 const { changed, followed } = jobs;
 
-/** The opening: one evening with two official numbers, what the project does, and how often. */
+/** The opening: one evening with two official numbers, what the project does, and who needs it. */
 export function Hero({ deployment }: { deployment?: Deployment }) {
   return (
     <section className="hero wrap" aria-labelledby="hero-h">
@@ -35,16 +36,9 @@ export function Hero({ deployment }: { deployment?: Deployment }) {
       </ParisBet>
       <ul className="stakes">
         <li>
-          <strong>${(polymarket.volume_usd / 1e6).toFixed(1)} million</strong> was bet on the next
-          day’s temperatures on Polymarket from December 1 to 25, 2026.{" "}
+          <strong>${(polymarket.volume_usd / 1e6).toFixed(1)} million</strong> was bet on daily
+          temperatures on Polymarket from December 1 to 25, 2026.{" "}
           <Ext href={`${REPO_URL}/blob/main/docs/EVIDENCE.md#bets-on-the-weather`}>The count</Ext>
-        </li>
-        <li>
-          <strong>
-            {COMPARED.days - COMPARED.same} of {COMPARED.days} days
-          </strong>{" "}
-          have another whole degree in the checked record than in this airport’s reports. Twice the
-          two were more than 3 degrees apart, and Polymarket paid on the reports.
         </li>
         <li>
           <strong>
@@ -52,6 +46,11 @@ export function Hero({ deployment }: { deployment?: Deployment }) {
           </strong>{" "}
           US jobs reports were corrected later in a way that changed an answer Kalshi had already
           paid. <a href={onMore("#often")}>See when</a>
+        </li>
+        <li>
+          <strong>{demand.builders.accounts} GitHub accounts</strong> have a repository for a
+          prediction market on Stellar, and {demand.relief.accounts} for crop or weather insurance
+          or for disaster aid. <a href="#cases">Who needs this</a>
         </li>
       </ul>
     </section>

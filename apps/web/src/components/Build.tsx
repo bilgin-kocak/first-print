@@ -32,8 +32,6 @@ function Rust({ code }: { code: string }) {
   );
 }
 
-const CONFIRM_GUIDE = `${REPO_URL}/blob/main/docs/EXAMPLES.md#confirm-the-numbers-from-your-own-github-account`;
-
 const ANSWERS = [
   {
     name: "Ready",
@@ -66,8 +64,8 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <p>
             Give it <a href="#keys">the witness</a>’s address instead of the oracle’s, and it takes
             only numbers that GitHub has signed for. The call stays the same. With{" "}
-            <Ext href={CONFIRM_GUIDE}>nine lines in a repository of your own</Ext>, GitHub confirms
-            them for your account too.
+            <a href="#your-account">nine lines in a repository of your own</a>, GitHub confirms them
+            for your account too.
           </p>
           <p>
             <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, does it too.{" "}
@@ -89,6 +87,7 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <p className="links">
             <Ext href={`${REPO_URL}#use-it-in-your-contract`}>Add it to your contract</Ext>
             <Ext href={`${REPO_URL}/blob/main/examples/aid/src/lib.rs`}>Full example</Ext>
+            <Ext href={`${REPO_URL}/blob/main/examples/ask.mjs`}>Ask from JavaScript</Ext>
             <a href="#limits">Before you rely on it</a>
           </p>
         </div>

@@ -38,11 +38,11 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
         <Boundary id="keys">
           <Still.Keys deployment={deployment} />
         </Boundary>
-        <Boundary id="timeline">
-          <Timeline deployments={deployments} now={now} />
-        </Boundary>
         <Boundary id="cases">
           <Still.Cases deployments={deployments} />
+        </Boundary>
+        <Boundary id="timeline">
+          <Timeline deployments={deployments} now={now} />
         </Boundary>
         <Boundary id="bets">
           <Bets deployment={deployment} now={now} />
