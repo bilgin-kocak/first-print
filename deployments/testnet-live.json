@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2026-12-31T09:42:31.821Z",
+  "updated_at": "2026-12-31T23:42:01.782Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -1380,6 +1380,13 @@
       "figures": 56,
       "at": "2026-12-31T09:05:47Z",
       "tx": "5d82348f0719a69eca948777271aac4ae2e2f40195b6b30fcc5aa7c1a74ebe9a"
+    },
+    {
+      "repository": "bilgin-kocak/fermata-stellar",
+      "run": "53056945698",
+      "figures": 1,
+      "at": "2026-12-31T23:41:47Z",
+      "tx": "bd2f545d0967765fd9ada803913c384decd855d401b631bf044f3da730bc133a"
     }
   ]
 }
