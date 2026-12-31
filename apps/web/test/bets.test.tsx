@@ -1,4 +1,4 @@
-/** Every bet on the page in one place: New York's next days and the next US figures. */
+/** Every bet on the page in one place: the next US figures and New York's next days. */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { betPairs, betting, opensWith } from "../src/bets";
@@ -30,7 +30,7 @@ const d = {
   markets: [...live.markets, day(39, "FirstPrint"), day(40, "Label(MORNING)")],
 };
 const pairs = betPairs(d);
-const [newYork, jobs, growth] = pairs;
+const [jobs, growth, newYork] = pairs;
 const BEFORE = BEGINS - 86_400;
 
 const show = (now: number) =>
@@ -51,11 +51,11 @@ afterEach(() => {
 });
 
 describe("the pairs of markets", () => {
-  it("are New York's days and then the US figures, by date", () => {
+  it("are the US figures and then New York's days, by date", () => {
     expect(pairs.map((p) => [p.figure.series.id, p.period])).toEqual([
-      ["NYC_HIGH_TEMP_F", 20270102],
       ["US_PAYEMS_CHG", 202612],
       ["US_REAL_GDP_SAAR", 20264],
+      ["NYC_HIGH_TEMP_F", 20270102],
     ]);
     expect(betPairs(undefined)).toEqual([]);
   });
@@ -91,9 +91,9 @@ describe("the section", () => {
   it("offers all of them side by side, each with what to know before betting on it", () => {
     show(BEFORE);
     expect(options()).toEqual([
-      "New York’s high, Jan 2",
       "Jobs, Jan 8 (chosen)",
       "GDP growth, Jan 28",
+      "New York’s high, Jan 2",
     ]);
     expect(screen.getByText("Did the US add more than 75,000 jobs in December 2026?")).toBeTruthy();
     expect(screen.getByText(/Winners share the pool/)).toBeTruthy();
@@ -106,6 +106,6 @@ describe("the section", () => {
   it("opens on New York's next day for a link to the weather", () => {
     window.location.hash = "#weather";
     show(BEFORE);
-    expect(options()[0]).toBe("New York’s high, Jan 2 (chosen)");
+    expect(options()).toContain("New York’s high, Jan 2 (chosen)");
   });
 });

@@ -129,7 +129,7 @@ export const TOMORROW: Figure = {
 };
 
 /** What a visitor can ask about in the question box. */
-export const FIGURES: readonly Figure[] = [HEAT, GDP_GROWTH, INFLATION, JOBS, STORM];
+export const FIGURES: readonly Figure[] = [GDP_GROWTH, INFLATION, JOBS, HEAT, STORM];
 
 /** A value of any series, written in its unit. */
 export function inUnits(series: string, value: bigint): string {

@@ -321,11 +321,11 @@ describe("the line on the next live bet", () => {
     }
   };
 
-  it("is on the next day that takes bets, and counts the days whose markets have both settled", () => {
+  it("is on the next day that takes bets, and says how the last settled one ended", () => {
     const half = market(6, "2026-12-27", "FirstPrint", YES);
     const waits = market(7, "2026-12-27", "Label(MORNING)");
     expect(says(NOW, { ...deployment, markets: [...markets, half, waits] })).toBe(
-      "Live now: Will New York be warmer than 44°F on 2026-12-28? Betting closes in 15 hours. An hourly job settles one market on the evening report and one on the next morning’s: 1 day so far, the last one YES and YES.",
+      "Live now: Will New York be warmer than 44°F on 2026-12-28? Betting closes in 15 hours. An hourly job settles one market on the evening report and one on the next morning’s. The last day’s paid YES and YES.",
     );
     const [next, ...settled] = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(next).toBe("#bets");

@@ -26,7 +26,6 @@ export function Header({ page = "main", betting }: { page?: Page; betting?: "ope
           : []),
         ["Rob it", "#keys"],
         ["Who needs it", "#cases"],
-        ["Proof", "#timeline"],
         ["Developers", "#build"],
         ["More to try", onMore()],
       ]

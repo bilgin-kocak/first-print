@@ -3,13 +3,13 @@
  * differently, and a contract that pays on both at the visitor's click.
  */
 import { useRef, useState } from "react";
-import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
+import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import { aidChain, type AidChain } from "../aid-chain";
 import { STAKE, newBetRun, runBothWays, type BetRun, type BetStep } from "../both-ways";
 import { REPO_URL, commerceTx, explorer } from "../config";
-import type { Deployment } from "../data";
+import { GDP, release, type Deployment } from "../data";
 import { POLYMARKET } from "../demand";
-import { day, labelName, periodName, xlm } from "../format";
+import { day, labelName, periodName, scaled, xlm } from "../format";
 import { GROWTH_BET, QUESTION, THRESHOLD, headline } from "../headline";
 import { onMore } from "../links";
 import { CMP_WORDS } from "../question";
@@ -31,7 +31,9 @@ const TITLES: Record<BetStep, string> = {
 const FOLLOWED = jobs.followed.questions + growth.followed.questions;
 const CHANGED = jobs.changed.questions + growth.changed.questions;
 
-const BUILDERS = `${REPO_URL}/blob/main/docs/EVIDENCE.md#who-builds-markets-on-stellar-and-what-chainlinks-feeds-give-them`;
+/** What was traded on Kalshi's questions about a quarter whose first estimate was cancelled. */
+const TRADED = `${(Number(cancelled.kalshi.volume_contracts) / 1e6).toFixed(1)} million`;
+const FIRST_FIGURE = release(20253, "INITIAL")!.extraction;
 
 /**
  * The first estimate is what the FirstPrint rule picks, so the page calls it by that name from the
@@ -178,11 +180,11 @@ export function Hero({
           They pay out on chain.
         </li>
         <li>
-          <strong>{stellarDemand.builders.accounts}</strong> GitHub accounts{" "}
-          <Ext href={BUILDERS}>have a repository</Ext> for a prediction market on Stellar.
-          “Real-time prediction markets for macroeconomic developments” are a use that{" "}
-          <Ext href={stellarDemand.postings.source_url}>its foundation quoted</Ext> when Commerce
-          posted the first hash.
+          <strong>{TRADED}</strong> contracts were traded on Kalshi on growth in Q3 2025. The
+          estimate that its rule named was cancelled, and it settled at{" "}
+          {cancelled.kalshi.settled_on}% anyway. The first official figure was{" "}
+          {scaled(FIRST_FIGURE.value!, GDP.scale)}%.{" "}
+          <a href={onMore("#evidence")}>Our contract refunds everyone</a>
         </li>
       </ul>
       <div className="hero-also">
@@ -190,6 +192,11 @@ export function Hero({
         <p>
           <strong>Why not a price feed?</strong> It gives the latest value and doesn’t say which
           estimate that is. <a href={onMore("#feed")}>Every answer of Chainlink’s US GDP feed</a>
+        </p>
+        <p>
+          <strong>Tested on every change:</strong> more than 2,200 tests, which run every line of
+          the contracts. <Ext href={`${REPO_URL}/actions/workflows/ci.yml`}>See the runs</Ext>, or{" "}
+          <a href="#records">what it can’t do yet</a>.
         </p>
         <p>
           <strong>Check it yourself,</strong> <a href="#timeline">in your browser</a> or with one

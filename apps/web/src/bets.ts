@@ -9,7 +9,7 @@ export const isDay = (p: Pair) => p.figure === TOMORROW;
 
 /** The pairs of markets, New York's days first. */
 export const betPairs = (d: Deployment | undefined): Pair[] =>
-  d ? [...dayPairs(d), ...nextPairs(d)] : [];
+  d ? [...nextPairs(d), ...dayPairs(d)] : [];
 
 /** Whether anything can still be bet on, or nothing at all if there are no such markets. */
 export function betting(d: Deployment | undefined, now: bigint): "open" | "closed" | undefined {

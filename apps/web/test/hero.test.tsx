@@ -1,10 +1,10 @@
 /** How both pages open, the days that were corrected after they had been paid, and US growth. */
+import { readFileSync } from "node:fs";
 import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import aid from "../../../fixtures/cases/aid-on-stellar.json";
 import landfalls from "../../../fixtures/cases/landfalls.json";
-import stellar from "../../../fixtures/markets/stellar-demand.json";
 import { postings } from "../../../fixtures/commerce/postings.json";
 import weather from "../../../fixtures/markets/weather.json";
 import { Growth } from "../src/components/Growth";
@@ -114,7 +114,7 @@ describe("Hero", () => {
 
   it("says who needs it first, as the sources have it", () => {
     const { container } = render(<Hero deployments={[live, demo]} />);
-    const [changed, traded, builders] = texts(container, ".stakes li");
+    const [changed, traded, cancelled] = texts(container, ".stakes li");
     expect(changed).toBe(
       "74 of 601 times, a later estimate of US jobs or growth gave another answer than the one Kalshi had paid by its rules. See when, and buy cover",
     );
@@ -123,12 +123,22 @@ describe("Hero", () => {
     expect(traded).toContain(
       "$3.8 billion is the volume that Polymarket shows for events of the past year",
     );
-    expect(builders).toContain(
-      `${stellar.builders.accounts} GitHub accounts have a repository for a prediction market on Stellar`,
+    expect(cancelled).toBe(
+      "2.2 million contracts were traded on Kalshi on growth in Q3 2025. The estimate that its rule named was cancelled, and it settled at 3.8% anyway. The first official figure was 4.3%. Our contract refunds everyone",
     );
-    expect(stellar.postings.uses).toContain(
-      "real-time prediction markets for macroeconomic developments",
-    );
+  });
+
+  it("says no more about the tests than there are", () => {
+    const { container } = render(<Hero deployments={[live, demo]} />);
+    const [, said] = /more than ([\d,]+) tests/.exec(container.textContent)!;
+    // AGENTS.md has what the two suites print.
+    const agents = readFileSync("AGENTS.md", "utf8");
+    const [, typescript] = /Tests {2}(\d+) passed/.exec(agents)!;
+    const rust = /`cargo test --workspace`: (.*)/
+      .exec(agents)![1]!
+      .match(/\((?:\d+)(?: tests)?\)/g)!;
+    const counted = rust.reduce((n, x) => n + parseInt(x.slice(1), 10), Number(typescript));
+    expect(counted).toBeGreaterThan(Number(said!.replace(",", "")));
   });
 });
 

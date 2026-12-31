@@ -23,7 +23,7 @@ export function LiveBet({ deployment }: { deployment: Deployment }) {
       the next morning’s
       {last && (
         <>
-          : {ended.length} day{ended.length === 1 ? "" : "s"} so far, the last one{" "}
+          . The last day’s paid{" "}
           {last.contests.map(({ record }, i) => (
             <Fragment key={record.id}>
               {i > 0 && " and "}
