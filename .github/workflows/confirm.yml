@@ -15,4 +15,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: bilgin-kocak/first-print/.github/workflows/witness.yml@e8af58a0675a5312679f92f54b385e413a21a97f
+    uses: bilgin-kocak/first-print/.github/workflows/witness.yml@d6231427db279929443a657af77f762fc386971e
+    with:
+      contract: CBVVOF4WCXFB7KQK7RG6HUK33GY7WGWHRPJKR34ACM62O7RIJBHKGQLE
