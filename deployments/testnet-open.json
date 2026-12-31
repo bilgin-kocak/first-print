@@ -8,7 +8,7 @@
     "admin": "GA3X5L4O5ETFTTGIEDRV7SQZKFTUMVCP5PDNIUE3J3H3OQQW6MWFMSXB"
   },
   "created_at": "2026-12-31T09:05:38.698Z",
-  "updated_at": "2026-12-31T09:42:32.574Z",
+  "updated_at": "2026-12-31T10:50:03.376Z",
   "vintages": [
     {
       "series": "PAR_HIGH_TEMP_C",
@@ -123,6 +123,20 @@
       "ledger": 6536864,
       "at": "2026-12-31T09:06:24.194Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/3f0a38ec026ae3f9e473cf23ad075729d940f8171cf6bf3a282e2d7ad038e2ee"
+    },
+    {
+      "label": "upload aid wasm",
+      "hash": "5f76ed2b8180c82a922fc9d45f2fb1cad2913e8000ff1735e5e9a916e9a08a81",
+      "ledger": 6538107,
+      "at": "2026-12-31T10:49:58.171Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5f76ed2b8180c82a922fc9d45f2fb1cad2913e8000ff1735e5e9a916e9a08a81"
+    },
+    {
+      "label": "deploy aid",
+      "hash": "4f32806a5798a1faccad78e9f29a21032c3750a74ae7591548694790c5da1479",
+      "ledger": 6538108,
+      "at": "2026-12-31T10:50:03.375Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4f32806a5798a1faccad78e9f29a21032c3750a74ae7591548694790c5da1479"
     }
   ],
   "wasm": {
@@ -133,6 +147,10 @@
     "witness": {
       "sha256": "4a42190abad31b747ef576b9ba8f953a5e0aaa2bd1d6d8eb04aac2a3c4b97d2d",
       "upload_tx": "d5c3ff019559ba8bc7cb972582f09669584dc9753ffc71e2300724b161672c76"
+    },
+    "aid": {
+      "sha256": "94f93d5f409a89ddbba3696db722ba495c85e9addccb41b8c5a75393c4780909",
+      "upload_tx": "5f76ed2b8180c82a922fc9d45f2fb1cad2913e8000ff1735e5e9a916e9a08a81"
     }
   },
   "contracts": {
@@ -148,6 +166,10 @@
       "deploy_tx": "3f0a38ec026ae3f9e473cf23ad075729d940f8171cf6bf3a282e2d7ad038e2ee",
       "workflow": "bilgin-kocak/first-print/.github/workflows/witness.yml@4ed1b2388259f84c4d16c7a04fe3c061b281fff5",
       "owner": "30844607"
+    },
+    "aid": {
+      "id": "CAZ6WKLNMAWOJUTEU5EP2WLZJTXSYNOMG24Q4LBYG2VVC7OICXOGXDMX",
+      "deploy_tx": "4f32806a5798a1faccad78e9f29a21032c3750a74ae7591548694790c5da1479"
     }
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",

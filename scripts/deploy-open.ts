@@ -1,12 +1,14 @@
 /**
- * Puts an oracle on testnet that everybody can sign for, with a witness beside it:
+ * Puts an oracle on testnet that everybody can sign for, with a witness and an aid contract beside
+ * it:
  *
- *   pnpm deploy:open <commit>
+ *   pnpm deploy:open <commit> [--new]
  *
  * It has the code of the live one, but the keys of its three attestors are published. So anybody can
  * put a false figure on it, as a thief of the live oracle's keys could, and see which contracts pay
  * on that. Paris's real figures are on it too. The commit is the one whose witness.yml the witness
- * believes. Each run makes a new oracle and writes deployments/testnet-open.json anew.
+ * believes. A run adds what deployments/testnet-open.json doesn't have yet, and with `--new` it
+ * starts over with an oracle of its own.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +16,7 @@ import {
   DeploymentFile,
   Keys,
   OPEN_PARAMS,
+  deployAid,
   deployOracle,
   deployWitness,
   fundAccounts,
@@ -26,8 +29,8 @@ import { proposeParisHigh, repoRoot } from "@first-print/watcher";
 import { loadParisIndex } from "./paris-fixtures";
 import { witnessSpec } from "./witness-spec";
 
-const [commit] = process.argv.slice(2);
-if (!commit) throw new Error("usage: pnpm deploy:open <commit>");
+const [commit, anew] = process.argv.slice(2);
+if (!commit) throw new Error("usage: pnpm deploy:open <commit> [--new]");
 const root = repoRoot();
 const net = writeNetwork();
 const keys = Keys.published();
@@ -36,22 +39,28 @@ const spec = await witnessSpec(commit);
 const log = (line: string) => console.log(line);
 
 const accounts = await fundAccounts(net, keys, ["admin"], log);
-const file = DeploymentFile.create(join(root, `deployments/${net.name}-open.json`), {
-  kind: "open",
-  network: net.name,
-  network_passphrase: net.passphrase,
-  rpc_url: net.rpcUrl,
-  key_source: keys.source,
-  accounts,
-});
-const kp = keys.keypair("admin");
-await deployOracle({ net, keys, file, wasm: wasm.oracle, params: OPEN_PARAMS, log });
-await registerSeries({ net, admin: kp, file, series: [SERIES.PAR_HIGH_TEMP_C], log });
+const path = join(root, `deployments/${net.name}-open.json`);
+const file =
+  DeploymentFile.exists(path) && anew !== "--new"
+    ? DeploymentFile.load(path)
+    : DeploymentFile.create(path, {
+        kind: "open",
+        network: net.name,
+        network_passphrase: net.passphrase,
+        rpc_url: net.rpcUrl,
+        key_source: keys.source,
+        accounts,
+      });
+const ctx = { net, keys, file, log };
+await deployOracle({ ...ctx, wasm: wasm.oracle, params: OPEN_PARAMS });
+await registerSeries({ ...ctx, admin: keys.keypair("admin"), series: [SERIES.PAR_HIGH_TEMP_C] });
 for (const { file: name, url, ...which } of loadParisIndex(root).entries)
   await proposeParisHigh(
-    { file, net, keys, horizon: DEFAULT_HORIZON.pubnet, root, log },
+    { ...ctx, horizon: DEFAULT_HORIZON.pubnet, root },
     which,
     readFileSync(join(root, "fixtures/paris", name)),
     url,
   );
-await deployWitness({ net, kp, file, wasm: wasm.witness, spec, log });
+await deployWitness({ ...ctx, kp: keys.keypair("admin"), wasm: wasm.witness, spec });
+// For the one of the two contracts on the page that asks this oracle itself.
+await deployAid({ ...ctx, wasm: wasm.aid });
