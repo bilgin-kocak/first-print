@@ -422,6 +422,41 @@ fn a_cancelled_first_release_has_no_first_print() {
     assert_eq!(s.answer(s.label("SECOND")), answer);
 }
 
+/// An oracle that gives an answer and has nothing on record behind it.
+#[contract]
+struct AllTalk;
+
+#[contractimpl]
+impl AllTalk {
+    pub fn resolve(_env: Env, _series: Symbol, _period: u32, _policy: Policy) -> Resolution {
+        Resolution::Ready(60, symbol_short!("ADV"), ADV)
+    }
+
+    pub fn period(env: Env, _series: Symbol, _period: u32) -> PeriodState {
+        PeriodState {
+            vintages: Vec::new(&env),
+            skipped: Vec::new(&env),
+        }
+    }
+}
+
+#[test]
+fn an_answer_without_a_record_counts_for_nothing() {
+    let env = Env::default();
+    let oracle = env.register(AllTalk, ());
+    let workflow = String::from_str(&env, WORKFLOW);
+    let id = env.register(Witness, (oracle, workflow, OWNER, github_keys(&env)));
+    let witness = WitnessClient::new(&env, &id);
+    let first = Policy::Label(symbol_short!("ADV"));
+    assert_eq!(
+        witness.resolve(&gdp(&env), &Q3, &first),
+        Resolution::Pending
+    );
+    assert!(witness
+        .runs(&gdp(&env), &Q3, &symbol_short!("ADV"))
+        .is_empty());
+}
+
 /// Whoever holds the keys could leave out the latest version.
 #[test]
 fn there_is_no_latest_version_here() {
