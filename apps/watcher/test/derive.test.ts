@@ -1,0 +1,268 @@
+/**
+ * Reading a recorded figure again. The committed documents stand where the agencies keep them, so
+ * what our keys once put on the oracle has to come out again, and nothing else.
+ */
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Deployment } from "@first-print/chain";
+import { bytesToHex, sha256Hex, utf8, type OfficialPosting } from "@first-print/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  RefusedError,
+  deriveVintage,
+  paths,
+  readJson,
+  repoRoot,
+  type BeaIndexFile,
+  type Pointer,
+  type PostingsFile,
+} from "../src/index";
+import { FakeHorizon, HORIZON, postingRecord } from "./fake-horizon";
+
+const root = repoRoot();
+const where = { horizon: HORIZON, root };
+const file = (...path: string[]) => new Uint8Array(readFileSync(join(root, ...path)));
+const text = (...path: string[]) => new TextDecoder().decode(file(...path));
+const { postings } = readJson<PostingsFile>(paths(root).postings);
+
+/** Every committed document, at its address. */
+const documents = new Map<string, Uint8Array>();
+for (const e of readJson<BeaIndexFile>(join(root, "fixtures/bea/index.json")).entries)
+  documents.set(e.url, file("fixtures/bea", e.file));
+for (const kind of ["labor", "storms", "weather"]) {
+  const { entries } = readJson<{ entries: Array<{ file: string; url: string }> }>(
+    join(root, "fixtures", kind, "index.json"),
+  );
+  for (const e of entries) documents.set(e.url, file("fixtures", kind, e.file));
+}
+
+const alfred = (vintage: string, from = "2025-05-01") =>
+  `https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=PAYEMS&vintage_date=${vintage}&cosd=${from}`;
+/** The archive's answer for `vintage`, with these months from May 2025 on. */
+const levels = (vintage: string, ...rows: string[]) =>
+  utf8([`observation_date,PAYEMS_${vintage.replaceAll("-", "")}`, ...rows, ""].join("\n"));
+/** What the archive said the day before: the same, without the last month. */
+for (const [eve, day] of [
+  ["2025-07-02", "2025-07-03"],
+  ["2025-07-31", "2025-08-01"],
+  ["2025-09-04", "2025-09-05"],
+  ["2026-02-10", "2026-02-11"],
+] as const) {
+  const rows = text("fixtures/labor", `payems-${day}.csv`).trim().split("\n").slice(1, -1);
+  documents.set(alfred(eve), levels(eve, ...rows));
+}
+
+let pages: Map<string, Uint8Array>;
+let horizon: FakeHorizon;
+const serve = (transactions = postings.map((p) => postingRecord(p))) => {
+  horizon = new FakeHorizon(transactions);
+  vi.stubGlobal(
+    "fetch",
+    horizon.fetch((url) => {
+      const page = pages.get(url);
+      return page ? new Response(Buffer.from(page)) : new Response("", { status: 404 });
+    }),
+  );
+};
+beforeEach(() => {
+  pages = new Map(documents);
+  serve();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const refusal = (v: Pointer) =>
+  deriveVintage(v, where).then(
+    (x) => expect.unreachable(`read ${x.value}`),
+    (e: unknown) => {
+      expect(e).toBeInstanceOf(RefusedError);
+      return (e as Error).message;
+    },
+  );
+
+describe("what the oracles on testnet hold is what the documents say", () => {
+  const recorded = readdirSync(join(root, "deployments"))
+    .filter((name) => name.startsWith("testnet") && name.endsWith(".json"))
+    .flatMap((name) => readJson<Deployment>(join(root, "deployments", name)).vintages)
+    .filter((v) => documents.has(v.source_url ?? ""));
+  const seen = new Map(recorded.map((v) => [`${v.series} ${v.period} ${v.label}`, v]));
+
+  it("every kind of figure is among them", () => {
+    expect(new Set(recorded.map((v) => v.series)).size).toBe(7);
+  });
+
+  it.each([...seen])("%s", async (_name, v) => {
+    const x = await deriveVintage(v, where);
+    expect({
+      value: String(x.value),
+      released_at: Number(x.releasedAt),
+      doc_sha256: bytesToHex(x.docSha256),
+      tier: x.anchor.tier,
+      label: x.label,
+    }).toEqual({
+      value: v.value,
+      released_at: v.released_at,
+      doc_sha256: v.doc_sha256,
+      tier: v.tier,
+      label: v.label,
+    });
+    const posting = postings.find((p) => p.tx_hash === v.commerce_tx);
+    expect(bytesToHex(x.anchor.txHash)).toBe(posting?.tx_hash ?? "0".repeat(64));
+  });
+});
+
+describe("a growth figure", () => {
+  const url = "https://www.bea.gov/sites/default/files/2026-11/gdp3q26-2nd.pdf";
+  const pdf = file("fixtures/bea/gdp3q26-2nd.pdf");
+  const posting = postings.find((p) => p.memo_hex === sha256Hex(pdf))!;
+  const second: Pointer = {
+    series: "US_REAL_GDP_SAAR",
+    period: 20263,
+    label: "SECOND",
+    source_url: url,
+    commerce_tx: posting.tx_hash,
+  };
+
+  it("is read from our copy when BEA has another file or none", async () => {
+    for (const change of [() => pages.set(url, utf8("%PDF-1.7 edited")), () => pages.delete(url)]) {
+      change();
+      expect(await deriveVintage(second, where)).toMatchObject({ value: 43n, label: "SECOND" });
+    }
+  });
+
+  it("needs the government's own posting of this file's hash", async () => {
+    const other = postings.find((p) => p.tx_hash !== posting.tx_hash)!;
+    expect(await refusal({ ...second, commerce_tx: undefined })).toMatch(/names no posting/);
+    // The posting of another release.
+    expect(await refusal({ ...second, commerce_tx: other.tx_hash })).toMatch(/memo/);
+    // A payment by somebody else with the same memo.
+    const forged: OfficialPosting = { ...posting, tx_hash: "ab".repeat(32) };
+    serve([postingRecord(forged, { tx: { source_account: "GSOMEBODY" } })]);
+    expect(await refusal({ ...second, commerce_tx: forged.tx_hash })).toMatch(/official/);
+  });
+
+  it.each([
+    ["another estimate", { label: "ADV" }, /it is SECOND of 20263/],
+    ["another quarter", { period: 20262 }, /it is SECOND of 20263/],
+    ["the series of another figure", { series: "US_GDP_2025Q3" }, /it is of US_REAL_GDP_SAAR/],
+    [
+      "another site",
+      { source_url: "https://www.bea.gov.example.org/sites/default/files/2026-11/gdp3q26-2nd.pdf" },
+      /not where BEA keeps/,
+    ],
+    ["a path that leads elsewhere", { source_url: `${url}?x=.pdf` }, /not where BEA keeps/],
+  ])("isn't read as %s", async (_name, change, why) => {
+    expect(await refusal({ ...second, ...change })).toMatch(why);
+  });
+});
+
+describe("a jobs figure", () => {
+  const rev1: Pointer = {
+    series: "US_PAYEMS_CHG",
+    period: 202506,
+    label: "REV1",
+    source_url: alfred("2025-08-01"),
+  };
+  const [may, june, july] = text("fixtures/labor/payems-2025-08-01.csv").split("\n").slice(1);
+
+  it("isn't taken from a day on which nothing came out", async () => {
+    // The archive answers for any day, with the levels of the last release.
+    pages.set(alfred("2025-08-08"), levels("2025-08-08", may!, june!, july!));
+    pages.set(alfred("2025-08-07"), levels("2025-08-07", may!, june!, july!));
+    expect(await refusal({ ...rev1, source_url: alfred("2025-08-08") })).toMatch(
+      /nothing new came out on 2025-08-08/,
+    );
+  });
+
+  it("isn't taken from an answer for another day", async () => {
+    pages.set(alfred("2025-08-01"), levels("2025-08-02", may!, june!, july!));
+    expect(await refusal(rev1)).toMatch(/it is of 2025-08-02/);
+    pages = new Map(documents).set(alfred("2025-07-31"), levels("2025-07-30", may!, june!));
+    expect(await refusal(rev1)).toMatch(/2025-07-30 isn't the day before 2025-08-01/);
+  });
+
+  it("isn't guessed when the archive has something else in its place", async () => {
+    pages.set(alfred("2025-08-01"), utf8("<html>maintenance</html>"));
+    expect(await refusal(rev1)).toMatch(/unexpected header/);
+    pages = new Map(documents).set(alfred("2025-07-31"), utf8("<html>maintenance</html>"));
+    expect(await refusal(rev1)).toMatch(/unexpected header/);
+  });
+
+  it.each([
+    ["the first figure", { label: "FIRST" }, /FIRST doesn't fit/],
+    ["the benchmark", { label: "BENCH" }, /BENCH doesn't fit/],
+    ["another month", { period: 202507 }, /not an address of the archive for this month/],
+    [
+      "one with more months than it needs",
+      { source_url: alfred("2025-08-01", "2025-04-01") },
+      /not an address of the archive for this month/,
+    ],
+    [
+      "one from another series",
+      { source_url: alfred("2025-08-01").replace("PAYEMS", "PAYNSA") },
+      /not an address of the archive for this month/,
+    ],
+    [
+      "one from another site",
+      { source_url: alfred("2025-08-01").replace("alfred.stlouisfed.org", "example.org") },
+      /not an address of the archive for this month/,
+    ],
+    ["one from no address", { source_url: "https://example.org/" }, /not where these documents/],
+  ])("isn't read as %s", async (_name, change, why) => {
+    expect(await refusal({ ...rev1, ...change })).toMatch(why);
+  });
+});
+
+describe("a pressure at landfall and a day's high", () => {
+  const storm: Pointer = {
+    series: "NHC_LANDFALL_MB",
+    period: 2015220,
+    label: "UPDATE",
+    source_url: "https://www.nhc.noaa.gov/archive/text/TCUEP5/2015/TCUEP5.201510232328.txt",
+  };
+  const iowa = (id: string) => `https://mesonet.agron.iastate.edu/api/1/nwstext/${id}`;
+  const high: Pointer = {
+    series: "HOU_HIGH_TEMP_F",
+    period: 20260704,
+    label: "MORNING",
+    source_url: iowa("202607050700-KHGX-CDUS44-CLIHOU"),
+  };
+
+  it.each([
+    ["another storm", storm, { period: 2025113 }, /it is UPDATE of 2015220/],
+    ["the final report", storm, { label: "REPORT" }, /it is UPDATE of 2015220/],
+    [
+      "one from another site",
+      storm,
+      { source_url: storm.source_url!.replace("www.nhc.noaa.gov", "example.org") },
+      /not where these documents/,
+    ],
+    ["another day", high, { period: 20260705 }, /it is MORNING of 20260704/],
+    ["the evening's", high, { label: "EVENING" }, /it is MORNING of 20260704/],
+    [
+      "another city's",
+      high,
+      { series: "NYC_HIGH_TEMP_F" },
+      /isn't one daily climate report for NYC/,
+    ],
+    ["one from the day's list", high, { source_url: iowa("CLIHOU") }, /not where these documents/],
+  ])("isn't read as %s", async (_name, v, change, why) => {
+    expect(await refusal({ ...v, ...change })).toMatch(why);
+  });
+
+  it("isn't taken from a page with another text on it", async () => {
+    pages.set(high.source_url!, documents.get(iowa("202607042127-KHGX-CDUS44-CLIHOU"))!);
+    expect(await refusal({ ...high, label: "EVENING" })).toMatch(/it is another bulletin/);
+    pages.set(high.source_url!, utf8("no bulletin at all"));
+    expect(await refusal(high)).toMatch(/this isn't one bulletin/);
+    pages.set(storm.source_url!, utf8("NO NEWS TODAY"));
+    expect(await refusal(storm)).toMatch(/isn't one Tropical Cyclone Update/);
+  });
+});
+
+it("a record without a document, or of a series that nobody wrote a reader for, is refused", async () => {
+  const v: Pointer = { series: "US_REAL_GDP_SAAR", period: 20263, label: "ADV" };
+  expect(await refusal(v)).toMatch(/names no document/);
+  expect(await refusal({ ...v, series: "UK_GDP", source_url: "https://ons.gov.uk/" })).toMatch(
+    /no way to read UK_GDP/,
+  );
+});

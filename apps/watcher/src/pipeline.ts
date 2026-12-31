@@ -35,12 +35,16 @@ export interface PreparedGdp {
   extraction: GdpExtraction;
 }
 
+/** Where to find a posting: its transaction and that one's ledger. */
+export type KnownPosting = Pick<OfficialPosting, "memo_hex" | "tx_hash" | "ledger">;
+
 export async function prepareGdp(
   pdf: Uint8Array,
-  opts: { horizon: string; root?: string; postings?: OfficialPosting[]; figure?: ReleaseFigure },
+  opts: { horizon: string; root?: string; postings?: KnownPosting[]; figure?: ReleaseFigure },
 ): Promise<PreparedGdp> {
   const docSha256 = sha256Hex(pdf);
-  const postings = opts.postings ?? readJson<PostingsFile>(paths(opts.root).postings).postings;
+  const postings: KnownPosting[] =
+    opts.postings ?? readJson<PostingsFile>(paths(opts.root).postings).postings;
   const listed = postings.find((p) => p.memo_hex === docSha256);
   if (!listed) throw new RefusedError(`no official Commerce posting has memo ${docSha256}`);
 

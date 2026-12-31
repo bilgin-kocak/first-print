@@ -85,6 +85,19 @@ export function attest(
   return { claim, message, sigs };
 }
 
+/** What the oracle holds, in our own shape. */
+export function fromContractInput(v: ContractVintageInput): VintageInput {
+  const { tier, tx_hash, ledger, posted_at } = v.anchor;
+  return {
+    label: v.label,
+    value: v.value,
+    releasedAt: v.released_at,
+    docSha256: v.doc_sha256,
+    anchor: { tier: tier.tag, txHash: tx_hash, ledger, postedAt: posted_at },
+    extractor: v.extractor,
+  };
+}
+
 /** The generated client's shape for `VintageInput`. */
 export function toContractInput(v: VintageInput): ContractVintageInput {
   return {

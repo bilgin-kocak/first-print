@@ -118,7 +118,7 @@ describe("the archive", () => {
 
   it.each([
     ["other words", evening[1].replace("MAXIMUM         47", "MAXIMUM         48"), /another one/],
-    ["no bulletin", "<html>", /another one/],
+    ["no bulletin", "<html>", /this isn't one bulletin/],
   ])("refuses one that it has with %s", async (_what, page, reason) => {
     serve({ ...service(evening), [inArchive(EVENING)]: page });
     await expect(confirmInArchive(await report())).rejects.toThrow(reason);

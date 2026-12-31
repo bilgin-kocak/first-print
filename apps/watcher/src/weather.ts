@@ -75,13 +75,20 @@ export async function dailyReports(
   return [...first.values()];
 }
 
-/** Refuses a report that the archive has in other words, or not yet. */
-export async function confirmInArchive({ url, docSha256 }: WeatherReport): Promise<void> {
+/** A bulletin from the archive, without what the archive puts around it. */
+export async function archivedBulletin(url: string): Promise<string> {
   const res = await fetchWithRetry(url, { headers });
   if (res.status === 404) throw new RefusedError(`${url}: the archive doesn't have it (yet)`);
   if (!res.ok) throw new HttpError(url, res.status);
   const text = bulletinText(await res.text());
-  if (!text || sha256Hex(utf8(text)) !== docSha256)
+  if (!text) throw new RefusedError(`${url}: this isn't one bulletin`);
+  return text;
+}
+
+/** Refuses a report that the archive has in other words, or not yet. */
+export async function confirmInArchive({ url, docSha256 }: WeatherReport): Promise<void> {
+  const text = await archivedBulletin(url);
+  if (sha256Hex(utf8(text)) !== docSha256)
     throw new RefusedError(`${url}: the weather service's own text is another one`);
 }
 

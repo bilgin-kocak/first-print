@@ -1,27 +1,51 @@
-# A trial of what GitHub signs for a job of a reusable workflow. The contract in
-# contracts/witness is going to check such a token on chain. The audience is the
-# hash of two made-up claims, so the token opens nothing anywhere.
+# Reads the oracle's figures again from their official documents and has GitHub
+# sign what came out, for the contract in contracts/witness. It doesn't need the
+# oracle's keys: any GitHub account can call it from a repository of its own,
+# with the nine lines in docs/EXAMPLES.md.
+#
+# The contract believes this file at one commit only. GitHub names that commit
+# in the token that it signs, so nothing here may bring in anything else: not
+# the caller's files, not a cache that the caller can write, not a word of the
+# caller's in a script.
 name: witness
 
 on:
   workflow_call:
+    inputs:
+      contract:
+        description: The witness contract that is shown the result, C…
+        type: string
+        required: true
 
 permissions: {}
 
 jobs:
   read:
+    name: read the official documents
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
+      contents: read
       id-token: write
     steps:
-      - name: Ask GitHub for a token
+      # Without `repository` and `ref`, this would be the caller's repository.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: bilgin-kocak/first-print
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: The code is the commit that GitHub signs for
         env:
-          COMMIT: ${{ job.workflow_sha }}
-          FILE: ${{ job.workflow_ref }}
+          SIGNED: ${{ job.workflow_sha }}
         run: |
-          echo "this file is $FILE at $COMMIT"
-          claims="$(printf one | sha256sum | cut -d' ' -f1)$(printf two | sha256sum | cut -d' ' -f1)"
-          audience="first-print:$(printf %s "$claims" | xxd -r -p | sha256sum | cut -d' ' -f1)"
-          curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$audience" | jq -r .value | tr . '\n'
+          [[ "$SIGNED" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD)" == "$SIGNED" ]]
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      # No cache here.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Read the figures again and have GitHub sign them
+        env:
+          CONTRACT: ${{ inputs.contract }}
+        run: pnpm -s witness
