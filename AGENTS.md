@@ -76,7 +76,7 @@ Vitest, offline, less than a minute. It covers the extractors on every committed
 
 ### `pnpm test:rust`
 
-`cargo test --workspace`: the oracle (68 tests), the market (25), the price feed (19), three example contracts, a GDP-linked note (18), a swap on a revision (21) and cover against one (22), and the shared rules (6). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the note, the swap and the cover. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
+`cargo test --workspace`: the oracle (68 tests), the market (25), the price feed (19), four example contracts, aid in parts (21), a GDP-linked note (18), a swap on a revision (21) and cover against one (22), and the shared rules (6). They include one test per contract error, model-based property tests for the oracle's invariants, and payout properties for the market, the aid, the note, the swap and the cover. The feed is also tested with another author's published market (`fixtures/third-party/`). Every `test result:` line should say `ok`. One test is ignored, because `pnpm check:sdk` builds what it reads. The first run compiles the workspace, so it takes about two minutes.
 
 ### `pnpm verify:fixtures`
 
