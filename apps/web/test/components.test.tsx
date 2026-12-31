@@ -216,7 +216,7 @@ describe("VersionCard", () => {
     expect(screen.getByText("No Commerce hash yet")).toBeTruthy();
     expect(
       screen.getByText(
-        "BEA published 4.3% on Dec 23, 2026. The oracle has no value for it, because Commerce hasn’t posted the hash.",
+        "BEA published 4.3% on Dec 23, 2026. The oracle has no value for it, because the Commerce Department hasn’t posted the hash.",
       ),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "What if none comes?" }).getAttribute("href")).toBe(
@@ -236,7 +236,7 @@ describe("VersionCard", () => {
     expect(screen.getByText("No Commerce hash")).toBeTruthy();
     expect(
       screen.getByText(
-        /^BEA published 3\.0% on Jul 30, 2025, before Commerce began posting hashes\. There is none/,
+        /^BEA published 3\.0% on Jul 30, 2025, before the Commerce Department began posting hashes\. There is none/,
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/until Commerce posts|yet/i)).toBeNull();

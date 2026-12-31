@@ -4,7 +4,7 @@
  */
 import aidSource from "../../../examples/aid/src/lib.rs?raw";
 import { GDP, type Deployment } from "./data";
-import { HEADLINE } from "./question";
+import { EXAMPLE } from "./question";
 
 /** The part of the example contract between its `readme` markers, which the README quotes too. */
 export const AID_RULE: string =
@@ -31,9 +31,9 @@ export const askCommand = (d: Deployment | undefined) =>
   simulate(
     d,
     d?.contracts.oracle.id,
-    `resolve --series ${GDP.id} --period ${HEADLINE.period} --policy '"FirstPrint"'`,
+    `resolve --series ${GDP.id} --period ${EXAMPLE} --policy '"FirstPrint"'`,
   );
 
 /** The second estimate, asked of the feed the way a contract that reads prices does. */
 export const feedCommand = (d: Deployment | undefined) =>
-  simulate(d, d?.contracts.feed?.id, `lastprice --asset '{"Other":"${HEADLINE.period}_SECOND"}'`);
+  simulate(d, d?.contracts.feed?.id, `lastprice --asset '{"Other":"${EXAMPLE}_SECOND"}'`);

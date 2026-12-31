@@ -6,11 +6,10 @@ import { GDP, type Deployment } from "../data";
 import { periodName } from "../format";
 import { onMore } from "../links";
 import { useReadings } from "../readings";
-import { gdpPeriods, nextFinal, recordsOf, versionRows } from "../versions";
+import { gdpPeriods, nextFinal } from "../versions";
 import { Growth } from "./Growth";
 import { TamperPanel } from "./TamperPanel";
 import { Ext, Section, Segments, Unread } from "./ui";
-import { VersionCard } from "./VersionCard";
 
 /**
  * The quarter whose estimates had other names, so the series on the live oracle has no place for
@@ -18,7 +17,7 @@ import { VersionCard } from "./VersionCard";
  */
 const CANCELLED = 20253;
 
-/** GDP growth, the figure with a government hash: one quarter as an example, then every version. */
+/** GDP growth, the figure with a government hash: every version of one quarter at a time. */
 export function Timeline({
   deployments,
   now,
@@ -35,7 +34,6 @@ export function Timeline({
     [deployment, period],
   );
   const read = useReadings(calls, nextFinal)(period);
-  const rows = versionRows(period, deployment);
 
   return (
     <Section
@@ -43,21 +41,15 @@ export function Timeline({
       title="US growth is checked against the government’s own hash"
       say={
         <>
-          A temperature has no such proof. But since August 2025 the{" "}
+          The Bureau of Economic Analysis (BEA) publishes US growth. Since August 2025 the{" "}
           <Ext href={commerceAccount(COMMERCE_ACCOUNT)}>US Commerce Department</Ext> has put the
-          hash of almost every GDP report on Stellar mainnet, in payment memos that contracts can’t
+          hash of almost every report on Stellar mainnet, in payment memos that contracts can’t
           read. Our programs sign a figure only if its report has that hash, and the oracle never
-          replaces one that it has.
+          replaces one that it has. From January 2027 the report is only a web page, and nobody
+          knows yet what the department will hash.
         </>
       }
     >
-      <Growth deployments={deployments} />
-      <h3 className="versions-h">Check each version yourself</h3>
-      <p className="versions-say">
-        Each blue pattern is drawn from the hash that the Commerce Department posted. Press verify,
-        and your browser prints the hash of the report’s PDF on top in red. Only the same file lines
-        up. Inflation (PCE prices) comes from the same documents.
-      </p>
       <div className="segments-row">
         <Segments
           aria-label="Quarter"
@@ -74,17 +66,7 @@ export function Timeline({
         )}
       </div>
       {read.state === "failed" && <Unread what="The oracle" why={read.why} />}
-      <div className="versions">
-        {rows.map((row) => (
-          <VersionCard
-            key={`${row.period}-${row.label}`}
-            row={row}
-            deployment={deployment}
-            now={now}
-            chain={deployment && recordsOf(read, row.label)}
-          />
-        ))}
-      </div>
+      <Growth period={period} deployments={deployments} read={read} now={now} />
       <div className="folds">
         <TamperPanel />
       </div>

@@ -2,9 +2,8 @@
 import type { Market } from "@first-print/bindings/market";
 import type { Resolution } from "@first-print/bindings/oracle";
 import { settledOutcome, type Outcome } from "@first-print/chain/records";
-import { DEPLOYMENTS, GDP, release, type Deployment, type FixtureDoc } from "./data";
+import { GDP, type Deployment } from "./data";
 import type { Figure } from "./figures";
-import { scaled } from "./format";
 
 export type Cmp = "Gt" | "Gte";
 export const CMP_WORDS: Record<Cmp, string> = { Gt: "above", Gte: "at least" };
@@ -14,11 +13,17 @@ export function holds(value: bigint, cmp: Cmp, threshold: bigint): boolean {
   return cmp === "Gt" ? value > threshold : value >= threshold;
 }
 
+/** Where a question draws its line: "above 4.0%". The threshold is at the series' scale. */
+export interface Line {
+  cmp: Cmp;
+  threshold: number;
+}
+
 /**
  * The question a period opens with: the roundest threshold that its versions, in release order,
  * fall on both sides of, compared so that the answer changes as often as it can.
  */
-export function opening(values: readonly number[]): { cmp: Cmp; threshold: number } {
+export function opening(values: readonly number[]): Line {
   const [low, high] = [Math.min(...values), Math.max(...values)];
   const round = [100, 50, 10, 5, 1].find((n) => Math.ceil(low / n) * n < high);
   // Every version is the same: any round number under it. `|| 0` turns −0 into 0.
@@ -102,40 +107,30 @@ export function askablePeriods(d: Deployment, series: Series): number[] {
   return [...new Set(recorded(d, series).map((v) => v.period))].sort((a, b) => b - a);
 }
 
-interface HeadlineSide {
-  label: string;
-  value: string;
-  doc: FixtureDoc;
-  outcome: Outcome;
-  /** The demo market that settled this way on testnet, when the build has one. */
-  settleTx?: string;
+/** The quarter that the examples ask about. */
+export const EXAMPLE = 20263;
+
+/** The question that a quarter's estimates of growth answer, if the oracle has any of them. */
+export function growthQuestion(d: Deployment | undefined, period: number): Line | undefined {
+  const known = d ? knownValues(d, GDP, period) : [];
+  return known.length > 0 ? opening(known.map((k) => k.value)) : undefined;
 }
 
-export const HEADLINE = { period: 20263, cmp: "Gt" as Cmp, threshold: 40n };
-
-/**
- * The two sides of the page's opening example, from BEA's documents and the demo run's settled
- * markets.
- */
-export function headline(deployments: readonly Deployment[] = DEPLOYMENTS): HeadlineSide[] {
-  const demo = deployments.find((d) => d.kind === "demo");
-  return [
-    { label: "ADV", policy: "FirstPrint" },
-    { label: "SECOND", policy: "Label(SECOND)" },
-  ].flatMap(({ label, policy }) => {
-    const doc = release(HEADLINE.period, label);
-    if (!doc?.extraction.value) return [];
-    const value = BigInt(doc.extraction.value);
-    const outcome = yesNo(holds(value, HEADLINE.cmp, HEADLINE.threshold));
-    const market = demo?.markets.find(
-      (m) =>
-        m.series === GDP.id &&
-        m.period === HEADLINE.period &&
-        m.policy === policy &&
-        m.cmp === HEADLINE.cmp &&
-        m.threshold === String(HEADLINE.threshold) &&
-        settledOutcome(m) === outcome,
-    );
-    return [{ label, value: scaled(value, GDP.scale), doc, outcome, settleTx: market?.settle?.tx }];
-  });
+/** How the demo run's market on this question and this estimate settled, if it has one. */
+export function testMarket(
+  demo: Deployment | undefined,
+  { period, label, cmp, threshold }: Line & { period: number; label: string },
+): { outcome: Outcome; tx: string } | undefined {
+  const policy = label === GDP.labels[0] ? "FirstPrint" : `Label(${label})`;
+  const market = demo?.markets.find(
+    (m) =>
+      m.series === GDP.id &&
+      m.period === period &&
+      m.policy === policy &&
+      m.cmp === cmp &&
+      m.threshold === String(threshold),
+  );
+  const outcome = market && settledOutcome(market);
+  const tx = market?.settle?.tx;
+  return outcome && tx ? { outcome, tx } : undefined;
 }

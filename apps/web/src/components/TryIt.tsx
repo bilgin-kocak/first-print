@@ -7,7 +7,7 @@ import { day as dayName, oneLine, span, utc } from "../format";
 import { onMain, type Asked } from "../links";
 import {
   CMP_WORDS,
-  HEADLINE,
+  EXAMPLE,
   askablePeriods,
   endOfDay,
   knownValues,
@@ -44,9 +44,7 @@ export function TryIt({ deployment, asked }: { deployment?: Deployment; asked?: 
         : [],
     [deployment],
   );
-  const [chosen, setChosen] = useState<Asked>(
-    asked ?? { figure: GDP_GROWTH, period: HEADLINE.period },
-  );
+  const [chosen, setChosen] = useState<Asked>(asked ?? { figure: GDP_GROWTH, period: EXAMPLE });
   const subject = subjects.find((s) => s.figure === chosen.figure) ?? subjects[0];
   const { figure, periods } = subject ?? { figure: GDP_GROWTH, periods: [] };
   const period = periods.includes(chosen.period) ? chosen.period : (periods[0] ?? 0);

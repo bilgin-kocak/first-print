@@ -1,4 +1,4 @@
-import { memo, useRef } from "react";
+import { memo } from "react";
 import { useNow } from "./clock";
 import type { Deployment } from "./data";
 import { useLinks } from "./links";
@@ -30,15 +30,14 @@ export function App({ deployments = SHOWN }: { deployments?: readonly Deployment
   // The live oracle comes first when the build has one.
   const [deployment] = deployments;
   const now = useNow();
-  const demo = useRef<HTMLButtonElement>(null);
   useLinks("main");
 
   return (
     <>
-      <Header demo={demo} />
+      <Header />
       <main>
         <Boundary id="bet">
-          <Still.Hero deployment={deployment} start={demo} />
+          <Still.Hero deployment={deployment} />
         </Boundary>
         <Boundary id="cases">
           <Still.Cases deployments={deployments} />

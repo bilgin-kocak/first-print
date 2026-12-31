@@ -1,12 +1,14 @@
 import { useState } from "react";
+import type { Outcome } from "@first-print/chain/records";
 import { useAction } from "../action";
 import { REPO_URL, commerceTx, explorer } from "../config";
 import { GDP, PRICES, type Deployment, type FixtureDoc } from "../data";
-import { day, labelName, periodName, scaled, utc } from "../format";
+import { day, labelName, oneLine, periodName, scaled, utc } from "../format";
+import { holds, yesNo, type Line } from "../question";
 import { verifyInBrowser, type VerifyResult } from "../verify";
 import { versionFacts, type Records, type VersionRow } from "../versions";
 import { HashPrint } from "./HashPrint";
-import { Button, Checks, Ext, Fact, Hash, Status } from "./ui";
+import { Button, Checks, Ext, Fact, Hash, Stamp, Status } from "./ui";
 
 /**
  * A check that couldn't finish, for example with Horizon out of reach, is neither a match nor a
@@ -24,11 +26,17 @@ export function VersionCard({
   deployment,
   chain,
   now,
+  asks,
+  market,
 }: {
   row: VersionRow;
   deployment?: Deployment;
   chain?: Records;
   now: bigint;
+  /** The question that the card answers. */
+  asks?: Line;
+  /** A test market that asked it of this version, and how it settled. */
+  market?: { outcome: Outcome; href?: string };
 }) {
   const [checked, setChecked] = useState<VerifyResult>();
   const { busy, failed, run } = useAction();
@@ -36,6 +44,7 @@ export function VersionCard({
   const facts = versionFacts(row, { deployment, chain, now });
   const { status, record, out, releasedAt, docHash, postingTx, postedAt, anchor, otherAnchor } =
     facts;
+  const on = releasedAt ?? out?.on;
 
   const verify = (doc: FixtureDoc) =>
     run(async () => {
@@ -50,6 +59,11 @@ export function VersionCard({
     >
       <header>
         <h3>{labelName(row.label)}</h3>
+        <p className="version-day">
+          {on === undefined
+            ? "\u00a0"
+            : `${row.label === GDP.labels[0] ? "The first print, " : ""}${oneLine(day(on))}`}
+        </p>
         <p className="version-value">
           {status.value !== undefined
             ? `${scaled(status.value, GDP.scale)}%`
@@ -58,8 +72,10 @@ export function VersionCard({
               : "Not yet"}
         </p>
         <p className="version-state">
+          {asks && facts.answer !== undefined && (
+            <Stamp is={yesNo(holds(facts.answer, asks.cmp, BigInt(asks.threshold)))} />
+          )}
           <Status tone={status.tone}>{status.text}</Status>
-          {releasedAt !== undefined && <span>{day(releasedAt)}</span>}
         </p>
       </header>
 
@@ -76,16 +92,17 @@ export function VersionCard({
         )}
         {fixture && !fixture.posting && (
           <p className="quiet">
-            Released before Commerce began posting hashes. This is the file’s own pattern.
+            Released before the Commerce Department began posting hashes. This is the file’s own
+            pattern.
           </p>
         )}
         {out && !status.live && (
           <p className="quiet">
             BEA published {out.figure}% on {day(out.on)}
             {facts.early
-              ? ", before Commerce began posting hashes. There is none to check it against, so it isn’t on the oracle."
+              ? ", before the Commerce Department began posting hashes. There is none to check it against, so it isn’t on the oracle."
               : facts.awaited
-                ? ". The oracle has no value for it, because Commerce hasn’t posted the hash. "
+                ? ". The oracle has no value for it, because the Commerce Department hasn’t posted the hash. "
                 : "."}
             {facts.awaited && <a href="#limits">What if none comes?</a>}
           </p>
@@ -149,6 +166,9 @@ export function VersionCard({
               <Hash value={record.propose_tx} chars={8} />
             </Ext>
           )}
+        </Fact>
+        <Fact name="Test market">
+          {market && <Ext href={market.href}>settled {market.outcome}</Ext>}
         </Fact>
         {otherAnchor && (
           <Fact name="Anchor" bad>

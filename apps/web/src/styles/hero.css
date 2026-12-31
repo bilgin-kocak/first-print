@@ -20,20 +20,10 @@ h1 {
   letter-spacing: -0.038em;
 }
 
-.hero-say,
 .fork {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--right);
   column-gap: var(--gap);
-}
-
-.hero-say {
-  align-items: center;
-  margin-top: clamp(18px, 2.8vh, 30px);
-}
-
-.hero-say p {
-  text-wrap: balance;
 }
 
 .actions {

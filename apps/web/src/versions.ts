@@ -201,6 +201,17 @@ export function versionFacts(
   const read = at.chain === undefined || at.chain.state === "ok";
   return {
     status,
+    /**
+     * The value for a contract that names this estimate, once it is final. Until the oracle has
+     * been read, it is the one that this build has a record of.
+     */
+    answer: live
+      ? live.status.tag === "Final"
+        ? live.input.value
+        : undefined
+      : record && at.chain?.state !== "ok"
+        ? BigInt(record.value)
+        : undefined,
     record,
     out,
     early,

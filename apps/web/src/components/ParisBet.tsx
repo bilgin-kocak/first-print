@@ -2,7 +2,7 @@
  * What the page opens with: one question about one day, the two official numbers that answer it
  * differently, and a contract that pays on both.
  */
-import { useRef, useState, type ReactNode, type Ref } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { aidChain, type AidChain } from "../aid-chain";
 import { STAKE, newBetRun, runBothWays, type BetRun, type BetStep } from "../both-ways";
 import { explorer } from "../config";
@@ -81,14 +81,11 @@ function Side({ label, run }: { label: ParisLabel; run?: BetRun }) {
 export function ParisBet({
   deployment,
   chainFor = aidChain,
-  start,
   children,
 }: {
   deployment?: Deployment;
   /** Tests pass a contract in memory. */
   chainFor?: (d: Deployment) => AidChain;
-  /** Its button, for the one in the header. */
-  start?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }) {
   const [run, setRun] = useState<BetRun>();
@@ -111,7 +108,7 @@ export function ParisBet({
         {children}
         <p className="actions" ref={actions}>
           {source && (
-            <Button off={busy} onClick={settle} ref={start}>
+            <Button off={busy} onClick={settle}>
               {busy ? "Settling…" : run ? "Settle it again" : "Settle this bet both ways"}
             </Button>
           )}
@@ -128,7 +125,11 @@ export function ParisBet({
             )
           }
         >
-          <p>Runs on Stellar testnet with test money. You don’t need a wallet.</p>
+          <p>
+            Our own test bet: a house puts {money} on each number, and the bettor wins at{" "}
+            {celsius(LINE)} or more. All of First Print is on Stellar testnet, with test money and
+            without a wallet.
+          </p>
         </RunStatus>
       </div>
 

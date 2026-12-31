@@ -89,7 +89,7 @@ export function Button({
   onClick,
   className = "button",
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean; ref?: Ref<HTMLButtonElement> }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean }) {
   return (
     <button
       {...rest}

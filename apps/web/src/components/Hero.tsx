@@ -1,26 +1,20 @@
-import type { Ref } from "react";
 import { postings } from "../../../../fixtures/commerce/postings.json";
 import weather from "../../../../fixtures/markets/weather.json";
 import { REPO_URL } from "../config";
 import type { Deployment } from "../data";
 import { onMore } from "../links";
 import { COMPLAINT, PAID_URL, RECORDED, REPORTED, TRADER, celsius } from "../paris";
-import { jobs } from "../revised-answers";
+import { growth, jobs } from "../revised-answers";
 import { ParisBet } from "./ParisBet";
 import { Ext } from "./ui";
 
 const { polymarket } = weather;
-const { changed, followed } = jobs;
+/** The answers on US jobs and growth that a later estimate followed, and those that it changed. */
+const FOLLOWED = jobs.followed.questions + growth.followed.questions;
+const CHANGED = jobs.changed.questions + growth.changed.questions;
 
 /** The opening: one evening with two official numbers, what the project does, and three facts. */
-export function Hero({
-  deployment,
-  start,
-}: {
-  deployment?: Deployment;
-  /** The demo's button, for the one in the header. */
-  start?: Ref<HTMLButtonElement>;
-}) {
+export function Hero({ deployment }: { deployment?: Deployment }) {
   return (
     <section className="hero wrap" aria-labelledby="hero-h">
       <h1 id="hero-h">
@@ -31,7 +25,7 @@ export function Hero({
           The official record says <b className="is-later">{celsius(RECORDED.value)}</b>.
         </span>
       </h1>
-      <ParisBet deployment={deployment} start={start}>
+      <ParisBet deployment={deployment}>
         <p>
           On the evening of April 15, 2026, one report from a Paris airport jumped to 22 °C. Half an
           hour later it was back at 16. <Ext href={PAID_URL}>Polymarket paid on the jump</Ext>, as
@@ -42,8 +36,10 @@ export function Hero({
           . <Ext href={COMPLAINT.url}>A complaint about possible tampering</Ext> went to the police.
         </p>
         <p>
-          First Print is an oracle on Stellar that keeps both numbers. A bet or an insurance
-          contract names the one it pays on before any money moves.
+          First Print is an oracle that keeps the first number, the “first print”, and later ones
+          side by side. A bet, an insurance or an aid contract names the one it pays on before any
+          money moves. It runs on Stellar, because the US government already posts hashes of its
+          growth reports there.
         </p>
       </ParisBet>
       <ul className="stakes">
@@ -54,10 +50,10 @@ export function Hero({
         </li>
         <li>
           <strong>
-            {changed.reports} of {followed.reports}
+            {CHANGED} of {FOLLOWED}
           </strong>{" "}
-          US jobs reports were followed by an estimate that gives another answer than the one Kalshi
-          had paid by its rules. <a href={onMore("#often")}>See when</a>
+          times, a later estimate of US jobs or growth gave another answer than the one Kalshi had
+          paid by its rules. <a href={onMore("#often")}>See when</a>
         </li>
         <li>
           <strong>{postings.length} hashes</strong> of GDP reports are on Stellar mainnet, posted by

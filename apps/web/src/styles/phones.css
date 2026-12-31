@@ -35,13 +35,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hero-say,
   .fork {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 18px;
   }
 
-  .fork-why,
   .watch-time {
     display: none;
   }

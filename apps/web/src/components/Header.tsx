@@ -1,20 +1,8 @@
-import type { RefObject } from "react";
 import { REPO_URL } from "../config";
 import { onMain, onMore, type Page } from "../links";
 
-/**
- * `betting` says whether the second page has markets, and whether any of them still takes bets.
- * `demo` is the button of the demo that the page opens with, which the one here presses.
- */
-export function Header({
-  page = "main",
-  betting,
-  demo,
-}: {
-  page?: Page;
-  betting?: "open" | "closed";
-  demo?: RefObject<HTMLButtonElement | null>;
-}) {
+/** `betting` says whether the second page has markets, and whether any of them still takes bets. */
+export function Header({ page = "main", betting }: { page?: Page; betting?: "open" | "closed" }) {
   const main = page === "main";
   const parts: ReadonlyArray<[name: string, href: string]> = main
     ? [
@@ -50,16 +38,7 @@ export function Header({
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             GitHub
           </a>
-          <a
-            className="button button-small"
-            href={main ? "#bet" : onMain()}
-            onClick={(e) => {
-              const button = demo?.current;
-              if (!button || button.getAttribute("aria-disabled")) return;
-              e.preventDefault();
-              button.click();
-            }}
-          >
+          <a className="button button-small" href={main ? "#bet" : onMain()}>
             {main ? "Try it live" : "Main page"}
           </a>
         </nav>

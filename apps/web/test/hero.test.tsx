@@ -1,4 +1,5 @@
 /** How both pages open, the days that were corrected after they had been paid, and US growth. */
+import type { PeriodState, Vintage } from "@first-print/bindings/oracle";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import aid from "../../../fixtures/cases/aid-on-stellar.json";
@@ -13,9 +14,9 @@ import { Storms } from "../src/components/Storms";
 import { Tests } from "../src/components/Tests";
 import { DEPLOYMENTS } from "../src/data";
 import { PAID_ANOTHER, US_HIGHS } from "../src/heat";
-import { headline } from "../src/question";
-import { jobs } from "../src/revised-answers";
-import { deploymentOf } from "./builders";
+import type { Reading } from "../src/readings";
+import { growth, jobs } from "../src/revised-answers";
+import { deploymentOf, vintage } from "./builders";
 import { openFold } from "./helpers";
 
 const aided = deploymentOf({
@@ -66,21 +67,22 @@ describe("Hero", () => {
   it("still says what the page is for when the build has no deployment", () => {
     render(<Hero />);
     expect(screen.queryByRole("button", { name: /Settle/ })).toBeNull();
-    expect(screen.getByText(/First Print is an oracle on Stellar/)).toBeTruthy();
+    expect(screen.getByText(/First Print is an oracle that keeps the first number/)).toBeTruthy();
   });
 
   it("says how much is bet, how often a number changes and what the government posts, as the sources have it", () => {
     const { container } = render(<Hero />);
-    const [bet, reports, hashes] = texts(container, ".stakes li");
+    const [bet, changed, hashes] = texts(container, ".stakes li");
     expect(weather.polymarket.volume_usd).toBeGreaterThan(34_650_000);
     expect(weather.polymarket.volume_usd).toBeLessThan(34_750_000);
     expect(bet).toContain(
       "$34.7 million is the volume that Polymarket shows on cities’ daily highs and lows, December 1 to 25, 2026.",
     );
-    expect(reports).toBe(
-      "30 of 44 US jobs reports were followed by an estimate that gives another answer than the one Kalshi had paid by its rules. See when",
+    expect(changed).toBe(
+      "74 of 601 times, a later estimate of US jobs or growth gave another answer than the one Kalshi had paid by its rules. See when",
     );
-    expect([jobs.changed.reports, jobs.followed.reports]).toEqual([30, 44]);
+    expect(jobs.changed.questions + growth.changed.questions).toBe(74);
+    expect(jobs.followed.questions + growth.followed.questions).toBe(601);
     expect(screen.getByRole("link", { name: "See when" }).getAttribute("href")).toBe(
       "more.html#often",
     );
@@ -160,25 +162,73 @@ describe("the days that were corrected after they had been paid", () => {
 });
 
 describe("Growth", () => {
-  it("shows the two official answers and the transactions behind them", () => {
-    const { container } = render(<Growth deployments={DEPLOYMENTS} />);
-    expect(container.querySelector(".fork-question")!.textContent).toBe(
-      "Was Q3 2026 real GDP growth above 4.0%?",
+  /** The heading, and the answer on each card. */
+  function show(period: number, deployments = DEPLOYMENTS, read?: Reading<PeriodState>) {
+    const { container } = render(
+      <Growth
+        period={period}
+        deployments={deployments}
+        read={read ?? { state: "loading" }}
+        now={0n}
+      />,
     );
-    expect(container.querySelector(".prints-line")!.textContent).toBe("4.0%");
-    expect(texts(container, ".print-value")).toEqual(["3.4%", "4.3%"]);
-    expect(texts(container, ".print .stamp")).toEqual(["NO", "YES"]);
-    const demo = DEPLOYMENTS.find((d) => d.kind === "demo")!;
-    for (const side of headline())
-      expect(demo.markets.map((m) => m.settle?.tx)).toContain(side.settleTx);
-    expect(
-      screen.getAllByRole("link", { name: /market settled/i }).map((a) => a.textContent),
-    ).toEqual(["Test market settled NO", "Test market settled YES"]);
+    const answers = [...container.querySelectorAll(".version")].map(
+      (card) => card.querySelector(".stamp")?.textContent,
+    );
+    return [container.querySelector("h3")!.textContent.replaceAll("\u00a0", " "), answers] as const;
+  }
+
+  it("asks a question, and gives the answer of every official estimate", () => {
+    const [question, answers] = show(20263);
+    expect(question).toBe("Was Q3 2026 real GDP growth above 4.0%?");
+    expect(answers.slice(0, 2)).toEqual(["NO", "YES"]);
+    expect(screen.getByText(/^The first print, Oct\s29,\s2026$/)).toBeTruthy();
+    cleanup();
+    expect(show(20261)).toEqual([
+      "Was Q1 2026 real GDP growth at least 2.0%?",
+      ["YES", "NO", "YES"],
+    ]);
   });
 
-  it("claims no settlement when the build has no demo run", () => {
-    render(<Growth deployments={[]} />);
-    expect(screen.queryByText(/settled/)).toBeNull();
+  it("links the test markets that settled on these answers", () => {
+    show(20263);
+    const { markets } = DEPLOYMENTS.find((d) => d.kind === "demo")!;
+    const links = screen.getAllByRole("link", { name: /^settled/ });
+    expect(links.map((a) => a.textContent)).toEqual(["settled NO", "settled YES"]);
+    const settled = markets.map((m) => m.settle?.tx);
+    for (const a of links) expect(settled).toContain(a.getAttribute("href")!.split("/").pop());
+    cleanup();
+    show(20263, [DEPLOYMENTS[0]!]);
+    expect(screen.queryByText(/^settled/)).toBeNull();
+  });
+
+  it("answers only by what is final on the oracle", () => {
+    const tx = "ab".repeat(32);
+    const at = (label: string, value: bigint, tag: Vintage["status"]["tag"]) =>
+      vintage(label, value, tx, { tag, values: undefined });
+    const read = (...vintages: Vintage[]): Reading<PeriodState> => ({
+      state: "ok",
+      value: { skipped: [], vintages },
+    });
+    const answers = (r: Reading<PeriodState>) => show(20263, DEPLOYMENTS, r)[1];
+    expect(answers(read(at("ADV", 34n, "Final"), at("SECOND", 43n, "Proposed")))).toEqual([
+      "NO",
+      undefined,
+      undefined,
+    ]);
+    cleanup();
+    expect(answers(read(at("ADV", 34n, "Voided"), at("SECOND", 43n, "Disputed")))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("asks nothing about a quarter that isn't on the oracle", () => {
+    expect(show(20252)).toEqual(["BEA’s estimates for Q2 2025", [undefined, undefined, undefined]]);
+    expect(screen.queryByText(/decides who gets paid/)).toBeNull();
+    cleanup();
+    expect(show(20263, [])[0]).toBe("BEA’s estimates for Q3 2026");
     expect(screen.getByText("4.3%")).toBeTruthy();
   });
 });
