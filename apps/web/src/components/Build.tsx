@@ -1,9 +1,9 @@
 import { EXPLORER } from "@first-print/core";
-import { FERMATA, REPO_URL } from "../config";
-import type { Deployment } from "../data";
+import { FERMATA, REPO_URL, explorer } from "../config";
+import { GDP, HOUSTON, NEW_YORK, PARIS, PAYEMS, PRICES, STORMS, type Deployment } from "../data";
 import { onMore } from "../links";
 import { AID_RULE, askCommand, feedCommand } from "../snippets";
-import { Ext, Fold, Terminal } from "./ui";
+import { Copy, Ext, Fold, Terminal } from "./ui";
 
 /**
  * Marks the oracle call, which is the only line a contract needs from First Print, and quiets the
@@ -33,25 +33,44 @@ function Rust({ code }: { code: string }) {
   );
 }
 
-const ANSWERS = [
+/** The three ways to say which number counts. */
+const VERSIONS = [
+  { name: "FirstPrint", text: "The first number that was published." },
   {
-    name: "Ready",
-    text: "The version your rule names is final. You get its value, its label and its release time.",
+    name: "Label(SECOND)",
+    text: "The one with this name, such as the second estimate or the final report.",
   },
-  {
-    name: "Pending",
-    text: "It isn’t out yet, or it is still open to challenge. Wait, and refund after your own deadline.",
-  },
-  {
-    name: "Unavailable",
-    text: "The release was cancelled, so this rule can never have an answer.",
-  },
+  { name: "AsOf(time)", text: "The latest one that was out by then." },
 ];
+
+const list = new Intl.ListFormat("en-US");
+
+/** What the oracle has numbers of: "US growth, US jobs, and the daily high in New York". */
+function numbersOf({ vintages }: Deployment): string {
+  const has = (series: { id: string }) => vintages.some((v) => v.series === series.id);
+  const named = (names: ReadonlyArray<[{ id: string }, string]>) =>
+    names.flatMap(([series, name]) => (has(series) ? [name] : []));
+  const cities = named([
+    [NEW_YORK, "New York"],
+    [PARIS, "Paris"],
+    [HOUSTON, "Houston"],
+  ]);
+  return list.format([
+    ...named([
+      [GDP, "US growth"],
+      [PRICES, "US inflation"],
+      [PAYEMS, "US jobs"],
+      [STORMS, "hurricanes at landfall"],
+    ]),
+    ...(cities.length > 0 ? [`the daily high in ${list.format(cities)}`] : []),
+  ]);
+}
 
 export function Build({ deployment }: { deployment?: Deployment }) {
   const command = askCommand(deployment);
   const price = feedCommand(deployment);
   const live = deployment?.kind === "live" ? "live " : "";
+  const witness = deployment?.contracts.witness?.id;
   return (
     <section id="build" className="band ink" aria-labelledby="build-h">
       <div className="wrap build">
@@ -59,13 +78,57 @@ export function Build({ deployment }: { deployment?: Deployment }) {
           <h2 id="build-h">Settle your own contract with one call</h2>
           <p>
             Copy <Ext href={`${REPO_URL}/blob/main/examples/first_print.rs`}>one file</Ext> into
-            your Soroban contract and make the highlighted call. The code here is from the contract
-            that settled the bet above.
+            your Soroban contract and make one call: <code>resolve(series, period, version)</code>.
+            The version says which number counts for you.
           </p>
+          <dl>
+            {VERSIONS.map((v) => (
+              <div key={v.name}>
+                <dt>
+                  <code>{v.name}</code>
+                </dt>
+                <dd>{v.text}</dd>
+              </div>
+            ))}
+          </dl>
           <p>
-            Give it <a href="#keys">the witness</a>’s address instead of the oracle’s, and the same
-            call takes only numbers that GitHub has signed for.
+            The answer is <code>Ready</code> with the number, <code>Pending</code> while that
+            version isn’t out or can still be challenged, or <code>Unavailable</code> if it was
+            cancelled.
           </p>
+          {deployment && (
+            <p>
+              The {live}oracle has {numbersOf(deployment)}.{" "}
+              <Ext
+                href={`${REPO_URL}/blob/main/docs/DEPLOYMENTS.md#what-the-live-oracle-can-be-asked`}
+              >
+                Every period and version
+              </Ext>
+            </p>
+          )}
+          {witness && (
+            <p>
+              Give the call{" "}
+              <Ext href={explorer(deployment).contract(witness)}>the {live}witness’s address</Ext>{" "}
+              instead of the oracle’s, and it takes only numbers that GitHub has signed for.{" "}
+              <Copy text={witness} label="Copy the address" of={`The ${live}witness`} />
+            </p>
+          )}
+          <p className="links">
+            <Ext href={`${REPO_URL}#use-it-in-your-contract`}>Add it to your contract</Ext>
+            <Ext href={`${REPO_URL}/blob/main/examples/ask.mjs`}>Ask from JavaScript</Ext>
+          </p>
+        </div>
+        <div className="build-code">
+          <Rust code={AID_RULE} />
+          <p>
+            This is from{" "}
+            <Ext href={`${REPO_URL}/blob/main/examples/aid/src/lib.rs`}>the contract</Ext> that
+            settled the bet at the top of the page.
+          </p>
+          {command && (
+            <Terminal title={`Ask the ${live}oracle from a terminal`} command={command} />
+          )}
           <p>
             <Ext href={FERMATA.url}>Fermata</Ext>, another project by the same author, uses it:{" "}
             <Ext href={`${FERMATA.url}/tree/main/contracts/figure`}>its contract</Ext> pays for a
@@ -73,28 +136,10 @@ export function Build({ deployment }: { deployment?: Deployment }) {
             testnet, 4.3% <Ext href={EXPLORER.testnetTx(FERMATA.paid)}>was paid</Ext> and the
             outdated 3.4% <Ext href={EXPLORER.testnetTx(FERMATA.refunded)}>was refunded</Ext>.
           </p>
-          <dl>
-            {ANSWERS.map((a) => (
-              <div key={a.name}>
-                <dt>
-                  <code>{a.name}</code>
-                </dt>
-                <dd>{a.text}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="links">
-            <Ext href={`${REPO_URL}#use-it-in-your-contract`}>Add it to your contract</Ext>
-            <Ext href={`${REPO_URL}/blob/main/examples/aid/src/lib.rs`}>Full example</Ext>
-            <Ext href={`${REPO_URL}/blob/main/examples/ask.mjs`}>Ask from JavaScript</Ext>
-            <a href="#limits">Before you rely on it</a>
+          <p>
+            It isn’t ready for real money: it runs on testnet, had no outside audit, and no outside
+            project uses it yet. <a href="#limits">Before you rely on it</a>
           </p>
-        </div>
-        <div className="build-code">
-          <Rust code={AID_RULE} />
-          {command && (
-            <Terminal title={`Ask the ${live}oracle from a terminal`} command={command} />
-          )}
           {price && (
             <div className="folds">
               <Fold

@@ -39,6 +39,41 @@ describe("Build", () => {
     expect(writeText).toHaveBeenCalledWith(command);
   });
 
+  it("says what the oracle has, and gives the address that wants GitHub's signature as well", async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const today = DEPLOYMENTS.find((d) => d.kind === "live")!;
+    const { container, rerender } = render(<Build deployment={today} />);
+    expect(container.textContent).toContain(
+      "The live oracle has US growth, US inflation, US jobs, hurricanes at landfall, and the daily high in New York, Paris, and Houston.",
+    );
+    const witness = today.contracts.witness!.id;
+    expect(
+      screen.getByRole("link", { name: "the live witness’s address" }).getAttribute("href"),
+    ).toContain(witness);
+    fireEvent.click(screen.getByRole("button", { name: "Copy the address: The live witness" }));
+    await screen.findByRole("button", { name: "Copied: The live witness" });
+    expect(writeText).toHaveBeenCalledWith(witness);
+
+    const { witness: _, ...contracts } = today.contracts;
+    const vintages = today.vintages.filter((v) => /GDP|NYC/.test(v.series));
+    rerender(<Build deployment={{ ...today, contracts, vintages }} />);
+    expect(container.textContent).toContain(
+      "The live oracle has US growth and the daily high in New York.",
+    );
+    expect(screen.queryByText(/instead of the oracle’s/)).toBeNull();
+  });
+
+  it("says what is missing before anybody can rely on it", () => {
+    render(<Build deployment={live} />);
+    expect(
+      screen.getByText(/it runs on testnet, had no outside audit, and no outside project uses it/),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Before you rely on it" }).getAttribute("href")).toBe(
+      "#limits",
+    );
+  });
+
   it("links the other project that asks the oracle, and says whose it is", () => {
     render(<Build deployment={live} />);
     const said = screen.getByText(/another project by the same author/);
