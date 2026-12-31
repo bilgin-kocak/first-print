@@ -5,7 +5,7 @@ import type { Outcome, Terms } from "@first-print/bindings/aid";
 import { ContractCallError, FriendbotError } from "@first-print/chain/tx";
 import { Keys } from "../src/components/Keys";
 import type { OpenOracle } from "../src/data";
-import { HOTTEST, LOOT, TRIGGER, newHeist, rob, someDay } from "../src/heist";
+import { HOTTEST, LOOT, TRIGGER, newHeist, rob, someDay, type HeistRun } from "../src/heist";
 import type { HeistChain, Vault } from "../src/heist-chain";
 import { LOST_TRIES } from "../src/run";
 import { deploymentOf } from "./builders";
@@ -206,6 +206,42 @@ describe("rob", () => {
     expect(stopped.error).toBe("the network gave no clear answer");
     expect(never).toHaveBeenCalledTimes(LOST_TRIES);
   });
+
+  it.each<[string, (c: HeistChain, wait: Promise<void>) => Partial<HeistChain>]>([
+    [
+      "the money",
+      (c, wait) => ({
+        trusting: {
+          ...c.trusting,
+          open: async () => Promise.reject(new ContractCallError("open", "Bad")),
+        },
+        careful: { ...c.careful, open: (kp, terms) => wait.then(() => c.careful.open(kp, terms)) },
+      }),
+    ],
+    [
+      "the robbery",
+      (c, wait) => ({
+        trusting: { ...c.trusting, pay: (kp, id) => wait.then(() => c.trusting.pay(kp, id)) },
+        refused: async () => Promise.reject(new ContractCallError("pay", "Bad")),
+      }),
+    ],
+  ])(
+    "doesn't end while one half of %s is on its way, or that would show in the next run",
+    async (_, over) => {
+      const soon = () => new Promise((done) => setTimeout(done, 20));
+      let arrive = () => {};
+      const wait = new Promise<void>((done) => (arrive = done));
+      const reports: HeistRun[] = [];
+      const run = rob(fakeChain((c) => over(c, wait)).chain, 600n, (r) => reports.push(r));
+      await soon();
+      expect(reports.at(-1)!.error).toBeUndefined();
+      arrive();
+      const ended = await run;
+      expect(ended.error).toBe("the contract answered Bad");
+      await soon();
+      expect(reports.at(-1)).toBe(ended);
+    },
+  );
 
   it("says what stopped it, and claims nothing that didn't happen", async () => {
     const { run } = await play(() => ({

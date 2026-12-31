@@ -7,7 +7,16 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { PARIS } from "./data";
 import { LABEL, type HeistChain, type Vault } from "./heist-chain";
-import { after, newSteps, numbered, track, unlessDone, untilClear, type Steps } from "./run";
+import {
+  after,
+  bothOf,
+  newSteps,
+  numbered,
+  track,
+  unlessDone,
+  untilClear,
+  type Steps,
+} from "./run";
 
 /** What lies in each contract, in stroops. */
 export const LOOT = 100n * 10_000_000n;
@@ -124,10 +133,10 @@ export async function rob(
 
     // Each owner has an account of their own, so neither waits for the other's transaction.
     const [money, kept] = await t.step("open", () =>
-      Promise.all([
+      bothOf(
         fill(chain.trusting, first, "the first contract", day),
         fill(chain.careful, second, "the second", day),
-      ]),
+      ),
     );
     // Only now: a contract takes more work to open once there is a number for its day. An owner's
     // transaction that was worked out before that would run out of its budget and fail.
@@ -141,7 +150,7 @@ export async function rob(
     });
 
     await t.step("rob", async () => {
-      await Promise.all([empty(chain.trusting, money), ask(kept, day)]);
+      await bothOf(empty(chain.trusting, money), ask(kept, day));
       t.set({ seconds: Math.round((Date.now() - began) / 1000) });
     });
   } catch (e) {

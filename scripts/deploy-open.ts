@@ -51,9 +51,20 @@ const file =
         key_source: keys.source,
         accounts,
       });
+const { contracts, series } = file.data;
+/** The admin's key is another one in every run, and only the first can register a series. */
+const orphan = contracts?.oracle !== undefined && !series?.length;
 const ctx = { net, keys, file, log };
 await deployOracle({ ...ctx, wasm: wasm.oracle, params: OPEN_PARAMS });
-await registerSeries({ ...ctx, admin: keys.keypair("admin"), series: [SERIES.PAR_HIGH_TEMP_C] });
+await registerSeries({
+  ...ctx,
+  admin: keys.keypair("admin"),
+  series: [SERIES.PAR_HIGH_TEMP_C],
+}).catch((e: unknown) => {
+  if (!orphan) throw e;
+  const why = "the run that deployed this oracle stopped before it registered the series";
+  throw new Error(`${why}, and its admin's key is gone. Start over with --new.`, { cause: e });
+});
 for (const { file: name, url, ...which } of loadParisIndex(root).entries)
   await proposeParisHigh(
     { ...ctx, horizon: DEFAULT_HORIZON.pubnet, root },

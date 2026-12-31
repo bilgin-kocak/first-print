@@ -22,7 +22,8 @@ export function Join({
   const [text, setText] = useState("");
   /** What GitHub said about a repository, or that it didn't say anything. */
   const [asked, setAsked] = useState<{ repository: string; branch?: string }>();
-  const [sent, setSent] = useState<"open" | "unnamed">();
+  /** The branch that GitHub was opened on, or that there was no repository to open. */
+  const [sent, setSent] = useState<{ branch: string } | "unnamed">();
   const [copied, setCopied] = useState(false);
   const [all, setAll] = useState(deployment.confirmations ?? []);
   const [looked, setLooked] = useState(false);
@@ -53,24 +54,28 @@ export function Join({
 
   function open(e: FormEvent) {
     e.preventDefault();
-    setSent(repository ? "open" : "unnamed");
+    const branch = about?.branch ?? "main";
+    setSent(repository ? { branch } : "unnamed");
     if (!repository) return input.current?.focus();
     // A page can only write to the clipboard while it is in front.
     navigator.clipboard?.writeText(confirmFile(witness!)).then(
       () => setCopied(true),
       () => {},
     );
-    const url = newFileUrl(repository, about?.branch ?? "main", witness!);
-    window.open(url, "_blank", "noopener,noreferrer");
+    window.open(newFileUrl(repository, branch, witness!), "_blank", "noopener,noreferrer");
   }
-  const note = !repository
-    ? sent === "unnamed" && "Write it as account/repository."
-    : about && !about.branch
-      ? "GitHub shows no public repository of that name."
-      : repository.split("/")[0]!.toLowerCase() === ours!.toLowerCase()
-        ? "That is our own account. The witness has seen its runs already."
-        : sent === "open" &&
-          `Commit the file there. The run takes about two minutes, and then you find your account in the list.${copied ? " If GitHub opens it empty, paste: the file is on your clipboard." : ""}`;
+
+  function note(): string | undefined {
+    if (!repository) return sent === "unnamed" ? "Write it as account/repository." : undefined;
+    if (about && !about.branch) return "GitHub shows no public repository of that name.";
+    if (repository.split("/")[0]!.toLowerCase() === ours!.toLowerCase())
+      return "That is our own account. The witness has seen its runs already.";
+    if (typeof sent !== "object") return undefined;
+    // Somebody who presses at once gets there before GitHub's answer.
+    if (about && about.branch !== sent.branch)
+      return `Its default branch is ${about.branch}, not ${sent.branch}. Press the button once more.`;
+    return `Commit the file there. The run takes about two minutes, and then you find your account in the list.${copied ? " If GitHub opens it empty, paste: the file is on your clipboard." : ""}`;
+  }
 
   return (
     <div className="join" id="your-account">
@@ -104,7 +109,7 @@ export function Join({
           </div>
         </form>
         <p className="join-note" role="status">
-          {note}
+          {note()}
         </p>
         <details>
           <summary>See the file</summary>

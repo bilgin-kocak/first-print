@@ -69,6 +69,15 @@ export function track<Id extends string, R extends Steps<Id>>(first: R, report: 
 }
 
 /**
+ * Waits for two halves that go on at the same time, also when one of them fails. What the other one
+ * still reported after the end would show up in the next run.
+ */
+export async function bothOf<A, B>(a: Promise<A>, b: Promise<B>): Promise<[A, B]> {
+  await Promise.allSettled([a, b]);
+  return Promise.all([a, b]);
+}
+
+/**
  * Makes a call that needs what our last transaction changed. A node that is behind still refuses it
  * with `early`, before anything is sent.
  */

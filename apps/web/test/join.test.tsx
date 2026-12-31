@@ -148,6 +148,25 @@ describe("Join", () => {
     );
   });
 
+  it("asks for another press if the branch turns out to be another than the one opened", async () => {
+    show({ branch: async () => "trunk" });
+    type("somebody/repo");
+    press();
+    expect(opened).toHaveBeenLastCalledWith(
+      newFileUrl("somebody/repo", "main", WITNESS),
+      "_blank",
+      "noopener,noreferrer",
+    );
+    await screen.findByText("Its default branch is trunk, not main. Press the button once more.");
+    press();
+    expect(opened).toHaveBeenLastCalledWith(
+      newFileUrl("somebody/repo", "trunk", WITNESS),
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(await screen.findByText(/^Commit the file there\./)).toBeTruthy();
+  });
+
   it("asks once for what is typed in one go", async () => {
     const branch = vi.fn(async () => "main");
     show({ branch });
