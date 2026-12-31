@@ -8,7 +8,6 @@ import {
   type Ref,
 } from "react";
 import type { Verdict } from "../question";
-import type { Check } from "../verify";
 
 /** A part of the page: its heading, a paragraph beside it and what follows. */
 export function Section({
@@ -90,7 +89,7 @@ export function Button({
   onClick,
   className = "button",
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { off?: boolean; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       {...rest}
@@ -249,18 +248,31 @@ export function Icon({ mark }: { mark: Mark }) {
   );
 }
 
-export function Checks({ checks }: { checks: readonly Check[] }) {
+/** Hashes in a sentence, set as code. */
+const withHashes = (text: string) =>
+  text.split(/\b([0-9a-f]{64})\b/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
+
+/** One line of a check. `ok` is null where it couldn't be made, and missing until somebody asks. */
+interface CheckLine {
+  ok?: boolean | null;
+  check: string;
+  detail?: ReactNode;
+}
+
+const markOf = ({ ok }: CheckLine): Mark =>
+  ok === undefined ? "waiting" : ok === null ? "skipped" : ok ? "passed" : "failed";
+
+/** What was checked, line by line. */
+export function Checks({ checks }: { checks: readonly CheckLine[] }) {
   return (
     <ul className="checks">
       {checks.map((c, i) => (
         <li key={i}>
-          <Icon mark={c.ok === false ? "failed" : c.ok ? "passed" : "skipped"} />
+          <Icon mark={markOf(c)} />
           <span>
             <strong>{c.check}</strong>{" "}
             <span className="detail">
-              {c.detail
-                .split(/\b([0-9a-f]{64})\b/)
-                .map((part, j) => (j % 2 ? <code key={j}>{part}</code> : part))}
+              {typeof c.detail === "string" ? withHashes(c.detail) : c.detail}
             </span>
           </span>
         </li>

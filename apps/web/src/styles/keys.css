@@ -220,6 +220,35 @@
   font-size: 16px;
 }
 
+/* GitHub's signature over the two numbers, checked by the browser: Signed.tsx. */
+.signed {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 24px clamp(32px, 4.6vw, 72px);
+  margin-top: 36px;
+  padding: clamp(22px, 3vw, 44px);
+  border-radius: 14px;
+  background: #18283f;
+}
+
+.signed-ask,
+.signed-found {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.signed p,
+.signed .checks .detail {
+  color: var(--pale);
+}
+
+.signed .links,
+.signed .detail a,
+.signed strong {
+  color: #fff;
+}
+
 .proof-end {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -287,12 +316,14 @@
   color: #93a5c0;
 }
 
-.join .button {
+.join .button,
+.signed .button {
   background: #fff;
   color: var(--ink);
 }
 
-.join .button:hover:not([aria-disabled="true"]) {
+.join .button:hover:not([aria-disabled="true"]),
+.signed .button:hover:not([aria-disabled="true"]) {
   background: #d6e0ee;
 }
 
@@ -330,6 +361,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .signed,
   .join {
     grid-template-columns: minmax(0, 1fr);
   }

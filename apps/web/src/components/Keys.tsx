@@ -12,6 +12,7 @@ import { celsius } from "../paris";
 import { finished } from "../run";
 import { Join } from "./Join";
 import { RunStatus, RunSteps, follow } from "./RunSteps";
+import { Signed } from "./Signed";
 import { Button, Ext, Section, Stamp } from "./ui";
 
 const money = `${xlm(LOOT)}\u00a0XLM`;
@@ -229,6 +230,7 @@ export function Keys({
           </li>
         ))}
       </ol>
+      <Signed key={degrees} deployment={deployment} lie={tenths} />
       <div className="proof-end">
         <p>
           <strong>Our keys can still hold a number back, or cancel it.</strong> A market then
