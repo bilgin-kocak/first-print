@@ -6,14 +6,21 @@
  * one everybody acts on. The "Tropical Cyclone Report" months later gives the one that stands once
  * all the data has been studied. Bonds and insurance that pay on storms name one of the two.
  *
- * Fail closed: the document's title gives the label, the figure has to be stated exactly once, and
- * in the report the text and the table have to agree. Anything else is refused, never repaired.
+ * A storm that comes ashore more than once counts where it was strongest, that is at the lowest
+ * pressure.
+ *
+ * Fail closed: the document's title gives the label, the bulletin has to state one figure, and in
+ * the report the text and the table have to agree. Anything else is refused, never repaired.
  */
 import { bulletinTime, only } from "./bulletin";
 import { MONTHS, utcDay } from "./calendar";
 import { stormPeriod } from "./periods";
 
-export const NHC_EXTRACTOR_ID = "nhc-landfall-pressure/1";
+/**
+ * Version 2 reads what version 1 did the same way, and also bulletins that aren't all in capitals
+ * and storms with several landfalls.
+ */
+export const NHC_EXTRACTOR_ID = "nhc-landfall-pressure/2";
 
 export type LandfallExtraction =
   | {
@@ -38,25 +45,28 @@ const UPDATE_PRESSURE = /^MINIMUM CENTRAL PRESSURE\.\.\.(\d{3,4}) MB\.\.\.\d{2}\
 
 const REPORT_TITLE = /^TROPICAL CYCLONE REPORT\nHURRICANE ([A-Z]+)\n\(([A-Z]{2}\d{6})\)$/gm;
 /** The mark of a footnote can stand right behind the year. */
-const REPORT_DATE = /^National Hurricane Center\n(\d{1,2}) ([A-Z][a-z]+) (\d{4})1?$/gm;
-const REPORT_SENTENCE = /\bminimum central pressure of (\d{3,4}) mb at landfall\b/gi;
+const REPORT_DATE = /^National Hurricane Center\n(\d{1,2}) ([A-Z][a-z]+) (\d{4})[1-9]?$/gm;
+/** "minimum central pressure of 932 mb at landfall", "897 mb minimum central pressure at landfall" */
+const REPORT_SENTENCE = /\b(\d{3,4}) mb (?:minimum central pressure )?at landfall\b/gi;
 /**
  * A row of the best track table: day / time, latitude, longitude, pressure, wind, and what
  * happened.
  */
-const REPORT_ROW = /\b\d{2} \/ \d{4} \d{1,2}\.\d \d{1,3}\.\d (\d{3,4}) \d{2,3} landfall\b/g;
+const REPORT_ROW = /\b\d{2} \/ \d{4} \d{1,2}\.\d \d{1,3}\.\d (\d{3,4}) \d{2,3} landfall\b/gi;
 
 const refuse = (reason: string): LandfallExtraction => ({ ok: false, reason });
 
 /** The bulletin's text file, as the center's archive serves it. */
-export function extractLandfallUpdate(text: string): LandfallExtraction {
+export function extractLandfallUpdate(printed: string): LandfallExtraction {
+  // Its titles were all in capitals until 2016.
+  const text = printed.toUpperCase();
   const title = only(text, UPDATE_TITLE);
   if (!title) return refuse("this isn't one Tropical Cyclone Update on a hurricane");
   const storm = only(text, UPDATE_STORM)?.[1];
   if (!storm) return refuse("the bulletin doesn't name one storm");
   const time = bulletinTime(text);
   if (!time.ok) return refuse(time.reason);
-  if (!/\bmade landfall\b/.test(text)) return refuse("the bulletin doesn't report a landfall");
+  if (!/\bMADE LANDFALL\b/.test(text)) return refuse("the bulletin doesn't report a landfall");
   const pressure = only(text, UPDATE_PRESSURE)?.[1];
   if (!pressure) return refuse("the bulletin doesn't give one central pressure");
   return {
@@ -90,11 +100,13 @@ export function extractLandfallReport(pages: readonly string[]): LandfallExtract
     );
   if (midnight === undefined) return refuse("the cover doesn't give one date");
   const flat = pages.join("\n").replace(/\s+/g, " ");
-  const said = only(flat, REPORT_SENTENCE)?.[1];
-  if (!said) return refuse("the text doesn't give one central pressure at landfall");
-  const row = only(flat, REPORT_ROW)?.[1];
-  if (!row) return refuse("the best track table doesn't have one landfall");
-  if (said !== row) return refuse(`the text says ${said} mb and the table ${row} mb`);
+  const said = new Set([...flat.matchAll(REPORT_SENTENCE)].map((m) => Number(m[1])));
+  if (said.size !== 1) return refuse("the text doesn't give one central pressure at landfall");
+  const [value] = [...said];
+  const rows = [...flat.matchAll(REPORT_ROW)].map((m) => Number(m[1]));
+  if (!rows.length) return refuse("the best track table doesn't have a landfall");
+  const lowest = Math.min(...rows);
+  if (value !== lowest) return refuse(`the text says ${value} mb and the table ${lowest} mb`);
   return {
     ok: true,
     extractor: NHC_EXTRACTOR_ID,
@@ -102,7 +114,7 @@ export function extractLandfallReport(pages: readonly string[]): LandfallExtract
     name: title[1]!,
     storm: title[2]!,
     period: stormPeriod(title[2]!),
-    value: BigInt(said),
+    value: BigInt(lowest),
     releasedAt: midnight / 1000 + 86_399,
   };
 }

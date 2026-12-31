@@ -1,7 +1,7 @@
 {
   "description": "US National Hurricane Center documents that give a hurricane's central pressure at landfall, byte for byte. Attested-only: the center posts no hash of them. The bulletin gives its own time. The report gives a date without an hour, so released_at is the end of that day, UTC.",
   "generated_by": "scripts/fetch-storms.ts",
-  "extractor": "nhc-landfall-pressure/1",
+  "extractor": "nhc-landfall-pressure/2",
   "entries": [
     {
       "file": "TCUEP5.201510232328.txt",
@@ -40,6 +40,44 @@
       "name": "PATRICIA",
       "value": "932",
       "released_at": "2016-02-04T23:59:59Z"
+    },
+    {
+      "file": "TCUAT3.202510281701.txt",
+      "url": "https://www.nhc.noaa.gov/archive/text/TCUAT3/2025/TCUAT3.202510281701.txt",
+      "retrieved_at": "2026-12-31T05:00:18Z",
+      "http": {
+        "status": 200,
+        "content_type": "text/plain; charset=UTF-8",
+        "last_modified": "Tue, 28 Oct 2025 17:01:36 GMT"
+      },
+      "size": 1590,
+      "sha256": "8c1f1c5c3939a16390e2de289c59b40eeab5c000297b4f7086f43dcedd018052",
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "label": "UPDATE",
+      "storm": "AL132025",
+      "name": "MELISSA",
+      "value": "892",
+      "released_at": "2025-10-28T17:00:00Z"
+    },
+    {
+      "file": "AL132025_Melissa.pdf",
+      "url": "https://www.nhc.noaa.gov/data/tcr/AL132025_Melissa.pdf",
+      "retrieved_at": "2026-12-31T05:00:18Z",
+      "http": {
+        "status": 200,
+        "content_type": "application/pdf",
+        "last_modified": "Tue, 19 May 2026 17:38:16 GMT"
+      },
+      "size": 16008076,
+      "sha256": "4712ebd68efa53f92ab7f85ea8dbce280f52e55b5bf4558021a0ac45c3dc8a99",
+      "series": "NHC_LANDFALL_MB",
+      "period": 2025113,
+      "label": "REPORT",
+      "storm": "AL132025",
+      "name": "MELISSA",
+      "value": "897",
+      "released_at": "2026-05-19T23:59:59Z"
     }
   ]
 }

@@ -5,7 +5,7 @@ import demand from "../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../fixtures/rules/us-tips.json";
 import { Cases } from "../src/components/Cases";
 import { REPO_URL } from "../src/config";
-import { DEPLOYMENTS, STORM_DOCS } from "../src/data";
+import { DEPLOYMENTS, PATRICIA, stormDoc } from "../src/data";
 
 afterEach(cleanup);
 
@@ -34,7 +34,8 @@ describe("Cases", () => {
   });
 
   it("pays the storm bond by its own limits", () => {
-    const [bulletin, report] = STORM_DOCS;
+    const bulletin = stormDoc(PATRICIA, "UPDATE");
+    const report = stormDoc(PATRICIA, "REPORT");
     expect(Number(bulletin!.value)).toBeLessThanOrEqual(bond.all_up_to_mb);
     expect(Number(report!.value)).toBeGreaterThan(bond.all_up_to_mb);
     expect(Number(report!.value)).toBeLessThanOrEqual(bond.half_up_to_mb);

@@ -7,7 +7,7 @@ import cancelled from "../../../../fixtures/markets/gdp-q3-2025.json";
 import stellarDemand from "../../../../fixtures/markets/stellar-demand.json";
 import tips from "../../../../fixtures/rules/us-tips.json";
 import { REPO_URL } from "../config";
-import { GDP, STORM_DOCS, release, type Deployment } from "../data";
+import { GDP, PATRICIA, release, stormDoc, type Deployment } from "../data";
 import { BONDS, KALSHI_CONTRACTS, STELLAR_DEBT } from "../demand";
 import { STORM } from "../figures";
 import { day, oneLine, scaled, xlm } from "../format";
@@ -48,10 +48,8 @@ function cases(deployments: readonly Deployment[]): Case[] {
   const first = release(20253, "INITIAL")!.extraction;
   const { growth, target_argentina, target_courts, payment } = court.figures;
   const notes = paidNotes(deployments.find((d) => d.kind === "demo")).map((n) => xlm(n.pay.amount));
-  const [bulletin, report] = STORM_DOCS as [
-    (typeof STORM_DOCS)[number],
-    (typeof STORM_DOCS)[number],
-  ];
+  const bulletin = stormDoc(PATRICIA, "UPDATE")!;
+  const report = stormDoc(PATRICIA, "REPORT")!;
   return [
     {
       who: "Prediction markets",

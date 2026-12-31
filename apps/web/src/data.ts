@@ -153,6 +153,13 @@ export function release(period: number, label: string): FixtureDoc | undefined {
   );
 }
 
+/** Hurricane Patricia, by its number in the series: the storm that Mexico's bond paid for. */
+export const PATRICIA = 2015220;
+
+/** The document for one version of one storm's figure. */
+export const stormDoc = (period: number, label: string) =>
+  STORM_DOCS.find((d) => d.period === period && d.label === label);
+
 /** The storm that a period of STORMS stands for: 2015220 → { name: "Patricia", year: 2015 }. */
 export function stormOf(period: number): { name: string; year: number } {
   const printed = STORM_DOCS.find((d) => d.period === period)?.name;

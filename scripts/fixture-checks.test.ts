@@ -183,7 +183,7 @@ describe("the attested-only documents", () => {
     const rows = [...checkLabor(root), ...(await checkStorms(root)), ...checkWeather(root)];
     expect(rows.map((r) => [r.value, r.finding, r.problems])).toEqual(
       [
-        ...["+147K", "+14K", "-13K", "-20K", "920 mb", "932 mb"],
+        ...["+147K", "+14K", "-13K", "-20K", "920 mb", "932 mb", "892 mb", "897 mb"],
         ...["98°F", "99°F", "95°F", "47°F", "47°F"],
       ].map((v) => [v, "verified: attested-only", []]),
     );

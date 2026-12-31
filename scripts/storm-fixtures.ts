@@ -26,6 +26,10 @@ export interface StormIndexFile {
   entries: StormIndexEntry[];
 }
 
+/** "PATRICIA" → "Hurricane Patricia". */
+export const stormName = ({ name }: { name: string }) =>
+  `Hurricane ${name[0]}${name.slice(1).toLowerCase()}`;
+
 export function loadStormIndex(root: string): StormIndexFile {
   return JSON.parse(
     readFileSync(join(root, "fixtures/storms/index.json"), "utf8"),

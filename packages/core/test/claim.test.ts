@@ -183,7 +183,7 @@ describe("claim encoding", () => {
       "bea-gdp-headline/1",
       "bea-pce-prices/1",
       "alfred-payems-change/1",
-      "nhc-landfall-pressure/1",
+      "nhc-landfall-pressure/2",
     ]);
   });
 

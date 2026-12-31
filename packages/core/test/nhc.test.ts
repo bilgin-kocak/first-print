@@ -5,8 +5,11 @@ import { extractLandfallReport, extractLandfallUpdate } from "../src";
 import { extractLandfall, pdfToPages } from "../src/extract";
 
 const dir = join(__dirname, "../../../fixtures/storms");
+const file = (name: string) => new Uint8Array(readFileSync(join(dir, name)));
 const bulletin = readFileSync(join(dir, "TCUEP5.201510232328.txt"), "utf8");
-const report = await pdfToPages(new Uint8Array(readFileSync(join(dir, "EP202015_Patricia.pdf"))));
+const report = await pdfToPages(file("EP202015_Patricia.pdf"));
+/** This one came ashore four times, and its bulletin isn't in capitals. */
+const melissa = await pdfToPages(file("AL132025_Melissa.pdf"));
 const at = (iso: string) => Date.parse(iso) / 1000;
 const storm = { ok: true, name: "PATRICIA", storm: "EP202015", period: 2015220 };
 
@@ -30,9 +33,24 @@ describe("a storm's two official pressures at landfall", () => {
   });
 
   it("tells the two files apart by their first bytes", async () => {
-    const file = (name: string) => new Uint8Array(readFileSync(join(dir, name)));
     expect(await extractLandfall(file("TCUEP5.201510232328.txt"))).toMatchObject({ value: 920n });
     expect(await extractLandfall(file("EP202015_Patricia.pdf"))).toMatchObject({ value: 932n });
+  });
+
+  it("takes the strongest of a storm's landfalls", async () => {
+    const storm = { ok: true, name: "MELISSA", storm: "AL132025", period: 2025113 };
+    expect(await extractLandfall(file("TCUAT3.202510281701.txt"))).toMatchObject({
+      ...storm,
+      label: "UPDATE",
+      value: 892n,
+      releasedAt: at("2025-10-28T17:00:00Z"),
+    });
+    expect(extractLandfallReport(melissa)).toMatchObject({
+      ...storm,
+      label: "REPORT",
+      value: 897n,
+      releasedAt: at("2026-05-19T23:59:59Z"),
+    });
   });
 });
 
@@ -123,12 +141,17 @@ describe("extractLandfallReport refuses", () => {
     [
       "no landfall in the table",
       edit("130 landfall near", "130 near"),
-      /table doesn't have one landfall/,
+      /table doesn't have a landfall/,
     ],
     [
       "a table that disagrees with the text",
       edit("19.4 105.0 932 130 landfall", "19.4 105.0 930 130 landfall"),
       /says 932 mb and the table 930 mb/,
+    ],
+    [
+      "a stronger landfall than the one in the text",
+      melissa.map((p) => p.replace("972 80 Landfall", "890 80 Landfall")),
+      /says 897 mb and the table 890 mb/,
     ],
   ])("%s", (_name, pages, reason) => {
     expect(extractLandfallReport(pages)).toEqual({

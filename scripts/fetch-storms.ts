@@ -1,7 +1,8 @@
 /**
- * Download the two documents in which the US National Hurricane Center gave Hurricane Patricia's
- * pressure at landfall, hash and extract them, and write fixtures/storms/index.json. Needs network
- * access. Documents already there are kept unless --refresh is given.
+ * Download the two documents in which the US National Hurricane Center gave a hurricane's pressure
+ * at landfall, for Patricia (Mexico, 2015) and Melissa (Jamaica, 2025), hash and extract them, and
+ * write fixtures/storms/index.json. Needs network access. Documents already there are kept unless
+ * --refresh is given.
  *
  *   pnpm fetch:storms [--refresh]
  */
@@ -23,6 +24,16 @@ const SOURCES = [
     url: "https://www.nhc.noaa.gov/data/tcr/EP202015_Patricia.pdf",
     label: "REPORT",
     expected: 932n,
+  },
+  {
+    url: "https://www.nhc.noaa.gov/archive/text/TCUAT3/2025/TCUAT3.202510281701.txt",
+    label: "UPDATE",
+    expected: 892n,
+  },
+  {
+    url: "https://www.nhc.noaa.gov/data/tcr/AL132025_Melissa.pdf",
+    label: "REPORT",
+    expected: 897n,
   },
 ];
 
