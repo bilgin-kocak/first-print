@@ -4,8 +4,8 @@
 # log and ops/live/last-run.json back to the branch.
 #
 # Actions: probe (records whether the secret is set and checks the network),
-# bootstrap (accounts, deploy, propose ADV and SECOND, open the THIRD market;
-# safe to rerun), feed (deploys the price feed on the live oracle once, and
+# bootstrap (accounts, deploy, propose the growth estimates in LIVE_PDFS, open
+# the THIRD market; safe to rerun), feed (deploys the price feed on the live oracle once, and
 # keeps it from being archived for four more months), cover (deploys the
 # revision cover contract, then sells and settles one offer), cover-next
 # (records November 2026's jobs figure and offers cover on its revisions),

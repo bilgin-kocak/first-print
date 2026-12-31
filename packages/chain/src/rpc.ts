@@ -143,7 +143,8 @@ export function rpcServer(net: Node, o: Patience = {}): rpc.Server {
 
 /**
  * Waits until a node has the ledger with this transaction, which somebody else sent for us. After
- * that, no answer from a node without it is believed.
+ * that, no answer from a node without it is believed. After ten tries it goes on without: the
+ * transaction went through, and a call that comes too early for its node fails and says so.
  */
 export async function landed(net: Node, hash: string, sleep: (ms: number) => Promise<void>) {
   const server = rpcServer(net, { sleep });

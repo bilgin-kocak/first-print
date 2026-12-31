@@ -9,7 +9,7 @@ How the live deployment on testnet is run, and the record of every run. GitHub A
 | `live/weather.json` | The first and the last day of the season with markets on New York's high |
 | `live/last-run.json` | The latest request with its outcome, its log and a link to the run |
 | `live/logs/` | What each run printed. [docs/LIVE_CAPTURE.md](../docs/LIVE_CAPTURE.md) is made from these. |
-| `live/captured/` | The documents that a run attested, as they were downloaded. It appears with the first of them. |
+| `live/captured/` | The documents that a run attested, as they were downloaded |
 
 [due.yml](../.github/workflows/due.yml) needs no request. It runs every hour in the week after each release in `fixtures/schedule/next.json`.
 
