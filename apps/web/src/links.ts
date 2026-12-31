@@ -42,8 +42,8 @@ const ON_MORE: ReadonlySet<string> = new Set([
   "pensions",
 ]);
 
-/** Parts that have moved, by the name that older links have for them. */
-const MOVED: Readonly<Record<string, string>> = {
+/** Other names of parts: what older links call them, or one day of the bets (`opensWith`). */
+export const MOVED: Readonly<Record<string, string>> = {
   weather: "bets",
   next: "bets",
   settled: "cover",

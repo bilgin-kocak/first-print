@@ -19,6 +19,7 @@ import {
 } from "../paris";
 import { finished } from "../run";
 import { Evening } from "./Evening";
+import { LiveBet } from "./LiveBet";
 import { RunStatus, RunSteps, follow } from "./RunSteps";
 import { Button, Ext, Stamp } from "./ui";
 import { Watch } from "./Watch";
@@ -157,12 +158,15 @@ export function ParisBet({
         />
       </div>
 
-      <p className="demo-trust">
-        This is a replay: both numbers went onto the oracle on {day(ON_ORACLE)}, and only our keys
-        vouch for them there (attested-only). So this contract also wants{" "}
-        <a href="#signed">GitHub’s signature</a> that our public code read them in the files.{" "}
-        <a href="#keys">Try to rob it</a>
-      </p>
+      <div className="demo-trust">
+        <p>
+          This is a replay: both numbers went onto the oracle on {day(ON_ORACLE)}, and only our keys
+          vouch for them there (attested-only). So this contract also wants{" "}
+          <a href="#signed">GitHub’s signature</a> that our public code read them in the files.{" "}
+          <a href="#keys">Try to rob it</a>
+        </p>
+        {deployment && <LiveBet deployment={deployment} />}
+      </div>
     </div>
   );
 }

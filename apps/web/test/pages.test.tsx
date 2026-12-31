@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import { More } from "../src/More";
 import { DEPLOYMENTS } from "../src/data";
-import { askedIn } from "../src/links";
+import { MOVED, askedIn } from "../src/links";
 import { mockFetch } from "./helpers";
 
 beforeEach(() => {
@@ -42,8 +42,8 @@ it("leads every link between the parts of the two pages to one that is there", (
       const target = page === undefined ? own : page === "./" ? main : more;
       expect(page ?? hash, href).toBeTruthy();
       if (!hash) continue;
-      const asked = askedIn(hash);
-      expect(target.ids, href).toContain(asked ? "try" : hash.slice(1));
+      const name = hash.slice(1);
+      expect(target.ids, href).toContain(askedIn(hash) ? "try" : (MOVED[name] ?? name));
       followed++;
     }
   }

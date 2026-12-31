@@ -46,6 +46,14 @@
   font-size: 15px;
 }
 
+.demo-trust p + p {
+  margin-top: 10px;
+}
+
+.demo-trust strong {
+  color: var(--ink);
+}
+
 .demo-stage {
   display: grid;
   grid-area: 1 / 2 / span 2;

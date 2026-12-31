@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hexToBytes } from "@first-print/core";
 import weatherIndex from "../../../fixtures/weather/index.json";
 import { Bets } from "../src/components/Bets";
+import { LiveBet } from "../src/components/LiveBet";
 import type { MarketRecord, VintageRecord } from "../src/data";
 import type { MarketChain } from "../src/market-chain";
 import { BET, otherMarkets } from "../src/next";
@@ -307,6 +308,31 @@ describe("the section", () => {
     page.at(evening + 2 * HOUR);
     expect(row("Evening report").getByRole("button", { name: /Settle/ })).toBeTruthy();
     expect(row("Morning report").queryByRole("button", { name: /Settle/ })).toBeNull();
+  });
+});
+
+describe("the live bet beside the replay", () => {
+  const says = (now: number, d = deployment) => {
+    vi.useFakeTimers({ now: now * 1000 });
+    try {
+      return render(<LiveBet deployment={d} />).container.textContent;
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it("is on the next day that takes bets, and counts the days whose markets have both settled", () => {
+    const half = market(6, "2026-12-27", "FirstPrint", YES);
+    const waits = market(7, "2026-12-27", "Label(MORNING)");
+    expect(says(NOW, { ...deployment, markets: [...markets, half, waits] })).toBe(
+      "This one is live: Will New York be warmer than 44°F on 2026-12-28? Betting closes in 15 hours. An hourly job settles one market on the evening report and one on the next morning’s: 1 day so far.",
+    );
+    expect(screen.getByRole("link").getAttribute("href")).toBe("more.html#weather");
+  });
+
+  it("isn't there when no day takes bets", () => {
+    expect(says(beginning("2026-12-29"))).toBe("");
+    expect(says(NOW, deploymentOf())).toBe("");
   });
 });
 
