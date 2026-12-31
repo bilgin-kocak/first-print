@@ -33,10 +33,6 @@ h1 {
   text-wrap: balance;
 }
 
-.live-now {
-  margin-top: clamp(12px, 2vh, 22px);
-}
-
 .hero .fork {
   row-gap: clamp(20px, 3.2vh, 36px);
   align-items: end;

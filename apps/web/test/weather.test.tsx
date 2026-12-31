@@ -23,7 +23,6 @@ vi.mock("../src/chain", async (original) => ({
 }));
 
 const HOUR = 3_600;
-const isoAt = (seconds: number) => new Date(seconds * 1000).toISOString();
 const DAY = 24 * HOUR;
 /** The day begins in New York at 5:00 UTC. */
 const beginning = (iso: string) => Date.parse(`${iso}T05:00:00Z`) / 1000;
@@ -322,25 +321,15 @@ describe("the line on the next live bet", () => {
     }
   };
 
-  it("is on the next day that takes bets, and says when the last day was settled", () => {
+  it("is on the next day that takes bets, and says how the last settled one ended", () => {
     const half = market(6, "2026-12-27", "FirstPrint", YES);
     const waits = market(7, "2026-12-27", "Label(MORNING)");
-    const txs = [
-      { label: "settle market #4", hash: "t-settle-4", ledger: 1, at: isoAt(NOW - 12 * HOUR) },
-      { label: "settle market #5", hash: "t-settle-5", ledger: 2, at: isoAt(NOW - 5 * HOUR) },
-    ];
-    expect(says(NOW, { ...deployment, markets: [...markets, half, waits], txs })).toBe(
-      "Live now: Will New York be warmer than 44°F on 2026-12-28? Bets close in 15 hours. Dec 26’s two markets settled by themselves 5 hours ago.",
+    expect(says(NOW, { ...deployment, markets: [...markets, half, waits] })).toBe(
+      "Live now: Will New York be warmer than 44°F on 2026-12-28? Betting closes in 15 hours. An hourly job settles one market on the evening report and one on the next morning’s. The last day’s paid YES and YES.",
     );
     const [next, ...settled] = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(next).toBe("#bets");
-    expect(settled.map((href) => href!.split("/").pop())).toEqual(["t-settle-5"]);
-  });
-
-  it("says less when a day hasn't ended yet, or when it isn't on record at what time it did", () => {
-    const open = markets.filter((m) => m.period > 20261226);
-    expect(says(NOW, { ...deployment, markets: open })).toMatch(/close in 15 hours\.$/);
-    expect(says(NOW)).toMatch(/two markets settled by themselves\.$/);
+    expect(settled.map((href) => href!.split("/").pop())).toEqual(["t-settle-4", "t-settle-5"]);
   });
 
   it("isn't there when no day takes bets", () => {
