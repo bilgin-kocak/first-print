@@ -9,13 +9,14 @@ describe("build-time data", () => {
     expect(LABOR).toHaveLength(4);
   });
 
-  it("orders deployments live first and skips files without an oracle", () => {
+  it("orders deployments live first and skips files without an oracle, or with one that anybody can sign for", () => {
     const { file: _, ...stored } = deploymentOf();
     const written = { ...stored, key_source: "files" as const, txs: [] };
     const ds = loadDeployments({
       "../../../deployments/testnet.json": { ...written, kind: "demo" },
       "../../../deployments/testnet-live.json": { ...written, kind: "live" },
       "../../../deployments/empty.json": { ...written, contracts: {} },
+      "../../../deployments/testnet-open.json": { ...written, kind: "open" },
     });
     expect(ds.map((d) => d.file)).toEqual(["testnet-live.json", "testnet.json"]);
   });

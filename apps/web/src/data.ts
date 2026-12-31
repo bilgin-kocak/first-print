@@ -71,9 +71,13 @@ export interface LaborDoc {
 /**
  * A deployment file as the scripts write it, of which `loadDeployments` keeps those with an oracle.
  */
-export interface Deployment extends Omit<DeploymentFile, "contracts" | "key_source" | "txs"> {
+export interface Deployment extends Omit<
+  DeploymentFile,
+  "contracts" | "key_source" | "kind" | "txs"
+> {
   /** File name under deployments/, e.g. testnet-live.json. */
   file: string;
+  kind: Exclude<DeploymentFile["kind"], "open">;
   contracts: Contracts & Required<Pick<Contracts, "oracle">>;
   /**
    * Everything the run submitted. `refused` says why the contract refused a call that was sent to
@@ -109,10 +113,12 @@ export function loadDeployments(
 ): Deployment[] {
   const order = { live: 0, demo: 1, rehearsal: 2 } as const;
   const all = Object.entries(modules).flatMap(([path, d]) =>
-    d.contracts?.oracle
+    // Anybody can sign what is on an open one, so none of its figures belong in the lists.
+    d.contracts?.oracle && d.kind !== "open"
       ? [
           {
             ...d,
+            kind: d.kind,
             contracts: { ...d.contracts, oracle: d.contracts.oracle },
             file: path.split("/").pop() ?? path,
           },
@@ -136,6 +142,11 @@ export function loadDeployments(
 }
 
 export const DEPLOYMENTS: readonly Deployment[] = loadDeployments();
+
+/** The oracle whose three keys are published, for the visitors who rob a contract with them. */
+export const OPEN_CONTRACTS = Object.values(deploymentModules).find(
+  (d) => d.kind === "open",
+)?.contracts;
 
 export const GDP = SERIES.US_REAL_GDP_SAAR;
 /** Q3 2025, whose advance estimate BEA cancelled, on the series the demo registers for it. */

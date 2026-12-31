@@ -1,0 +1,174 @@
+{
+  "kind": "open",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "key_source": "published",
+  "accounts": {
+    "admin": "GA3X5L4O5ETFTTGIEDRV7SQZKFTUMVCP5PDNIUE3J3H3OQQW6MWFMSXB"
+  },
+  "created_at": "2026-12-31T09:05:38.698Z",
+  "updated_at": "2026-12-31T09:06:24.194Z",
+  "vintages": [
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260406,
+      "label": "REPORTS",
+      "attempt": 0,
+      "value": "210",
+      "released_at": 1775511000,
+      "doc_sha256": "2696c8eda8680a8f4e7dcb3d9cbd156d960254426f2324e2a55fc90c8f690dab",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=LFPG&data=metar&sts=2026-04-05T22:00Z&ets=2026-04-06T22:00Z&format=onlycomma",
+      "propose_tx": "8206f2ad962ba88d2a093a27c402ecbea09103d48a05082609a7c1e9d142f650"
+    },
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260406,
+      "label": "RECORD",
+      "attempt": 0,
+      "value": "178",
+      "released_at": 1798700489,
+      "doc_sha256": "a4d33864c0c7f5224ba5ee1362e75037ceaf489e6a4c6a8cb59178ed288b1d67",
+      "tier": "AttestedOnly",
+      "source_url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "propose_tx": "7a3fa606fea6febd49c0809ecb9ac0ee08f95745a0777b063f96e3f19e409990"
+    },
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260415,
+      "label": "REPORTS",
+      "attempt": 0,
+      "value": "220",
+      "released_at": 1776288600,
+      "doc_sha256": "390548cdd3305875ea8ff02eb7b517c141d351866c907e33bcf32ea57002ab80",
+      "tier": "AttestedOnly",
+      "source_url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=LFPG&data=metar&sts=2026-04-14T22:00Z&ets=2026-04-15T22:00Z&format=onlycomma",
+      "propose_tx": "5614a67116eeba87ebfaa6e278a067bbb7ca8111e61c6283cbefa809a7b2b555"
+    },
+    {
+      "series": "PAR_HIGH_TEMP_C",
+      "period": 20260415,
+      "label": "RECORD",
+      "attempt": 0,
+      "value": "189",
+      "released_at": 1798700489,
+      "doc_sha256": "5c51a18fe433068aa22b83b2bbb1c1a9956e99c85ded6cca00d674fe8a781ada",
+      "tier": "AttestedOnly",
+      "source_url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_95_latest-2025-2026_RR-T-Vent.csv.gz",
+      "propose_tx": "0a0f667caecc8c76a5109ecee68e3905e1acad990fc7f6827c0f5a255e8bdb53"
+    }
+  ],
+  "markets": [],
+  "txs": [
+    {
+      "label": "upload oracle wasm",
+      "hash": "bae851a56454fb718a0efae1feeb8d117242bf0b2b6deb94cc1c32f57c69b11a",
+      "ledger": 6536856,
+      "at": "2026-12-31T09:05:43.290Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bae851a56454fb718a0efae1feeb8d117242bf0b2b6deb94cc1c32f57c69b11a"
+    },
+    {
+      "label": "deploy oracle",
+      "hash": "a48122fb465fa26e802ba64148aff021f5de11c7584573d641ea1c64ebb3bef6",
+      "ledger": 6536857,
+      "at": "2026-12-31T09:05:48.742Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a48122fb465fa26e802ba64148aff021f5de11c7584573d641ea1c64ebb3bef6"
+    },
+    {
+      "label": "register PAR_HIGH_TEMP_C",
+      "hash": "21dc2ce54a49895b0924b02a7777100511672b068bbd8ff41d8e5906c0accf25",
+      "ledger": 6536858,
+      "at": "2026-12-31T09:05:54.104Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/21dc2ce54a49895b0924b02a7777100511672b068bbd8ff41d8e5906c0accf25"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260406 REPORTS",
+      "hash": "8206f2ad962ba88d2a093a27c402ecbea09103d48a05082609a7c1e9d142f650",
+      "ledger": 6536859,
+      "at": "2026-12-31T09:05:59.472Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8206f2ad962ba88d2a093a27c402ecbea09103d48a05082609a7c1e9d142f650"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260406 RECORD",
+      "hash": "7a3fa606fea6febd49c0809ecb9ac0ee08f95745a0777b063f96e3f19e409990",
+      "ledger": 6536860,
+      "at": "2026-12-31T09:06:04.844Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7a3fa606fea6febd49c0809ecb9ac0ee08f95745a0777b063f96e3f19e409990"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260415 REPORTS",
+      "hash": "5614a67116eeba87ebfaa6e278a067bbb7ca8111e61c6283cbefa809a7b2b555",
+      "ledger": 6536861,
+      "at": "2026-12-31T09:06:07.903Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5614a67116eeba87ebfaa6e278a067bbb7ca8111e61c6283cbefa809a7b2b555"
+    },
+    {
+      "label": "propose PAR_HIGH_TEMP_C 20260415 RECORD",
+      "hash": "0a0f667caecc8c76a5109ecee68e3905e1acad990fc7f6827c0f5a255e8bdb53",
+      "ledger": 6536862,
+      "at": "2026-12-31T09:06:13.268Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0a0f667caecc8c76a5109ecee68e3905e1acad990fc7f6827c0f5a255e8bdb53"
+    },
+    {
+      "label": "upload witness wasm",
+      "hash": "d5c3ff019559ba8bc7cb972582f09669584dc9753ffc71e2300724b161672c76",
+      "ledger": 6536863,
+      "at": "2026-12-31T09:06:18.893Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d5c3ff019559ba8bc7cb972582f09669584dc9753ffc71e2300724b161672c76"
+    },
+    {
+      "label": "deploy witness",
+      "hash": "3f0a38ec026ae3f9e473cf23ad075729d940f8171cf6bf3a282e2d7ad038e2ee",
+      "ledger": 6536864,
+      "at": "2026-12-31T09:06:24.194Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3f0a38ec026ae3f9e473cf23ad075729d940f8171cf6bf3a282e2d7ad038e2ee"
+    }
+  ],
+  "wasm": {
+    "oracle": {
+      "sha256": "fcd34d7c078b34d9b54b56dd766e1d5b06fce1400808957fda4db4e14470bf55",
+      "upload_tx": "bae851a56454fb718a0efae1feeb8d117242bf0b2b6deb94cc1c32f57c69b11a"
+    },
+    "witness": {
+      "sha256": "4a42190abad31b747ef576b9ba8f953a5e0aaa2bd1d6d8eb04aac2a3c4b97d2d",
+      "upload_tx": "d5c3ff019559ba8bc7cb972582f09669584dc9753ffc71e2300724b161672c76"
+    }
+  },
+  "contracts": {
+    "oracle": {
+      "id": "CCNS3RYDSBADKGQA4KE43YIAT6E52DBWD6PK5GDDPHJ7HBEJMGTXNUDV",
+      "deploy_tx": "a48122fb465fa26e802ba64148aff021f5de11c7584573d641ea1c64ebb3bef6",
+      "challenge_window": 1,
+      "bond_amount": "100000000",
+      "as_of_grace": 172800
+    },
+    "witness": {
+      "id": "CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF",
+      "deploy_tx": "3f0a38ec026ae3f9e473cf23ad075729d940f8171cf6bf3a282e2d7ad038e2ee",
+      "workflow": "bilgin-kocak/first-print/.github/workflows/witness.yml@4ed1b2388259f84c4d16c7a04fe3c061b281fff5",
+      "owner": "30844607"
+    }
+  },
+  "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "attestors": {
+    "threshold": 2,
+    "public_keys_hex": [
+      "1796b28c1aedc8a1f229ca561a0c5d2420c3747ea1fa30c890d52cd78963740c",
+      "35981ba2349ec92cd04b08206ddcdcf94a685225e90082d33a24ea9c9fa2068a",
+      "fd0b7df3200261c8b9e5e0065c154917b0a05ebee81853e3ba15730a179ba77a"
+    ]
+  },
+  "series": [
+    {
+      "id": "PAR_HIGH_TEMP_C",
+      "unit": "degC",
+      "scale": 1,
+      "labels": [
+        "REPORTS",
+        "RECORD"
+      ],
+      "tx": "21dc2ce54a49895b0924b02a7777100511672b068bbd8ff41d8e5906c0accf25"
+    }
+  ]
+}

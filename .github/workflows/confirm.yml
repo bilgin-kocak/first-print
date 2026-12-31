@@ -23,3 +23,11 @@ jobs:
     uses: bilgin-kocak/first-print/.github/workflows/witness.yml@4ed1b2388259f84c4d16c7a04fe3c061b281fff5
     with:
       contract: CCI4QPPNMY7HBZU6BXBYPMIRVRJVDLNKCVTOFLZNGGDVC6C2R2MCCWLI
+  # The oracle whose keys are published (deployments/testnet-open.json).
+  open:
+    permissions:
+      contents: read
+      id-token: write
+    uses: bilgin-kocak/first-print/.github/workflows/witness.yml@4ed1b2388259f84c4d16c7a04fe3c061b281fff5
+    with:
+      contract: CDJSEV7PQTAKJIHRKQJ4D6GD5A6QLWU3KXMHZGTPABGLMYIEDGOAKZXF
