@@ -1,0 +1,7 @@
+[2027-01-01T06:35:19.639Z] series NYC_HIGH_TEMP_F: already registered
+[2027-01-01T06:35:20.956Z] NYC_HIGH_TEMP_F 20261231 MORNING = 47°F (attested-only), https://mesonet.agron.iastate.edu/api/1/nwstext/202701010619-KOKX-CDUS41-CLINYC
+[2027-01-01T06:35:21.047Z] attested NYC_HIGH_TEMP_F 20261231 MORNING attempt 0: message fd3de7d35f6a2fac58057597d8be4f0734cb900bef82d7cd843494b621deb437, 3 signatures
+[2027-01-01T06:35:23.648Z] proposed NYC_HIGH_TEMP_F 20261231 MORNING: 075e023406839cb8c52b13d6380840212639257452941a726609b872a7d06635
+[2027-01-01T06:35:23.728Z] market #36: not ready to settle yet (NotReady)
+[2027-01-01T06:35:23.808Z] market #37: not ready to settle yet (NotReady)
+[2027-01-01T06:35:23.883Z] market #38: not ready to settle yet (NotReady)
