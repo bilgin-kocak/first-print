@@ -12,7 +12,7 @@
   },
   "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "created_at": "2026-12-21T07:26:36.708Z",
-  "updated_at": "2027-01-02T00:54:11.593Z",
+  "updated_at": "2027-01-02T08:53:20.698Z",
   "vintages": [
     {
       "series": "US_REAL_GDP_SAAR",
@@ -1401,6 +1401,13 @@
       "figures": 1,
       "at": "2027-01-02T00:53:53Z",
       "tx": "07f7bb3cb63feea75aa73ebd3e13ecdc1d7c1c20975c6e8be5fa421c526e412b"
+    },
+    {
+      "repository": "bilgin-kocak/first-print",
+      "run": "53274712835",
+      "figures": 1,
+      "at": "2027-01-02T08:52:58Z",
+      "tx": "f0ab30829dfaa51929c2de7c0d5ba81e6f269c62d99b5c8bce8efa866c552f60"
     }
   ]
 }
