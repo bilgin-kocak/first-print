@@ -37,7 +37,7 @@
     }
   },
   "created_at": "2026-12-27T13:19:19.419Z",
-  "updated_at": "2027-01-02T00:39:48.985Z",
+  "updated_at": "2027-01-02T04:26:44.244Z",
   "vintages": [
     {
       "series": "HOU_HIGH_TEMP_F",
@@ -891,6 +891,62 @@
         }
       ],
       "claims": []
+    },
+    {
+      "name": "nyc-high-2027-01-04-first",
+      "id": 55,
+      "question": "Will New York be warmer than 42°F on January 4, 2027?",
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20270104,
+      "policy": "FirstPrint",
+      "cmp": "Gt",
+      "threshold": "42",
+      "betting_closes_at": 1799038800,
+      "resolve_by": 1799298000,
+      "create_tx": "dcdb5f8c61bb21b8473a7b09bd608a67f4d7132ecf95f938eec91e0377b33fce",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "b40de51cfe78b3181bf2380bdd6df678665275523148448806312558edd1c095"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "85748bccd2e96452355ac020ca9b837f11c64e1eae89f8dbcca0ca723920022f"
+        }
+      ],
+      "claims": []
+    },
+    {
+      "name": "nyc-high-2027-01-04-revised",
+      "id": 56,
+      "question": "Will New York be warmer than 42°F on January 4, 2027?",
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20270104,
+      "policy": "Label(MORNING)",
+      "cmp": "Gt",
+      "threshold": "42",
+      "betting_closes_at": 1799038800,
+      "resolve_by": 1799298000,
+      "create_tx": "ca8351609445de86102fe7423ac358200c4198bc2793e075953c40dd74f76ecf",
+      "bets": [
+        {
+          "role": "bettor-yes",
+          "side": "Yes",
+          "amount": "500000000",
+          "tx": "7d5fcf10eb385d8f3f2e054ad74cfd4ebdc365b97cca8055777fb7df2811ed04"
+        },
+        {
+          "role": "bettor-no",
+          "side": "No",
+          "amount": "500000000",
+          "tx": "917b1b56e80d56c0b4824647b2c0e94da8ebe4a71512778dd45b0f6543b09e9f"
+        }
+      ],
+      "claims": []
     }
   ],
   "txs": [
@@ -1572,6 +1628,48 @@
       "ledger": 6565345,
       "at": "2027-01-02T00:39:48.984Z",
       "explorer": "https://stellar.expert/explorer/testnet/tx/aeb80e1ec13a68a9490b2ceb9a98c251f1c9de815ba14ef19c45ffb1dacaba89"
+    },
+    {
+      "label": "create market nyc-high-2027-01-04-first",
+      "hash": "dcdb5f8c61bb21b8473a7b09bd608a67f4d7132ecf95f938eec91e0377b33fce",
+      "ledger": 6568065,
+      "at": "2027-01-02T04:26:29.294Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dcdb5f8c61bb21b8473a7b09bd608a67f4d7132ecf95f938eec91e0377b33fce"
+    },
+    {
+      "label": "bet bettor-yes Yes on nyc-high-2027-01-04-first",
+      "hash": "b40de51cfe78b3181bf2380bdd6df678665275523148448806312558edd1c095",
+      "ledger": 6568066,
+      "at": "2027-01-02T04:26:34.255Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b40de51cfe78b3181bf2380bdd6df678665275523148448806312558edd1c095"
+    },
+    {
+      "label": "bet bettor-no No on nyc-high-2027-01-04-first",
+      "hash": "85748bccd2e96452355ac020ca9b837f11c64e1eae89f8dbcca0ca723920022f",
+      "ledger": 6568066,
+      "at": "2027-01-02T04:26:34.258Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/85748bccd2e96452355ac020ca9b837f11c64e1eae89f8dbcca0ca723920022f"
+    },
+    {
+      "label": "create market nyc-high-2027-01-04-revised",
+      "hash": "ca8351609445de86102fe7423ac358200c4198bc2793e075953c40dd74f76ecf",
+      "ledger": 6568067,
+      "at": "2027-01-02T04:26:39.211Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ca8351609445de86102fe7423ac358200c4198bc2793e075953c40dd74f76ecf"
+    },
+    {
+      "label": "bet bettor-yes Yes on nyc-high-2027-01-04-revised",
+      "hash": "7d5fcf10eb385d8f3f2e054ad74cfd4ebdc365b97cca8055777fb7df2811ed04",
+      "ledger": 6568068,
+      "at": "2027-01-02T04:26:44.215Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7d5fcf10eb385d8f3f2e054ad74cfd4ebdc365b97cca8055777fb7df2811ed04"
+    },
+    {
+      "label": "bet bettor-no No on nyc-high-2027-01-04-revised",
+      "hash": "917b1b56e80d56c0b4824647b2c0e94da8ebe4a71512778dd45b0f6543b09e9f",
+      "ledger": 6568068,
+      "at": "2027-01-02T04:26:44.244Z",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/917b1b56e80d56c0b4824647b2c0e94da8ebe4a71512778dd45b0f6543b09e9f"
     }
   ],
   "series": [
@@ -1650,6 +1748,12 @@
       "period": 20270103,
       "high": "40",
       "read_at": "2027-01-01T04:27:45Z"
+    },
+    {
+      "series": "NYC_HIGH_TEMP_F",
+      "period": 20270104,
+      "high": "42",
+      "read_at": "2027-01-02T04:26:24Z"
     }
   ],
   "aids": [
